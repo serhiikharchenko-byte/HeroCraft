@@ -1,15 +1,85 @@
 {
-  "currencies": ["coins", "gems"],
-  "energy": { "max": 250, "regenSec": 20, "start": 100, "pve": 10, "arena": 25 },
-  "level": { "max": 60, "expBase": 50, "expGrowth": 1.22 },
-  "baseStats": { "hp": 100, "attack": 10, "defense": 4, "speed": 10, "crit": 5, "dodge": 3 },
-  "perLevel": { "hp": 12, "attack": 2, "defense": 1 },
-  "power": { "hp": 0.2, "attack": 3, "defense": 2, "speed": 1, "crit": 2, "dodge": 2 },
-  "battle": { "maxRounds": 40, "critMult": 1.5 },
-  "collect": { "perSec": 0.5, "cap": 600 },
-  "arena": { "window": 0.35, "k": 24, "opponents": 5, "winCoins": [20, 40], "loseCoins": [5, 10], "startRating": 1000 },
-  "premium": { "perkSlots": 1 },
-  "perkSlotsBase": 3,
-  "market": { "feePct": 5, "maxActive": 20, "minAccountAgeSec": 1800, "relistCooldownSec": 600, "priceBand": [0.2, 25], "washLimit24h": 3, "currency": "coins" },
-  "rate": { "perSec": 8, "burst": 20 }
+ "currencies": [
+  "coins",
+  "gems"
+ ],
+ "energy": {
+  "max": 250,
+  "regenSec": 20,
+  "start": 100,
+  "pve": 10,
+  "arena": 25
+ },
+ "level": {
+  "max": 60,
+  "expBase": 50,
+  "expGrowth": 1.22
+ },
+ "baseStats": {
+  "hp": 100,
+  "attack": 10,
+  "defense": 4,
+  "speed": 10,
+  "crit": 5,
+  "dodge": 3
+ },
+ "perLevel": {
+  "hp": 12,
+  "attack": 2,
+  "defense": 1
+ },
+ "power": {
+  "hp": 0.2,
+  "attack": 3,
+  "defense": 2,
+  "speed": 1,
+  "crit": 2,
+  "dodge": 2
+ },
+ "battle": {
+  "maxRounds": 40,
+  "critMult": 1.5
+ },
+ "collect": {
+  "perSec": 0.5,
+  "cap": 600
+ },
+ "arena": {
+  "window": 0.35,
+  "k": 24,
+  "opponents": 5,
+  "winCoins": [
+   20,
+   40
+  ],
+  "loseCoins": [
+   5,
+   10
+  ],
+  "startRating": 1000
+ },
+ "premium": {
+  "perkSlots": 1
+ },
+ "perkSlotsBase": 3,
+ "market": {
+  "feePct": 5,
+  "maxActive": 20,
+  "minAccountAgeSec": 1800,
+  "relistCooldownSec": 600,
+  "priceBand": [
+   0.2,
+   25
+  ],
+  "washLimit24h": 3,
+  "currency": "coins"
+ },
+ "rate": {
+  "perSec": 8,
+  "burst": 20
+ },
+ "recolor": {
+  "costPct": 15,
+  "min": 10
+ }
 }

@@ -24,7 +24,8 @@
      "Sword_00",
      "Sword_01"
     ]
-   }
+   },
+   "colorable": 3
   },
   {
    "id": "dagger",
@@ -53,7 +54,8 @@
      "Dagger_00",
      "Dagger_01"
     ]
-   }
+   },
+   "colorable": 3
   },
   {
    "id": "greatsword",
@@ -77,7 +79,8 @@
      "TwoHanded_00",
      "TwoHanded_01"
     ]
-   }
+   },
+   "colorable": 3
   },
   {
    "id": "shield",
@@ -105,7 +108,8 @@
      "Shield_00",
      "Shield_01"
     ]
-   }
+   },
+   "colorable": 3
   },
   {
    "id": "helmet",
@@ -132,7 +136,8 @@
      "Fantasy_00",
      "Fantasy_01"
     ]
-   }
+   },
+   "colorable": 3
   },
   {
    "id": "armor",
@@ -159,7 +164,8 @@
      "Base_00_Female",
      "Fantasy_00_Female"
     ]
-   }
+   },
+   "colorable": 3
   },
   {
    "id": "pants",
@@ -186,7 +192,8 @@
      "Base_00_Female",
      "Base_01_Female"
     ]
-   }
+   },
+   "colorable": 3
   },
   {
    "id": "boots",
@@ -213,7 +220,8 @@
      "Fantasy_00",
      "Fantasy_01"
     ]
-   }
+   },
+   "colorable": 3
   },
   {
    "id": "gloves",
@@ -240,7 +248,8 @@
      "Fantasy_00",
      "Fantasy_01"
     ]
-   }
+   },
+   "colorable": 3
   },
   {
    "id": "tattoo",
@@ -272,7 +281,8 @@
      "Tattoo_02",
      "Tattoo_04"
     ]
-   }
+   },
+   "colorable": 1
   },
   {
    "id": "scar",
@@ -299,7 +309,8 @@
      "Scars_00",
      "Scars_01"
     ]
-   }
+   },
+   "colorable": 1
   },
   {
    "id": "dirt",
@@ -326,7 +337,8 @@
      "Dirt_00",
      "Dirt_01"
     ]
-   }
+   },
+   "colorable": 1
   },
   {
    "id": "cape",
@@ -357,7 +369,8 @@
      "Cape_00",
      "Cape_01"
     ]
-   }
+   },
+   "colorable": 3
   }
  ]
 }

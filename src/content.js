@@ -17,7 +17,7 @@ function load(dir = path.join(__dirname, 'content')) {
       const m = grades[g].statMult, stats = {};
       for (const [k, [a, b]] of Object.entries(fam.stats)) stats[k] = [Math.max(1, Math.round(a * m)), Math.max(1, Math.round(b * m))];
       const id = fam.id + '_' + g.toLowerCase();
-      templates[id] = { id, family: fam.id, name: fam.name + (g === 'NG' ? '' : ' [' + g + ']'), slots: fam.slots, weapon: fam.weapon || null, grade: g, gradeIdx: gi,
+      templates[id] = { id, family: fam.id, name: fam.name + (g === 'NG' ? '' : ' [' + g + ']'), slots: fam.slots, colorable: fam.colorable || 0, weapon: fam.weapon || null, grade: g, gradeIdx: gi,
         stats, value: grades[g].value, visual: fam.visual };
     });
   }

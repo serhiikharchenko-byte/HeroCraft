@@ -387,6 +387,18 @@ const slotColors = {};            // slotId -> '#rrggbb'
 const SKIN_PRESETS = ['#fde3d0','#f3c9a0','#e0a97e','#c98e5e','#a8693f','#7a4a2b','#4f2f1c','#f6d5d5'];
 const HAIR_PRESETS = ['#1b1b1b','#4a2c17','#8a5a2b','#c9a24a','#e8d9a0','#b5361f','#7a7a7a','#f0f0f0','#3b5bdb','#a63fd0','#2e9b57'];
 const hexNum = h => parseInt(String(h).replace('#',''), 16) || 0xffffff;
+// ---- recolourable equipment (CC2D 3-colour mask): 'rest' sprite + mask sprite (R/G/B = how much of colour 1/2/3) painted by this filter
+const RECOLOR_FRAG = 'varying vec2 vTextureCoord; uniform sampler2D uSampler; uniform vec3 c1; uniform vec3 c2; uniform vec3 c3;' +
+  'void main(){ vec4 m = texture2D(uSampler, vTextureCoord); vec3 rgb = m.r*c1 + m.g*c2 + m.b*c3; gl_FragColor = vec4(min(rgb, vec3(m.a)), m.a); }';
+const rgbArr = h => { const n = hexNum(h); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+function makeRecolorSprite() { const sp = new PIXI.Sprite(PIXI.Texture.EMPTY); sp.filters = [new PIXI.Filter(undefined, RECOLOR_FRAG, { c1: [1, 1, 1], c2: [1, 1, 1], c3: [1, 1, 1] })]; sp.visible = false; return sp; }
+function setRecolor(sp, cols) { const u = sp.filters[0].uniforms; u.c1 = rgbArr(cols[0] || '#ffffff'); u.c2 = rgbArr(cols[1] || cols[0] || '#ffffff'); u.c3 = rgbArr(cols[2] || cols[0] || '#ffffff'); }
+const itemCol = {};            // slot -> {c1,c2,c3}: the player's chosen colours of the equipped items (from the server)
+const colsOf = (item, slot) => { const c = itemCol[slot]; return c ? [c.c1, c.c2, c.c3] : (item && item.defaultColors) || ['#ffffff', '#ffffff', '#ffffff']; };
+function maskPathOf(m, slotId, itemId, layer, clip) {
+  const sl = m.slots.find(x => x.id === slotId), it = sl && sl.items.find(i => i.id === itemId), f = it && it.masks && (it.masks[layer.id] || it.masks[layer.band]);
+  return f ? f[clip] || null : null;
+}
 let fileMap = new Map();          // normalised lower-case path -> File/Blob
 let fileKeys = [];
 const sheetCache = new Map();     // path -> Promise<Texture[]|null>
@@ -567,6 +579,12 @@ async function refreshLayers() {
     if (!path) { e.frames = null; continue; }
     jobs.push(loadSheet(path).then(frames => { if (e.path === path) e.frames = frames; }));
   }
+  for (const layer of manifest.layers) {                     // recolour masks of the chosen items
+    const e = entries.get(layer.id), mp = layer.slot === 'base' ? null : maskPathOf(manifest, layer.slot, selected[layer.slot], layer, anim.name);
+    if (e.mpath === mp && (e.mframes || !mp)) continue;
+    e.mpath = mp; if (!mp) { e.mframes = null; continue; }
+    jobs.push(loadSheet(mp).then(f => { if (e.mpath === mp) e.mframes = f; }));
+  }
   if (jobs.length) status('Загрузка текстур…');
   await Promise.all(jobs);
   if (token === loadToken) status('');
@@ -595,12 +613,17 @@ function applyFrame() {
     if (portrait) { e.sprite.position.set(f.x, f.y); e.sprite.scale.set(f.w / manifest.frame.width); }
     else { e.sprite.position.set(0, 0); e.sprite.scale.set(1); }
     e.sprite.visible = !!tex && e.visible && (!anySolo || !!e.solo);
+    if (e.msprite) {
+      const mt = !portrait && e.mframes && e.mframes[Math.min(frame, e.mframes.length - 1)];
+      e.msprite.visible = !!mt && e.visible && (!anySolo || !!e.solo);
+      if (mt) { e.msprite.texture = mt; e.msprite.position.set(0, 0); e.msprite.scale.set(1); const l = manifest.layers.find(x => x.id === e.id), sl = l && slotById(l.slot); setRecolor(e.msprite, colsOf(sl && sl.items.find(i => i.id === selected[l.slot]), l.slot)); }
+    }
   }
   el.hud.textContent = `${anim.name}  кадр ${frame + 1}/${anim.frames}  ·  ${el.fps.value} fps`;
 }
 
 function applyOrder() {
-  order.forEach((id, i) => { const e = entries.get(id); if (e) e.sprite.zIndex = i; });
+  order.forEach((id, i) => { const e = entries.get(id); if (e) { e.sprite.zIndex = i; if (e.msprite) e.msprite.zIndex = i + 0.5; } });
   character.sortChildren();
 }
 
@@ -781,7 +804,7 @@ async function applyBody(i) {
   manifest = b.manifest; baseDir = b.dir;
   document.querySelectorAll('#segBody button').forEach(x => x.classList.toggle('on', +x.dataset.i === i));
 
-  for (const e of entries.values()) e.sprite.destroy();
+  for (const e of entries.values()) { e.sprite.destroy(); if (e.msprite) e.msprite.destroy(); }
   entries.clear(); character.removeChildren();
 
   // keep choices that still exist in this body; default every appearance slot to its first item
@@ -795,7 +818,8 @@ async function applyBody(i) {
   for (const l of manifest.layers) {
     const sp = new PIXI.Sprite(PIXI.Texture.EMPTY);
     character.addChild(sp);
-    entries.set(l.id, { sprite: sp, frames: null, path: null, visible: true });
+    const msp = makeRecolorSprite(); character.addChild(msp);
+    entries.set(l.id, { id: l.id, sprite: sp, msprite: msp, mframes: null, mpath: null, frames: null, path: null, visible: true });
   }
   applyOrder();
 
@@ -983,10 +1007,12 @@ function showItem(it, fromSlot) {
   if (it.equipped) btns += '<button class="primary" data-a="un">Снять</button>';
   else if (it.listingId) btns += '<button disabled>На рынке</button>';
   else for (const sl of it.slots) btns += '<button class="primary" data-a="eq" data-s="' + sl + '">Надеть ' + (SLOT_RU[sl] || sl) + '</button>';
-  card.innerHTML = '<h3 style="color:' + gcol(it.grade) + ';-webkit-text-stroke:.5px #0006">' + (FAM_IC[it.family] || '') + ' ' + it.name + '</h3><div class="sub">Грейд ' + (srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade) + ' · №' + it.serial + (it.equipped ? ' · надето' : '') + '</div>' + rows.join('') + '<div class="row">' + btns + '<button data-a="x">Закрыть</button></div>';
+  const recol = it.colorable && !it.listingId ? '<button data-a="rc">🎨 Перекрасить</button>' : '';
+  card.innerHTML = '<h3 style="color:' + gcol(it.grade) + ';-webkit-text-stroke:.5px #0006">' + (FAM_IC[it.family] || '') + ' ' + it.name + '</h3><div class="sub">Грейд ' + (srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade) + ' · №' + it.serial + (it.equipped ? ' · надето' : '') + '</div>' + rows.join('') + '<div class="row">' + btns + recol + '<button data-a="x">Закрыть</button></div>';
   card.onclick = async e => {
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
-    if (a === 'x') { $('invDetail').hidden = true; return; }
+    if (a === 'x') { revertPreview(); $('invDetail').hidden = true; return; }
+    if (a === 'rc') { showRecolor(it); return; }
     e.target.disabled = true;
     const r = a === 'un' ? await api('POST', '/api/unequip', { slot: it.equipped }) : await api('POST', '/api/equip', { itemId: it.id, slot: e.target.dataset.s });
     if (!r.ok) { itoast(r.message || 'Не удалось'); e.target.disabled = false; return; }
@@ -994,6 +1020,33 @@ function showItem(it, fromSlot) {
     await applyHero(srv.hero); renderHud();
   };
   $('invDetail').hidden = false;
+}
+
+// ---- перекраска предмета: цвета хранятся на самом предмете (сервер), цена зависит от грейда
+function manifestItemOf(it) {
+  const sl = srv.hero && srv.hero.body && manifest && manifest.slots.find(x => it.slots.includes(x.id) && x.items.some(i => i.id === (srv.hero.items || {})[x.id]));
+  return sl && sl.items.find(i => i.id === (srv.hero.items || {})[sl.id]);
+}
+let previewSlot = null;
+function revertPreview() { if (previewSlot) { const c = invOf(previewSlot); if (c && c.colors) itemCol[previewSlot] = c.colors; else delete itemCol[previewSlot]; previewSlot = null; applyFrame(); } }
+function showRecolor(it) {
+  const n = it.colorable, def = (it.equipped && manifestItemOf(it) && manifestItemOf(it).defaultColors) || [];
+  const cur = it.colors ? [it.colors.c1, it.colors.c2, it.colors.c3] : [0, 1, 2].map(k => def[k] || '#ffffff');
+  const card = $('invCard'), names = ['Основной цвет', 'Второй цвет', 'Третий цвет'];
+  card.innerHTML = '<h3>🎨 ' + it.name + '</h3><div class="sub">Перекраска стоит ' + it.recolorCost + ' 🪙. Цвета остаются на предмете.</div>' +
+    cur.slice(0, n).map((c, k) => '<div class="st"><span>' + names[k] + '</span><input type="color" data-k="' + k + '" value="' + c + '" style="width:64px;height:34px;border:2px solid var(--edge);border-radius:8px;padding:0;background:none"></div>').join('') +
+    '<div class="row"><button class="primary" data-a="ok">Применить</button><button data-a="rs">Исходные цвета</button><button data-a="bk">Назад</button></div>';
+  const read = () => { const o = {}; card.querySelectorAll('input[type=color]').forEach(i => { o['c' + (+i.dataset.k + 1)] = i.value; }); return o; };
+  const preview = () => { if (!it.equipped) return; previewSlot = it.equipped; itemCol[it.equipped] = read(); applyFrame(); };
+  card.querySelectorAll('input[type=color]').forEach(i => { i.oninput = preview; });
+  card.onclick = async e => {
+    const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+    if (a === 'bk') { revertPreview(); showItem(it, null); return; }
+    e.target.disabled = true;
+    const r = await api('POST', '/api/item/recolor', { itemId: it.id, colors: a === 'rs' ? null : read() });
+    if (!r.ok) { itoast(r.message || 'Не удалось'); e.target.disabled = false; return; }
+    previewSlot = null; srv = r.data; srv.__t = Date.now(); $('invDetail').hidden = true; renderInv(); await applyHero(srv.hero); renderHud(); itoast(a === 'rs' ? 'Цвета сброшены' : 'Предмет перекрашен');
+  };
 }
 $('invClose').onclick = closeInv;
 window.__inv = { open: openInv, close: closeInv };
@@ -1026,7 +1079,7 @@ class Fighter {
     [...m.layers].sort((a, b) => a.z - b.z).forEach((l, i) => {
       const sp = new PIXI.Sprite(PIXI.Texture.EMPTY); sp.zIndex = i;
       sp.tint = l.tint === 'skin' ? hexNum(this.hero.skin || '#e0b090') : l.tint === 'slot' ? hexNum((this.hero.colors || {})[l.slot] || '#ffffff') : 0xffffff;
-      this.view.addChild(sp); this.layers.push({ sp, layer: l, frames: {} });
+      const msp = makeRecolorSprite(); msp.zIndex = i + 0.5; this.view.addChild(sp, msp); this.layers.push({ sp, msp, layer: l, frames: {}, mframes: {} });
     });
     this.flt = new PIXI.ColorMatrixFilter();
     this.power = powerOfItems(m, this.hero.items);
@@ -1034,6 +1087,7 @@ class Fighter {
     await this.loadAnim(this.idleName());
     this.play(this.idleName());
   }
+  itemOf(slot) { const sl = this.m.slots.find(x => x.id === slot); return sl && sl.items.find(i => i.id === (this.hero.items || {})[slot]); }
   idleName() { const a = this.m.animations.find(x => /^idle$/i.test(x.name)) || this.m.animations[0]; return a.name; }
   loadout() { const kind = slot => { const sl = this.m.slots.find(x => x.id === slot), id = (this.hero.items || {})[slot], it = sl && sl.items.find(i => i.id === id); return it ? weaponKind(it) : null; }; return { main: kind('mainhand'), off: kind('offhand') }; }
   // атака зависит от того, что надето: двуручное / одноручное / два одноручных (чередуем правую и левую) / меч+щит
@@ -1059,10 +1113,14 @@ class Fighter {
       if (L.frames[name] !== undefined) return;
       const f = this.filesOf(L.layer), path = f && f[name];
       L.frames[name] = path ? await loadSheetB(this.body, path) : null;
+      const it = L.layer.slot !== 'base' && this.itemOf(L.layer.slot), mp = it && it.masks && (it.masks[L.layer.id] || it.masks[L.layer.band]);
+      L.mframes[name] = mp && mp[name] ? await loadSheetB(this.body, mp[name]) : null;
     }));
   }
   play(name, once, hold) { this.anim = this.m.animations.find(a => a.name === name); this.t = 0; this.once = !!once; this.hold = !!hold; this.draw(0); }
-  draw(f) { for (const L of this.layers) { const fr = L.frames[this.anim.name]; const tex = fr && fr[Math.min(f, fr.length - 1)]; L.sp.texture = tex || PIXI.Texture.EMPTY; L.sp.visible = !!tex; } this.frame = f; }
+  draw(f) { for (const L of this.layers) { const fr = L.frames[this.anim.name]; const tex = fr && fr[Math.min(f, fr.length - 1)]; L.sp.texture = tex || PIXI.Texture.EMPTY; L.sp.visible = !!tex;
+    const mf = L.mframes[this.anim.name], mt = mf && mf[Math.min(f, mf.length - 1)]; L.msp.visible = !!mt;
+    if (mt) { L.msp.texture = mt; const c = (this.hero.itemColors || {})[L.layer.slot], it = this.itemOf(L.layer.slot); setRecolor(L.msp, c ? [c.c1, c.c2, c.c3] : (it && it.defaultColors) || []); } } this.frame = f; }
   tick(dt) {
     this.ph = (this.ph || 0) + dt;                                  // procedural idle breathing, always on (works with no idle clip too)
     if (this.view) { const b = Math.sin(this.ph * 2.4) * 0.012; this.view.scale.set(1 - b * .5, 1 + b); }
@@ -1282,6 +1340,7 @@ async function applyHero(h) {
   Object.assign(slotColors, h.colors || {});
   for (const k of Object.keys(selected)) delete selected[k];
   Object.assign(selected, h.items || {});
+  for (const k of Object.keys(itemCol)) delete itemCol[k]; Object.assign(itemCol, h.itemColors || {});
   const i = Math.max(0, bodies.findIndex(b => b.manifest.bodyType === h.body));
   await applyBody(i);
 }
@@ -1468,7 +1527,7 @@ $('btnDemo').onclick = async () => {
   catch (e) { console.error(e); status(e.message, true); }
 };
 
-window.__player = { get files() { return fileMap; }, get bodies() { return bodies; }, applyBody, applyHero, heroJson, get skinColor() { return skinColor; }, slotColors, get manifest() { return manifest; }, get order() { return order; }, entries, selected, refreshLayers, moveLayer, get frame() { return frame; } };
+window.__player = { itemCol, applyFrame, get files() { return fileMap; }, get bodies() { return bodies; }, applyBody, applyHero, heroJson, get skinColor() { return skinColor; }, slotColors, get manifest() { return manifest; }, get order() { return order; }, entries, selected, refreshLayers, moveLayer, get frame() { return frame; } };
 layout();
 {
   const q = new URLSearchParams(location.search);

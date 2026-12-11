@@ -21,7 +21,7 @@ function pickTemplate(content, grade, filter) {                    // filter: {s
   return all[crypto.randomInt(0, all.length)];
 }
 async function equippedRows(tx, pid) {
-  return tx.q(`SELECT e.slot, i.id, i.serial, i.template_id, i.grade, i.stats FROM equipped e JOIN items i ON i.id = e.item_id WHERE e.player_id=$1`, [pid]);
+  return tx.q(`SELECT e.slot, i.id, i.serial, i.template_id, i.grade, i.stats, i.colors FROM equipped e JOIN items i ON i.id = e.item_id WHERE e.player_id=$1`, [pid]);
 }
 async function equip(tx, content, pid, itemId, slot) {
   const r = await tx.q('SELECT * FROM items WHERE id=$1 FOR UPDATE', [itemId]);
@@ -40,14 +40,35 @@ async function equip(tx, content, pid, itemId, slot) {
 }
 async function unequip(tx, pid, slot) { await tx.q('DELETE FROM equipped WHERE player_id=$1 AND slot=$2', [pid, slot]); }
 async function inventory(tx, content, pid) {
-  const rows = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.locked_until, e.slot AS equipped_slot,
+  const rows = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.colors, i.recolors, i.locked_until, e.slot AS equipped_slot,
       (SELECT l.id FROM market_listings l WHERE l.item_id=i.id AND l.status='active') AS listing_id
     FROM items i LEFT JOIN equipped e ON e.item_id=i.id WHERE i.owner_id=$1 ORDER BY i.serial DESC`, [pid]);
   return rows.map(r => publicItem(content, r));
 }
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const recolorCost = (content, grade) => Math.max(content.economy.recolor.min, Math.round(content.grades[grade].value * content.economy.recolor.costPct / 100));
+// Recolour a unique item (CC2D 3-colour mask: Color1/2/3). Colours live on the item row, so they travel with it through the market.
+async function recolor(tx, content, pid, itemId, colors, now) {
+  const economy = require('./economy');
+  const r = await tx.q('SELECT * FROM items WHERE id=$1 FOR UPDATE', [itemId]);
+  if (!r.length || r[0].owner_id !== pid) throw new GameError('not_owner', 'Предмет не ваш', 403);
+  const it = r[0], tpl = content.templates[it.template_id];
+  if (!tpl.colorable) throw new GameError('not_colorable', 'Этот предмет нельзя перекрашивать', 409);
+  if ((await tx.q(`SELECT 1 FROM market_listings WHERE item_id=$1 AND status='active'`, [itemId])).length) throw new GameError('listed', 'Предмет выставлен на рынок', 409);
+  if (colors === null) { await tx.q('UPDATE items SET colors=NULL WHERE id=$1', [itemId]); return { cost: 0 }; }       // back to the original colours: free
+  const out = {};
+  for (let k = 1; k <= tpl.colorable; k++) {
+    const v = colors && colors['c' + k]; if (!HEX.test(v || '')) throw new GameError('bad_color', 'Неверный цвет c' + k);
+    out['c' + k] = v.toLowerCase();
+  }
+  const cost = recolorCost(content, it.grade);
+  await economy.debit(tx, pid, 'coins', cost, 'recolor', 'item', itemId + ':' + (it.recolors + 1), now);
+  await tx.q('UPDATE items SET colors=$1, recolors=recolors+1 WHERE id=$2', [JSON.stringify(out), itemId]);
+  return { cost };
+}
 function publicItem(content, r) {
   const t = content.templates[r.template_id];
-  return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats,
+  return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, recolors: r.recolors || 0, recolorCost: recolorCost(content, r.grade),
     equipped: r.equipped_slot || null, listingId: r.listing_id || null, lockedUntil: Number(r.locked_until || 0) };
 }
-module.exports = { mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem, rollStats };
+module.exports = { recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem, rollStats };

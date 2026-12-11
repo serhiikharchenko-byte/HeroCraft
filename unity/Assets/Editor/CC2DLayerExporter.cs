@@ -113,6 +113,11 @@ namespace CC2DPixiExport
         [SerializeField] Vector2 manualCenter = new Vector2(0f, 1f);
 
         // weapon categories to export (Weapon.weaponCategory). Classes of the game: one-handed swords, sword + shield, two-handed sword.
+        // Recolourable equipment: the CC2D mask shader paints regions with Color1/2/3. With this ON every colourable item is exported as
+        //   <clip>_<band>.png       = the part that is NOT recoloured (metal, leather...)
+        //   <clip>_<band>_mask.png  = R/G/B = how strongly region 1/2/3 is lit  -> the player recolours it live (any colour, per item)
+        // (needs 4 renders per frame instead of 1; palettes are not used for these slots any more)
+        [SerializeField] bool recolorMasks = true;
         [SerializeField] bool wOne = true, wTwo = true, wShield = true;   // bows / guns / rifles are never exported (not used in the game)
 
         static string CatName(WeaponCategory c) { return c.ToString(); }
@@ -277,6 +282,7 @@ namespace CC2DPixiExport
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.HelpBox("'Items per slot' for weapons counts PER weapon type (e.g. 3 = 3 one-handed + 3 two-handed + 3 shields). The player's classes use One-handed (two swords / sword+shield) and Two-handed.", MessageType.None);
 
+            recolorMasks = EditorGUILayout.ToggleLeft(new GUIContent("Recolourable equipment (mask export, any colour in game)", "Exports armor/weapons/tattoos as 'rest' + 3-channel colour mask so players can recolour every item. Replaces the fixed palettes below for these slots."), recolorMasks);
             Header("Colour palettes (equipment + tattoos)");
             EditorGUILayout.HelpBox("Armor / weapons / cloth use CC2D's 3-colour mask shader, which Pixi cannot recolour. Every palette below re-renders EVERY item of those slots with Color1/2/3 set (tattoos: ink = Color 1). Items appear in the player as 'Name · Palette'. 0 palettes = original colours only. Files grow (items x palettes).", MessageType.None);
             var so2 = new SerializedObject(this);
@@ -613,6 +619,8 @@ namespace CC2DPixiExport
             public string fileTag = "";                 // "" | "skin_" | "tint_"
             public int rank = 3;                        // inside a depth band: 0 body skin, 1 skin details, 2 base, 3 equipment / appearance
             public Palette palette;                     // null = original colours
+            public bool masked; public int nCol;        // recolourable: rest + mask export
+            public Dictionary<int, Dictionary<string, string>> maskFiles = new Dictionary<int, Dictionary<string, string>>();
             public Part part;
             public string itemId, itemName, itemPackage;
             public List<Renderer> candidates;
@@ -966,7 +974,7 @@ namespace CC2DPixiExport
                     {
                         var rec = new ItemRec { slotIndex = i, id = UniqueName(Sanitize(p.name), ids), name = p.name, package = p.packageName, part = p };
                         var variants = new List<Palette> { null };
-                        if (selSlots[i].palettable) variants.AddRange(s.palettes);
+                        if (selSlots[i].palettable && !s.recolorMasks) variants.AddRange(s.palettes);
                         foreach (var pal in variants)
                         {
                             var rec2 = pal == null ? rec : new ItemRec { slotIndex = i, id = UniqueName(rec.id + "__" + Sanitize(pal.name), ids), name = p.name + " · " + pal.name, package = p.packageName, part = p };
@@ -979,6 +987,7 @@ namespace CC2DPixiExport
                                     ownerId = OwnerId(selSlots[i].id, g.Key), tint = g.Key, fileTag = FileTag(g.Key), rank = selSlots[i].rank,
                                     candidates = g.Value, relDir = "items/" + selSlots[i].id + "/" + rec2.id
                                 };
+                                if (s.recolorMasks && selSlots[i].palettable && pal == null && g.Key == "") { job.masked = true; job.nCol = selSlots[i].cat == SlotCategory.SkinDetails ? 1 : 3; }
                                 rec2.jobs.Add(job); jobs.Add(job);
                             }
                             if (rec2.jobs.Count > 0) items.Add(rec2);
@@ -1110,7 +1119,8 @@ namespace CC2DPixiExport
                 // base state: every ticked slot empty
                 foreach (var d in selSlots) viewer.EquipPart(d.cat, (Part)null);
                 if (job.part) viewer.EquipPart(selSlots[job.slotIndex].cat, job.part);
-                if (job.slotIndex >= 0 && selSlots[job.slotIndex].palettable && s.palettes.Count > 0)
+                if (job.masked) SetCols(selSlots[job.slotIndex].cat, job.nCol, -1);       // neutral (white) colours: the mask passes start from here
+                else if (job.slotIndex >= 0 && selSlots[job.slotIndex].palettable && s.palettes.Count > 0)
                 {
                     var cat = selSlots[job.slotIndex].cat;
                     Color[] c = job.palette != null ? new[] { job.palette.c1, job.palette.c2, job.palette.c3 } : origAllColors[cat];
@@ -1118,6 +1128,41 @@ namespace CC2DPixiExport
                     else viewer.SetPartColor(cat, c[0], c[1], c[2]);
                 }
                 snap.CaptureVisibility();         // visibility AFTER equipping, BEFORE any animation sampling
+            }
+
+            /// <summary>All colours white, except colour number 'black' (0-based) which is black; black = -1 -> all white.</summary>
+            void SetCols(SlotCategory cat, int n, int black)
+            {
+                Color c0 = black == 0 ? Color.black : Color.white, c1 = black == 1 ? Color.black : Color.white, c2 = black == 2 ? Color.black : Color.white;
+                if (cat == SlotCategory.SkinDetails) viewer.SetPartColor(cat, ColorCode.Color1, c0);
+                else viewer.SetPartColor(cat, c0, c1, c2);
+            }
+            static int Lum(Color32 p) { return (p.r * 30 + p.g * 59 + p.b * 11) / 100; }
+
+            /// <summary>Recolourable item: W = render with white colours, Pk = region k black. rest = W - sum(Dk), mask channel k = Dk (Dk = W - Pk).</summary>
+            void CaptureMasked(Job job, out Color32[] rest, out Color32[] mask)
+            {
+                var cat = selSlots[job.slotIndex].cat;
+                SetCols(cat, job.nCol, -1);
+                var w = CaptureLayer();
+                var dk = new int[3][];
+                for (int k = 0; k < job.nCol; k++)
+                {
+                    SetCols(cat, job.nCol, k);
+                    var pk = CaptureLayer();
+                    dk[k] = new int[w.Length];
+                    for (int i = 0; i < w.Length; i++) dk[k][i] = Mathf.Max(0, Lum(w[i]) - Lum(pk[i]));
+                }
+                SetCols(cat, job.nCol, -1);
+                rest = new Color32[w.Length]; mask = new Color32[w.Length];
+                for (int i = 0; i < w.Length; i++)
+                {
+                    int sum = 0; for (int k = 0; k < job.nCol; k++) sum += dk[k][i];
+                    int keep = Mathf.Max(0, Lum(w[i]) - sum);
+                    float scale = Lum(w[i]) > 0 ? (float)keep / Lum(w[i]) : 0f;
+                    rest[i] = new Color32((byte)(w[i].r * scale), (byte)(w[i].g * scale), (byte)(w[i].b * scale), w[i].a);
+                    mask[i] = new Color32((byte)Mathf.Min(255, dk[0][i]), (byte)(job.nCol > 1 ? Mathf.Min(255, dk[1][i]) : 0), (byte)(job.nCol > 2 ? Mathf.Min(255, dk[2][i]) : 0), w[i].a);
+                }
             }
 
             /// <summary>Bind pose first (kills residual tilt from the previous clip), then sample the clip.</summary>
@@ -1257,6 +1302,7 @@ namespace CC2DPixiExport
                 int nBands = cuts0Count + 1;
                 int sheetW = W * columns, sheetH = H * rows;
                 var sheets = new Color32[nBands][];
+                var msheets = new Color32[nBands][];
 
                 for (int f = 0; f < N; f++)
                 {
@@ -1278,12 +1324,14 @@ namespace CC2DPixiExport
                     {
                         if (buckets[b] == null) continue;
                         foreach (var r in buckets[b]) r.enabled = true;
-                        var px = CaptureLayer();
+                        Color32[] px, mpx = null;
+                        if (job.masked && !inPortrait) CaptureMasked(job, out px, out mpx); else px = CaptureLayer();
                         foreach (var r in buckets[b]) r.enabled = false;
-                        if (!HasAlpha(px)) continue;
+                        if (!HasAlpha(px) && (mpx == null || !HasAlpha(mpx))) continue;
 
                         if (sheets[b] == null) sheets[b] = new Color32[sheetW * sheetH];
                         Blit(sheets[b], sheetW, sheetH, f, px);
+                        if (mpx != null) { if (msheets[b] == null) msheets[b] = new Color32[sheetW * sheetH]; Blit(msheets[b], sheetW, sheetH, f, mpx); }
                         if (!inPortrait) foreach (var r in buckets[b]) Register(job, b, r);
                     }
                 }
@@ -1296,6 +1344,14 @@ namespace CC2DPixiExport
                     Dictionary<string, string> m;
                     if (!job.files.TryGetValue(b, out m)) job.files[b] = m = new Dictionary<string, string>();
                     m[clipName] = rel;
+                    if (msheets[b] != null)
+                    {
+                        string mrel = job.relDir + "/" + clipName + "_" + job.fileTag + bandNames[b] + "_mask.png";
+                        WritePng(msheets[b], sheetW, sheetH, mrel);
+                        Dictionary<string, string> mm;
+                        if (!job.maskFiles.TryGetValue(b, out mm)) job.maskFiles[b] = mm = new Dictionary<string, string>();
+                        mm[clipName] = mrel;
+                    }
                 }
             }
 
@@ -1444,10 +1500,21 @@ namespace CC2DPixiExport
                         foreach (var j in rec.jobs) AddFiles(files, j);
                         if (files.Count == 0) continue;                  // item renders nothing for the chosen clips
                         var wp = rec.part as Weapon;
-                        list.Add(new JObj().Add("id", rec.id).Add("name", rec.name).Add("package", rec.package ?? "")
+                        var maskObj = new JObj();
+                        foreach (var j in rec.jobs.Where(j => j.masked)) AddMaskFiles(maskObj, j);
+                        var mj = rec.jobs.FirstOrDefault(j => j.masked);
+                        var it = new JObj().Add("id", rec.id).Add("name", rec.name).Add("package", rec.package ?? "")
                                            .Add("weaponCategory", wp != null ? CatName(wp.weaponCategory) : "")
                                            .Add("layers", files.Select(kv => (object)kv.Key).ToList())
-                                           .Add("files", files));
+                                           .Add("files", files);
+                        if (mj != null && maskObj.Count > 0)
+                        {
+                            var cols = origAllColors[selSlots[i].cat];
+                            var defs = new List<object>();
+                            for (int k = 0; k < mj.nCol; k++) defs.Add("#" + ColorUtility.ToHtmlStringRGB(cols[k]).ToLowerInvariant());
+                            it.Add("colorable", mj.nCol).Add("defaultColors", defs).Add("masks", maskObj);
+                        }
+                        list.Add(it);
                     }
                     slots.Add(new JObj().Add("id", selSlots[i].id).Add("label", selSlots[i].label).Add("appearance", selSlots[i].appearance).Add("tab", selSlots[i].tab).Add("required", selSlots[i].required).Add("items", list));
                 }
@@ -1460,6 +1527,15 @@ namespace CC2DPixiExport
             }
 
             /// <summary>files[layerId][clip] = relative png path</summary>
+            void AddMaskFiles(JObj o, Job job)
+            {
+                foreach (var kv in job.maskFiles.OrderBy(k => k.Key))
+                {
+                    var per = new JObj();
+                    foreach (var c in clipNames) { string p; if (kv.Value.TryGetValue(c, out p)) per.Add(c, p); }
+                    o.Add(job.ownerId + "_" + bandNames[kv.Key], per);
+                }
+            }
             void AddFiles(JObj o, Job job)
             {
                 foreach (var kv in job.files.OrderBy(k => k.Key))

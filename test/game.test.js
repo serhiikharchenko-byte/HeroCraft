@@ -204,3 +204,22 @@ test('auth: no header -> 401; initData signature checked', async () => {
   assert.equal(validateInitData(p.toString().replace('first_name', 'first_nam3'), TOKEN), null);
   assert.equal(validateInitData(p.toString(), 'other:token'), null);
 });
+
+test('recolor: owner only, costs coins, colours live on the item, reset is free, listed items refused', async () => {
+  await funded(6001, 1000); await funded(6002, 1000);
+  const it = await mintFor(6001, 'armor_c');
+  const before = (await T.call(6001, 'GET', '/api/me')).data.balances.coins;
+  const bad = await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: { c1: 'red' } }); assert.equal(bad.error, 'bad_color');
+  assert.equal((await T.call(6002, 'POST', '/api/item/recolor', { itemId: it.id, colors: { c1: '#ff0000', c2: '#00ff00', c3: '#0000ff' } })).status, 403);
+  const ok = await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: { c1: '#FF0000', c2: '#00ff00', c3: '#0000ff' } }); assert.equal(ok.ok, true, JSON.stringify(ok));
+  const inv = ok.data.inventory.find(i => i.id === it.id);
+  assert.deepEqual(inv.colors, { c1: '#ff0000', c2: '#00ff00', c3: '#0000ff' }); assert.equal(inv.colorable, 3);
+  assert.equal(ok.data.balances.coins, before - inv.recolorCost);
+  assert.equal((await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: null })).data.inventory.find(i => i.id === it.id).colors, null);
+  await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: { c1: '#ffffff', c2: '#ffffff', c3: '#ffffff' } });
+  await T.db.q('UPDATE items SET locked_until=0 WHERE id=$1', [it.id]);
+  const l = await T.call(6001, 'POST', '/api/market/list', { itemId: it.id, price: 500 }); assert.equal(l.ok, true);
+  assert.equal((await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: { c1: '#000000', c2: '#000000', c3: '#000000' } })).error, 'listed');
+  await T.call(6002, 'POST', '/api/market/buy', { listingId: l.data.listingId });
+  assert.equal((await T.call(6002, 'GET', '/api/me')).data.inventory.find(i => i.id === it.id).colors.c1, '#ffffff');   // colours travel with the item
+});
