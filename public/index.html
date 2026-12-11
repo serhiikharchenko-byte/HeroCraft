@@ -54,6 +54,47 @@
   .seg button:disabled { opacity:.35; cursor:not-allowed; }
   #btnDev { position:absolute; right:10px; top:10px; z-index:5; flex:none; width:40px; min-height:40px; padding:0; background:#000a; }
   #btnDone { padding:12px; font-size:15px; }
+
+  /* ===== главный экран (как на эскизе): верхняя панель, герой + чучело со «СБОР», меню справа, нижняя навигация ===== */
+  #home { display:none; position:absolute; inset:0; pointer-events:none; z-index:3; padding-top:env(safe-area-inset-top); }
+  #home > * { pointer-events:auto; }
+  body.home #home { display:block; }
+  body.home #app { grid-template-columns:1fr; grid-template-rows:1fr; }
+  body.home #panel { display:none; }
+  body.home #hud, body.home #status { display:none; }
+  .topbar { position:absolute; left:0; right:0; top:0; display:grid; grid-template-columns:1.5fr 1.2fr 1fr 1fr; background:#10131aee; border-bottom:2px solid #3a4157; }
+  .topbar > div { padding:6px 8px; border-right:1px solid #3a4157; min-width:0; text-align:center; }
+  .topbar > div:last-child { border-right:0; }
+  .topbar b { display:block; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .topbar small { color:var(--dim); font-size:11px; }
+  .sidemenu { position:absolute; right:8px; top:64px; width:104px; display:flex; flex-direction:column; gap:8px; padding:8px; background:#10131acc; border:2px solid #3a4157; border-radius:12px; }
+  .sidemenu button { width:100%; flex:none; min-height:42px; font-weight:600; }
+  .dummy { position:absolute; left:50%; top:0; bottom:0; transform:translateX(-8%); width:min(26vw,150px); text-align:center; pointer-events:none; }
+  .dummy svg { position:absolute; left:0; bottom:40%; width:100%; display:block; transform-origin:50% 100%; pointer-events:auto; }
+  .dummy button, .dummy .acc { position:absolute; left:0; right:0; pointer-events:auto; }
+  .dummy button { top:62%; margin-top:0; }
+  .dummy .acc { top:calc(62% + 54px); }
+  .dummy.hit svg { animation:hit .25s; }
+  @keyframes hit { 0%{transform:rotate(0)} 30%{transform:rotate(-7deg)} 65%{transform:rotate(5deg)} 100%{transform:rotate(0)} }
+  .dummy button { width:100%; min-height:48px; font-size:17px; font-weight:800; letter-spacing:.1em; border:2px solid #d9b45a; color:#ffe9a8; background:#2a2414; }
+  .dummy button.ready { background:#d9b45a; color:#241c06; }
+  .dummy .acc { font-size:12px; color:var(--dim); margin-top:2px; }
+  .bottomnav { position:absolute; left:0; right:0; bottom:0; display:grid; grid-template-columns:1fr 1fr 1fr; background:#10131aee; border-top:2px solid #3a4157; padding-bottom:env(safe-area-inset-bottom); }
+  .bottomnav button { border:0; border-right:1px solid #3a4157; border-radius:0; background:none; min-height:56px; font-size:16px; font-weight:700; }
+  .bottomnav button:last-child { border-right:0; }
+  .bottomnav button.on { background:#262c3d; color:#fff; box-shadow:inset 0 3px 0 var(--acc); }
+  #toast { position:absolute; left:50%; bottom:80px; transform:translateX(-50%); background:#000c; padding:8px 14px; border-radius:20px; opacity:0; transition:opacity .25s; pointer-events:none; white-space:nowrap; }
+  #toast.on { opacity:1; }
+  /* «Персонаж»: экипировка открывается поверх главного экрана */
+  body.sheet #app { grid-template-columns:1fr; }
+  body.sheet #panel { display:block; position:absolute; z-index:6; left:0; right:0; bottom:0; top:36%; border-top:2px solid #3a4157; border-radius:14px 14px 0 0; padding-bottom:70px; }
+  #classCards { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:6px 0 10px; }
+  #classCards button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 4px; min-height:92px; text-align:center; }
+  #classCards button .ic { font-size:26px; line-height:1; } #classCards button b { font-size:13px; } #classCards button small { font-size:10px; color:var(--dim); line-height:1.15; }
+  #classCards button.on { background:var(--acc); border-color:var(--acc); } #classCards button.on small { color:#dfe8ff; }
+  #sheetBar { display:none; }
+  body.sheet #sheetBar { display:flex; position:absolute; z-index:7; left:0; right:0; bottom:0; background:#10131a; border-top:2px solid #3a4157; }
+  body.sheet #sheetBar button { border-radius:0; min-height:56px; font-weight:700; }
   @media (max-width: 800px) {
     #app { grid-template-columns: 1fr; grid-template-rows: 46% 54%; }
     #panel { grid-row:2; border-right:0; border-top:1px solid var(--line); }
@@ -78,11 +119,17 @@
     <div class="mode-create" id="secCreator">
       <h3>Создание персонажа</h3>
       <div class="tabs" id="tabs">
-        <button data-t="body" class="on">Тело</button><button data-t="face">Лицо</button><button data-t="hair">Причёска</button>
+        <button data-t="class" class="on">Класс</button><button data-t="body">Тело</button><button data-t="face">Лицо</button><button data-t="hair">Причёска</button>
       </div>
-      <div id="tab-body">
+      <div id="tab-class">
         <div class="lbl">Пол</div><div class="seg" id="segBody"></div>
         <div class="hint" id="bodyHint"></div>
+        <div class="lbl">Класс</div>
+        <div id="classCards"></div>
+        <div id="classWeapons"></div>
+        <div class="hint" id="classHint"></div>
+      </div>
+      <div id="tab-body" hidden>
         <div id="skinBox"><div class="lbl">Цвет кожи</div><div class="sw" id="swSkin"></div></div>
         <div id="bodyExtra"></div>
       </div>
@@ -118,6 +165,32 @@
   </div>
   <div id="stageWrap">
     <div id="stage"></div>
+    <div id="home">
+      <div class="topbar">
+        <div><b id="hdName">Герой</b><small>БМ <span id="hdPower">0</span></small></div>
+        <div><b>🏆 <span id="hdCups">0</span></b><small>Кубки арены</small></div>
+        <div><b>🪙 <span id="hdCoins">0</span></b><small>Монеты</small></div>
+        <div><b>💎 <span id="hdBal">0</span></b><small>Баланс</small></div>
+      </div>
+      <div class="sidemenu" id="sideMenu"></div>
+      <div class="dummy" id="dummy">
+        <svg viewBox="0 0 100 150" aria-label="чучело">
+          <rect x="46" y="60" width="8" height="84" fill="#7a5a34"/><rect x="26" y="138" width="48" height="8" rx="3" fill="#5d4426"/>
+          <rect x="22" y="70" width="56" height="8" rx="4" fill="#8d6a3b"/>
+          <ellipse cx="50" cy="55" rx="24" ry="30" fill="#c9a45e" stroke="#7a5a34" stroke-width="3"/>
+          <circle cx="50" cy="20" r="16" fill="#d9bb7a" stroke="#7a5a34" stroke-width="3"/>
+          <path d="M42 17h4M54 17h4M44 26q6 4 12 0" stroke="#4a3418" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M38 62l24 0M40 74l20 0" stroke="#7a5a34" stroke-width="2" opacity=".6"/>
+        </svg>
+        <button id="btnCollect">СБОР</button>
+        <div class="acc" id="accInfo"></div>
+      </div>
+      <div class="bottomnav" id="bottomNav">
+        <button data-nav="hero" class="on">Персонаж</button><button data-nav="battle">Бой</button><button data-nav="clan">КЛАН</button>
+      </div>
+      <div id="toast"></div>
+    </div>
+    <div id="sheetBar"><button id="btnSheetClose">← Назад</button></div>
     <button id="btnDev" title="Служебная панель">⚙</button>
     <div id="hud">—</div>
     <div id="status"></div>
@@ -205,6 +278,11 @@ function layout() {
   const fw = manifest ? manifest.frame.width : 512, fh = manifest ? manifest.frame.height : 512;
   const sc = Math.min(w / fw, h / fh) * 0.9 * parseFloat(el.scale.value);
   viewFull = { sc, x: w / 2 - fw / 2 * sc, y: h / 2 - fh / 2 * sc };
+  if (document.body.classList.contains('home')) {          // главный экран: герой слева, чучело справа
+    const k = Math.min(w * 0.85 / fw, h * 0.62 / fh) * parseFloat(el.scale.value);
+    const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
+    viewFull = { sc: k, x: w * 0.27 - px * k, y: h * 0.6 - py * k };       // ноги героя и основание чучела на одной линии (60% высоты)
+  }
   const f = focusRect();
   if (f) { const k = Math.min(w / f.w, h / f.h) * 0.92; viewFace = { sc: k, x: w / 2 - (f.x + f.w / 2) * k, y: h / 2 - (f.y + f.h / 2) * k }; }
   else viewFace = viewFull;
@@ -404,15 +482,82 @@ function moveLayer(id, dir) {
   applyOrder(); renderLayerList();
 }
 
+
+// ------------------------------------------------------------------ классы (оружие)
+const CLASSES = [
+  { id: 'duelist',   name: 'Дуэлянт',  icon: '⚔️', desc: 'Два одноручных меча', main: 'one', off: 'one' },
+  { id: 'guardian',  name: 'Страж',    icon: '🛡️', desc: 'Меч и щит',           main: 'one', off: 'shield' },
+  { id: 'berserker', name: 'Берсерк',  icon: '🗡️', desc: 'Двуручный меч',       main: 'two', off: null },
+];
+let heroClass = 'guardian';
+const curClass = () => CLASSES.find(c => c.id === heroClass) || CLASSES[0];
+// тип оружия: из manifest (weaponCategory), иначе по названию
+function weaponKind(it) {
+  const c = String(it.weaponCategory || '').toLowerCase();
+  if (c === 'onehanded') return 'one'; if (c === 'twohanded') return 'two'; if (c === 'shield') return 'shield';
+  if (c) return c;                                              // bow / gun / rifle
+  const n = (it.id + ' ' + it.name).toLowerCase();
+  if (/shield|щит/.test(n)) return 'shield';
+  if (/two|2h|great|двуруч/.test(n)) return 'two';
+  if (/sword|dagger|axe|mace|one|меч|топор/.test(n)) return 'one';
+  return '?';
+}
+// предметы слота, подходящие классу (для остальных слотов — все)
+function allowedItems(slot) {
+  if (slot.id !== 'mainhand' && slot.id !== 'offhand') return slot.items;
+  const need = curClass()[slot.id === 'mainhand' ? 'main' : 'off'];
+  return need ? slot.items.filter(it => weaponKind(it) === need) : [];
+}
+function enforceClass() {
+  if (!manifest) return;
+  for (const id of ['mainhand', 'offhand']) {
+    const slot = manifest.slots.find(s => s.id === id); if (!slot) continue;
+    const ok = allowedItems(slot);
+    if (!ok.some(it => it.id === selected[id])) selected[id] = ok.length ? ok[0].id : '';
+  }
+}
+function setClass(id) {
+  heroClass = id; enforceClass();
+  buildClassUI(); buildSlotsUI(); syncSlotSelects(); refreshLayers();
+}
+function buildClassUI() {
+  const box = $('classCards'); box.innerHTML = '';
+  for (const c of CLASSES) {
+    const b = document.createElement('button'); b.className = c.id === heroClass ? 'on' : '';
+    b.innerHTML = `<span class="ic">${c.icon}</span><b>${c.name}</b><small>${c.desc}</small>`;
+    b.onclick = () => setClass(c.id); box.appendChild(b);
+  }
+  const wbox = $('classWeapons'); wbox.innerHTML = '';
+  let have = 0;
+  if (manifest) for (const [id, label] of [['mainhand', 'Оружие'], ['offhand', curClass().off === 'shield' ? 'Щит' : 'Вторая рука']]) {
+    const slot = manifest.slots.find(s => s.id === id); if (!slot) continue;
+    const ok = allowedItems(slot); if (curClass()[id === 'mainhand' ? 'main' : 'off'] === null) continue;
+    have += ok.length;
+    const row = document.createElement('div'); row.className = 'step';
+    const lab = document.createElement('span'); lab.textContent = label;
+    const prev = document.createElement('button'); prev.textContent = '◀';
+    const sel = document.createElement('select'); sel.dataset.slot = id;
+    for (const it of ok) sel.add(new Option(it.name, it.id));
+    sel.value = selected[id] || '';
+    const next = document.createElement('button'); next.textContent = '▶';
+    const go = d => { if (!ok.length) return; const k = (ok.findIndex(i => i.id === selected[id]) + d + ok.length) % ok.length; selected[id] = ok[k].id; sel.value = ok[k].id; refreshLayers(); };
+    prev.onclick = () => go(-1); next.onclick = () => go(1);
+    sel.onchange = () => { selected[id] = sel.value; refreshLayers(); };
+    row.append(lab, prev, sel, next); wbox.appendChild(row);
+  }
+  $('classHint').textContent = have ? '' : 'В этом экспорте нет подходящего оружия для класса. В Unity включите нужные типы в «Weapon types» и экспортируйте заново.';
+}
+
 function buildSlotsUI() {
   el.slots.innerHTML = '';
   for (const slot of manifest.slots) {
     if (slot.appearance) continue;
+    if (slot.id === 'offhand' && curClass().off === null) continue;          // двуручное оружие: вторая рука занята
     const row = document.createElement('div'); row.className = 'row';
     const lab = document.createElement('label'); lab.textContent = ruLabel(slot);
     const sel = document.createElement('select'); sel.dataset.slot = slot.id;
     sel.add(new Option('— нет —', ''));
-    for (const it of slot.items) sel.add(new Option(it.name, it.id));
+    for (const it of allowedItems(slot)) sel.add(new Option(it.name, it.id));
     sel.value = selected[slot.id] || '';
     sel.onchange = () => { selected[slot.id] = sel.value; refreshLayers(); };
     row.append(lab, sel); el.slots.appendChild(row);
@@ -487,6 +632,7 @@ async function applyBody(i) {
     const cur = selected[sl.id];
     if (!cur || !sl.items.some(it => it.id === cur)) selected[sl.id] = sl.appearance && sl.items.length && !OPTIONAL.has(sl.id) ? sl.items[0].id : '';
   }
+  enforceClass();
   defaultOrder = [...manifest.layers].sort((a, b) => a.z - b.z).map(l => l.id);
   order = [...defaultOrder];
   for (const l of manifest.layers) {
@@ -500,7 +646,7 @@ async function applyBody(i) {
   manifest.animations.forEach((a, k) => el.selAnim.add(new Option(a.name, k)));
   const keep = Math.max(0, manifest.animations.findIndex(a => a.name === prevAnim));
   setAnim(keep);
-  buildSlotsUI(); buildAppearanceUI();
+  buildClassUI(); buildSlotsUI(); buildAppearanceUI();
   applyTints(); layout();
   await refreshLayers();
   const nItems = manifest.slots.reduce((n, s) => n + s.items.length, 0);
@@ -556,14 +702,56 @@ function buildAppearanceUI() {
   }
   document.querySelector('#tabs [data-t=face]').style.display = face.children.length ? '' : 'none';
   document.querySelector('#tabs [data-t=hair]').style.display = hair.children.length ? '' : 'none';
-  showTab('body');
+  showTab('class');
 }
 function showTab(t) {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  for (const k of ['body', 'face', 'hair']) $('tab-' + k).hidden = k !== t;
-  zoomGoal = (t !== 'body' && document.body.dataset.mode === 'create') ? 1 : 0;
+  for (const k of ['class', 'body', 'face', 'hair']) $('tab-' + k).hidden = k !== t;
+  zoomGoal = ((t === 'face' || t === 'hair') && document.body.dataset.mode === 'create') ? 1 : 0;
 }
 document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => showTab(b.dataset.t); });
+
+
+// ------------------------------------------------------------------ главный экран
+const HOME = {
+  rate: 0.5,            // монет в секунду, копит чучело (ЗАГЛУШКА: потом считает сервер)
+  cap: 600,             // максимум накопления до «СБОР»
+  menu: [['Под…', 'Подземелья'], ['События', 'События'], ['Рынок', 'Рынок'], ['АТП', 'АТП']],   // подписи с эскиза, поправьте
+};
+let hs = { coins: 0, cups: 0, balance: 0, power: 0, last: Date.now() };
+try { Object.assign(hs, JSON.parse(localStorage.getItem('hc_state') || '{}')); } catch (e) {}
+const saveHs = () => { try { localStorage.setItem('hc_state', JSON.stringify(hs)); } catch (e) {} };
+const accrued = () => Math.min(HOME.cap, Math.floor((Date.now() - hs.last) / 1000 * HOME.rate));
+let toastT = 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1600); }
+function renderHud() {
+  $('hdName').textContent = (tgUser && tgUser.name) || 'Герой';
+  $('hdPower').textContent = hs.power; $('hdCups').textContent = hs.cups; $('hdCoins').textContent = hs.coins; $('hdBal').textContent = hs.balance;
+  const a = accrued(), b = $('btnCollect');
+  b.textContent = a > 0 ? 'СБОР +' + a : 'СБОР'; b.classList.toggle('ready', a > 0);
+  $('accInfo').textContent = a >= HOME.cap ? 'Чучело полное' : 'копится…';
+}
+setInterval(() => { if (document.body.classList.contains('home')) renderHud(); }, 500);
+$('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name]) => { const b = document.createElement('button'); b.textContent = txt; b.onclick = () => toast(name + ' — скоро'); $('sideMenu').appendChild(b); });
+$('btnCollect').onclick = () => {
+  const a = accrued();
+  const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
+  if (a <= 0) { toast('Пока нечего собирать'); return; }
+  hs.coins += a; hs.last = Date.now(); saveHs(); renderHud(); toast('+' + a + ' монет');
+};
+$('dummy').querySelector('svg').onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); };
+$('bottomNav').onclick = e => {
+  const n = e.target.dataset && e.target.dataset.nav; if (!n) return;
+  if (n === 'hero') document.body.classList.add('sheet'); else toast((n === 'battle' ? 'Бой' : 'Клан') + ' — скоро');
+};
+$('btnSheetClose').onclick = () => document.body.classList.remove('sheet');
+function syncHome() {
+  const b = document.body, home = b.dataset.mode === 'game' && !b.classList.contains('dev');
+  if (b.classList.contains('home') !== home) b.classList.toggle('home', home);
+  if (!home && b.classList.contains('sheet')) b.classList.remove('sheet');   // (remove() on a missing class still fires the observer -> endless loop)
+  renderHud(); layout();
+}
+new MutationObserver(syncHome).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-mode'] });
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
 function setMode(m) { document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }
@@ -583,10 +771,11 @@ $('btnDev').onclick = () => document.body.classList.toggle('dev');
 // ------------------------------------------------------------------ hero save / load (for the game: inventory, battles…)
 function heroJson() {
   const items = {}; for (const k of Object.keys(selected)) if (selected[k]) items[k] = selected[k];
-  return { v: 1, body: manifest ? manifest.bodyType : null, skin: skinColor, colors: { ...slotColors }, items };
+  return { v: 2, cls: heroClass, body: manifest ? manifest.bodyType : null, skin: skinColor, colors: { ...slotColors }, items };
 }
 async function applyHero(h) {
   if (!h || !bodies.length) return;
+  heroClass = h.cls || heroClass;
   skinColor = h.skin || skinColor;
   Object.assign(slotColors, h.colors || {});
   for (const k of Object.keys(selected)) delete selected[k];
@@ -662,7 +851,7 @@ $('btnStrip').onclick = () => { if (!manifest) return; for (const s of manifest.
 $('btnRandom').onclick = () => {
   if (!manifest) return;
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  for (const s of manifest.slots) if (!s.appearance) selected[s.id] = s.items.length && Math.random() < 0.85 ? pick(s.items).id : '';
+  for (const s of manifest.slots) if (!s.appearance) { const ok = allowedItems(s); selected[s.id] = ok.length && Math.random() < 0.85 ? pick(ok).id : ''; }
   syncSlotSelects(); refreshLayers();
 };
 $('btnResetOrder').onclick = () => { order = [...defaultOrder]; applyOrder(); renderLayerList(); };

@@ -1,0 +1,883 @@
+{
+  "format": "cc2d-layers",
+  "version": 3,
+  "tintable": true,
+  "character": "Character Viewer",
+  "bodyType": "Male",
+  "frame": {
+    "width": 512,
+    "height": 512
+  },
+  "framesPerClip": 8,
+  "columns": 8,
+  "rows": 1,
+  "pixelsPerUnit": 30.3973,
+  "pivot": {
+    "x": 224.4555,
+    "y": 426.7932
+  },
+  "alphaMode": "Matte",
+  "bands": ["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "d10", "d11", "d12", "d13", "d14", "d15", "d16", "d17", "d18", "d19", "d20", "d21", "d22", "d23", "d24", "d25", "d26", "d27", "d28", "d29", "d30", "d31", "d32", "d33"],
+  "cuts": [2, 3, 3, 4, 7, 9, 15, 17, 22, 44, 45, 46, 48, 48, 50, 50, 51, 51, 52, 52, 53, 53, 54, 54, 55, 55, 56, 57, 58, 61, 62, 62, 64],
+  "animations": [
+    {
+      "name": "Default",
+      "clip": "Default",
+      "frames": 8,
+      "fps": 12,
+      "loop": true,
+      "length": 0
+    },
+    {
+      "name": "Idle",
+      "clip": "Idle",
+      "frames": 8,
+      "fps": 4,
+      "loop": true,
+      "length": 2
+    }
+  ],
+  "layers": [
+    {
+      "id": "base_skin_d4",
+      "slot": "base",
+      "band": "d4",
+      "bandIndex": 4,
+      "tint": "skin",
+      "z": 10,
+      "sortMin": 4,
+      "sortMax": 6,
+      "sortMedian": 6,
+      "renderers": 2
+    },
+    {
+      "id": "armor_d4",
+      "slot": "armor",
+      "band": "d4",
+      "bandIndex": 4,
+      "tint": null,
+      "z": 20,
+      "sortMin": 5,
+      "sortMax": 5,
+      "sortMedian": 5,
+      "renderers": 1
+    },
+    {
+      "id": "offhand_d5",
+      "slot": "offhand",
+      "band": "d5",
+      "bandIndex": 5,
+      "tint": null,
+      "z": 30,
+      "sortMin": 7,
+      "sortMax": 8,
+      "sortMedian": 8,
+      "renderers": 2
+    },
+    {
+      "id": "base_skin_d6",
+      "slot": "base",
+      "band": "d6",
+      "bandIndex": 6,
+      "tint": "skin",
+      "z": 40,
+      "sortMin": 9,
+      "sortMax": 9,
+      "sortMedian": 9,
+      "renderers": 1
+    },
+    {
+      "id": "gloves_d6",
+      "slot": "gloves",
+      "band": "d6",
+      "bandIndex": 6,
+      "tint": null,
+      "z": 50,
+      "sortMin": 12,
+      "sortMax": 13,
+      "sortMedian": 13,
+      "renderers": 2
+    },
+    {
+      "id": "offhand_d7",
+      "slot": "offhand",
+      "band": "d7",
+      "bandIndex": 7,
+      "tint": null,
+      "z": 60,
+      "sortMin": 16,
+      "sortMax": 16,
+      "sortMedian": 16,
+      "renderers": 1
+    },
+    {
+      "id": "base_skin_d8",
+      "slot": "base",
+      "band": "d8",
+      "bandIndex": 8,
+      "tint": "skin",
+      "z": 70,
+      "sortMin": 18,
+      "sortMax": 21,
+      "sortMedian": 20,
+      "renderers": 4
+    },
+    {
+      "id": "base_skin_d9",
+      "slot": "base",
+      "band": "d9",
+      "bandIndex": 9,
+      "tint": "skin",
+      "z": 80,
+      "sortMin": 22,
+      "sortMax": 33,
+      "sortMedian": 29,
+      "renderers": 5
+    },
+    {
+      "id": "pants_d9",
+      "slot": "pants",
+      "band": "d9",
+      "bandIndex": 9,
+      "tint": null,
+      "z": 90,
+      "sortMin": 24,
+      "sortMax": 34,
+      "sortMedian": 27,
+      "renderers": 3
+    },
+    {
+      "id": "boots_d9",
+      "slot": "boots",
+      "band": "d9",
+      "bandIndex": 9,
+      "tint": null,
+      "z": 100,
+      "sortMin": 28,
+      "sortMax": 40,
+      "sortMedian": 40,
+      "renderers": 2
+    },
+    {
+      "id": "armor_d9",
+      "slot": "armor",
+      "band": "d9",
+      "bandIndex": 9,
+      "tint": null,
+      "z": 110,
+      "sortMin": 42,
+      "sortMax": 42,
+      "sortMedian": 42,
+      "renderers": 1
+    },
+    {
+      "id": "ear_skin_d10",
+      "slot": "ear",
+      "band": "d10",
+      "bandIndex": 10,
+      "tint": "skin",
+      "z": 120,
+      "sortMin": 44,
+      "sortMax": 44,
+      "sortMedian": 44,
+      "renderers": 1
+    },
+    {
+      "id": "base_skin_d11",
+      "slot": "base",
+      "band": "d11",
+      "bandIndex": 11,
+      "tint": "skin",
+      "z": 130,
+      "sortMin": 45,
+      "sortMax": 45,
+      "sortMedian": 45,
+      "renderers": 1
+    },
+    {
+      "id": "eyes_d12",
+      "slot": "eyes",
+      "band": "d12",
+      "bandIndex": 12,
+      "tint": null,
+      "z": 140,
+      "sortMin": 46,
+      "sortMax": 46,
+      "sortMedian": 46,
+      "renderers": 1
+    },
+    {
+      "id": "eyes_tint_d12",
+      "slot": "eyes",
+      "band": "d12",
+      "bandIndex": 12,
+      "tint": "slot",
+      "z": 150,
+      "sortMin": 47,
+      "sortMax": 47,
+      "sortMedian": 47,
+      "renderers": 1
+    },
+    {
+      "id": "mouth_tint_d14",
+      "slot": "mouth",
+      "band": "d14",
+      "bandIndex": 14,
+      "tint": "slot",
+      "z": 160,
+      "sortMin": 49,
+      "sortMax": 49,
+      "sortMedian": 49,
+      "renderers": 1
+    },
+    {
+      "id": "eyebrow_tint_d16",
+      "slot": "eyebrow",
+      "band": "d16",
+      "bandIndex": 16,
+      "tint": "slot",
+      "z": 170,
+      "sortMin": 50,
+      "sortMax": 50,
+      "sortMedian": 50,
+      "renderers": 1
+    },
+    {
+      "id": "hair_tint_d18",
+      "slot": "hair",
+      "band": "d18",
+      "bandIndex": 18,
+      "tint": "slot",
+      "z": 180,
+      "sortMin": 51,
+      "sortMax": 51,
+      "sortMedian": 51,
+      "renderers": 1
+    },
+    {
+      "id": "ear_skin_d20",
+      "slot": "ear",
+      "band": "d20",
+      "bandIndex": 20,
+      "tint": "skin",
+      "z": 190,
+      "sortMin": 52,
+      "sortMax": 52,
+      "sortMedian": 52,
+      "renderers": 1
+    },
+    {
+      "id": "facialhair_tint_d22",
+      "slot": "facialhair",
+      "band": "d22",
+      "bandIndex": 22,
+      "tint": "slot",
+      "z": 200,
+      "sortMin": 53,
+      "sortMax": 53,
+      "sortMedian": 53,
+      "renderers": 1
+    },
+    {
+      "id": "nose_skin_d24",
+      "slot": "nose",
+      "band": "d24",
+      "bandIndex": 24,
+      "tint": "skin",
+      "z": 210,
+      "sortMin": 54,
+      "sortMax": 54,
+      "sortMedian": 54,
+      "renderers": 1
+    },
+    {
+      "id": "helmet_d27",
+      "slot": "helmet",
+      "band": "d27",
+      "bandIndex": 27,
+      "tint": null,
+      "z": 220,
+      "sortMin": 56,
+      "sortMax": 56,
+      "sortMedian": 56,
+      "renderers": 1
+    },
+    {
+      "id": "base_skin_d29",
+      "slot": "base",
+      "band": "d29",
+      "bandIndex": 29,
+      "tint": "skin",
+      "z": 230,
+      "sortMin": 58,
+      "sortMax": 58,
+      "sortMedian": 58,
+      "renderers": 1
+    },
+    {
+      "id": "armor_d29",
+      "slot": "armor",
+      "band": "d29",
+      "bandIndex": 29,
+      "tint": null,
+      "z": 240,
+      "sortMin": 59,
+      "sortMax": 59,
+      "sortMedian": 59,
+      "renderers": 1
+    },
+    {
+      "id": "mainhand_d30",
+      "slot": "mainhand",
+      "band": "d30",
+      "bandIndex": 30,
+      "tint": null,
+      "z": 250,
+      "sortMin": 61,
+      "sortMax": 61,
+      "sortMedian": 61,
+      "renderers": 1
+    },
+    {
+      "id": "base_skin_d33",
+      "slot": "base",
+      "band": "d33",
+      "bandIndex": 33,
+      "tint": "skin",
+      "z": 260,
+      "sortMin": 64,
+      "sortMax": 65,
+      "sortMedian": 65,
+      "renderers": 2
+    },
+    {
+      "id": "gloves_d33",
+      "slot": "gloves",
+      "band": "d33",
+      "bandIndex": 33,
+      "tint": null,
+      "z": 270,
+      "sortMin": 68,
+      "sortMax": 69,
+      "sortMedian": 69,
+      "renderers": 2
+    }
+  ],
+  "base": {
+    "id": "base",
+    "label": "Base",
+    "files": {
+      "base_skin_d4": {
+        "Default": "base/Default_skin_d4.png",
+        "Idle": "base/Idle_skin_d4.png"
+      },
+      "base_skin_d6": {
+        "Default": "base/Default_skin_d6.png",
+        "Idle": "base/Idle_skin_d6.png"
+      },
+      "base_skin_d8": {
+        "Default": "base/Default_skin_d8.png",
+        "Idle": "base/Idle_skin_d8.png"
+      },
+      "base_skin_d9": {
+        "Default": "base/Default_skin_d9.png",
+        "Idle": "base/Idle_skin_d9.png"
+      },
+      "base_skin_d11": {
+        "Default": "base/Default_skin_d11.png",
+        "Idle": "base/Idle_skin_d11.png"
+      },
+      "base_skin_d29": {
+        "Default": "base/Default_skin_d29.png",
+        "Idle": "base/Idle_skin_d29.png"
+      },
+      "base_skin_d33": {
+        "Default": "base/Default_skin_d33.png",
+        "Idle": "base/Idle_skin_d33.png"
+      }
+    }
+  },
+  "slots": [
+    {
+      "id": "helmet",
+      "label": "Helmet",
+      "appearance": false,
+      "items": [
+        {
+          "id": "Fantasy_00",
+          "name": "Fantasy 00",
+          "package": "Fantasy",
+          "layers": ["helmet_d27"],
+          "files": {
+            "helmet_d27": {
+              "Default": "items/helmet/Fantasy_00/Default_d27.png",
+              "Idle": "items/helmet/Fantasy_00/Idle_d27.png"
+            }
+          }
+        },
+        {
+          "id": "Fantasy_01",
+          "name": "Fantasy 01",
+          "package": "Fantasy",
+          "layers": ["helmet_d27"],
+          "files": {
+            "helmet_d27": {
+              "Default": "items/helmet/Fantasy_01/Default_d27.png",
+              "Idle": "items/helmet/Fantasy_01/Idle_d27.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "armor",
+      "label": "Armor",
+      "appearance": false,
+      "items": [
+        {
+          "id": "Fantasy_00_Male",
+          "name": "Fantasy 00 Male",
+          "package": "Fantasy",
+          "layers": ["armor_d9"],
+          "files": {
+            "armor_d9": {
+              "Default": "items/armor/Fantasy_00_Male/Default_d9.png",
+              "Idle": "items/armor/Fantasy_00_Male/Idle_d9.png"
+            }
+          }
+        },
+        {
+          "id": "Fantasy_01_Male",
+          "name": "Fantasy 01 Male",
+          "package": "Fantasy",
+          "layers": ["armor_d4", "armor_d9", "armor_d29"],
+          "files": {
+            "armor_d4": {
+              "Default": "items/armor/Fantasy_01_Male/Default_d4.png",
+              "Idle": "items/armor/Fantasy_01_Male/Idle_d4.png"
+            },
+            "armor_d9": {
+              "Default": "items/armor/Fantasy_01_Male/Default_d9.png",
+              "Idle": "items/armor/Fantasy_01_Male/Idle_d9.png"
+            },
+            "armor_d29": {
+              "Default": "items/armor/Fantasy_01_Male/Default_d29.png",
+              "Idle": "items/armor/Fantasy_01_Male/Idle_d29.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "pants",
+      "label": "Pants",
+      "appearance": false,
+      "items": [
+        {
+          "id": "Base_00_Male",
+          "name": "Base 00 Male",
+          "package": "Base",
+          "layers": ["pants_d9"],
+          "files": {
+            "pants_d9": {
+              "Default": "items/pants/Base_00_Male/Default_d9.png",
+              "Idle": "items/pants/Base_00_Male/Idle_d9.png"
+            }
+          }
+        },
+        {
+          "id": "Base_01_Male",
+          "name": "Base 01 Male",
+          "package": "Base",
+          "layers": ["pants_d9"],
+          "files": {
+            "pants_d9": {
+              "Default": "items/pants/Base_01_Male/Default_d9.png",
+              "Idle": "items/pants/Base_01_Male/Idle_d9.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "boots",
+      "label": "Boots",
+      "appearance": false,
+      "items": [
+        {
+          "id": "Fantasy_00",
+          "name": "Fantasy 00",
+          "package": "Fantasy",
+          "layers": ["boots_d9"],
+          "files": {
+            "boots_d9": {
+              "Default": "items/boots/Fantasy_00/Default_d9.png",
+              "Idle": "items/boots/Fantasy_00/Idle_d9.png"
+            }
+          }
+        },
+        {
+          "id": "Fantasy_01",
+          "name": "Fantasy 01",
+          "package": "Fantasy",
+          "layers": ["boots_d9"],
+          "files": {
+            "boots_d9": {
+              "Default": "items/boots/Fantasy_01/Default_d9.png",
+              "Idle": "items/boots/Fantasy_01/Idle_d9.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gloves",
+      "label": "Gloves",
+      "appearance": false,
+      "items": [
+        {
+          "id": "Fantasy_00",
+          "name": "Fantasy 00",
+          "package": "Fantasy",
+          "layers": ["gloves_d6", "gloves_d33"],
+          "files": {
+            "gloves_d6": {
+              "Default": "items/gloves/Fantasy_00/Default_d6.png",
+              "Idle": "items/gloves/Fantasy_00/Idle_d6.png"
+            },
+            "gloves_d33": {
+              "Default": "items/gloves/Fantasy_00/Default_d33.png",
+              "Idle": "items/gloves/Fantasy_00/Idle_d33.png"
+            }
+          }
+        },
+        {
+          "id": "Fantasy_01",
+          "name": "Fantasy 01",
+          "package": "Fantasy",
+          "layers": ["gloves_d6", "gloves_d33"],
+          "files": {
+            "gloves_d6": {
+              "Default": "items/gloves/Fantasy_01/Default_d6.png",
+              "Idle": "items/gloves/Fantasy_01/Idle_d6.png"
+            },
+            "gloves_d33": {
+              "Default": "items/gloves/Fantasy_01/Default_d33.png",
+              "Idle": "items/gloves/Fantasy_01/Idle_d33.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "mainhand",
+      "label": "MainHand",
+      "appearance": false,
+      "items": [
+        {
+          "id": "Gun_00",
+          "name": "Gun 00",
+          "package": "Fantasy",
+          "layers": ["mainhand_d30"],
+          "files": {
+            "mainhand_d30": {
+              "Default": "items/mainhand/Gun_00/Default_d30.png",
+              "Idle": "items/mainhand/Gun_00/Idle_d30.png"
+            }
+          }
+        },
+        {
+          "id": "Gun_01",
+          "name": "Gun 01",
+          "package": "Fantasy",
+          "layers": ["mainhand_d30"],
+          "files": {
+            "mainhand_d30": {
+              "Default": "items/mainhand/Gun_01/Default_d30.png",
+              "Idle": "items/mainhand/Gun_01/Idle_d30.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "offhand",
+      "label": "OffHand",
+      "appearance": false,
+      "items": [
+        {
+          "id": "Bow_00",
+          "name": "Bow 00",
+          "package": "Fantasy",
+          "layers": ["offhand_d5", "offhand_d7"],
+          "files": {
+            "offhand_d5": {
+              "Default": "items/offhand/Bow_00/Default_d5.png",
+              "Idle": "items/offhand/Bow_00/Idle_d5.png"
+            },
+            "offhand_d7": {
+              "Default": "items/offhand/Bow_00/Default_d7.png",
+              "Idle": "items/offhand/Bow_00/Idle_d7.png"
+            }
+          }
+        },
+        {
+          "id": "Bow_01",
+          "name": "Bow 01",
+          "package": "Fantasy",
+          "layers": ["offhand_d5", "offhand_d7"],
+          "files": {
+            "offhand_d5": {
+              "Default": "items/offhand/Bow_01/Default_d5.png",
+              "Idle": "items/offhand/Bow_01/Idle_d5.png"
+            },
+            "offhand_d7": {
+              "Default": "items/offhand/Bow_01/Default_d7.png",
+              "Idle": "items/offhand/Bow_01/Idle_d7.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "cape",
+      "label": "Cape",
+      "appearance": false,
+      "items": []
+    },
+    {
+      "id": "hair",
+      "label": "Hair",
+      "appearance": true,
+      "items": [
+        {
+          "id": "00",
+          "name": "00",
+          "package": "Base",
+          "layers": ["hair_tint_d18"],
+          "files": {
+            "hair_tint_d18": {
+              "Default": "items/hair/00/Default_tint_d18.png",
+              "Idle": "items/hair/00/Idle_tint_d18.png"
+            }
+          }
+        },
+        {
+          "id": "01",
+          "name": "01",
+          "package": "Base",
+          "layers": ["hair_tint_d18"],
+          "files": {
+            "hair_tint_d18": {
+              "Default": "items/hair/01/Default_tint_d18.png",
+              "Idle": "items/hair/01/Idle_tint_d18.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "eyes",
+      "label": "Eyes",
+      "appearance": true,
+      "items": [
+        {
+          "id": "00",
+          "name": "00",
+          "package": "Base",
+          "layers": ["eyes_d12", "eyes_tint_d12"],
+          "files": {
+            "eyes_d12": {
+              "Default": "items/eyes/00/Default_d12.png",
+              "Idle": "items/eyes/00/Idle_d12.png"
+            },
+            "eyes_tint_d12": {
+              "Default": "items/eyes/00/Default_tint_d12.png",
+              "Idle": "items/eyes/00/Idle_tint_d12.png"
+            }
+          }
+        },
+        {
+          "id": "01",
+          "name": "01",
+          "package": "Base",
+          "layers": ["eyes_d12", "eyes_tint_d12"],
+          "files": {
+            "eyes_d12": {
+              "Default": "items/eyes/01/Default_d12.png",
+              "Idle": "items/eyes/01/Idle_d12.png"
+            },
+            "eyes_tint_d12": {
+              "Default": "items/eyes/01/Default_tint_d12.png",
+              "Idle": "items/eyes/01/Idle_tint_d12.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "appearance": true,
+      "items": [
+        {
+          "id": "00",
+          "name": "00",
+          "package": "Base",
+          "layers": ["eyebrow_tint_d16"],
+          "files": {
+            "eyebrow_tint_d16": {
+              "Default": "items/eyebrow/00/Default_tint_d16.png",
+              "Idle": "items/eyebrow/00/Idle_tint_d16.png"
+            }
+          }
+        },
+        {
+          "id": "01",
+          "name": "01",
+          "package": "Base",
+          "layers": ["eyebrow_tint_d16"],
+          "files": {
+            "eyebrow_tint_d16": {
+              "Default": "items/eyebrow/01/Default_tint_d16.png",
+              "Idle": "items/eyebrow/01/Idle_tint_d16.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "mouth",
+      "label": "Mouth",
+      "appearance": true,
+      "items": [
+        {
+          "id": "00",
+          "name": "00",
+          "package": "Base",
+          "layers": ["mouth_tint_d14"],
+          "files": {
+            "mouth_tint_d14": {
+              "Default": "items/mouth/00/Default_tint_d14.png",
+              "Idle": "items/mouth/00/Idle_tint_d14.png"
+            }
+          }
+        },
+        {
+          "id": "01",
+          "name": "01",
+          "package": "Base",
+          "layers": ["mouth_tint_d14"],
+          "files": {
+            "mouth_tint_d14": {
+              "Default": "items/mouth/01/Default_tint_d14.png",
+              "Idle": "items/mouth/01/Idle_tint_d14.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nose",
+      "label": "Nose",
+      "appearance": true,
+      "items": [
+        {
+          "id": "00",
+          "name": "00",
+          "package": "Base",
+          "layers": ["nose_skin_d24"],
+          "files": {
+            "nose_skin_d24": {
+              "Default": "items/nose/00/Default_skin_d24.png",
+              "Idle": "items/nose/00/Idle_skin_d24.png"
+            }
+          }
+        },
+        {
+          "id": "01",
+          "name": "01",
+          "package": "Base",
+          "layers": ["nose_skin_d24"],
+          "files": {
+            "nose_skin_d24": {
+              "Default": "items/nose/01/Default_skin_d24.png",
+              "Idle": "items/nose/01/Idle_skin_d24.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ear",
+      "label": "Ear",
+      "appearance": true,
+      "items": [
+        {
+          "id": "00",
+          "name": "00",
+          "package": "Base",
+          "layers": ["ear_skin_d10", "ear_skin_d20"],
+          "files": {
+            "ear_skin_d10": {
+              "Default": "items/ear/00/Default_skin_d10.png",
+              "Idle": "items/ear/00/Idle_skin_d10.png"
+            },
+            "ear_skin_d20": {
+              "Default": "items/ear/00/Default_skin_d20.png",
+              "Idle": "items/ear/00/Idle_skin_d20.png"
+            }
+          }
+        },
+        {
+          "id": "01",
+          "name": "01",
+          "package": "Base",
+          "layers": ["ear_skin_d10", "ear_skin_d20"],
+          "files": {
+            "ear_skin_d10": {
+              "Default": "items/ear/01/Default_skin_d10.png",
+              "Idle": "items/ear/01/Idle_skin_d10.png"
+            },
+            "ear_skin_d20": {
+              "Default": "items/ear/01/Default_skin_d20.png",
+              "Idle": "items/ear/01/Idle_skin_d20.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "facialhair",
+      "label": "FacialHair",
+      "appearance": true,
+      "items": [
+        {
+          "id": "00",
+          "name": "00",
+          "package": "Base",
+          "layers": ["facialhair_tint_d22"],
+          "files": {
+            "facialhair_tint_d22": {
+              "Default": "items/facialhair/00/Default_tint_d22.png",
+              "Idle": "items/facialhair/00/Idle_tint_d22.png"
+            }
+          }
+        },
+        {
+          "id": "01",
+          "name": "01",
+          "package": "Base",
+          "layers": ["facialhair_tint_d22"],
+          "files": {
+            "facialhair_tint_d22": {
+              "Default": "items/facialhair/01/Default_tint_d22.png",
+              "Idle": "items/facialhair/01/Idle_tint_d22.png"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}
