@@ -1,0 +1,5 @@
+{
+  "duelist":   { "name": "Дуэлянт", "mainhand": "one", "offhand": "one",   "mods": { "speed": 3, "crit": 3 } },
+  "guardian":  { "name": "Страж",   "mainhand": "one", "offhand": "shield", "mods": { "defense": 3, "hp": 30 } },
+  "berserker": { "name": "Берсерк", "mainhand": "two", "offhand": null,    "mods": { "attack": 5 } }
+}

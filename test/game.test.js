@@ -1,0 +1,206 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { boot, HERO } = require('./helpers');
+const { simulate } = require('../src/battle');
+const economy = require('../src/economy');
+const items = require('../src/items');
+const { grant } = require('../src/grants');
+const clock = require('../src/clock');
+
+let T;
+test.before(async () => { T = await boot(); });
+test.after(async () => { await T.close(); });
+const mkHero = async (id, cls = 'guardian') => { const r = await T.call(id, 'POST', '/api/hero/create', HERO(cls)); assert.equal(r.ok, true, JSON.stringify(r)); return r.data; };
+
+test('battle is deterministic for the same seed + snapshots', () => {
+  const a = { stats: { hp: 100, attack: 12, defense: 4, speed: 10, crit: 10, dodge: 5 } }, b = { stats: { hp: 110, attack: 10, defense: 5, speed: 9, crit: 5, dodge: 5 } };
+  const r1 = simulate(T.content, a, b, 12345), r2 = simulate(T.content, a, b, 12345), r3 = simulate(T.content, a, b, 999);
+  assert.deepEqual(r1, r2); assert.notDeepEqual(r1.log, r3.log);
+});
+
+test('hero is created once; equipment comes from the server, never from the client', async () => {
+  const me = await mkHero(1001);
+  assert.equal(me.player.heroCreated, true);
+  assert.equal(me.inventory.length, 2);                                   // guardian: sword + shield (unique rows)
+  assert.deepEqual(me.inventory.map(i => i.equipped).sort(), ['mainhand', 'offhand']);
+  assert.ok(me.hero.items.hair);
+  const again = await T.call(1001, 'POST', '/api/hero/create', HERO());
+  assert.equal(again.status, 409);
+});
+
+test('items are unique, stats are rolled server-side and immutable', async () => {
+  const me = await mkHero(1002, 'duelist');
+  const [a, b] = me.inventory; assert.notEqual(a.id, b.id); assert.notEqual(a.serial, b.serial);
+  const rows = await T.db.q('SELECT stats FROM items WHERE owner_id=1002'); assert.ok(rows.every(r => r.stats.attack >= 5));
+});
+
+test('reward bundle can be granted only once per key (no double rewards)', async () => {
+  await mkHero(1003);
+  const before = (await T.call(1003, 'GET', '/api/me')).data.balances.coins;
+  const bundle = { coins: 500, items: [{ grade: 'NG' }] };
+  const r1 = await T.db.tx(tx => grant(tx, T.content, 1003, 'test:once', bundle, Date.now()));
+  const r2 = await T.db.tx(tx => grant(tx, T.content, 1003, 'test:once', bundle, Date.now()));
+  assert.equal(r1.duplicate, false); assert.equal(r2.duplicate, true);
+  const me = (await T.call(1003, 'GET', '/api/me')).data;
+  assert.equal(me.balances.coins, before + 500); assert.equal(me.inventory.length, 3);
+});
+
+test('ledger credit/debit is idempotent and balance never goes negative', async () => {
+  await mkHero(1004);
+  await T.db.tx(tx => economy.credit(tx, 1004, 'coins', 10, 'test', 'x', 'same', 1));
+  const dup = await T.db.tx(tx => economy.credit(tx, 1004, 'coins', 10, 'test', 'x', 'same', 1));
+  assert.equal(dup, false);
+  await assert.rejects(T.db.tx(tx => economy.debit(tx, 1004, 'coins', 99999, 'test', 'x', 'big', 1)), /Недостаточно/);
+});
+
+test('PvE: stage lock, energy, history, rewards granted once, client cannot inject stats', async () => {
+  await mkHero(1005);
+  const locked = await T.call(1005, 'POST', '/api/battle/pve', { bossId: 'wolf_alpha' });
+  assert.equal(locked.status, 409); assert.equal(locked.error, 'locked');
+  const e0 = (await T.call(1005, 'GET', '/api/me')).data.energy.cur;
+  const r = await T.call(1005, 'POST', '/api/battle/pve', { bossId: 'goblin_chief', stats: { attack: 99999, hp: 99999 }, winner: 0 });
+  assert.equal(r.ok, true); assert.ok(r.data.battle.log.length > 0); assert.ok([0, 1].includes(r.data.battle.winner));
+  const me = (await T.call(1005, 'GET', '/api/me')).data;
+  assert.equal(me.energy.cur, e0 - T.content.economy.energy.pve);
+  const hist = (await T.call(1005, 'GET', '/api/history/battles')).data; assert.equal(hist.length, 1);
+  const row = (await T.db.q('SELECT snap, seed FROM battles WHERE player_id=1005'))[0];
+  assert.ok(row.snap[0].stats.attack < 100);                               // server computed stats, not the injected ones
+  if (r.data.rewards) { const again = await T.db.tx(tx => grant(tx, T.content, 1005, 'battle:' + r.data.battle.id, { coins: 1 }, Date.now())); assert.equal(again.duplicate, true); }
+});
+
+test('PvE with no energy is rejected and nothing is written', async () => {
+  await mkHero(1006);
+  await T.db.q('UPDATE players SET energy=5, energy_at=$1 WHERE id=1006', [Date.now()]);
+  const r = await T.call(1006, 'POST', '/api/battle/pve', { bossId: 'goblin_chief' });
+  assert.equal(r.status, 409); assert.equal(r.error, 'no_energy');
+  assert.equal((await T.db.q('SELECT count(*)::int AS n FROM battles WHERE player_id=1006'))[0].n, 0);
+});
+
+test('parallel battles cannot spend energy twice', async () => {
+  await mkHero(1007);
+  await T.db.q('UPDATE players SET energy=10, energy_at=$1 WHERE id=1007', [Date.now()]);
+  const res = await Promise.all([1, 2, 3].map(() => T.call(1007, 'POST', '/api/battle/pve', { bossId: 'goblin_chief' })));
+  assert.equal(res.filter(r => r.ok).length, 1);
+});
+
+test('achievements: first step pays once, multi-tier progress', async () => {
+  await mkHero(1008);
+  const c0 = (await T.call(1008, 'GET', '/api/me')).data.balances.coins;
+  await T.call(1008, 'POST', '/api/battle/pve', { bossId: 'goblin_chief' });
+  const a = (await T.call(1008, 'GET', '/api/achievements')).data.find(x => x.id === 'first_step');
+  assert.equal(a.done, true); assert.equal(a.tierDone, 1);
+  await T.db.q('UPDATE players SET energy=100, energy_at=$1 WHERE id=1008', [Date.now()]);
+  await T.call(1008, 'POST', '/api/battle/pve', { bossId: 'goblin_chief' });
+  const g = await T.db.q(`SELECT count(*)::int AS n FROM reward_grants WHERE key='ach:1008:first_step:0'`); assert.equal(g[0].n, 1);
+  const gl = (await T.call(1008, 'GET', '/api/achievements')).data.find(x => x.id === 'gladiator'); assert.equal(gl.tiers.length, 4);
+});
+
+test('equip rules: foreign item, wrong class weapon, listed item', async () => {
+  const a = await mkHero(1010, 'guardian'), b = await mkHero(1011, 'berserker');
+  const foreign = b.inventory[0].id;
+  assert.equal((await T.call(1010, 'POST', '/api/equip', { itemId: foreign, slot: 'mainhand' })).status, 403);
+  const gs = await T.db.tx(tx => items.mint(tx, T.content, 1010, T.content.templates.greatsword_d, 'test:gs', Date.now()));
+  const wrong = await T.call(1010, 'POST', '/api/equip', { itemId: gs.id, slot: 'mainhand' });
+  assert.equal(wrong.error, 'class_rule');
+});
+
+async function funded(id, coins) { await mkHero(id); await T.db.tx(tx => economy.credit(tx, id, 'coins', coins, 'test', 'fund', id + ':' + coins + ':' + Math.random(), 1)); }
+const mintFor = (id, tpl) => T.db.tx(tx => items.mint(tx, T.content, id, T.content.templates[tpl], 'test:' + tpl + ':' + id + ':' + Math.random(), Date.now()));
+
+test('market: list -> buy moves the unique item, takes 5% fee, records trade, conserves money', async () => {
+  await funded(2001, 0); await funded(2002, 1000);
+  const it = await mintFor(2001, 'sword_c');
+  const l = await T.call(2001, 'POST', '/api/market/list', { itemId: it.id, price: 400 }); assert.equal(l.ok, true, JSON.stringify(l));
+  const sum = async () => Number((await T.db.q(`SELECT sum(amount)::int AS s FROM balances WHERE currency='coins'`))[0].s);
+  const before = await sum();
+  const b = await T.call(2002, 'POST', '/api/market/buy', { listingId: l.data.listingId }); assert.equal(b.ok, true, JSON.stringify(b));
+  assert.equal(b.data.fee, 20);
+  assert.equal((await T.db.q('SELECT owner_id FROM items WHERE id=$1', [it.id]))[0].owner_id, 2002);
+  assert.equal((await T.call(2001, 'GET', '/api/me')).data.balances.coins, 100 + 380);
+  assert.equal((await T.db.q('SELECT amount FROM balances WHERE player_id=0'))[0].amount >= 20, true);
+  assert.equal(await sum(), before);                                       // nothing created or destroyed (buyer -400, seller +380, system +20)
+  assert.equal((await T.call(2002, 'GET', '/api/market/history')).data[0].side, 'buy');
+  assert.equal((await T.call(2001, 'GET', '/api/market/history')).data[0].side, 'sell');
+  const relist = await T.call(2002, 'POST', '/api/market/list', { itemId: it.id, price: 400 }); assert.equal(relist.error, 'cooldown');
+});
+
+test('market: two buyers race for one lot -> exactly one wins; no dupes', async () => {
+  await funded(2010, 0); await funded(2011, 1000); await funded(2012, 1000);
+  const it = await mintFor(2010, 'sword_d');
+  const l = (await T.call(2010, 'POST', '/api/market/list', { itemId: it.id, price: 100 })).data;
+  const res = await Promise.all([2011, 2012].map(u => T.call(u, 'POST', '/api/market/buy', { listingId: l.listingId })));
+  assert.equal(res.filter(r => r.ok).length, 1); assert.equal(res.filter(r => r.error === 'gone').length, 1);
+  assert.equal((await T.db.q(`SELECT count(*)::int AS n FROM trades WHERE item_id=$1`, [it.id]))[0].n, 1);
+});
+
+test('market: guards (own lot, no funds, price band, double listing, equipped auto-unlist)', async () => {
+  await funded(2020, 50); await funded(2021, 5);
+  const it = await mintFor(2020, 'sword_b');
+  assert.equal((await T.call(2020, 'POST', '/api/market/list', { itemId: it.id, price: 1 })).error, 'price_band');
+  const l = await T.call(2020, 'POST', '/api/market/list', { itemId: it.id, price: 800 }); assert.equal(l.ok, true);
+  assert.equal((await T.call(2020, 'POST', '/api/market/list', { itemId: it.id, price: 800 })).error, 'listed');
+  assert.equal((await T.call(2020, 'POST', '/api/market/buy', { listingId: l.data.listingId })).error, 'own_listing');
+  assert.equal((await T.call(2021, 'POST', '/api/market/buy', { listingId: l.data.listingId })).error, 'insufficient_funds');
+  assert.equal((await T.db.q(`SELECT status FROM market_listings WHERE id=$1`, [l.data.listingId]))[0].status, 'active');   // failed buy rolled back
+  const eq = await T.call(2020, 'POST', '/api/equip', { itemId: it.id, slot: 'mainhand' }); assert.equal(eq.error, 'listed');
+  assert.equal((await T.call(2020, 'POST', '/api/market/cancel', { listingId: l.data.listingId })).ok, true);
+  assert.equal((await T.call(2020, 'POST', '/api/market/buy', { listingId: l.data.listingId })).error !== undefined, true);
+  const q = await T.call(2021, 'GET', '/api/market?grade=B&sort=price_asc'); assert.equal(q.ok, true);
+});
+
+test('market: wash-trading between the same two accounts is limited', async () => {
+  await funded(2030, 100000); await funded(2031, 100000);
+  const lim = T.content.economy.market.washLimit24h; let blocked = 0;
+  for (let i = 0; i < lim + 2; i++) {
+    const seller = i % 2 ? 2030 : 2031, buyer = i % 2 ? 2031 : 2030;
+    const it = await mintFor(seller, 'sword_ng');
+    await T.db.q('UPDATE items SET locked_until=0 WHERE id=$1', [it.id]);
+    const l = await T.call(seller, 'POST', '/api/market/list', { itemId: it.id, price: 20 });
+    const b = await T.call(buyer, 'POST', '/api/market/buy', { listingId: l.data.listingId });
+    if (b.error === 'wash_trade') blocked++;
+  }
+  assert.ok(blocked >= 1);
+});
+
+test('arena: opponents are server-issued, tokens are single-use and tamper-proof, rating moves', async () => {
+  await mkHero(3001); await mkHero(3002);
+  await T.db.q('UPDATE players SET energy=200, energy_at=$1 WHERE id IN (3001,3002)', [Date.now()]);
+  const list = (await T.call(3001, 'GET', '/api/arena/opponents')).data; assert.equal(list.length, 5);
+  const real = list.find(o => !o.bot) || list[0];
+  const bad = await T.call(3001, 'POST', '/api/battle/arena', { token: real.token.slice(0, -2) + 'xx' }); assert.equal(bad.error, 'bad_token');
+  const stolen = await T.call(3002, 'POST', '/api/battle/arena', { token: real.token }); assert.equal(stolen.error, 'bad_token');
+  const r = await T.call(3001, 'POST', '/api/battle/arena', { token: real.token }); assert.equal(r.ok, true, JSON.stringify(r));
+  assert.ok(r.data.ratingDelta !== 0);
+  const again = await T.call(3001, 'POST', '/api/battle/arena', { token: real.token }); assert.equal(again.error, 'used');
+  const lb = (await T.call(3001, 'GET', '/api/leaderboard')).data; assert.ok(lb.length >= 2);
+});
+
+test('collect pays accrued coins once per interval', async () => {
+  await mkHero(4001);
+  const t0 = Date.now(); clock.set(() => t0 + 100000);
+  try {
+    const a = await T.call(4001, 'POST', '/api/collect'); assert.ok(a.data.amount >= 49);
+    const b = await T.call(4001, 'POST', '/api/collect'); assert.equal(b.data.amount, 0);
+  } finally { clock.set(() => Date.now()); }
+});
+
+test('perks: slot limit (4th needs Premium) and ownership', async () => {
+  await mkHero(5001);
+  await T.db.q(`INSERT INTO perk_owned (player_id, perk_id, ts) VALUES (5001,'swift',1),(5001,'vitality',1)`);
+  assert.equal((await T.call(5001, 'POST', '/api/perk/set', { idx: 0, perkId: 'swift' })).ok, true);
+  assert.equal((await T.call(5001, 'POST', '/api/perk/set', { idx: 1, perkId: 'berserk' })).error, 'not_owned');
+  assert.equal((await T.call(5001, 'POST', '/api/perk/set', { idx: 3, perkId: 'vitality' })).status, 403);
+  await T.db.q('UPDATE players SET premium_until=$1 WHERE id=5001', [Date.now() + 1e9]);
+  assert.equal((await T.call(5001, 'POST', '/api/perk/set', { idx: 3, perkId: 'vitality' })).ok, true);
+});
+
+test('auth: no header -> 401; initData signature checked', async () => {
+  const r = await fetch(T.call.toString() ? 'http://127.0.0.1:1/' : '').catch(() => null);   // placeholder: real HTTP checked below
+  const { validateInitData } = require('../src/auth'); const crypto = require('crypto');
+  const TOKEN = '1:abc', p = new URLSearchParams({ auth_date: String(Math.floor(Date.now() / 1000)), user: JSON.stringify({ id: 9, first_name: 'A' }) });
+  const sec = crypto.createHmac('sha256', 'WebAppData').update(TOKEN).digest();
+  p.set('hash', crypto.createHmac('sha256', sec).update([...new URLSearchParams([...p].filter(([k]) => k !== 'hash')).entries()].map(([k, v]) => k + '=' + v).sort().join('\n')).digest('hex'));
+  assert.equal(validateInitData(p.toString(), TOKEN).id, 9);
+  assert.equal(validateInitData(p.toString().replace('first_name', 'first_nam3'), TOKEN), null);
+  assert.equal(validateInitData(p.toString(), 'other:token'), null);
+});

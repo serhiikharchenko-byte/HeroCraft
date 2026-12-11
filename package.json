@@ -1,9 +1,11 @@
 {
   "name": "herocraft",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Hero Craft - Telegram Mini App (static host for the PixiJS player and exported CC2D assets)",
+  "description": "Hero Craft - Telegram Mini App: authoritative game server + PixiJS client",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" }
+  "scripts": { "start": "node server.js", "test": "node --test test/game.test.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "pg": "^8.13.0" },
+  "devDependencies": { "@electric-sql/pglite": "^0.2.17" }
 }

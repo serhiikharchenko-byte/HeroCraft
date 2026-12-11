@@ -1,0 +1,34 @@
+const players = require('./players');
+const economy = require('./economy');
+const items = require('./items');
+const combat = require('./combat');
+const ach = require('./achievements');
+const { expNeeded } = require('./stats');
+
+async function bossList(tx, content, pid) {
+  const wins = {}; for (const r of await tx.q('SELECT boss_id, wins FROM boss_progress WHERE player_id=$1', [pid])) wins[r.boss_id] = r.wins;
+  return content.stages.map(st => ({ id: st.id, name: st.name, bosses: st.bosses.map(b => {
+    const idx = content.bossOrder.indexOf(b.id), unlocked = idx === 0 || (wins[content.bossOrder[idx - 1]] || 0) > 0;
+    return { id: b.id, name: b.name, level: b.level, wins: wins[b.id] || 0, unlocked, rewards: b.rewards, dropGrades: Object.keys(b.drop.grades), power: Math.round(Object.entries(content.economy.power).reduce((t, [k, w]) => t + (b.stats[k] || 0) * w, 0)) };
+  }) }));
+}
+async function getMe(tx, content, pid, now) {
+  const p = (await tx.q('SELECT * FROM players WHERE id=$1', [pid]))[0];
+  const c = await combat.loadCombatant(tx, content, pid);
+  const inv = await items.inventory(tx, content, pid);
+  const owned = (await tx.q('SELECT perk_id FROM perk_owned WHERE player_id=$1', [pid])).map(r => r.perk_id);
+  const slots = await tx.q('SELECT idx, perk_id FROM perk_slots WHERE player_id=$1 ORDER BY idx', [pid]);
+  const cur = players.energyNow(content, p, now), e = content.economy.energy;
+  const next = cur >= e.max ? 0 : e.regenSec - Math.floor(((now - p.energy_at) / 1000) % e.regenSec);
+  return {
+    player: { id: p.id, name: p.name, level: p.level, exp: p.exp, expNeed: expNeed(content, p.level), rating: p.rating, power: c.power, cls: p.cls, heroCreated: p.hero_created, premium: players.isPremium(p, now) },
+    balances: await economy.balances(tx, pid), stats: c.stats, hero: c.appearance, bodyType: (p.hero || {}).body,
+    energy: { cur, max: e.max, regenSec: e.regenSec, nextIn: next, costs: { pve: e.pve, arena: e.arena } },
+    inventory: inv, perks: { owned, slots, slotCount: content.economy.perkSlotsBase + (players.isPremium(p, now) ? content.economy.premium.perkSlots : 0), all: content.perks },
+    classes: content.classes, grades: content.grades, order: content.order,
+    collect: { perSec: content.economy.collect.perSec, cap: content.economy.collect.cap, ready: Math.min(content.economy.collect.cap, Math.floor((now - Number(p.collect_at)) / 1000 * content.economy.collect.perSec)) },
+    contentVersion: content.version,
+  };
+}
+const expNeed = (content, level) => expNeeded(content, level);
+module.exports = { getMe, bossList };

@@ -1,0 +1,36 @@
+const { GameError } = require('./errors');
+const { grant } = require('./grants');
+const items = require('./items');
+
+const HEX = /^#[0-9a-fA-F]{6}$/, ID = /^[\w\- .]{1,48}$/;
+// allowed appearance ids per body come from the exported manifests that the server itself serves (if present)
+function appearanceFromManifests(m) {          // m = { Male: manifest, Female: manifest }
+  const out = {};
+  for (const [bt, man] of Object.entries(m || {})) { out[bt] = {}; for (const s of man.slots || []) if (s.appearance) out[bt][s.id] = new Set((s.items || []).map(i => i.id)); }
+  return out;
+}
+async function create(tx, content, pid, input, allowed, now) {
+  const p = (await tx.q('SELECT * FROM players WHERE id=$1 FOR UPDATE', [pid]))[0];
+  if (p.hero_created) throw new GameError('already', 'Герой уже создан: внешность меняется только при создании', 409);
+  if (!input || !['Male', 'Female'].includes(input.body)) throw new GameError('bad_body', 'Выберите пол');
+  if (!content.classes[input.cls]) throw new GameError('bad_class', 'Неизвестный класс');
+  if (!HEX.test(input.skin || '')) throw new GameError('bad_skin', 'Неверный цвет кожи');
+  const colors = {}; for (const [k, v] of Object.entries(input.colors || {})) { if (!ID.test(k) || !HEX.test(v)) throw new GameError('bad_color', 'Неверный цвет'); colors[k] = v; }
+  const app = {}, ok = allowed && allowed[input.body];
+  for (const [slot, id] of Object.entries(input.items || {})) {
+    if (!ID.test(slot) || !ID.test(String(id))) throw new GameError('bad_item', 'Неверный элемент внешности');
+    if (ok && !(ok[slot] && ok[slot].has(id))) continue;                  // not an appearance slot / not in the export: ignored (equipment is NEVER taken from the client)
+    app[slot] = id;
+  }
+  const hero = { body: input.body, skin: input.skin, colors, items: app };
+  await tx.q('UPDATE players SET hero=$1, cls=$2, hero_created=true WHERE id=$3', [JSON.stringify(hero), input.cls, pid]);
+  const c = content.classes[input.cls];
+  const starter = [c.mainhand === 'two' ? 'greatsword_ng' : 'sword_ng'];
+  if (c.offhand === 'one') starter.push('sword_ng'); if (c.offhand === 'shield') starter.push('shield_ng');
+  const g = await grant(tx, content, pid, 'starter:' + pid, { coins: 100, items: starter.map(t => ({ templateId: t })) }, now);
+  const slots = ['mainhand', 'offhand']; let k = 0;
+  for (const it of (g.applied ? g.applied.items : [])) await items.equip(tx, content, pid, it.id, slots[k++]);
+  await require('./combat').refreshPower(tx, content, pid);
+  return hero;
+}
+module.exports = { create, appearanceFromManifests };

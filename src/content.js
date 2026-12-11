@@ -1,0 +1,40 @@
+// Game content (items, grades, perks, bosses, achievements, economy) is DATA in src/content/*.json.
+// New grade / item family / perk / boss / achievement = edit JSON, no code changes.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+function load(dir = path.join(__dirname, 'content')) {
+  const read = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+  const economy = read('economy.json'), gradesJson = read('grades.json'), classes = read('classes.json');
+  const families = read('item_families.json').families, perks = read('perks.json').perks;
+  const stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
+  const order = gradesJson.order, grades = gradesJson.grades;
+
+  const templates = {};
+  for (const fam of families) {
+    order.forEach((g, gi) => {
+      const m = grades[g].statMult, stats = {};
+      for (const [k, [a, b]] of Object.entries(fam.stats)) stats[k] = [Math.max(1, Math.round(a * m)), Math.max(1, Math.round(b * m))];
+      const id = fam.id + '_' + g.toLowerCase();
+      templates[id] = { id, family: fam.id, name: fam.name + (g === 'NG' ? '' : ' [' + g + ']'), slots: fam.slots, weapon: fam.weapon || null, grade: g, gradeIdx: gi,
+        stats, value: grades[g].value, visual: fam.visual };
+    });
+  }
+  const bossById = {}, bossOrder = [];
+  stages.forEach((st, si) => st.bosses.forEach(b => { bossById[b.id] = { ...b, stage: st.id, stageIdx: si }; bossOrder.push(b.id); }));
+
+  // ---- validation (fail fast on broken content)
+  for (const [id, a] of Object.entries(achievements)) for (const t of a.tiers) {
+    if (t.reward.perk && !perks[t.reward.perk]) throw new Error(`achievement ${id}: unknown perk ${t.reward.perk}`);
+    if (t.reward.item && !grades[t.reward.item.grade]) throw new Error(`achievement ${id}: unknown grade`);
+  }
+  for (const b of Object.values(bossById)) for (const g of Object.keys(b.drop.grades)) if (!grades[g]) throw new Error(`boss ${b.id}: unknown grade ${g}`);
+  const stat = new Set(['hp', 'attack', 'defense', 'speed', 'crit', 'dodge']);
+  for (const t of Object.values(templates)) for (const k of Object.keys(t.stats)) if (!stat.has(k)) throw new Error(`item ${t.id}: unknown stat ${k}`);
+
+  const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perks, stages, achievements])).digest('hex').slice(0, 10);
+  return { economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
+    visualFor(tpl, bodyType) { const l = (tpl.visual[bodyType] || tpl.visual.Male || []); return l.length ? l[tpl.gradeIdx % l.length] : null; } };
+}
+module.exports = { load };

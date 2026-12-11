@@ -1,0 +1,75 @@
+const { GameError } = require('./errors');
+const clock = require('./clock');
+const auth = require('./auth');
+const players = require('./players');
+const economy = require('./economy');
+const items = require('./items');
+const combat = require('./combat');
+const market = require('./market');
+const perks = require('./perks');
+const ach = require('./achievements');
+const me = require('./me');
+const hero = require('./hero');
+
+function createApi({ db, content, allowedAppearance, botToken }) {
+  const buckets = new Map();
+  function rateOk(pid) {                                    // token bucket per player
+    const r = content.economy.rate, t = Date.now(); let b = buckets.get(pid) || { n: r.burst, t };
+    b.n = Math.min(r.burst, b.n + (t - b.t) / 1000 * r.perSec); b.t = t;
+    if (b.n < 1) { buckets.set(pid, b); return false; } b.n -= 1; buckets.set(pid, b); return true;
+  }
+  const int = (v, name) => { if (!Number.isInteger(v)) throw new GameError('bad_' + name, 'Некорректный параметр ' + name); return v; };
+  const str = (v, name, max = 80) => { if (typeof v !== 'string' || !v || v.length > max) throw new GameError('bad_' + name, 'Некорректный параметр ' + name); return v; };
+
+  const R = {
+    'GET /api/me': (tx, c) => me.getMe(tx, content, c.pid, c.now),
+    'POST /api/hero/create': async (tx, c) => { await hero.create(tx, content, c.pid, c.body, allowedAppearance, c.now); return me.getMe(tx, content, c.pid, c.now); },
+    'GET /api/inventory': (tx, c) => items.inventory(tx, content, c.pid),
+    'POST /api/equip': async (tx, c) => { await players.lock(tx, c.pid); await items.equip(tx, content, c.pid, str(c.body.itemId, 'itemId'), str(c.body.slot, 'slot')); await combat.refreshPower(tx, content, c.pid); return me.getMe(tx, content, c.pid, c.now); },
+    'POST /api/unequip': async (tx, c) => { await players.lock(tx, c.pid); await items.unequip(tx, c.pid, str(c.body.slot, 'slot')); await combat.refreshPower(tx, content, c.pid); return me.getMe(tx, content, c.pid, c.now); },
+    'POST /api/perk/set': async (tx, c) => { await perks.setSlot(tx, content, c.pid, int(c.body.idx, 'idx'), c.body.perkId || null, c.now); return me.getMe(tx, content, c.pid, c.now); },
+    'POST /api/collect': async (tx, c) => {
+      const p = await players.lock(tx, c.pid), cf = content.economy.collect;
+      const amount = Math.min(cf.cap, Math.floor((c.now - Number(p.collect_at)) / 1000 * cf.perSec));
+      if (amount <= 0) return { amount: 0 };
+      await tx.q('UPDATE players SET collect_at=$1 WHERE id=$2', [c.now, c.pid]);
+      await economy.credit(tx, c.pid, 'coins', amount, 'collect', 'collect', c.pid + ':' + c.now, c.now);
+      return { amount };
+    },
+    'GET /api/bosses': (tx, c) => me.bossList(tx, content, c.pid),
+    'POST /api/battle/pve': (tx, c) => combat.pve(tx, content, c.pid, str(c.body.bossId, 'bossId'), c.now),
+    'GET /api/arena/opponents': (tx, c) => combat.opponents(tx, content, c.pid, c.now),
+    'POST /api/battle/arena': (tx, c) => combat.arena(tx, content, c.pid, str(c.body.token, 'token', 300), c.now),
+    'GET /api/history/battles': (tx, c) => combat.history(tx, c.pid),
+    'GET /api/achievements': (tx, c) => ach.list(tx, content, c.pid),
+    'GET /api/leaderboard': async (tx) => (await tx.q('SELECT id, name, level, rating, power FROM players WHERE hero_created AND id>0 ORDER BY rating DESC, id ASC LIMIT 50')).map((r, i) => ({ rank: i + 1, ...r })),
+    'GET /api/market': (tx, c) => market.search(tx, content, c.query, c.pid),
+    'POST /api/market/list': (tx, c) => market.list(tx, content, c.pid, str(c.body.itemId, 'itemId'), int(c.body.price, 'price'), c.now),
+    'POST /api/market/cancel': async (tx, c) => { await market.cancel(tx, content, c.pid, int(c.body.listingId, 'listingId')); return { ok: true }; },
+    'POST /api/market/buy': async (tx, c) => { const r = await market.buy(tx, content, c.pid, int(c.body.listingId, 'listingId'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
+    'GET /api/market/history': (tx, c) => market.history(tx, content, c.pid),
+  };
+
+  return async function handle(req, res, url, readBody) {
+    const send = (code, obj) => { const b = JSON.stringify(obj); res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(b); };
+    const route = R[req.method + ' ' + url.pathname];
+    if (!route) return send(404, { ok: false, error: 'not_found' });
+    const user = auth.authenticate(req, botToken);
+    if (!user) return send(401, { ok: false, error: 'unauthorized' });
+    if (!rateOk(user.id)) return send(429, { ok: false, error: 'rate_limited' });
+    let body = {};
+    if (req.method === 'POST') { try { body = JSON.parse((await readBody(req, 16 * 1024)) || '{}'); } catch (e) { return send(400, { ok: false, error: 'bad_json' }); } }
+    const query = Object.fromEntries(url.searchParams);
+    try {
+      const now = clock.now();
+      const data = await db.tx(async tx => { await players.ensure(tx, content, user.id, user.name, now); return route(tx, { pid: user.id, body, query, now }); });
+      return send(200, { ok: true, data });
+    } catch (e) {
+      if (e instanceof GameError) return send(e.status, { ok: false, error: e.code, message: e.message });
+      if (e && (e.code === '23505' || e.code === '23514')) return send(409, { ok: false, error: 'conflict', message: 'Конфликт данных, повторите' });
+      console.error('[api]', req.method, url.pathname, e);
+      return send(500, { ok: false, error: 'server_error' });
+    }
+  };
+}
+module.exports = { createApi };

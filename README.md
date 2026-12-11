@@ -27,17 +27,16 @@ Developer panel: `http://localhost:3000/?dev=1`
 3. Settings -> Networking -> Generate Domain (HTTPS is required by Telegram).
 4. Health check path: `/healthz`.
 
-## 3. Telegram bot (login + menu button)
-1. @BotFather -> `/newbot` -> copy the **token** (never commit it).
-2. Railway -> your service -> **Variables**:
-   * `BOT_TOKEN` = the token from BotFather
-   * `DATA_DIR` = `/data` (optional but recommended: add a **Volume** mounted at `/data`, otherwise heroes are lost on redeploy)
-3. Redeploy. On start the server by itself:
-   * sets the bot **webhook** (`/tg/<secret>`), the **menu button "Играть"** and the `/start` command
-   * `/start` answers with a "⚔️ Играть" button that opens the Mini App
-4. Login: the Mini App sends Telegram `initData` to `/api/auth`; the server verifies the HMAC signature with `BOT_TOKEN`.
-   The hero is stored per Telegram user id (`/api/hero`), so the same account gets the same hero on every device.
-   Without `BOT_TOKEN` the game still opens in a normal browser (hero stays in localStorage).
+## 3. Database + Telegram bot
+1. Railway -> **New -> Database -> PostgreSQL**. Railway adds `DATABASE_URL` to the service (link it if needed). Without it the server runs on an embedded dev DB (data is lost on restart).
+2. @BotFather -> `/newbot` -> copy the **token** (never commit it).
+3. Service **Variables**: `BOT_TOKEN` = token, optional `TOKEN_SECRET` = long random string (signs arena opponent tokens).
+   **Never set `DEV_AUTH` on Railway.**
+4. Redeploy. The server migrates the DB, sets the bot webhook, menu button and `/start`.
+5. Login: the Mini App sends `initData`; the server verifies the HMAC. All game state (hero, items, money, battles) lives in PostgreSQL.
+
+Local: `npm install && DEV_AUTH=1 npm start`, open `http://localhost:3000/?du=1` (any numeric id). Tests: `npm test`.
+See `docs/ARCHITECTURE.md`.
 
 ## Size tips (mobile WebView)
 * frame 256x256 is plenty on phones; 512x512 only if you need big close-ups

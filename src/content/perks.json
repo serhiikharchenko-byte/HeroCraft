@@ -1,0 +1,11 @@
+{
+  "_doc": "Perk = list of stat modifiers {add, mul}. New perks: just add an entry.",
+  "perks": {
+    "iron_skin":   { "name": "Железная кожа", "grade": "C", "mods": { "defense": { "mul": 0.10 } } },
+    "sharp_eye":   { "name": "Зоркий глаз",   "grade": "C", "mods": { "crit": { "add": 4 } } },
+    "swift":       { "name": "Проворство",    "grade": "D", "mods": { "speed": { "add": 3 }, "dodge": { "add": 2 } } },
+    "vitality":    { "name": "Живучесть",     "grade": "D", "mods": { "hp": { "mul": 0.08 } } },
+    "berserk":     { "name": "Ярость",        "grade": "B", "mods": { "attack": { "mul": 0.12 } } },
+    "gladiator":   { "name": "Дух гладиатора","grade": "A", "mods": { "attack": { "mul": 0.08 }, "hp": { "mul": 0.08 } } }
+  }
+}

@@ -1,0 +1,53 @@
+const crypto = require('crypto');
+const { GameError } = require('./errors');
+const { randInt, weighted } = require('./rng');
+
+function rollStats(tpl) { const s = {}; for (const [k, [a, b]] of Object.entries(tpl.stats)) s[k] = randInt(a, b); return s; }
+
+// Creates a NEW unique item. mintKey is UNIQUE in the DB: the same reward can never mint the same item twice.
+async function mint(tx, content, pid, tpl, mintKey, ts) {
+  const id = crypto.randomUUID(), stats = rollStats(tpl);
+  const r = await tx.q(`INSERT INTO items (id,template_id,grade,stats,owner_id,mint_key,minted_at) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (mint_key) DO NOTHING RETURNING id, serial`,
+    [id, tpl.id, tpl.grade, JSON.stringify(stats), pid, mintKey, ts]);
+  if (!r.length) return null;                                      // already minted for this key
+  return { id, serial: r[0].serial, template_id: tpl.id, grade: tpl.grade, stats, name: tpl.name };
+}
+function pickTemplate(content, grade, filter) {                    // filter: {slot?, family?, weaponKinds?}
+  const c = filter && filter.cls ? content.classes[filter.cls] : null;
+  const all = Object.values(content.templates).filter(t => t.grade === grade
+    && (!filter || ((!filter.slot || t.slots.includes(filter.slot)) && (!filter.family || t.family === filter.family)))
+    && (!c || !t.weapon || t.weapon === c.mainhand || t.weapon === c.offhand));        // drops fit the player's class
+  if (!all.length) throw new GameError('no_template', 'Нет шаблона предмета для грейда ' + grade, 500);
+  return all[crypto.randomInt(0, all.length)];
+}
+async function equippedRows(tx, pid) {
+  return tx.q(`SELECT e.slot, i.id, i.serial, i.template_id, i.grade, i.stats FROM equipped e JOIN items i ON i.id = e.item_id WHERE e.player_id=$1`, [pid]);
+}
+async function equip(tx, content, pid, itemId, slot) {
+  const r = await tx.q('SELECT * FROM items WHERE id=$1 FOR UPDATE', [itemId]);
+  if (!r.length || r[0].owner_id !== pid) throw new GameError('not_owner', 'Предмет не ваш', 403);
+  const it = r[0], tpl = content.templates[it.template_id];
+  if (!tpl.slots.includes(slot)) throw new GameError('bad_slot', 'Предмет не подходит в этот слот');
+  if ((await tx.q(`SELECT 1 FROM market_listings WHERE item_id=$1 AND status='active'`, [itemId])).length) throw new GameError('listed', 'Предмет выставлен на рынок', 409);
+  const p = (await tx.q('SELECT cls FROM players WHERE id=$1', [pid]))[0], cls = content.classes[p.cls];
+  if (!cls) throw new GameError('no_class', 'Сначала создайте героя', 409);
+  if (tpl.weapon) {                                                // class rules: duelist 1h+1h, guardian 1h+shield, berserker 2h
+    const want = slot === 'mainhand' ? cls.mainhand : slot === 'offhand' ? cls.offhand : null;
+    if (want !== tpl.weapon) throw new GameError('class_rule', `Класс «${cls.name}» не может использовать это оружие в этой руке`);
+  }
+  await tx.q('DELETE FROM equipped WHERE player_id=$1 AND (slot=$2 OR item_id=$3)', [pid, slot, itemId]);
+  await tx.q('INSERT INTO equipped (player_id,slot,item_id) VALUES ($1,$2,$3)', [pid, slot, itemId]);
+}
+async function unequip(tx, pid, slot) { await tx.q('DELETE FROM equipped WHERE player_id=$1 AND slot=$2', [pid, slot]); }
+async function inventory(tx, content, pid) {
+  const rows = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.locked_until, e.slot AS equipped_slot,
+      (SELECT l.id FROM market_listings l WHERE l.item_id=i.id AND l.status='active') AS listing_id
+    FROM items i LEFT JOIN equipped e ON e.item_id=i.id WHERE i.owner_id=$1 ORDER BY i.serial DESC`, [pid]);
+  return rows.map(r => publicItem(content, r));
+}
+function publicItem(content, r) {
+  const t = content.templates[r.template_id];
+  return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats,
+    equipped: r.equipped_slot || null, listingId: r.listing_id || null, lockedUntil: Number(r.locked_until || 0) };
+}
+module.exports = { mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem, rollStats };

@@ -1,0 +1,11 @@
+{
+  "order": ["NG", "D", "C", "B", "A", "S"],
+  "grades": {
+    "NG": { "name": "Без грейда", "statMult": 1.0, "value": 20,    "color": "#9aa0a6" },
+    "D":  { "name": "D",          "statMult": 1.6, "value": 60,    "color": "#7bc96f" },
+    "C":  { "name": "C",          "statMult": 2.5, "value": 200,   "color": "#4aa3ff" },
+    "B":  { "name": "B",          "statMult": 4.0, "value": 700,   "color": "#b06bff" },
+    "A":  { "name": "A",          "statMult": 6.5, "value": 2500,  "color": "#ff9a2e" },
+    "S":  { "name": "S",          "statMult": 10,  "value": 10000, "color": "#ff4d4d" }
+  }
+}

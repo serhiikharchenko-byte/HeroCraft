@@ -300,7 +300,18 @@
 'use strict';
 
 // Telegram Mini App: optional, never required.
-let tgUser = null, serverHero = null;      // filled by the Telegram login (/api/auth)
+let tgUser = null, serverHero = null;      // filled by the server login (/api/me)
+let srv = null, srvHeaders = null;          // srv = last /api/me snapshot (server is the source of truth for money, items, battles)
+async function api(method, path, body) {
+  try {
+    const r = await fetch(path, { method, headers: { ...srvHeaders, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    return await r.json();
+  } catch (e) { return { ok: false, error: 'network', message: 'Нет связи с сервером' }; }
+}
+async function srvLoad() {
+  const r = await api('GET', '/api/me'); if (!r.ok) return false;
+  srv = r.data; srv.__t = Date.now(); tgUser = { name: srv.player.name }; serverHero = srv.player.heroCreated ? srv.hero : null; return true;
+}
 const authReady = new Promise(resolve => {
   const done = () => resolve();
   try {
@@ -310,15 +321,14 @@ const authReady = new Promise(resolve => {
       try {
         const w = Telegram.WebApp; w.ready(); w.expand();
         if (w.initData && location.protocol !== 'file:') {
-          const r = await fetch('/api/auth', { method: 'POST', headers: { 'X-Init-Data': w.initData } });
-          if (r.ok) { const j = await r.json(); tgUser = j.user; serverHero = j.hero; }
+          srvHeaders = { 'X-Init-Data': w.initData }; await srvLoad();
         }
       } catch (e) { console.warn('telegram auth failed', e); }
       done();
     };
-    s.onerror = done;
+    s.onerror = async () => { const du = new URLSearchParams(location.search).get('du'); if (du) { srvHeaders = { 'X-Dev-User': du }; await srvLoad(); } done(); };
     document.head.appendChild(s);
-    setTimeout(done, 4000);
+    setTimeout(done, 6000);
   } catch (e) { done(); }
 });
 
@@ -826,33 +836,44 @@ const ENERGY = { max: 250, battle: 25, regenSec: 20 };      // 1 энергия 
 let hs = { coins: 0, cups: 0, balance: 0, power: 0, last: Date.now(), energy: 100, eAt: Date.now() };
 try { Object.assign(hs, JSON.parse(localStorage.getItem('hc_state') || '{}')); } catch (e) {}
 const saveHs = () => { try { localStorage.setItem('hc_state', JSON.stringify(hs)); } catch (e) {} };
-const accrued = () => Math.min(HOME.cap, Math.floor((Date.now() - hs.last) / 1000 * HOME.rate));
+const accrued = () => srv ? Math.min(srv.collect.cap, srv.collect.ready + Math.floor(Math.max(0, (Date.now() - (srv.__t || Date.now())) / 1000) * srv.collect.perSec)) : Math.min(HOME.cap, Math.floor((Date.now() - hs.last) / 1000 * HOME.rate));
 let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1600); }
 const powerOfItems = (m, items) => 50 + 30 * (m ? m.slots.filter(s => !s.appearance && items && items[s.id]).length : 0);   // БМ: заглушка, потом считает сервер по характеристикам
-function energyNow() { return Math.min(ENERGY.max, hs.energy + Math.floor((Date.now() - hs.eAt) / 1000 / ENERGY.regenSec)); }
+function energyNow() { if (srv) return Math.min(srv.energy.max, hs.energy + Math.floor((Date.now() - hs.eAt) / 1000 / srv.energy.regenSec)); return Math.min(ENERGY.max, hs.energy + Math.floor((Date.now() - hs.eAt) / 1000 / ENERGY.regenSec)); }
+async function srvRefresh() { const r = await api('GET', '/api/me'); if (r.ok) { srv = r.data; srv.__t = Date.now(); } }
+function syncHs() {
+  hs.coins = srv.balances.coins || 0; hs.balance = srv.balances.gems || 0; hs.cups = srv.player.rating; hs.power = srv.player.power;
+  hs.energy = srv.energy.cur; hs.eAt = Date.now() - (srv.energy.regenSec - (srv.energy.nextIn || srv.energy.regenSec)) * 1000;
+}
 function spendEnergy(n) {
+  if (srv) return true;                                    // the server spends the energy
   const cur = energyNow();
   if (cur < n) { const s = (n - cur) * ENERGY.regenSec - Math.floor((Date.now() - hs.eAt) / 1000) % ENERGY.regenSec; toast('Не хватает энергии. Ещё ~' + Math.ceil(s / 60) + ' мин'); return false; }
   hs.energy = cur - n; hs.eAt = Date.now(); saveHs(); return true;
 }
-function enterBattle() { if (spendEnergy(ENERGY.battle)) startBattle(); }
+function enterBattle() { if (srv) return startBattleSrv(); if (spendEnergy(ENERGY.battle)) startBattle(); }
 function renderHud() {
   const nm = (tgUser && tgUser.name) || 'Герой';
   $('hdName').textContent = nm; $('hdAv').textContent = nm.trim().charAt(0).toUpperCase() || 'Г';
-  hs.power = powerOfItems(manifest, selected);
+  if (srv) syncHs(); else hs.power = powerOfItems(manifest, selected);
   $('hdPower').textContent = hs.power;
   const en = energyNow(); $('enBar').style.width = en / ENERGY.max * 100 + '%'; $('enTxt').textContent = en + ' / ' + ENERGY.max;
   $('enTimer').textContent = en >= ENERGY.max ? '' : '+1 через ' + (ENERGY.regenSec - Math.floor((Date.now() - hs.eAt) / 1000) % ENERGY.regenSec) + ' с';
   $('battleCost').textContent = ENERGY.battle + ' ⚡'; $('btnBattle').classList.toggle('low', en < ENERGY.battle);
-  $('stAtk').textContent = Math.round(((BATTLE.dmg[0] + BATTLE.dmg[1]) / 2) * (.75 + hs.power / 400)); $('stPow').textContent = hs.power; $('stHp').textContent = BATTLE.hp; $('hdCups').textContent = hs.cups; $('hdCoins').textContent = hs.coins; $('hdBal').textContent = hs.balance;
+  $('stAtk').textContent = srv ? srv.stats.attack : Math.round(((BATTLE.dmg[0] + BATTLE.dmg[1]) / 2) * (.75 + hs.power / 400)); $('stPow').textContent = hs.power; $('stHp').textContent = srv ? srv.stats.hp : BATTLE.hp; $('hdCups').textContent = hs.cups; $('hdCoins').textContent = hs.coins; $('hdBal').textContent = hs.balance;
   const a = accrued(), b = $('btnCollect');
   b.textContent = a > 0 ? 'СБОР +' + a : 'СБОР'; b.classList.toggle('ready', a > 0);
   $('accInfo').textContent = a >= HOME.cap ? 'Чучело полное' : 'копится…';
 }
 setInterval(() => { if (document.body.classList.contains('home')) renderHud(); }, 500);
 $('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span>' + HOME.icons[i] + '</span>' + txt; b.onclick = () => toast(name + ' — скоро'); $('sideMenu').appendChild(b); });
-$('btnCollect').onclick = () => {
+$('btnCollect').onclick = async () => {
+  if (srv) {
+    const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
+    const r = await api('POST', '/api/collect'); if (!r.ok) { toast(r.message || 'Ошибка'); return; }
+    await srvRefresh(); renderHud(); toast(r.data.amount > 0 ? '+' + r.data.amount + ' монет' : 'Пока нечего собирать'); return;
+  }
   const a = accrued();
   const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
   if (a <= 0) { toast('Пока нечего собирать'); return; }
@@ -1013,14 +1034,18 @@ function floatText(f, txt, crit) {                 // синяя «звезда�
   c.position.set(f.baseX + f.dx, f.groundY - app.screen.height * 0.34); bfx.addChild(c);
   const y0 = c.y; tween(900, p => { c.y = y0 - 40 * p; c.scale.set(p < .15 ? .6 + p * 2.7 : 1); c.alpha = p < .7 ? 1 : 1 - (p - .7) / .3; }).then(() => { bfx.removeChild(c); c.destroy({ children: true }); });
 }
-async function strike(a, d) {                      // a бьёт d
+async function strike(a, d, ev) {                      // a бьёт d
   const dir = a.mirror ? -1 : 1, atk = a.attackName();
   if (atk) { await a.loadAnim(atk); a.play(atk, true); }
   const dist = app.screen.width * 0.22;
   let hit = false;
   await tween(520, p => {
     a.dx = dir * Math.sin(p * Math.PI) * dist; a.root.x = a.baseX + a.dx;
-    if (!hit && p > 0.5) { hit = true; const crit = Math.random() < .2; const dmg = Math.round((BATTLE.dmg[0] + Math.floor(Math.random() * (BATTLE.dmg[1] - BATTLE.dmg[0] + 1))) * (.75 + a.power / 400) * (crit ? 1.7 : 1)); d.hp -= dmg; setHp(fighters.indexOf(d)); d.flash(160); floatText(d, '-' + dmg, crit); }
+    if (!hit && p > 0.5 && ev) {
+      hit = true;
+      if (ev.t === 'hit') { floatText(d, '-' + ev.dmg, ev.crit); d.flash(160); } else floatText(d, 'Мимо', false);
+      fighters[0].hp = ev.hp[0]; fighters[1].hp = ev.hp[1]; setHp(0); setHp(1);
+    } else if (!hit && p > 0.5) { hit = true; const crit = Math.random() < .2; const dmg = Math.round((BATTLE.dmg[0] + Math.floor(Math.random() * (BATTLE.dmg[1] - BATTLE.dmg[0] + 1))) * (.75 + a.power / 400) * (crit ? 1.7 : 1)); d.hp -= dmg; setHp(fighters.indexOf(d)); d.flash(160); floatText(d, '-' + dmg, crit); }
   });
   a.dx = 0; a.root.x = a.baseX;
 }
@@ -1057,6 +1082,34 @@ async function startBattle() {
   $('btName1').textContent = me.name; $('btName2').textContent = foe.name + ' (тест)';
   setHp(0); setHp(1); layoutBattle();
   $('btLoading').hidden = true; busy = false; $('btAtk').disabled = false;
+}
+async function startBattleSrv() {
+  if (!manifest || !bodies.length) { toast('Сначала загрузите экспорт'); return; }
+  const bl = await api('GET', '/api/bosses'); if (!bl.ok) { toast(bl.message || 'Ошибка сервера'); return; }
+  const open = bl.data.flatMap(st => st.bosses).filter(b => b.unlocked); const boss = open[open.length - 1];
+  const r = await api('POST', '/api/battle/pve', { bossId: boss.id });
+  if (!r.ok) { toast(r.error === 'no_energy' ? 'Не хватает энергии' : (r.message || 'Ошибка боя')); return; }
+  const B = r.data.battle, token = ++battleToken;
+  document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
+  $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = 'Идёт бой…'; busy = true;
+  for (const f of fighters) f.root.destroy({ children: true });
+  fighters = []; bworld.removeChildren(); bworld.addChild(bsky, bfx); layoutBattle();
+  const me = new Fighter(B.fighters[0].appearance, false, B.fighters[0].name), foe = new Fighter(B.fighters[1].appearance, true, B.fighters[1].name);
+  for (const [f, i] of [[me, 0], [foe, 1]]) { f.hp = f.maxHp = B.fighters[i].hp; f.power = B.fighters[i].power; }
+  await Promise.all([me.init(), foe.init()]);
+  if (token !== battleToken) return;
+  fighters = [me, foe]; bworld.removeChildren(); bworld.addChild(bsky, me.shadow, foe.shadow, me.root, foe.root, bfx);
+  $('btAv1').textContent = me.name.trim().charAt(0).toUpperCase(); $('btAv2').textContent = foe.name.trim().charAt(0).toUpperCase();
+  $('btName1').textContent = me.name; $('btName2').textContent = foe.name;
+  setHp(0); setHp(1); layoutBattle(); $('btLoading').hidden = true;
+  for (const ev of B.log) { if (token !== battleToken) return; await strike(fighters[ev.a], fighters[1 - ev.a], ev); await sleep(350); }
+  const win = B.winner === 0; await dieAnim(fighters[win ? 1 : 0]);
+  const rw = r.data.rewards, bits = [];
+  if (rw) { if (rw.coins) bits.push('🪙 +' + rw.coins); if (rw.exp) bits.push('⭐ +' + rw.exp + ' опыта'); for (const it of rw.items || []) bits.push('🎁 ' + (it.name || 'предмет') + (it.grade ? ' [' + it.grade + ']' : '')); }
+  $('btResTitle').textContent = win ? 'Победа!' : 'Поражение'; $('btResTitle').className = win ? 'win' : 'lose';
+  $('btResText').innerHTML = win ? '<div>Награда: ' + boss.name + '</div>' + bits.map(b => '<span class="rw">' + b + '</span> ').join('') : '<div>Попробуйте ещё раз</div>';
+  $('btResult').hidden = false; $('btAtk').textContent = '⚔️ Атака';
+  await srvRefresh(); srv.__t = Date.now(); renderHud();
 }
 function leaveBattle() { battleToken++; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btAtk').onclick = attackTurn;
@@ -1098,8 +1151,10 @@ function saveHero() {
   const txt = JSON.stringify(heroJson());
   try { localStorage.setItem('cc2d_hero', txt); } catch (e) {}
   try {
-    if (tgUser) fetch('/api/hero', { method: 'POST', headers: { 'X-Init-Data': Telegram.WebApp.initData, 'Content-Type': 'application/json' }, body: txt })
-      .then(r => { if (!r.ok) console.warn('hero save failed', r.status); }).catch(() => {});
+    if (srv && !srv.player.heroCreated) api('POST', '/api/hero/create', JSON.parse(txt)).then(async r => {
+      if (!r.ok) { toast(r.message || 'Не удалось создать героя'); return; }
+      srv = r.data; srv.__t = Date.now(); serverHero = srv.hero; await applyHero(srv.hero); renderHud();
+    });
   } catch (e) {}
   return txt;
 }
