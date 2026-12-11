@@ -261,11 +261,70 @@
    "visual": {
     "Male": [
      "Tattoo_00",
-     "Tattoo_01"
+     "Tattoo_01",
+     "Tattoo_02",
+     "Tattoo_03_Male",
+     "Tattoo_04"
     ],
     "Female": [
      "Tattoo_00",
-     "Tattoo_01"
+     "Tattoo_01",
+     "Tattoo_02",
+     "Tattoo_04"
+    ]
+   }
+  },
+  {
+   "id": "scar",
+   "name": "Шрамы",
+   "slots": [
+    "skindetails"
+   ],
+   "stats": {
+    "attack": [
+     1,
+     2
+    ],
+    "hp": [
+     3,
+     6
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Scars_00",
+     "Scars_01"
+    ],
+    "Female": [
+     "Scars_00",
+     "Scars_01"
+    ]
+   }
+  },
+  {
+   "id": "dirt",
+   "name": "Грязь и боевая краска",
+   "slots": [
+    "skindetails"
+   ],
+   "stats": {
+    "speed": [
+     1,
+     1
+    ],
+    "dodge": [
+     1,
+     2
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Dirt_00",
+     "Dirt_01"
+    ],
+    "Female": [
+     "Dirt_00",
+     "Dirt_01"
     ]
    }
   }
