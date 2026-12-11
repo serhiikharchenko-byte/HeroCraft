@@ -74,11 +74,12 @@
   .dummy { position:absolute; left:50%; top:0; bottom:0; transform:translateX(-8%); width:min(26vw,150px); text-align:center; pointer-events:none; }
   .dummy svg { position:absolute; left:0; bottom:40%; width:100%; display:block; transform-origin:50% 100%; pointer-events:auto; }
   .dummy button, .dummy .acc { position:absolute; left:0; right:0; pointer-events:auto; }
-  .dummy button { top:62%; margin-top:0; }
-  .dummy .acc { top:calc(62% + 54px); }
+  #home > .dummy { pointer-events:none; }   /* the dummy box covers the screen; only its svg and button take clicks */
+  .dummy button { top:56%; margin-top:0; }
+  .dummy .acc { top:calc(56% + 50px); }
   .dummy.hit svg { animation:hit .25s; }
   @keyframes hit { 0%{transform:rotate(0)} 30%{transform:rotate(-7deg)} 65%{transform:rotate(5deg)} 100%{transform:rotate(0)} }
-  .dummy button { width:100%; min-height:48px; font-size:17px; font-weight:800; letter-spacing:.1em; border:2px solid #d9b45a; color:#ffe9a8; background:#2a2414; }
+  .dummy button { width:100%; min-height:44px; font-size:17px; font-weight:800; letter-spacing:.1em; border:2px solid #d9b45a; color:#ffe9a8; background:#2a2414; }
   .dummy button.ready { background:#d9b45a; color:#241c06; }
   .dummy .acc { font-size:12px; color:var(--dim); margin-top:2px; }
   .bottomnav { position:absolute; left:0; right:0; bottom:0; display:grid; grid-template-columns:1fr 1fr 1fr; background:#10131aee; border-top:2px solid #3a4157; padding-bottom:env(safe-area-inset-bottom); }
@@ -112,6 +113,17 @@
   #btResult[hidden] { display:none; } #btResult .card { background:var(--panel); border:2px solid #3a4157; border-radius:14px; padding:18px; min-width:240px; text-align:center; }
   #btResult h2 { margin:0 0 6px; font-size:26px; } #btLoading { position:absolute; left:0; right:0; top:45%; text-align:center; color:var(--dim); }
   #btLoading[hidden] { display:none; }
+  .energy { position:absolute; left:8px; top:64px; width:46%; padding:4px 8px; display:flex; align-items:center; gap:6px; min-height:0; }
+  .energy .ei { font-size:18px; } .energy .eb { position:relative; flex:1; height:16px; border-radius:8px; background:#2a1a10; border:2px solid #1c1208; overflow:hidden; }
+  .energy .eb i { display:block; height:100%; width:0; background:linear-gradient(#ffe97a,#f0a21a 60%,#c27a08); transition:width .3s; }
+  .energy .eb em { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:700 10px/1 system-ui; color:#fff; font-style:normal; text-shadow:0 1px 1px #000; }
+  .energy small { position:absolute; left:34px; top:100%; margin-top:2px; font-size:10px; color:#fff; text-shadow:0 1px 2px #000; white-space:nowrap; }
+  .stats { position:absolute; left:8px; right:8px; bottom:150px; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .stat { padding:4px 6px; text-align:center; display:flex; flex-direction:column; } .stat small { font-size:10px; } .stat b { font-size:18px; line-height:1.1; }
+  .battlebtn { position:absolute; left:50%; transform:translateX(-50%); bottom:76px; width:min(70%,280px); min-height:60px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2px 8px; line-height:1.05;
+    background:linear-gradient(var(--gold1),var(--gold2)); color:#4a2a00; border:3px solid #8a5a00; border-radius:16px; box-shadow:0 4px 0 #8a5a00, inset 0 2px 0 #fff7; font-family:var(--fnt); }
+  .battlebtn span { font-size:26px; letter-spacing:.06em; text-shadow:0 1px 0 #fff8; } .battlebtn small { font-size:14px; color:#7a4a00; }
+  .battlebtn:active { transform:translateX(-50%) translateY(2px); box-shadow:0 2px 0 #8a5a00, inset 0 2px 0 #fff7; } .battlebtn.low { filter:grayscale(.6) brightness(.9); }
   #sheetBar { display:none; }
   body.sheet #sheetBar { display:flex; position:absolute; z-index:7; left:0; right:0; bottom:0; background:#10131a; border-top:2px solid #3a4157; }
   body.sheet #sheetBar button { border-radius:0; min-height:56px; font-weight:700; }
@@ -139,7 +151,7 @@
   .bottomnav { background:linear-gradient(#5a3d1c,var(--wood)); border-top:3px solid #1c1208; }
   .bottomnav button { color:var(--parch2); font-size:16px; border-right:2px solid #1c1208; }
   .bottomnav button.on { background:linear-gradient(var(--gold1),var(--gold2)); color:#4a2a00; box-shadow:none; text-shadow:0 1px 0 #fff8; }
-  #toast { background:var(--wood); border:2px solid var(--edge); color:var(--parch); font-family:var(--fnt); }
+  #toast { bottom:215px !important; background:var(--wood); border:2px solid var(--edge); color:var(--parch); font-family:var(--fnt); }
   /* создание персонажа / экипировка: пергамент */
   body:not(.dev) #panel { background:linear-gradient(var(--parch),var(--parch2)); color:var(--ink); border-color:var(--edge); }
   body:not(.dev) #panel h3, body:not(.dev) #panel .lbl, body:not(.dev) #panel .hint, body:not(.dev) #panel .step span, body:not(.dev) #panel .row label { color:#7a5c2e; font-family:var(--fnt); letter-spacing:.04em; }
@@ -241,7 +253,14 @@
         <div class="chip num"><b>🪙 <span id="hdCoins">0</span></b><small>Монеты</small></div>
         <div class="chip num"><b>💎 <span id="hdBal">0</span></b><small>Баланс</small></div>
       </div>
+      <div class="energy chip" id="energyBox"><span class="ei">⚡</span><div class="eb"><i id="enBar"></i><em id="enTxt">0/0</em></div><small id="enTimer"></small></div>
       <div class="sidemenu" id="sideMenu"></div>
+      <div class="stats" id="statRow">
+        <div class="stat"><small>Атака</small><b id="stAtk">0</b></div>
+        <div class="stat"><small>БМ</small><b id="stPow">0</b></div>
+        <div class="stat"><small>Здоровье</small><b id="stHp">0</b></div>
+      </div>
+      <button class="battlebtn" id="btnBattle"><span>⚔️ БОЙ</span><small id="battleCost">25 ⚡</small></button>
       <div class="dummy" id="dummy">
         <svg viewBox="0 0 100 150" aria-label="чучело">
           <rect x="46" y="60" width="8" height="84" fill="#7a5a34"/><rect x="26" y="138" width="48" height="8" rx="3" fill="#5d4426"/>
@@ -803,18 +822,30 @@ const HOME = {
   cap: 600,             // максимум накопления до «СБОР»
   menu: [['Под…', 'Подземелья'], ['События', 'События'], ['Рынок', 'Рынок'], ['АТП', 'АТП']],   // подписи с эскиза, поправьте
 };
-let hs = { coins: 0, cups: 0, balance: 0, power: 0, last: Date.now() };
+const ENERGY = { max: 250, battle: 25, regenSec: 20 };      // 1 энергия / 20 с (ЗАГЛУШКА: потом считает сервер)
+let hs = { coins: 0, cups: 0, balance: 0, power: 0, last: Date.now(), energy: 100, eAt: Date.now() };
 try { Object.assign(hs, JSON.parse(localStorage.getItem('hc_state') || '{}')); } catch (e) {}
 const saveHs = () => { try { localStorage.setItem('hc_state', JSON.stringify(hs)); } catch (e) {} };
 const accrued = () => Math.min(HOME.cap, Math.floor((Date.now() - hs.last) / 1000 * HOME.rate));
 let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1600); }
 const powerOfItems = (m, items) => 50 + 30 * (m ? m.slots.filter(s => !s.appearance && items && items[s.id]).length : 0);   // БМ: заглушка, потом считает сервер по характеристикам
+function energyNow() { return Math.min(ENERGY.max, hs.energy + Math.floor((Date.now() - hs.eAt) / 1000 / ENERGY.regenSec)); }
+function spendEnergy(n) {
+  const cur = energyNow();
+  if (cur < n) { const s = (n - cur) * ENERGY.regenSec - Math.floor((Date.now() - hs.eAt) / 1000) % ENERGY.regenSec; toast('Не хватает энергии. Ещё ~' + Math.ceil(s / 60) + ' мин'); return false; }
+  hs.energy = cur - n; hs.eAt = Date.now(); saveHs(); return true;
+}
+function enterBattle() { if (spendEnergy(ENERGY.battle)) startBattle(); }
 function renderHud() {
   const nm = (tgUser && tgUser.name) || 'Герой';
   $('hdName').textContent = nm; $('hdAv').textContent = nm.trim().charAt(0).toUpperCase() || 'Г';
   hs.power = powerOfItems(manifest, selected);
-  $('hdPower').textContent = hs.power; $('hdCups').textContent = hs.cups; $('hdCoins').textContent = hs.coins; $('hdBal').textContent = hs.balance;
+  $('hdPower').textContent = hs.power;
+  const en = energyNow(); $('enBar').style.width = en / ENERGY.max * 100 + '%'; $('enTxt').textContent = en + ' / ' + ENERGY.max;
+  $('enTimer').textContent = en >= ENERGY.max ? '' : '+1 через ' + (ENERGY.regenSec - Math.floor((Date.now() - hs.eAt) / 1000) % ENERGY.regenSec) + ' с';
+  $('battleCost').textContent = ENERGY.battle + ' ⚡'; $('btnBattle').classList.toggle('low', en < ENERGY.battle);
+  $('stAtk').textContent = Math.round(((BATTLE.dmg[0] + BATTLE.dmg[1]) / 2) * (.75 + hs.power / 400)); $('stPow').textContent = hs.power; $('stHp').textContent = BATTLE.hp; $('hdCups').textContent = hs.cups; $('hdCoins').textContent = hs.coins; $('hdBal').textContent = hs.balance;
   const a = accrued(), b = $('btnCollect');
   b.textContent = a > 0 ? 'СБОР +' + a : 'СБОР'; b.classList.toggle('ready', a > 0);
   $('accInfo').textContent = a >= HOME.cap ? 'Чучело полное' : 'копится…';
@@ -830,7 +861,7 @@ $('btnCollect').onclick = () => {
 $('dummy').querySelector('svg').onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); };
 $('bottomNav').onclick = e => {
   const n = e.target.dataset && e.target.dataset.nav; if (!n) return;
-  if (n === 'hero') document.body.classList.add('sheet'); else if (n === 'battle') startBattle(); else toast('Клан — скоро');
+  if (n === 'hero') document.body.classList.add('sheet'); else if (n === 'battle') enterBattle(); else toast('Клан — скоро');
 };
 $('btnSheetClose').onclick = () => document.body.classList.remove('sheet');
 function syncHome() {
@@ -1029,7 +1060,8 @@ async function startBattle() {
 }
 function leaveBattle() { battleToken++; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btAtk').onclick = attackTurn;
-$('btFlee').onclick = leaveBattle; $('btHome').onclick = leaveBattle; $('btAgain').onclick = startBattle;
+$('btFlee').onclick = leaveBattle; $('btHome').onclick = leaveBattle; $('btAgain').onclick = enterBattle;
+$('btnBattle').onclick = enterBattle;
 window.__battle = { start: startBattle, fighters: () => fighters };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
