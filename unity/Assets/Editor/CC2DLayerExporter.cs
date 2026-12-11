@@ -619,6 +619,7 @@ namespace CC2DPixiExport
             public string fileTag = "";                 // "" | "skin_" | "tint_"
             public int rank = 3;                        // inside a depth band: 0 body skin, 1 skin details, 2 base, 3 equipment / appearance
             public Palette palette;                     // null = original colours
+            public int dbgCand, dbgVisible, dbgAlpha;   // diagnostics: renderers offered / visible while sampling / non-empty captures
             public bool masked; public int nCol;        // recolourable: rest + mask export
             public Dictionary<int, Dictionary<string, string>> maskFiles = new Dictionary<int, Dictionary<string, string>>();
             public Part part;
@@ -1017,7 +1018,7 @@ namespace CC2DPixiExport
                         warnings.Add("Slot '" + selSlots[i].id + "' exported NOTHING: " + nParts + " part(s) in CC2D, " + nRend + " renderer(s) found by the link tables for this rig"
                                      + (nParts == 0 ? " (CC2D has no parts of this category for this body)" : nRend == 0 ? " (the rig has no renderer at the link path - e.g. the cape/skirt object only exists while equipped)" : " (parts exist but none is supported for body " + viewer.bodyType + ")"));
                 }
-                Debug.Log("[CC2D->Pixi] exporter build 2026-12-11-r5, slots ticked: " + string.Join(", ", selSlots.Select(d => d.id).ToArray()) + ", item limit " + s.itemLimit + ", recolour masks " + s.recolorMasks);
+                Debug.Log("[CC2D->Pixi] exporter build 2026-12-11-r6, slots ticked: " + string.Join(", ", selSlots.Select(d => d.id).ToArray()) + ", item limit " + s.itemLimit + ", recolour masks " + s.recolorMasks);
                 if (jobs.Count == 0) throw new Exception("No jobs: no parts found for the ticked slots.");
 
                 CreateCamera();
@@ -1063,6 +1064,14 @@ namespace CC2DPixiExport
                     }
                 }
 
+                foreach (var j in jobs.Where(j => j.files.Count == 0 && j.slotIndex >= 0))
+                    warnings.Add("Item '" + j.slotId + "/" + j.itemId + "' rendered NOTHING: candidates seen " + j.dbgCand + ", visible " + j.dbgVisible + ", non-empty captures " + j.dbgAlpha
+                                 + (j.dbgVisible == 0 ? " (the renderers are hidden / have no sprite while this part is equipped)" : j.dbgAlpha == 0 ? " (renderers visible but the capture is empty)" : ""));
+                foreach (var d in selSlots.Where(d => d.cat == SlotCategory.Cape || d.cat == SlotCategory.Skirt))
+                {
+                    var hits = root.GetComponentsInChildren<Transform>(true).Where(t => t.name.ToLowerInvariant().Contains(d.cat == SlotCategory.Cape ? "cape" : "skirt")).Select(t => PathOf(root, t)).Take(6).ToArray();
+                    warnings.Add("Slot '" + d.id + "' link path: '" + (d.cat == SlotCategory.Cape ? SetupData.capeLink : SetupData.skirtLink) + "'; objects with that name in the rig: " + (hits.Length == 0 ? "none" : string.Join(" | ", hits)));
+                }
                 if (s.portraitPass) RenderPortraits(jobs);
 
                 // ---- depth order of layers + manifest
@@ -1337,7 +1346,9 @@ namespace CC2DPixiExport
                     var buckets = new List<Renderer>[nBands];
                     foreach (var r in job.candidates)
                     {
+                        job.dbgCand++;
                         if (!IsVisible(r)) continue;
+                        job.dbgVisible++;
                         int b = Mathf.Min(BandOf(cuts, Depth(r)), nBands - 1);
                         if (buckets[b] == null) buckets[b] = new List<Renderer>();
                         buckets[b].Add(r);
@@ -1352,6 +1363,7 @@ namespace CC2DPixiExport
                         if (job.masked && !inPortrait) CaptureMasked(job, out px, out mpx); else px = CaptureLayer();
                         foreach (var r in buckets[b]) r.enabled = false;
                         if (!HasAlpha(px) && (mpx == null || !HasAlpha(mpx))) continue;
+                        job.dbgAlpha++;
 
                         if (sheets[b] == null) sheets[b] = new Color32[sheetW * sheetH];
                         Blit(sheets[b], sheetW, sheetH, f, px);
@@ -1473,7 +1485,7 @@ namespace CC2DPixiExport
 
                 var m = new JObj();
                 m.Add("format", "cc2d-layers");
-                m.Add("exporterBuild", "2026-12-11-r5 (masks, diagnostics, cape/skirt discovery)");
+                m.Add("exporterBuild", "2026-12-11-r6 (masks, per-item diagnostics)");
                 m.Add("version", 4);
                 m.Add("tintable", tintOn && skinSet.Count > 0);
                 m.Add("character", viewer.name);
