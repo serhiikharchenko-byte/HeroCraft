@@ -739,8 +739,19 @@ function buildSlotsUI() {
     sel.add(new Option('— нет —', ''));
     for (const it of allowedItems(slot)) sel.add(new Option(it.name, it.id));
     sel.value = selected[slot.id] || '';
-    sel.onchange = () => { selected[slot.id] = sel.value; refreshLayers(); };
-    row.append(lab, sel); el.slots.appendChild(row);
+    const cbox = document.createElement('div'); cbox.className = 'row'; cbox.style.cssText = 'gap:6px;justify-content:flex-end';
+    const buildCols = () => {                                              // recolourable item: one colour picker per mask colour
+      cbox.innerHTML = ''; const it = slot.items.find(i => i.id === selected[slot.id]);
+      if (!it || !it.colorable || !it.masks) { delete itemCol[slot.id]; return; }
+      const cur = colsOf(it, slot.id), lab2 = document.createElement('span'); lab2.textContent = '🎨'; cbox.appendChild(lab2);
+      for (let k = 0; k < it.colorable; k++) {
+        const inp = document.createElement('input'); inp.type = 'color'; inp.value = cur[k] || '#ffffff'; inp.style.cssText = 'width:44px;height:28px;padding:0;border:1px solid #556;background:none';
+        inp.oninput = () => { const c = [...cbox.querySelectorAll('input')].map(x => x.value); itemCol[slot.id] = { c1: c[0], c2: c[1] || c[0], c3: c[2] || c[0] }; applyFrame(); };
+        cbox.appendChild(inp);
+      }
+    };
+    sel.onchange = () => { selected[slot.id] = sel.value; delete itemCol[slot.id]; buildCols(); refreshLayers(); };
+    row.append(lab, sel); el.slots.appendChild(row); el.slots.appendChild(cbox); buildCols();
   }
 }
 function syncSlotSelects() {
@@ -832,6 +843,8 @@ async function applyBody(i) {
   await refreshLayers();
   const nItems = manifest.slots.reduce((n, s) => n + s.items.length, 0);
   el.info.textContent = `${manifest.character || 'character'} (${manifest.bodyType || '?'}): ${manifest.animations.length} анимаций, ${manifest.layers.length} слоёв, ${nItems} предметов. Кадр ${manifest.frame.width}×${manifest.frame.height}.`;
+  const eq = manifest.slots.filter(sl => !sl.appearance), nCol = manifest.slots.reduce((n, sl) => n + sl.items.filter(i => i.colorable).length, 0);
+  el.info.textContent += '\nМанифест v' + (manifest.version || '?') + '. Предметов по слотам: ' + eq.map(sl => sl.id + ' ' + sl.items.length + (sl.items.length ? '' : ' ⚠')).join(', ') + '. Перекрашиваемых: ' + nCol + (nCol ? '' : ' ⚠ (нет масок: экспортируйте новым экспортёром с галочкой Recolourable equipment)') + '.';
   if (manifest.warnings && manifest.warnings.length) console.warn('[player] exporter warnings:\n' + manifest.warnings.join('\n'));
 }
 
@@ -1088,7 +1101,9 @@ class Fighter {
     this.play(this.idleName());
   }
   itemOf(slot) { const sl = this.m.slots.find(x => x.id === slot); return sl && sl.items.find(i => i.id === (this.hero.items || {})[slot]); }
-  idleName() { const a = this.m.animations.find(x => /^idle$/i.test(x.name)) || this.m.animations[0]; return a.name; }
+  // no Idle clip in the export (e.g. only Attack/Hit/Die/Walk): use a standing-like clip and hold its first frame
+  idleName() { const A = this.m.animations, a = A.find(x => /^idle$/i.test(x.name)) || A.find(x => /idle|stand|default/i.test(x.name)) || A.find(x => /walk|run/i.test(x.name)) || A[0]; return a.name; }
+  hitName() { const a = this.m.animations.find(x => /^(hit|hurt|damage)/i.test(x.name)); return a ? a.name : null; }
   loadout() { const kind = slot => { const sl = this.m.slots.find(x => x.id === slot), id = (this.hero.items || {})[slot], it = sl && sl.items.find(i => i.id === id); return it ? weaponKind(it) : null; }; return { main: kind('mainhand'), off: kind('offhand') }; }
   // атака зависит от того, что надето: двуручное / одноручное / два одноручных (чередуем правую и левую) / меч+щит
   attackName() {
@@ -1117,14 +1132,14 @@ class Fighter {
       L.mframes[name] = mp && mp[name] ? await loadSheetB(this.body, mp[name]) : null;
     }));
   }
-  play(name, once, hold) { this.anim = this.m.animations.find(a => a.name === name); this.t = 0; this.once = !!once; this.hold = !!hold; this.draw(0); }
+  play(name, once, hold) { this.anim = this.m.animations.find(a => a.name === name); this.t = 0; this.once = !!once; this.hold = !!hold; this.frozen = !once && name === this.idleName() && !/idle|stand|default/i.test(name); this.draw(0); }
   draw(f) { for (const L of this.layers) { const fr = L.frames[this.anim.name]; const tex = fr && fr[Math.min(f, fr.length - 1)]; L.sp.texture = tex || PIXI.Texture.EMPTY; L.sp.visible = !!tex;
     const mf = L.mframes[this.anim.name], mt = mf && mf[Math.min(f, mf.length - 1)]; L.msp.visible = !!mt;
     if (mt) { L.msp.texture = mt; const c = (this.hero.itemColors || {})[L.layer.slot], it = this.itemOf(L.layer.slot); setRecolor(L.msp, c ? [c.c1, c.c2, c.c3] : (it && it.defaultColors) || []); } } this.frame = f; }
   tick(dt) {
     this.ph = (this.ph || 0) + dt;                                  // procedural idle breathing, always on (works with no idle clip too)
     if (this.view) { const b = Math.sin(this.ph * 2.4) * 0.012; this.view.scale.set(1 - b * .5, 1 + b); }
-    if (!this.anim) return; this.t += dt;
+    if (!this.anim || this.frozen) return; this.t += dt;
     const n = this.anim.frames, raw = Math.floor(this.t * (this.anim.fps || 8));
     if (this.once && raw >= n) { if (this.hold) { this.draw(n - 1); this.anim = null; return; } this.play(this.idleName()); return; }
     const f = raw % n; if (f !== this.frame) this.draw(f);
@@ -1232,7 +1247,7 @@ async function strike(a, d, ev) {                      // a подходит, б
     if (hit) d.root.x = d.baseX + (d.dx = dir * 10 * (1 - p));
     if (!hit && p > 0.55 && ev) {
       hit = true;
-      if (ev.t === 'hit') { floatText(d, '-' + ev.dmg, ev.crit); d.flash(160); } else floatText(d, 'Мимо', false);
+      if (ev.t === 'hit') { floatText(d, '-' + ev.dmg, ev.crit); d.flash(160); const hn = d.hitName(); if (hn && fighters.indexOf(d) >= 0) d.loadAnim(hn).then(() => { if (d.hp > 0) { d.play(hn, true); } }); } else floatText(d, 'Мимо', false);
       fighters[0].hp = ev.hp[0]; fighters[1].hp = ev.hp[1]; setHp(0); setHp(1);
     } else if (!hit && p > 0.55) { hit = true; const crit = Math.random() < .2; const dmg = Math.round((BATTLE.dmg[0] + Math.floor(Math.random() * (BATTLE.dmg[1] - BATTLE.dmg[0] + 1))) * (.75 + a.power / 400) * (crit ? 1.7 : 1)); d.hp -= dmg; setHp(fighters.indexOf(d)); d.flash(160); floatText(d, '-' + dmg, crit); }
   });

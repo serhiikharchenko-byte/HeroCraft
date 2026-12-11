@@ -772,6 +772,21 @@ namespace CC2DPixiExport
                         var r = RendererAt(p);
                         if (r && (r is SpriteRenderer || r is MeshRenderer) && owned.Add(r)) list.Add(r);
                     }
+                    if (list.Count == 0 && (selSlots[i].cat == SlotCategory.Cape || selSlots[i].cat == SlotCategory.Skirt))
+                    {
+                        // cape / skirt objects may only exist while a part is equipped: equip one briefly, look again, unequip
+                        var any = (PartList.Static.FindParts(selSlots[i].cat) ?? new List<Part>()).FirstOrDefault(p => p);
+                        if (any)
+                        {
+                            try
+                            {
+                                viewer.EquipPart(selSlots[i].cat, any);
+                                foreach (var p in LinkPaths(selSlots[i].cat)) { var r = RendererAt(p); if (r && (r is SpriteRenderer || r is MeshRenderer) && owned.Add(r)) list.Add(r); }
+                            }
+                            finally { viewer.EquipPart(selSlots[i].cat, (Part)null); }
+                            Debug.Log("[CC2D->Pixi] slot " + selSlots[i].label + ": renderers found only after equipping a part: " + list.Count);
+                        }
+                    }
                     slotRenderers[i] = list;
                     var tset = new HashSet<Renderer>();
                     List<string> tpaths;
@@ -993,6 +1008,14 @@ namespace CC2DPixiExport
                             if (rec2.jobs.Count > 0) items.Add(rec2);
                         }
                     }
+                }
+                for (int i = 0; i < selSlots.Count; i++)
+                {
+                    int nParts = (PartList.Static.FindParts(selSlots[i].cat) ?? new List<Part>()).Count;
+                    int nJobs = jobs.Count(j => j.slotIndex == i), nRend = slotRenderers[i] != null ? slotRenderers[i].Count : 0;
+                    if (nJobs == 0)
+                        warnings.Add("Slot '" + selSlots[i].id + "' exported NOTHING: " + nParts + " part(s) in CC2D, " + nRend + " renderer(s) found by the link tables for this rig"
+                                     + (nParts == 0 ? " (CC2D has no parts of this category for this body)" : nRend == 0 ? " (the rig has no renderer at the link path - e.g. the cape/skirt object only exists while equipped)" : " (parts exist but none is supported for body " + viewer.bodyType + ")"));
                 }
                 if (jobs.Count == 0) throw new Exception("No jobs: no parts found for the ticked slots.");
 
