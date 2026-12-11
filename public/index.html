@@ -92,6 +92,24 @@
   #classCards button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 4px; min-height:92px; text-align:center; }
   #classCards button .ic { font-size:26px; line-height:1; } #classCards button b { font-size:13px; } #classCards button small { font-size:10px; color:var(--dim); line-height:1.15; }
   #classCards button.on { background:var(--acc); border-color:var(--acc); } #classCards button.on small { color:#dfe8ff; }
+  /* ===== экран боя ===== */
+  #battle { display:none; position:absolute; inset:0; z-index:4; pointer-events:none; padding-top:env(safe-area-inset-top); }
+  #battle > * { pointer-events:auto; }
+  body.battle #battle { display:block; }
+  body.battle #home, body.battle #panel, body.battle #hud, body.battle #status, body.battle #btnDev { display:none !important; }
+  body.battle #app { grid-template-columns:1fr; grid-template-rows:1fr; }
+  .bt-top { position:absolute; left:0; right:0; top:0; display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:start; padding:8px 10px; background:linear-gradient(#10131aee,#10131a00); }
+  .bt-side b { display:block; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .bt-side.right { text-align:right; } .bt-side small { color:var(--dim); font-variant-numeric:tabular-nums; }
+  .bt-vs { font-weight:900; font-size:20px; color:#ffcf5a; padding-top:6px; }
+  .hp { height:12px; border-radius:6px; background:#2a1416; border:1px solid #000a; overflow:hidden; margin:3px 0; }
+  .hp i { display:block; height:100%; width:100%; background:linear-gradient(#6fe06f,#2fa52f); transition:width .35s; }
+  .bt-side.right .hp i { margin-left:auto; background:linear-gradient(#ff7a7a,#c93030); }
+  .bt-bottom { position:absolute; left:0; right:0; bottom:0; display:flex; gap:8px; padding:10px 10px calc(10px + env(safe-area-inset-bottom)); background:linear-gradient(#10131a00,#10131aee); }
+  .bt-bottom button { min-height:54px; font-size:17px; font-weight:800; } .bt-bottom button:disabled { opacity:.4; }
+  #btResult { position:absolute; inset:0; background:#000a; display:flex; align-items:center; justify-content:center; }
+  #btResult[hidden] { display:none; } #btResult .card { background:var(--panel); border:2px solid #3a4157; border-radius:14px; padding:18px; min-width:240px; text-align:center; }
+  #btResult h2 { margin:0 0 6px; font-size:26px; } #btLoading { position:absolute; left:0; right:0; top:45%; text-align:center; color:var(--dim); }
+  #btLoading[hidden] { display:none; }
   #sheetBar { display:none; }
   body.sheet #sheetBar { display:flex; position:absolute; z-index:7; left:0; right:0; bottom:0; background:#10131a; border-top:2px solid #3a4157; }
   body.sheet #sheetBar button { border-radius:0; min-height:56px; font-weight:700; }
@@ -190,6 +208,16 @@
       </div>
       <div id="toast"></div>
     </div>
+    <div id="battle">
+      <div class="bt-top">
+        <div class="bt-side"><b id="btName1">Вы</b><div class="hp"><i id="btHp1"></i></div><small id="btHpT1"></small></div>
+        <div class="bt-vs">VS</div>
+        <div class="bt-side right"><b id="btName2">Противник</b><div class="hp"><i id="btHp2"></i></div><small id="btHpT2"></small></div>
+      </div>
+      <div class="bt-bottom"><button class="primary" id="btAtk">⚔️ Атака</button><button id="btFlee">Сбежать</button></div>
+      <div id="btResult" hidden><div class="card"><h2 id="btResTitle"></h2><div id="btResText"></div><div class="row"><button class="primary" id="btAgain">Ещё бой</button><button id="btHome">На главную</button></div></div></div>
+      <div id="btLoading">Ищем соперника…</div>
+    </div>
     <div id="sheetBar"><button id="btnSheetClose">← Назад</button></div>
     <button id="btnDev" title="Служебная панель">⚙</button>
     <div id="hud">—</div>
@@ -264,6 +292,7 @@ world.addChild(ground, character);
 app.stage.addChild(world);
 
 let zoomT = 0, zoomGoal = 0, portraitShown = false;
+let battleOn = false;
 let viewFull = { sc: 1, x: 0, y: 0 }, viewFace = { sc: 1, x: 0, y: 0 };
 
 function focusRect() {
@@ -289,6 +318,7 @@ function layout() {
   ground.clear();
   if (manifest && manifest.pivot) ground.lineStyle(2 / sc, 0xffffff, 0.15).moveTo(0, manifest.pivot.y).lineTo(fw, manifest.pivot.y);
   applyView();
+  if (battleOn) layoutBattle();
 }
 
 function applyView() {
@@ -298,7 +328,7 @@ function applyView() {
   world.position.set(mix(viewFull.x, viewFace.x), mix(viewFull.y, viewFace.y));
   ground.alpha = 1 - zoomT;
 }
-new ResizeObserver(layout).observe($('stage'));
+new ResizeObserver(() => { app.resize(); layout(); }).observe($('stage'));   // Pixi's resizeTo only reacts to window resize, not to layout changes
 
 // ------------------------------------------------------------------ file lookup (works with any nesting of webkitRelativePath)
 const norm = p => String(p).replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/{2,}/g, '/');
@@ -344,10 +374,14 @@ function loadImage(src) {
 
 // single = portrait sheet (one frame)
 function loadSheet(path, single) {
+  const body = bodies[bodyIdx];
+  return loadSheetB({ manifest, dir: baseDir, remote: body && body.remote }, path, single);
+}
+function loadSheetB(body, path, single) {       // body = { manifest, dir, remote }: lets the battle load ANY body type, not only the current one
   if (!path) return Promise.resolve(null);
+  const manifest = body.manifest, baseDir = body.dir;
   const ckey = baseDir + path + (single ? '#p' : '');
   if (sheetCache.has(ckey)) return sheetCache.get(ckey);
-  const body = bodies[bodyIdx];
   const p = (async () => {
     let src;
     if (body && body.remote) src = baseDir + path;
@@ -742,16 +776,158 @@ $('btnCollect').onclick = () => {
 $('dummy').querySelector('svg').onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); };
 $('bottomNav').onclick = e => {
   const n = e.target.dataset && e.target.dataset.nav; if (!n) return;
-  if (n === 'hero') document.body.classList.add('sheet'); else toast((n === 'battle' ? 'Бой' : 'Клан') + ' — скоро');
+  if (n === 'hero') document.body.classList.add('sheet'); else if (n === 'battle') startBattle(); else toast('Клан — скоро');
 };
 $('btnSheetClose').onclick = () => document.body.classList.remove('sheet');
 function syncHome() {
-  const b = document.body, home = b.dataset.mode === 'game' && !b.classList.contains('dev');
+  const b = document.body, home = b.dataset.mode === 'game' && !b.classList.contains('dev') && !b.classList.contains('battle');
   if (b.classList.contains('home') !== home) b.classList.toggle('home', home);
   if (!home && b.classList.contains('sheet')) b.classList.remove('sheet');   // (remove() on a missing class still fires the observer -> endless loop)
   renderHud(); layout();
 }
 new MutationObserver(syncHome).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-mode'] });
+
+// ------------------------------------------------------------------ экран боя: два героя лицом друг к другу (противник отражён)
+const BATTLE = { hp: 100, dmg: [8, 16], rewardCups: 5, names: ['Тень', 'Громила', 'Гром', 'Ворон', 'Рысь', 'Клык'] };
+const bworld = new PIXI.Container(); bworld.visible = false;
+const bsky = new PIXI.Graphics(), bfx = new PIXI.Container();
+bworld.addChild(bsky, bfx); app.stage.addChild(bworld);
+let fighters = [], busy = false, battleToken = 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const tween = (ms, fn) => new Promise(res => { const t0 = performance.now(); const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms); fn(p); if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
+
+class Fighter {
+  constructor(hero, mirror, name) { this.hero = hero; this.mirror = mirror; this.name = name; this.hp = BATTLE.hp; this.maxHp = BATTLE.hp; this.t = 0; this.frame = -1; this.dx = 0; this.layers = []; }
+  async init() {
+    const bi = bodies.findIndex(b => b.manifest.bodyType === this.hero.body);
+    this.body = bodies[bi < 0 ? 0 : bi]; const m = this.m = this.body.manifest;
+    this.root = new PIXI.Container(); this.view = new PIXI.Container(); this.view.sortableChildren = true;
+    this.view.pivot.set(m.pivot ? m.pivot.x : m.frame.width / 2, m.pivot ? m.pivot.y : m.frame.height * 0.9);
+    this.root.addChild(this.view);
+    [...m.layers].sort((a, b) => a.z - b.z).forEach((l, i) => {
+      const sp = new PIXI.Sprite(PIXI.Texture.EMPTY); sp.zIndex = i;
+      sp.tint = l.tint === 'skin' ? hexNum(this.hero.skin || '#e0b090') : l.tint === 'slot' ? hexNum((this.hero.colors || {})[l.slot] || '#ffffff') : 0xffffff;
+      this.view.addChild(sp); this.layers.push({ sp, layer: l, frames: {} });
+    });
+    this.flt = new PIXI.ColorMatrixFilter();
+    await this.loadAnim(this.idleName());
+    this.play(this.idleName());
+  }
+  idleName() { const a = this.m.animations.find(x => /^idle$/i.test(x.name)) || this.m.animations[0]; return a.name; }
+  attackName() { const a = this.m.animations.find(x => /attack|slash|strike/i.test(x.name)); return a ? a.name : null; }
+  filesOf(layer) {
+    let files;
+    if (layer.slot === 'base') files = this.m.base && this.m.base.files;
+    else { const s = this.m.slots.find(x => x.id === layer.slot), it = s && s.items.find(i => i.id === (this.hero.items || {})[layer.slot]); files = it && it.files; }
+    return files && (files[layer.id] || files[layer.band]);
+  }
+  async loadAnim(name) {
+    await Promise.all(this.layers.map(async L => {
+      if (L.frames[name] !== undefined) return;
+      const f = this.filesOf(L.layer), path = f && f[name];
+      L.frames[name] = path ? await loadSheetB(this.body, path) : null;
+    }));
+  }
+  play(name, once) { this.anim = this.m.animations.find(a => a.name === name); this.t = 0; this.once = !!once; this.draw(0); }
+  draw(f) { for (const L of this.layers) { const fr = L.frames[this.anim.name]; const tex = fr && fr[Math.min(f, fr.length - 1)]; L.sp.texture = tex || PIXI.Texture.EMPTY; L.sp.visible = !!tex; } this.frame = f; }
+  tick(dt) {
+    if (!this.anim) return; this.t += dt;
+    const n = this.anim.frames, raw = Math.floor(this.t * (this.anim.fps || 8));
+    if (this.once && raw >= n) { this.play(this.idleName()); return; }
+    const f = raw % n; if (f !== this.frame) this.draw(f);
+  }
+  flash(ms) { this.flt.matrix = [1, 0, 0, 0, .55, 0, .35, 0, 0, 0, 0, 0, .35, 0, 0, 0, 0, 0, 1, 0]; this.root.filters = [this.flt]; setTimeout(() => { this.root.filters = null; }, ms); }
+}
+
+function layoutBattle() {
+  const w = app.screen.width, h = app.screen.height;
+  const groundY = h * 0.72;
+  bsky.clear();
+  bsky.beginFill(0x1b2236).drawRect(0, 0, w, groundY).endFill();
+  bsky.beginFill(0x2a2f40).drawRect(0, groundY - 2, w, h - groundY + 2).endFill();
+  bsky.lineStyle(2, 0xffffff, .12).moveTo(0, groundY).lineTo(w, groundY);
+  if (!fighters.length) return;
+  const A = fighters[0], U = A.m.frame.height / (A.m.pixelsPerUnit || A.m.frame.height);      // высота кадра героя A в мировых единицах
+  const pxPerUnit = h * 0.5 / U;
+  fighters.forEach((f, i) => {
+    const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
+    f.baseX = w * (i === 0 ? 0.27 : 0.73);
+    f.root.scale.set(f.mirror ? -sc : sc, sc); f.root.position.set(f.baseX + f.dx, groundY);
+  });
+}
+app.ticker.add(() => { if (!battleOn) return; const dt = app.ticker.deltaMS / 1000; fighters.forEach(f => f.tick(dt)); });
+
+function randomHeroFor() {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const b = pick(bodies), m = b.manifest, cls = pick(CLASSES);
+  const items = {};
+  for (const s of m.slots) {
+    if (s.id === 'mainhand' || s.id === 'offhand') {
+      const need = cls[s.id === 'mainhand' ? 'main' : 'off']; const ok = need ? s.items.filter(it => weaponKind(it) === need) : [];
+      if (ok.length) items[s.id] = pick(ok).id;
+    } else if (s.items.length && (s.appearance ? !OPTIONAL.has(s.id) || Math.random() < .4 : Math.random() < .8)) items[s.id] = pick(s.items).id;
+  }
+  const colors = {}; m.slots.forEach(s => { if (m.layers.some(l => l.slot === s.id && l.tint === 'slot')) colors[s.id] = pick(HAIR_PRESETS); });
+  return { v: 2, cls: cls.id, body: m.bodyType, skin: pick(SKIN_PRESETS), colors, items };
+}
+
+function setHp(i) {
+  const f = fighters[i]; $('btHp' + (i + 1)).style.width = Math.max(0, f.hp / f.maxHp * 100) + '%';
+  $('btHpT' + (i + 1)).textContent = Math.max(0, Math.ceil(f.hp)) + ' / ' + f.maxHp;
+}
+function floatText(f, txt, color) {
+  const t = new PIXI.Text(txt, { fontSize: 28, fontWeight: '900', fill: color, stroke: 0x000000, strokeThickness: 5 });
+  t.anchor.set(0.5); t.position.set(f.baseX + f.dx, app.screen.height * 0.3); bfx.addChild(t);
+  const y0 = t.y; tween(800, p => { t.y = y0 - 50 * p; t.alpha = 1 - p * p; }).then(() => { bfx.removeChild(t); t.destroy(); });
+}
+async function strike(a, d) {                      // a бьёт d
+  const dir = a.mirror ? -1 : 1, atk = a.attackName();
+  if (atk) { await a.loadAnim(atk); a.play(atk, true); }
+  const dist = app.screen.width * 0.22;
+  let hit = false;
+  await tween(520, p => {
+    a.dx = dir * Math.sin(p * Math.PI) * dist; a.root.x = a.baseX + a.dx;
+    if (!hit && p > 0.5) { hit = true; const dmg = BATTLE.dmg[0] + Math.floor(Math.random() * (BATTLE.dmg[1] - BATTLE.dmg[0] + 1)); d.hp -= dmg; setHp(fighters.indexOf(d)); d.flash(160); floatText(d, '-' + dmg, 0xffd24a); }
+  });
+  a.dx = 0; a.root.x = a.baseX;
+}
+async function dieAnim(f) { const s = f.mirror ? 1 : -1; await tween(500, p => { f.root.rotation = s * 1.45 * p; f.root.alpha = 1 - .45 * p; }); }
+async function attackTurn() {
+  if (busy) return; busy = true; $('btAtk').disabled = true;
+  const [me, foe] = fighters;
+  await strike(me, foe);
+  if (foe.hp <= 0) { await dieAnim(foe); return endBattle(true); }
+  await sleep(450); await strike(foe, me);
+  if (me.hp <= 0) { await dieAnim(me); return endBattle(false); }
+  busy = false; $('btAtk').disabled = false;
+}
+function endBattle(win) {
+  busy = true;
+  if (win) { hs.cups += BATTLE.rewardCups; saveHs(); }
+  $('btResTitle').textContent = win ? 'Победа!' : 'Поражение'; $('btResTitle').style.color = win ? '#6fe06f' : '#ff8a8a';
+  $('btResText').textContent = win ? '+' + BATTLE.rewardCups + ' кубков арены' : 'Попробуйте ещё раз';
+  $('btResult').hidden = false;
+}
+async function startBattle() {
+  if (!manifest || !bodies.length) { toast('Сначала загрузите экспорт'); return; }
+  const token = ++battleToken;
+  document.body.classList.add('battle'); battleOn = true; world.visible = false; bworld.visible = true;
+  $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; busy = true;
+  for (const f of fighters) f.root.destroy({ children: true });
+  fighters = []; bworld.removeChildren(); bworld.addChild(bsky, bfx); layoutBattle();
+  const me = new Fighter(heroJson(), false, (tgUser && tgUser.name) || 'Вы');
+  const foe = new Fighter(randomHeroFor(), true, BATTLE.names[Math.floor(Math.random() * BATTLE.names.length)]);
+  await Promise.all([me.init(), foe.init()]);
+  if (token !== battleToken) return;
+  fighters = [me, foe]; bworld.removeChildren(); bworld.addChild(bsky, me.root, foe.root, bfx);
+  $('btName1').textContent = me.name; $('btName2').textContent = foe.name + ' (тест)';
+  setHp(0); setHp(1); layoutBattle();
+  $('btLoading').hidden = true; busy = false; $('btAtk').disabled = false;
+}
+function leaveBattle() { battleToken++; battleOn = false; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
+$('btAtk').onclick = attackTurn;
+$('btFlee').onclick = leaveBattle; $('btHome').onclick = leaveBattle; $('btAgain').onclick = startBattle;
+window.__battle = { start: startBattle, fighters: () => fighters };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
 function setMode(m) { document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }
