@@ -1,0 +1,9 @@
+{
+  "name": "herocraft",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hero Craft - Telegram Mini App (static host for the PixiJS player and exported CC2D assets)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
