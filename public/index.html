@@ -777,10 +777,10 @@ function swatches(box, presets, getColor, setColor) {
   box.appendChild(inp); mark();
 }
 
-const RU = { hair: 'Волосы', eyes: 'Глаза', eyebrow: 'Брови', mouth: 'Рот', nose: 'Нос', ear: 'Уши', facialhair: 'Борода', bodyskin: 'Тип тела', skindetails: 'Татуировки / метки',
+const RU = { hair: 'Волосы', eyes: 'Глаза', eyebrow: 'Брови', mouth: 'Рот', nose: 'Нос', ear: 'Уши', facialhair: 'Борода', bodyskin: 'Тип тела', skindetails: 'Тату / аксессуар тела',
   helmet: 'Шлем', armor: 'Броня', pants: 'Штаны', boots: 'Обувь', gloves: 'Перчатки', mainhand: 'Правая рука', offhand: 'Левая рука', cape: 'Плащ', skirt: 'Юбка' };
 const ruLabel = slot => RU[slot.id] || slot.label;
-const OPTIONAL = new Set(['facialhair', 'skindetails']);   // creator slots that start empty (no beard, no tattoo)
+const OPTIONAL = new Set(['facialhair']);   // creator slots that start empty (no beard); tattoos are equipment items now
 function buildAppearanceUI() {
   const hasSkin = manifest.layers.some(l => l.tint === 'skin');
   $('skinBox').style.display = hasSkin ? '' : 'none';
@@ -789,6 +789,7 @@ function buildAppearanceUI() {
   const face = $('tab-face'), hair = $('tab-hair'), bodyX = $('bodyExtra'); face.innerHTML = ''; hair.innerHTML = ''; bodyX.innerHTML = '';
   for (const slot of manifest.slots) {
     if (!slot.appearance || !slot.items.length) continue;
+    if (slot.tab === 'body' && !document.body.classList.contains('dev')) continue;   // body-skin variants are not chosen in the creator (only gender, face, skin colour, class)
     const box = slot.tab === 'body' ? bodyX : slot.id === 'hair' ? hair : face;
     const row = document.createElement('div'); row.className = 'step';
     const lab = document.createElement('span'); lab.textContent = ruLabel(slot);

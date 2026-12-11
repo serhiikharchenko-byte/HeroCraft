@@ -1,21 +1,273 @@
 {
-  "_doc": "One family x every grade => item templates (id = <family>_<grade>). Stats are [min,max] ranges at NG and are multiplied by the grade's statMult. Add a family or a grade here, no code change.",
-  "families": [
-    { "id": "sword",      "name": "Меч",            "slots": ["mainhand", "offhand"], "weapon": "one",    "stats": { "attack": [5, 7] },
-      "visual": { "Male": ["Sword_00", "Sword_01"], "Female": ["Sword_00", "Sword_01"] } },
-    { "id": "greatsword", "name": "Двуручный меч",  "slots": ["mainhand"],            "weapon": "two",    "stats": { "attack": [9, 12] },
-      "visual": { "Male": ["TwoHanded_00", "TwoHanded_01"], "Female": ["TwoHanded_00", "TwoHanded_01"] } },
-    { "id": "shield",     "name": "Щит",            "slots": ["offhand"],             "weapon": "shield", "stats": { "defense": [3, 4], "hp": [15, 25] },
-      "visual": { "Male": ["Shield_00", "Shield_01"], "Female": ["Shield_00", "Shield_01"] } },
-    { "id": "helmet",     "name": "Шлем",           "slots": ["helmet"],  "stats": { "defense": [1, 2], "hp": [8, 12] },
-      "visual": { "Male": ["Fantasy_00", "Fantasy_01"], "Female": ["Fantasy_00", "Fantasy_01"] } },
-    { "id": "armor",      "name": "Броня",          "slots": ["armor"],   "stats": { "defense": [2, 4], "hp": [20, 30] },
-      "visual": { "Male": ["Fantasy_00_Male", "Fantasy_01_Male"], "Female": ["Base_00_Female", "Fantasy_00_Female"] } },
-    { "id": "pants",      "name": "Штаны",          "slots": ["pants"],   "stats": { "defense": [1, 2], "hp": [10, 15] },
-      "visual": { "Male": ["Base_00_Male", "Base_01_Male"], "Female": ["Base_00_Female", "Base_01_Female"] } },
-    { "id": "boots",      "name": "Сапоги",         "slots": ["boots"],   "stats": { "speed": [1, 2], "defense": [1, 1] },
-      "visual": { "Male": ["Fantasy_00", "Fantasy_01"], "Female": ["Fantasy_00", "Fantasy_01"] } },
-    { "id": "gloves",     "name": "Перчатки",       "slots": ["gloves"],  "stats": { "attack": [1, 2], "crit": [1, 1] },
-      "visual": { "Male": ["Fantasy_00", "Fantasy_01"], "Female": ["Fantasy_00", "Fantasy_01"] } }
-  ]
+ "_doc": "One family x every grade => item templates (id = <family>_<grade>). Stats are [min,max] ranges at NG and are multiplied by the grade's statMult. Add a family or a grade here, no code change.",
+ "families": [
+  {
+   "id": "sword",
+   "name": "Меч",
+   "slots": [
+    "mainhand",
+    "offhand"
+   ],
+   "weapon": "one",
+   "stats": {
+    "attack": [
+     5,
+     7
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Sword_00",
+     "Sword_01"
+    ],
+    "Female": [
+     "Sword_00",
+     "Sword_01"
+    ]
+   }
+  },
+  {
+   "id": "dagger",
+   "name": "Кинжал",
+   "slots": [
+    "mainhand",
+    "offhand"
+   ],
+   "weapon": "one",
+   "stats": {
+    "attack": [
+     3,
+     5
+    ],
+    "crit": [
+     1,
+     3
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Dagger_00",
+     "Dagger_01"
+    ],
+    "Female": [
+     "Dagger_00",
+     "Dagger_01"
+    ]
+   }
+  },
+  {
+   "id": "greatsword",
+   "name": "Двуручный меч",
+   "slots": [
+    "mainhand"
+   ],
+   "weapon": "two",
+   "stats": {
+    "attack": [
+     9,
+     12
+    ]
+   },
+   "visual": {
+    "Male": [
+     "TwoHanded_00",
+     "TwoHanded_01"
+    ],
+    "Female": [
+     "TwoHanded_00",
+     "TwoHanded_01"
+    ]
+   }
+  },
+  {
+   "id": "shield",
+   "name": "Щит",
+   "slots": [
+    "offhand"
+   ],
+   "weapon": "shield",
+   "stats": {
+    "defense": [
+     3,
+     4
+    ],
+    "hp": [
+     15,
+     25
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Shield_00",
+     "Shield_01"
+    ],
+    "Female": [
+     "Shield_00",
+     "Shield_01"
+    ]
+   }
+  },
+  {
+   "id": "helmet",
+   "name": "Шлем",
+   "slots": [
+    "helmet"
+   ],
+   "stats": {
+    "defense": [
+     1,
+     2
+    ],
+    "hp": [
+     8,
+     12
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Fantasy_00",
+     "Fantasy_01"
+    ],
+    "Female": [
+     "Fantasy_00",
+     "Fantasy_01"
+    ]
+   }
+  },
+  {
+   "id": "armor",
+   "name": "Броня",
+   "slots": [
+    "armor"
+   ],
+   "stats": {
+    "defense": [
+     2,
+     4
+    ],
+    "hp": [
+     20,
+     30
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Fantasy_00_Male",
+     "Fantasy_01_Male"
+    ],
+    "Female": [
+     "Base_00_Female",
+     "Fantasy_00_Female"
+    ]
+   }
+  },
+  {
+   "id": "pants",
+   "name": "Штаны",
+   "slots": [
+    "pants"
+   ],
+   "stats": {
+    "defense": [
+     1,
+     2
+    ],
+    "hp": [
+     10,
+     15
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Base_00_Male",
+     "Base_01_Male"
+    ],
+    "Female": [
+     "Base_00_Female",
+     "Base_01_Female"
+    ]
+   }
+  },
+  {
+   "id": "boots",
+   "name": "Сапоги",
+   "slots": [
+    "boots"
+   ],
+   "stats": {
+    "speed": [
+     1,
+     2
+    ],
+    "defense": [
+     1,
+     1
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Fantasy_00",
+     "Fantasy_01"
+    ],
+    "Female": [
+     "Fantasy_00",
+     "Fantasy_01"
+    ]
+   }
+  },
+  {
+   "id": "gloves",
+   "name": "Перчатки",
+   "slots": [
+    "gloves"
+   ],
+   "stats": {
+    "attack": [
+     1,
+     2
+    ],
+    "crit": [
+     1,
+     1
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Fantasy_00",
+     "Fantasy_01"
+    ],
+    "Female": [
+     "Fantasy_00",
+     "Fantasy_01"
+    ]
+   }
+  },
+  {
+   "id": "tattoo",
+   "name": "Татуировка",
+   "slots": [
+    "skindetails"
+   ],
+   "stats": {
+    "hp": [
+     5,
+     10
+    ],
+    "crit": [
+     1,
+     2
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Tattoo_00",
+     "Tattoo_01"
+    ],
+    "Female": [
+     "Tattoo_00",
+     "Tattoo_01"
+    ]
+   }
+  }
+ ]
 }

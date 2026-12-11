@@ -87,7 +87,7 @@ namespace CC2DPixiExport
             new SlotDef("facialhair", "FacialHair", SlotCategory.FacialHair, true),
             // body: skin variants (Base 00, 01, ... / races) and skin details (tattoos, scars, face paint, make-up)
             new SlotDef("bodyskin",    "Body skin",    SlotCategory.BodySkin,    true) { tab = "body", required = true, rank = 0 },
-            new SlotDef("skindetails", "Skin details", SlotCategory.SkinDetails, true) { tab = "body", rank = 1 },
+            new SlotDef("skindetails", "Body accessory (tattoo/scar)", SlotCategory.SkinDetails, false),   // tattoos are ITEMS (equipment), not part of the creator
         };
 
         static CC2DLayerExporter()
@@ -113,7 +113,7 @@ namespace CC2DPixiExport
         [SerializeField] Vector2 manualCenter = new Vector2(0f, 1f);
 
         // weapon categories to export (Weapon.weaponCategory). Classes of the game: one-handed swords, sword + shield, two-handed sword.
-        [SerializeField] bool wOne = true, wTwo = true, wShield = true, wBow = false, wGun = false, wRifle = false;
+        [SerializeField] bool wOne = true, wTwo = true, wShield = true;   // bows / guns / rifles are never exported (not used in the game)
 
         static string CatName(WeaponCategory c) { return c.ToString(); }
         bool WeaponAllowed(WeaponCategory c)
@@ -123,9 +123,9 @@ namespace CC2DPixiExport
                 case WeaponCategory.OneHanded: return wOne;
                 case WeaponCategory.TwoHanded: return wTwo;
                 case WeaponCategory.Shield: return wShield;
-                case WeaponCategory.Bow: return wBow;
-                case WeaponCategory.Gun: return wGun;
-                case WeaponCategory.Rifle: return wRifle;
+                case WeaponCategory.Bow:
+                case WeaponCategory.Gun:
+                case WeaponCategory.Rifle: return false;
                 default: return true;
             }
         }
@@ -243,11 +243,6 @@ namespace CC2DPixiExport
             wOne = EditorGUILayout.ToggleLeft("One-handed", wOne, GUILayout.Width(110));
             wTwo = EditorGUILayout.ToggleLeft("Two-handed", wTwo, GUILayout.Width(110));
             wShield = EditorGUILayout.ToggleLeft("Shield", wShield, GUILayout.Width(80));
-            EditorGUILayout.EndHorizontal();
-            EditorGUILayout.BeginHorizontal();
-            wBow = EditorGUILayout.ToggleLeft("Bow", wBow, GUILayout.Width(110));
-            wGun = EditorGUILayout.ToggleLeft("Gun", wGun, GUILayout.Width(110));
-            wRifle = EditorGUILayout.ToggleLeft("Rifle", wRifle, GUILayout.Width(80));
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.HelpBox("'Items per slot' for weapons counts PER weapon type (e.g. 3 = 3 one-handed + 3 two-handed + 3 shields). The player's classes use One-handed (two swords / sword+shield) and Two-handed.", MessageType.None);
 
