@@ -327,6 +327,37 @@
      "Dirt_01"
     ]
    }
+  },
+  {
+   "id": "cape",
+   "name": "Плащ",
+   "slots": [
+    "cape"
+   ],
+   "stats": {
+    "defense": [
+     1,
+     1
+    ],
+    "speed": [
+     1,
+     2
+    ],
+    "dodge": [
+     1,
+     1
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Cape_00",
+     "Cape_01"
+    ],
+    "Female": [
+     "Cape_00",
+     "Cape_01"
+    ]
+   }
   }
  ]
 }

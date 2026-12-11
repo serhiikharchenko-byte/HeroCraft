@@ -917,7 +917,10 @@ namespace CC2DPixiExport
                 for (int i = 0; i < selSlots.Count; i++)
                 {
                     var parts = PartList.Static.FindParts(selSlots[i].cat) ?? new List<Part>();
-                    parts = parts.Where(p => p && p.supportedBody != null && p.supportedBody.Contains(viewer.bodyType)).ToList();
+                    int rawCount = parts.Count;
+                    // parts with an EMPTY / missing supportedBody list (capes, some accessories) fit every body: do not drop them
+                    parts = parts.Where(p => p && (p.supportedBody == null || !p.supportedBody.Any() || p.supportedBody.Contains(viewer.bodyType))).ToList();
+                    Debug.Log("[CC2D->Pixi] slot " + selSlots[i].label + ": " + rawCount + " parts in CC2D, " + parts.Count + " for body " + viewer.bodyType);
                     if (selSlots[i].cat == SlotCategory.MainHand || selSlots[i].cat == SlotCategory.OffHand)
                     {
                         // weapons: keep the enabled types, and apply the item limit per type
