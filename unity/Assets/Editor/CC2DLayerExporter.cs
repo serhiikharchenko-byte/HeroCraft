@@ -159,6 +159,35 @@ namespace CC2DPixiExport
             w.minSize = new Vector2(430, 680);
         }
 
+        // The game needs at least: Idle (loop), Attack, Hit/Hurt, Death. Picks the best matching clips of the character's Animator
+        // (by name); anything missing is simply skipped (the player then falls back to procedural motion). If nothing matches, the first clips are used.
+        static readonly string[][] DefaultClipKeys =
+        {
+            new[] { "idle", "stand", "default" },
+            new[] { "attack", "slash", "strike", "swing", "melee" },
+            new[] { "hit", "hurt", "damage", "pain" },
+            new[] { "death", "die", "dead" },
+            new[] { "walk", "run" },
+        };
+        void AddDefaultClips()
+        {
+            if (!characterViewer) return;
+            var an = characterViewer.GetComponent<Animator>();
+            if (!an || !an.runtimeAnimatorController) { Debug.LogWarning("[CC2D->Pixi] The character has no Animator controller: add clips manually."); return; }
+            var all = an.runtimeAnimatorController.animationClips.Where(c => c).Distinct().ToList();
+            int added = 0;
+            foreach (var keys in DefaultClipKeys)
+            {
+                var c = all.FirstOrDefault(x => keys.Any(k => x.name.ToLowerInvariant().Contains(k)));
+                if (c && !clips.Contains(c)) { clips.Add(c); added++; }
+            }
+            // ALL attack variants: the player picks one by what is equipped (two-handed / one-handed right / left / dual wield / shield)
+            foreach (var c in all.Where(x => new[] { "attack", "slash", "strike", "swing", "melee", "bash" }.Any(k => x.name.ToLowerInvariant().Contains(k))).Take(8))
+                if (!clips.Contains(c)) { clips.Add(c); added++; }
+            if (clips.Count(c => c) == 0) foreach (var c in all.Take(4)) { clips.Add(c); added++; }
+            Debug.Log("[CC2D->Pixi] default clips added: " + added + "  (now: " + string.Join(", ", clips.Where(c => c).Select(c => c.name).ToArray()) + ")");
+        }
+
         void OnEnable()
         {
             if (clips == null) clips = new List<AnimationClip>();
@@ -198,6 +227,8 @@ namespace CC2DPixiExport
             so.ApplyModifiedProperties();
             using (new EditorGUI.DisabledScope(!characterViewer))
             {
+                if (GUILayout.Button("Add default minimal set (Idle, Attack, Hit, Death, Walk)"))
+                    AddDefaultClips();
                 if (GUILayout.Button("Add all clips from the character's Animator"))
                 {
                     var an = characterViewer.GetComponent<Animator>();
@@ -359,7 +390,8 @@ namespace CC2DPixiExport
             if (EditorUtility.IsPersistent(characterViewer)) return "Assign a CharacterViewer instance from the SCENE (not a prefab asset).";
             if (!characterViewer.gameObject.activeInHierarchy) return "The CharacterViewer GameObject must be active.";
             if (!characterViewer.transform.Find("Root")) return "The character has no 'Root' child (body not built). Select the CharacterViewer and press 'Initialize' / change body type once.";
-            if (clips.Count(c => c) == 0) return "Add at least one AnimationClip.";
+            if (clips.Count(c => c) == 0) AddDefaultClips();            // nothing chosen: use the default minimal set automatically
+            if (clips.Count(c => c) == 0) return "Add at least one AnimationClip (the character has no Animator clips).";
             if (!exportBase && !slotOn.Any(b => b)) return "Nothing to export: tick Base and/or at least one slot.";
             if (!PartList.Static) return "PartList (Resources/CC2D_PartList) not found.";
             return null;
