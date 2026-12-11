@@ -1017,6 +1017,7 @@ namespace CC2DPixiExport
                         warnings.Add("Slot '" + selSlots[i].id + "' exported NOTHING: " + nParts + " part(s) in CC2D, " + nRend + " renderer(s) found by the link tables for this rig"
                                      + (nParts == 0 ? " (CC2D has no parts of this category for this body)" : nRend == 0 ? " (the rig has no renderer at the link path - e.g. the cape/skirt object only exists while equipped)" : " (parts exist but none is supported for body " + viewer.bodyType + ")"));
                 }
+                Debug.Log("[CC2D->Pixi] exporter build 2026-12-11-r5, slots ticked: " + string.Join(", ", selSlots.Select(d => d.id).ToArray()) + ", item limit " + s.itemLimit + ", recolour masks " + s.recolorMasks);
                 if (jobs.Count == 0) throw new Exception("No jobs: no parts found for the ticked slots.");
 
                 CreateCamera();
@@ -1472,6 +1473,7 @@ namespace CC2DPixiExport
 
                 var m = new JObj();
                 m.Add("format", "cc2d-layers");
+                m.Add("exporterBuild", "2026-12-11-r5 (masks, diagnostics, cape/skirt discovery)");
                 m.Add("version", 4);
                 m.Add("tintable", tintOn && skinSet.Count > 0);
                 m.Add("character", viewer.name);
