@@ -2322,7 +2322,7 @@ async function strikeInner(a, d, ev) {
   const clipMs = n => { const an = a.m.animations.find(x => x.name === n); return an ? Math.max(300, Math.min(900, an.frames / (an.fps || 12) * 1000)) : 450; };
   let miss = false, crit = false, dmg = 0;
   miss = ev.t !== 'hit'; crit = !!ev.crit; dmg = ev.dmg || 0;
-  const gap = app.screen.width * sceneK * (a.rh ? 0.52 * ((a.size || 1) + (d.size || 1)) / 2 * (kind === 'two' ? 1.4 : 1) : 0.13), goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
+  const gap = app.screen.width * sceneK * (a.rh ? 0.52 * ((a.size || 1) + (d.size || 1)) / 2 * (kind === 'two' ? 1.4 : combo ? 1.2 : 1) : 0.13), goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
   // 1) подбежать
   const dxS = a.dx, dist = Math.abs(goal - dxS), inRange = dist < Math.max(18, gap * 0.25);          // already face to face: no running on the spot, straight to the swing
   const stroll = !inRange && dist < gap * 1.6 ? a.clip(/^walk$/i) : null, gait = stroll || walk;          // a few steps away: walk over; far away: run
@@ -2644,7 +2644,7 @@ async function dgLoop(token) {
       const run = dgInfo.run, foe = dgFoes.find(f => f.floor === run.floor); if (!foe) return;
       fighters = [hero]; dgHud(foe); $('btResult').hidden = true;
       let fp = null; const ask = () => { if (!fp) fp = api('POST', '/api/dungeon/fight', { live: true }); };
-      await dgRunTo(foe.baseX - w() * sceneK * 0.52 * ((hero.size || 1) + (foe.size || 1)) / 2 * (hero.loadout().main === 'two' ? 1.4 : 1), token, p => { if (p > 0.6) ask(); });
+      await dgRunTo(foe.baseX - w() * sceneK * 0.52 * ((hero.size || 1) + (foe.size || 1)) / 2 * (hero.loadout().main === 'two' ? 1.4 : hero.loadout().main === 'one' && hero.loadout().off === 'one' ? 1.2 : 1), token, p => { if (p > 0.6) ask(); });
       if (token !== battleToken) return; ask(); const r = await fp; if (token !== battleToken) return;
       if (!r.ok) { toast(r.message || tr('Ошибка боя')); backFromBattle(); return; }
       const B = r.data.battle; hero.hp = B.fighters[0].hp; hero.maxHp = B.fighters[0].maxHp || hero.maxHp; foe.hp = B.fighters[1].hp; foe.maxHp = B.fighters[1].maxHp || foe.hp;
