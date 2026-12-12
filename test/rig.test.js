@@ -78,9 +78,9 @@ test('colour mask recolour: three regions take three colours; white = unchanged;
   assert.deepEqual(px(40, 70).map(Math.round), [0, 235, 0]);         // region 2 (bottom right) -> green
   assert.deepEqual(px(10, 70).map(Math.round), [0, 0, 235]);         // region 3 (bottom left) -> blue
   const body = byName(h, 'Body').texture.canvas, bp = (body.data.slice((20 * body.width + 20) * 4, (20 * body.width + 20) * 4 + 3));
-  assert.deepEqual(Array.from(bp).map(Math.round), [235, Math.round(235 * 128 / 255), 0]);
+  assert.deepEqual(Array.from(bp).map(Math.round), [255, Math.round(Math.min(255, 235 * 2 * 128 / 255)), 0]);   // skin tint has x2 gain (clamped)
   const hair = byName(h, 'Hair S').texture.canvas, hp = hair.data.slice((15 * hair.width + 20) * 4, (15 * hair.width + 20) * 4 + 3);
-  assert.deepEqual(Array.from(hp).map(Math.round), [0, 0, 230]);
+  assert.deepEqual(Array.from(hp).map(Math.round), [0, 0, 255]);
   h = await RigHero.create(A, look({}));                              // default colours (white): unchanged
   const a2 = byName(h, 'Armor Body').texture.canvas; assert.deepEqual(Array.from(a2.data.slice((10 * a2.width + 40) * 4, (10 * a2.width + 40) * 4 + 3)), [235, 235, 235]);
 });
@@ -98,7 +98,7 @@ test('skinned cape: rest pose reproduces the mesh, a swinging bone moves the bot
   await h.play('Idle'); h.pose(0);
   const cape = byName(h, 'Mesh_Cape'), V = A.meta.meshes[0].verts;
   for (let i = 0; i < V.length / 2; i++) { close(cape.vertices[i * 2], V[i * 2] * 100, 0.05); close(cape.vertices[i * 2 + 1], -V[i * 2 + 1] * 100, 0.05); }
-  await h.play('Run'); h.pose(0.1);
+  await h.play('Run', { fade: 0 }); h.pose(0.1);
   const topSame = Math.abs(cape.vertices[0] - V[0] * 100) < 6, bottomMoved = Math.abs(cape.vertices[4] - V[4] * 100) > 2;
   assert.ok(topSame && bottomMoved, `top ${cape.vertices[0]} bottom ${cape.vertices[4]}`);
   assert.ok(cape.texture.canvas.width === 32 && cape.uvs[1] === 0);          // v flipped for the top-left image origin
@@ -116,4 +116,28 @@ test('ground() puts the feet at the origin and clones are independent', async ()
   assert.equal(h.root.pivot.y, 0); assert.equal(h.root.pivot.x, 0);            // fake bounds: centred x, bottom y=0
   const h2 = await RigHero.create(A, look({ mainhand: 'Great_00' })); assert.notEqual(h.objs.length, h2.objs.length);
   h2.destroy(); assert.equal(h2.objs.length, 0);
+});
+
+test('clip change cross-fades from the previous pose to the new one over the fade time', async () => {
+  const A = assets(), h = await RigHero.create(A, look({}));
+  await h.load('Idle'); await h.load('Run');
+  await h.play('Idle'); h.pose(0.3); const idlePose = Array.from(h._cur);
+  await h.play('Run', { fade: 0.2 }); h.pose(0);
+  assert.deepEqual(Array.from(h._cur), idlePose);                              // first frame of the new clip == where the old one was (no pop)
+  h.tick(0.1); h.tick(0.1);                                                    // fade finished
+  assert.equal(h._fade, 0);
+  h.pose(h.t); const run = Array.from(h._cur); h.pose(h.t);                    // after the fade the pose is the pure Run pose
+  assert.deepEqual(Array.from(h._cur), run);
+  await h.play('Hit', { fade: 0 }).catch(() => 0);
+});
+
+test('facial emote swaps the sprite of the renderer for a moment and restores it', async () => {
+  const A = assets(), hair = A.meta.slots.find(s => s.id === 'hair').items[0];
+  A.meta.emotes = { Hurt: { hair: { ...hair, id: 'emo_Hurt_hair' } } };          // reuse a hair sprite as the "hurt" face part
+  const h = await RigHero.create(A, look({}));
+  assert.ok(h.emotes.Hurt && h.emotes.Hurt.length >= 1);
+  const o = h.objs.find(x => x.__rid === h.emotes.Hurt[0].rid), before = o.texture;
+  assert.equal(h.emote('Hurt', 0), true); assert.notEqual(o.texture, before);
+  h.emote(null); assert.equal(o.texture, before);
+  assert.equal(h.emote('Nope', 0), false);
 });

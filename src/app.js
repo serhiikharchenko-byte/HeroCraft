@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
+const GZIP_EXT = new Set(['.json', '.js', '.html', '.css', '.svg']), gzCache = new Map();
 const { createApi } = require('./api');
 const hero = require('./hero');
 
@@ -14,9 +16,13 @@ function readBody(req, limit = 64 * 1024) {
     req.on('error', reject);
   });
 }
+const { toManifest } = require('../public/rigmanifest.js');
 function loadManifests(root) {
   const m = {};
-  for (const [bt, dir] of [['Male', 'male'], ['Female', 'female']]) { try { m[bt] = JSON.parse(fs.readFileSync(path.join(root, 'assets', dir, 'manifest.json'), 'utf8')); } catch (e) { /* no export yet */ } }
+  for (const [bt, dir] of [['Male', 'male'], ['Female', 'female']]) {
+    try { m[bt] = toManifest(JSON.parse(fs.readFileSync(path.join(root, 'assets', dir, 'rig', 'rig.json'), 'utf8'))); continue; } catch (e) { /* no rig export: layered manifest below */ }
+    try { m[bt] = JSON.parse(fs.readFileSync(path.join(root, 'assets', dir, 'manifest.json'), 'utf8')); } catch (e) { /* no export yet */ }
+  }
   return m;
 }
 
@@ -39,7 +45,14 @@ function createApp({ db, content, botToken, publicDir, onBotUpdate, webhookSecre
       fs.stat(file, (err, st) => {
         if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('not found'); }
         const ext = path.extname(file).toLowerCase();
-        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': (ext === '.png' || ext === '.webp') ? 'public, max-age=86400' : 'no-cache' });
+        const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': (ext === '.png' || ext === '.webp') ? 'public, max-age=86400' : 'no-cache' };
+        if (GZIP_EXT.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {        // json (rig tracks), js, html compress ~7x: gzip once per file version and cache
+          const key = file + ':' + st.mtimeMs;
+          let gz = gzCache.get(key);
+          if (!gz) { gz = zlib.gzipSync(fs.readFileSync(file), { level: 9 }); if (gzCache.size > 400) gzCache.clear(); gzCache.set(key, gz); }
+          res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding', 'Content-Length': gz.length }); return res.end(gz);
+        }
+        res.writeHead(200, { ...headers, 'Content-Length': st.size });
         fs.createReadStream(file).pipe(res);
       });
     } catch (e) { console.warn(e); if (!res.headersSent) res.writeHead(500); res.end(); }

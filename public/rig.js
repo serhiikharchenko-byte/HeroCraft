@@ -63,11 +63,13 @@
       for (let ch = 0; ch < 3; ch++) { const f = 1 + a * (c0[ch] / 255 - 1) + b * (c1[ch] / 255 - 1) + c * (c2[ch] / 255 - 1); const v = px[i + ch] * f; px[i + ch] = v > 255 ? 255 : v < 0 ? 0 : v; }
     }
   }
-  function tint(px, col) { const r = col[0] / 255, gg = col[1] / 255, b = col[2] / 255; for (let i = 0; i < px.length; i += 4) { px[i] *= r; px[i + 1] *= gg; px[i + 2] *= b; } }
+  // CC2D skin / hair textures are mid-grey (~0.5): tint is applied with x2 gain (clamped), so mid-grey shows the pure colour; k=1 for detail ink
+  const SKIN_GAIN = 2;
+  function tint(px, col, k) { k = k || 1; const r = col[0] / 255 * k, gg = col[1] / 255 * k, b = col[2] / 255 * k; for (let i = 0; i < px.length; i += 4) { px[i] = Math.min(255, px[i] * r); px[i + 1] = Math.min(255, px[i + 1] * gg); px[i + 2] = Math.min(255, px[i + 2] * b); } }
 
   class RigHero {
     // look = { items: {slot: itemId}, skin: '#hex', colors: {slot: '#hex'}, itemColors: {slot: {c1,c2,c3}} }
-    constructor(assets, look) { this.A = assets; this.look = look || {}; this.root = new PIXI.Container(); this.objs = []; this.textures = []; this.t = 0; this.clip = null; this.track = null; this.speed = 1; this.destroyed = false; }
+    constructor(assets, look) { this.A = assets; this.look = look || {}; this.root = new PIXI.Container(); this.objs = []; this.textures = []; this.t = 0; this.clip = null; this.track = null; this.speed = 1; this.destroyed = false; this.defaultFade = 0.12; this.autoBlink = true; }
     static async create(assets, look) { const h = new RigHero(assets, look); await h.build(); return h; }
     get loadout() { return this._lo || (this._lo = RigAssets.loadoutOf(this.A, this.look.items)); }
 
@@ -82,32 +84,58 @@
         for (const [rid, e] of Object.entries(u.item.parts || {})) { if (u.slotId === 'skindetails') overlay[+rid] = { u, e }; else src[+rid] = { u, e }; }
       }
       const skin = hexRgb(L.skin || '#e0b090');
-      for (let rid = 0; rid < R.length; rid++) {
-        const s = src[rid]; if (!s) continue; const rd = R[rid], [x, y, w, h, pvx, pvy, ppu] = s.e;
-        const px = crop(s.u.atlas, s.e);
-        if (rd.tint === 'skin') tint(px, skin); else if (rd.tint === 'slot') tint(px, hexRgb((L.colors || {})[rd.slot] || '#ffffff'));
-        else if (s.u.mask && s.u.item.colorable) {
-          const ic = (L.itemColors || {})[s.u.slotId], cols = ic ? [ic.c1, ic.c2, ic.c3].map(hexRgb) : (s.u.item.defaultColors || []).map(hexRgb);
-          if (cols.length) recolor(px, crop(s.u.mask, s.e), cols);
+      // bake one sprite (CPU): tint / recolour / tattoo overlay -> PIXI.Texture
+      const bake = (rid, u, e, ov) => {
+        const rd = R[rid], [, , w, h] = e;
+        const px = crop(u.atlas, e);
+        if (rd.tint === 'skin') tint(px, skin, SKIN_GAIN); else if (rd.tint === 'slot') tint(px, hexRgb((L.colors || {})[rd.slot] || '#ffffff'), SKIN_GAIN);
+        else if (u.mask && u.item.colorable) {
+          const ic = (L.itemColors || {})[u.slotId], cols = ic ? [ic.c1, ic.c2, ic.c3].map(hexRgb) : (u.item.defaultColors || []).map(hexRgb);
+          if (cols.length) recolor(px, crop(u.mask, e), cols);
         }
-        let canvas = toCanvas(px, w, h);
-        const ov = rd.tint === 'skin' && overlay[rid];
-        if (ov) {            // tattoo / scar / dirt: details texture tinted by its colour, drawn over the skin only where the skin has pixels
+        const canvas = toCanvas(px, w, h);
+        if (ov && rd.tint === 'skin') {            // tattoo / scar / dirt: details texture tinted by its colour, drawn over the skin only where the skin has pixels
           const [, , ow, oh] = ov.e, opx = crop(ov.u.atlas, ov.e), ic = (L.itemColors || {}).skindetails;
           tint(opx, hexRgb(ic ? ic.c1 : '#ffffff'));
           const oc = toCanvas(opx, ow, oh), cx = canvas.getContext('2d'); cx.globalCompositeOperation = 'source-atop'; cx.drawImage(oc, 0, 0, w, h); cx.globalCompositeOperation = 'source-over';
         }
         const tex = PIXI.Texture.from(canvas); this.textures.push(tex);
+        return { tex, ax: e[4] / w, ay: 1 - e[5] / h, sc: k / e[6] };
+      };
+      for (let rid = 0; rid < R.length; rid++) {
+        const s = src[rid]; if (!s) continue; const rd = R[rid];
+        const bk = bake(rid, s.u, s.e, overlay[rid]);
         let obj;
         if (rd.kind === 'skinned') {
           const m = M.meshes[rid]; if (!m) continue;
-          const n = m.verts.length / 2; obj = new PIXI.SimpleMesh(tex, new Float32Array(n * 2), Float32Array.from(m.uvs.map((v, i) => (i & 1) ? 1 - v : v)), Uint16Array.from(m.tris));
+          const n = m.verts.length / 2; obj = new PIXI.SimpleMesh(bk.tex, new Float32Array(n * 2), Float32Array.from(m.uvs.map((v, i) => (i & 1) ? 1 - v : v)), Uint16Array.from(m.tris));
           obj.__mesh = m; obj.__sc = 0;
         } else {
-          obj = new PIXI.Sprite(tex); obj.anchor.set(pvx / w, 1 - pvy / h); obj.__sc = k / ppu;
+          obj = new PIXI.Sprite(bk.tex); obj.anchor.set(bk.ax, bk.ay); obj.__sc = bk.sc;
         }
-        obj.visible = false; obj.__rid = rid; this.objs.push(obj); this.root.addChild(obj);        // renderers are already sorted back-to-front
+        obj.__rest = bk; obj.visible = false; obj.__rid = rid; this.objs.push(obj); this.root.addChild(obj);        // renderers are already sorted back-to-front
       }
+      // facial emotes: alternative sprites for the eyebrow / eyes / nose / mouth / ear renderers, swapped for a moment (blink, hurt, attack)
+      this.emotes = {};
+      for (const [name, per] of Object.entries(M.emotes || {})) {
+        const list = [];
+        for (const [slotId, item] of Object.entries(per)) {
+          if (!item.atlas) continue;
+          const u = { slotId, item, atlas: await A.atlasData(item.atlas), mask: item.mask ? await A.atlasData(item.mask) : null }; if (!u.atlas) continue;
+          for (const [rid, e] of Object.entries(item.parts || {})) { if (R[+rid] && R[+rid].kind === 'sprite') list.push({ rid: +rid, bk: bake(+rid, u, e, null) }); }
+        }
+        if (list.length) this.emotes[name] = list;
+      }
+    }
+    // swap the face for an emote ('Blink' | 'Attack' | 'Hurt' | 'Talk') for ms milliseconds, then back (null = clear)
+    emote(name, ms) {
+      clearTimeout(this._emoT); this._emoUntil = name && ms > 0 ? Date.now() + ms : 0;
+      const set = (obj, bk) => { obj.texture = bk.tex; obj.anchor.set(bk.ax, bk.ay); obj.__sc = bk.sc; };
+      for (const o of this.objs) if (o.__rest && o.__emoted) { set(o, o.__rest); o.__emoted = false; }
+      const list = name && this.emotes && this.emotes[name]; if (!list) return false;
+      for (const { rid, bk } of list) { const o = this.objs.find(x => x.__rid === rid); if (o) { set(o, bk); o.__emoted = true; } }
+      if (ms > 0) this._emoT = setTimeout(() => { if (!this.destroyed) this.emote(null); }, ms);
+      return true;
     }
 
     async load(name) { const t = await this.A.track(name); return !!t; }
@@ -115,11 +143,15 @@
     clipInfo(name) { return this.A.clipByName.get(name) || null; }
     async play(name, opts) {
       opts = opts || {}; const t = this.A.ready.get(name) || await this.A.track(name); if (!t || this.destroyed) return false;      // synchronous when the clip is already loaded
+      const fade = opts.fade === undefined ? this.defaultFade : opts.fade;
+      if (this._cur && fade > 0 && this.track) { this._from = this._cur.slice(); this._fromB = this._curB.slice(); this._fade = fade; this._blendT = 0; } else { this._fade = 0; }
       this.track = t; this.clip = name; this.t = 0; this.once = !!opts.once; this.hold = !!opts.hold; this.speed = opts.speed || 1; this.onEnd = opts.onEnd || null; this.ended = false; this.pose(0);
       return true;
     }
     tick(dt) {
       const T = this.track; if (!T || this.ended || this.destroyed) return;
+      if (this.autoBlink && this.emotes && this.emotes.Blink && Date.now() > (this._emoUntil || 0) && ((this._blinkT = (this._blinkT === undefined ? 1.5 : this._blinkT) - dt) < 0)) { this.emote('Blink', 110); this._blinkT = 2 + Math.random() * 3; }
+      if (this._fade > 0) { this._blendT += dt; if (this._blendT >= this._fade) { this._fade = 0; this._from = this._fromB = null; } }
       this.t += dt * this.speed; const len = T.length || 0;
       if (T.frames <= 1 || len <= 0) { this.pose(0); return; }
       if (this.t >= len) {
@@ -128,34 +160,34 @@
       }
       this.pose(this.t);
     }
-    // apply the pose of clip time t (linear interpolation between exported frames)
+    // apply the pose of clip time t (linear interpolation between exported frames; short cross-fade from the previous clip's last pose)
     pose(t) {
-      const T = this.track, A = this.A, M = A.meta, k = A.k, R = M.renderers.length, n = T.frames;
+      const T = this.track, A = this.A, M = A.meta, R = M.renderers.length, B = M.bones.length, n = T.frames;
       const len = T.length || 1, f = n <= 1 ? 0 : (T.loop ? ((t / len * n) % n) : Math.min(n - 1, t / len * (n - 1)));
       const i0 = Math.floor(f), i1 = n <= 1 ? 0 : (T.loop ? (i0 + 1) % n : Math.min(n - 1, i0 + 1)), a = f - i0;
       const vis = (T.vis[this.loadout] || T.vis.none || [])[i0] || '';
+      const cur = this._cur || (this._cur = new Float32Array(R * 6)), curB = this._curB || (this._curB = new Float32Array(B * 6));
       const m = T.mf, o0 = i0 * R * 6, o1 = i1 * R * 6;
+      for (let j = 0; j < R * 6; j++) cur[j] = m[o0 + j] + (m[o1 + j] - m[o0 + j]) * a;
+      if (B) { const bm = T.bmf, b0 = i0 * B * 6, b1 = i1 * B * 6; for (let j = 0; j < B * 6; j++) curB[j] = bm[b0 + j] + (bm[b1 + j] - bm[b0 + j]) * a; }
+      const w = this._fade > 0 && this._from ? 1 - this._blendT / this._fade : 0;       // weight of the previous clip's last pose
+      if (w > 0) { const F = this._from, FB = this._fromB, e = w * w * (3 - 2 * w); for (let j = 0; j < R * 6; j++) cur[j] += (F[j] - cur[j]) * e; for (let j = 0; j < B * 6; j++) curB[j] += (FB[j] - curB[j]) * e; }
+      const k = A.k;
       for (const obj of this.objs) {
         const rid = obj.__rid; obj.visible = vis[rid] !== '0';
         if (!obj.visible || obj.__mesh) continue;
-        const p = o0 + rid * 6, q = o1 + rid * 6, sc = obj.__sc;
-        const A_ = m[p] + (m[q] - m[p]) * a, B_ = m[p + 1] + (m[q + 1] - m[p + 1]) * a, C_ = m[p + 2] + (m[q + 2] - m[p + 2]) * a, D_ = m[p + 3] + (m[q + 3] - m[p + 3]) * a;
-        const tx = m[p + 4] + (m[q + 4] - m[p + 4]) * a, ty = m[p + 5] + (m[q + 5] - m[p + 5]) * a;
+        const p = rid * 6, sc = obj.__sc;
         // Unity is y-up, Pixi y-down:  S*M*S  (+ sprite pixel -> unit scale)
-        obj.transform.setFromMatrix((this._mx || (this._mx = new PIXI.Matrix())).set(A_ * sc, -B_ * sc, -C_ * sc, D_ * sc, tx * k, -ty * k));
+        obj.transform.setFromMatrix((this._mx || (this._mx = new PIXI.Matrix())).set(cur[p] * sc, -cur[p + 1] * sc, -cur[p + 2] * sc, cur[p + 3] * sc, cur[p + 4] * k, -cur[p + 5] * k));
       }
-      this.skin(T, vis, i0, i1, a);
+      this.skin(curB);
     }
-    skin(T, vis, i0, i1, a) {
+    skin(bm) {
       const M = this.A.meta, k = this.A.k, B = M.bones.length; if (!B) return;
-      const bm = T.bmf, b0 = i0 * B * 6, b1 = i1 * B * 6;
       for (const obj of this.objs) {
         const mesh = obj.__mesh; if (!mesh || obj.visible === false) continue;
         const comp = {};
-        for (const [bid, bind] of Object.entries(mesh.bind)) {
-          const p = b0 + bid * 6, q = b1 + bid * 6, cur = [0, 1, 2, 3, 4, 5].map(j => bm[p + j] + (bm[q + j] - bm[p + j]) * a);
-          comp[bid] = mulAff(cur, bind);
-        }
+        for (const [bid, bind] of Object.entries(mesh.bind)) { const p = bid * 6; comp[bid] = mulAff([bm[p], bm[p + 1], bm[p + 2], bm[p + 3], bm[p + 4], bm[p + 5]], bind); }
         const V = mesh.verts, W = mesh.bw, out = obj.vertices, n = V.length / 2;
         for (let i = 0; i < n; i++) {
           const x = V[i * 2], y = V[i * 2 + 1]; let X = 0, Y = 0, ws = 0;
@@ -172,10 +204,14 @@
     }
     // face rectangle in root-local px (for the creator zoom), from the Head sprite
     faceRect() {
-      const A = this.A, M = A.meta; const head = this.objs.find(o => /\/Head$/.test(M.renderers[o.__rid].path) || M.renderers[o.__rid].name === 'Head');
-      if (!head) return null; const b = head.getBounds(); return b;
+      const M = this.A.meta, head = this.objs.find(o => M.renderers[o.__rid].name === 'Head'); if (!head) return null;
+      const lb = head.getLocalBounds(), L = head.transform.localTransform, xs = [], ys = [];
+      for (const [px, py] of [[lb.x, lb.y], [lb.x + lb.width, lb.y], [lb.x, lb.y + lb.height], [lb.x + lb.width, lb.y + lb.height]]) { const p = L.apply({ x: px, y: py }); xs.push(p.x); ys.push(p.y); }
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, h = y1 - y0;
+      const pv = this.root.pivot;                       // root-local -> relative to the feet pivot; add root.position for parent space
+      return { x: x0 - w * 0.35 - pv.x, y: y0 - h * 0.45 - pv.y, w: w * 1.7, h: h * 1.75 };
     }
-    destroy() { this.destroyed = true; for (const t of this.textures) { try { t.destroy(true); } catch (e) { } } this.textures = []; this.objs = []; try { this.root.destroy({ children: true }); } catch (e) { } }
+    destroy() { this.destroyed = true; clearTimeout(this._emoT); for (const t of this.textures) { try { t.destroy(true); } catch (e) { } } this.textures = []; this.objs = []; try { this.root.destroy({ children: true }); } catch (e) { } }
   }
   g.Rig = { RigAssets, RigHero, hexRgb };
 })(typeof window !== 'undefined' ? window : globalThis);

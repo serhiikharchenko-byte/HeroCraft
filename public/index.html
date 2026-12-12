@@ -334,6 +334,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@7.4.2/dist/pixi.min.js"></script>
+<script src="rigmanifest.js"></script>
 <script src="rig.js"></script>
 <script>
 (() => {
@@ -425,6 +426,35 @@ app.stage.addChild(world);
 let zoomT = 0, zoomGoal = 0, portraitShown = false;
 let battleOn = false;
 let viewFull = { sc: 1, x: 0, y: 0 }, viewFace = { sc: 1, x: 0, y: 0 };
+
+
+// ------------------------------------------------------------------ rig viewer: the hero on home / creator / inventory screens is a RigHero (skeleton), not per-clip sheets
+let rigView = null, rigToken = 0, rigTimer = 0, rigKey = '';
+const isRig = () => !!(bodies[bodyIdx] && bodies[bodyIdx].rigOnly);
+function rigLook() {
+  const items = {}; for (const [k, v] of Object.entries(selected)) if (v) items[k] = v;
+  return { items, skin: skinColor, colors: { ...slotColors }, itemColors: { ...itemCol } };
+}
+function rigRebuildSoon() { clearTimeout(rigTimer); rigTimer = setTimeout(rigRebuild, 40); }
+async function rigRebuild() {
+  if (!isRig() || !manifest) return;
+  const b = bodies[bodyIdx], key = bodyIdx + JSON.stringify(rigLook());
+  if (rigView && key === rigKey) return;
+  const token = ++rigToken;
+  const h = await Rig.RigHero.create(b.rig, rigLook());
+  const clip = anim && b.rig.clipByName.has(anim.name) ? anim.name : 'Idle';
+  await h.load(clip);
+  if (token !== rigToken || !isRig() || bodies[bodyIdx] !== b) { h.destroy(); return; }
+  await h.play(clip); h.speed = rigSpeed();
+  const old = rigView; rigView = h; rigKey = key;
+  if (!b.rigFrame) { h.ground(); const H = h.height || 1100; b.rigFrame = { H }; Object.assign(manifest, { frame: { width: Math.round(H * 1.15), height: Math.round(H * 1.3) }, pivot: { x: Math.round(H * 0.575), y: Math.round(H * 1.22) } }); layout(); }
+  h.ground(); h.root.position.set(manifest.pivot.x, manifest.pivot.y);
+  character.addChild(h.root);
+  if (old) { try { character.removeChild(old.root); } catch (e) { } old.destroy(); }
+  const fr = h.faceRect(); if (fr) { manifest.portrait = { focus: { x: fr.x + h.root.x, y: fr.y + h.root.y, w: fr.w, h: fr.h }, rig: true }; layout(); }
+  status('');
+}
+const rigSpeed = () => { const f = +el.fps.value, base = anim && anim.fps || 30; return f && base ? f / base : 1; };
 
 function focusRect() {
   if (!manifest) return null;
@@ -563,6 +593,7 @@ function itemLabel(layer) {
 }
 
 async function refreshLayers() {
+  if (isRig()) { clearTimeout(rigTimer); return rigRebuild(); }
   if (!manifest || !anim) return;
   const token = ++loadToken;
   const jobs = [];
@@ -599,12 +630,14 @@ function tintOf(layer) {
 }
 function applyTints() {
   if (!manifest) return;
+  if (isRig()) { rigRebuildSoon(); return; }
   for (const l of manifest.layers) { const e = entries.get(l.id); if (e) e.sprite.tint = tintOf(l); }
 }
 
-function usePortrait() { return !!(manifest && manifest.portrait && manifest.portrait.focus && zoomT > 0.4); }
+function usePortrait() { return !!(manifest && manifest.portrait && manifest.portrait.focus && !manifest.portrait.rig && zoomT > 0.4); }
 function applyFrame() {
   if (!manifest || !anim) return;
+  if (isRig()) { el.hud.textContent = anim.name + '  ·  rig'; return; }
   const anySolo = [...entries.values()].some(x => x.solo);
   const portrait = usePortrait(); portraitShown = portrait;
   const f = portrait ? manifest.portrait.focus : null;
@@ -629,6 +662,7 @@ function applyOrder() {
 }
 
 function renderLayerList() {
+  if (isRig()) return;
   el.layers.innerHTML = '';
   order.forEach(id => {
     const layer = layerById(id), e = entries.get(id);
@@ -827,7 +861,8 @@ async function applyBody(i) {
   enforceClass();
   defaultOrder = [...manifest.layers].sort((a, b) => a.z - b.z).map(l => l.id);
   order = [...defaultOrder];
-  for (const l of manifest.layers) {
+  if (rigView) { try { rigView.destroy(); } catch (e) { } rigView = null; rigKey = ''; }
+  for (const l of b.rigOnly ? [] : manifest.layers) {
     const sp = new PIXI.Sprite(PIXI.Texture.EMPTY);
     character.addChild(sp);
     const msp = makeRecolorSprite(); character.addChild(msp);
@@ -837,7 +872,7 @@ async function applyBody(i) {
 
   el.selAnim.innerHTML = '';
   manifest.animations.forEach((a, k) => el.selAnim.add(new Option(a.name, k)));
-  const keep = Math.max(0, manifest.animations.findIndex(a => a.name === prevAnim));
+  const keep = Math.max(0, manifest.animations.findIndex(a => a.name === (prevAnim || (b.rigOnly ? 'Idle' : prevAnim))));
   setAnim(keep);
   buildClassUI(); buildSlotsUI(); buildAppearanceUI();
   applyTints(); layout();
@@ -1308,6 +1343,7 @@ function slashFx(d, dir, crit, kind) {            // белая дуга уда�
 async function reactHit(a, d, dir, o) {
   const { dmg, crit, kill, part, last, kind } = o;
   floatText(d, '-' + dmg, crit); d.flash(crit ? 220 : 160); slashFx(d, dir, crit, kind);
+  if (d.rh) d.rh.emote('Hurt', kill ? 1500 : 520);
   hitStopUntil = performance.now() + (crit ? 120 : kind === 'two' ? 90 : 55);
   if (crit || kind === 'two') shakeWorld(crit ? 14 : 8, 260);
   const hn = d.hitName(); if (hn && !kill) d.loadAnim(hn).then(() => { if (d.hp > 0) d.play(hn, true); });
@@ -1344,6 +1380,7 @@ async function strike(a, d, ev) {                      // a подбегает, 
     const atk = a.attackName(), last = i === hits - 1;
     let ms = atk ? clipMs(atk) : 450; if (kind === 'two') ms *= 1.25;           // двуручное: долгий замах
     if (atk) { await a.loadAnim(atk); a.play(atk, true); }
+    if (a.rh) a.rh.emote('Attack', 600);
     const impactAt = kind === 'two' ? .62 : .5; let done = false;
     const part = combo ? (last ? dmg - Math.floor(dmg * .45) : Math.floor(dmg * .45)) : dmg;
     await tween(ms, p => {
@@ -1492,6 +1529,7 @@ $('btnLoadHero').onclick = async () => {
 
 function setAnim(i) {
   anim = manifest.animations[i];
+  if (isRig() && rigView) { rigView.load(anim.name).then(() => rigView && rigView.play(anim.name, { speed: 1 })); }
   el.selAnim.value = i;
   el.fps.value = Math.round(anim.fps || 12); el.fpsV.textContent = el.fps.value;
   t = 0; frame = 0;
@@ -1505,6 +1543,12 @@ async function tryLoadRemote() {
   const found = [];
   for (const bt of ['male', 'female']) {
     try {
+      try {                                                   // skeleton export wins: rig/rig.json (+ tracks and item atlases)
+        if (window.Rig && window.RigManifest) {
+          const rr = await fetch(base + bt + '/rig/rig.json', { cache: 'no-cache' });
+          if (rr.ok) { const A = await Rig.RigAssets.load(base + bt + '/rig/'); found.push({ key: base + bt + '/rig/rig.json', dir: base + bt + '/', manifest: RigManifest.toManifest(A.meta), remote: true, rig: A, rigOnly: true }); continue; }
+        }
+      } catch (e) { console.warn('[player] rig not loaded', e); }
       const r = await fetch(base + bt + '/manifest.json', { cache: 'no-cache' });
       if (!r.ok) continue;
       const m = await r.json();
@@ -1562,6 +1606,7 @@ app.ticker.add(() => {
     if (usePortrait() !== portraitShown) applyFrame();
   }
   if (!manifest || !anim) return;
+  if (rigView && isRig() && !battleOn) { if (playing) rigView.tick(app.ticker.deltaMS / 1000); return; }
   if (playing) {
     t += app.ticker.deltaMS / 1000;
     const f = Math.floor(t * el.fps.value) % anim.frames;

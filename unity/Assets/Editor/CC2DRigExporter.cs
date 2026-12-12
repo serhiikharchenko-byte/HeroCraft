@@ -23,7 +23,7 @@ namespace CC2DPixiExport
 {
     public class CC2DRigExporter : EditorWindow
     {
-        internal const string Build = "2026-12-12-rig3";
+        internal const string Build = "2026-12-12-rig4";
 
         sealed class SlotInfo
         {
@@ -294,6 +294,29 @@ namespace CC2DPixiExport
                     slotIdx++;
                 }
 
+                // ---- facial emotes (Blink / Attack / Hurt / Talk): the eyebrow / eyes / nose / mouth / ear parts CC2D swaps in; the player swaps sprites
+                var emoJson = new List<string>();
+                try
+                {
+                    foreach (var emo in new[] { EmotionType.Blink, EmotionType.Attack, EmotionType.Hurt, EmotionType.Talk })
+                    {
+                        var ei = v.emotes != null ? v.emotes.getIndex(emo) : null; if (ei == null) continue;
+                        var per = new List<string>();
+                        foreach (var sl in Slots)
+                        {
+                            if (sl.cat != SlotCategory.Eyebrow && sl.cat != SlotCategory.Eyes && sl.cat != SlotCategory.Nose && sl.cat != SlotCategory.Mouth && sl.cat != SlotCategory.Ear) continue;
+                            Part ep = ei.getPart(sl.cat); if (ep == null || !Supports(ep, bt)) continue;
+                            var it = ExportItem(sl, ep, "emo_" + emo + "_" + sl.id, ep.name, ep.packageName);
+                            foreach (var q in Slots) v.EquipPart(q.cat, (Part)null);
+                            if (it.crops.Count == 0) continue;
+                            per.Add(Q(sl.id) + ":" + ItemJson(it));
+                        }
+                        if (per.Count > 0) emoJson.Add(Q(emo.ToString()) + ":{" + string.Join(",", per.ToArray()) + "}");
+                    }
+                }
+                catch (Exception e) { warnings.Add("Emotes: " + e.GetType().Name + " " + e.Message); }
+                log.AppendLine(bt + ": " + emoJson.Count + " facial emotes exported");
+
                 // ---- clips (tracks)
                 var clipsJson = ExportClips();
 
@@ -307,6 +330,7 @@ namespace CC2DPixiExport
                 sb.Append(",\"meshes\":{" + string.Join(",", rends.Where(r => r.kind == "skinned").Select(MeshJson).ToArray()) + "}");
                 sb.Append(",\"base\":" + baseJson);
                 sb.Append(",\"slots\":[" + string.Join(",", slotsJson.ToArray()) + "]");
+                sb.Append(",\"emotes\":{" + string.Join(",", emoJson.ToArray()) + "}");
                 sb.Append(",\"clips\":[" + string.Join(",", clipsJson.ToArray()) + "]");
                 sb.Append(",\"warnings\":[" + string.Join(",", warnings.Select(Q).ToArray()) + "]}");
                 File.WriteAllText(Path.Combine(dir, "rig.json"), sb.ToString(), new UTF8Encoding(false));
