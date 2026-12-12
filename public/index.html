@@ -608,7 +608,7 @@
   .pc .rw.a svg { color:#ef4a3c; } .pc .rw.d svg { color:#3d8bff; } .pc .rw.h svg { color:#52d05a; }
   .pc .ds { position:absolute; right:10px; bottom:6px; width:48%; text-align:center; font:700 10px/1.15 var(--fnt); color:#ffffffe6; text-shadow:0 1px 0 #0009; z-index:3; }
   .pc.sel { transform:scale(1.03); filter:brightness(1.08) saturate(1.1); box-shadow:0 5px 0 var(--bd), 0 0 0 3px #fff, 0 0 22px 4px #ffe08a99; }
-  .pc .hand { position:absolute; right:2px; bottom:-26px; font-size:34px; z-index:6; display:none; animation:handTap 1s ease-in-out infinite; filter:drop-shadow(0 3px 0 #0006); pointer-events:none; }
+  .pc .hand { position:absolute; right:0; top:34%; font-size:32px; z-index:6; display:none; animation:handTap 1s ease-in-out infinite; filter:drop-shadow(0 3px 0 #0006); pointer-events:none; }
   #pickCards.hint .pc:nth-child(2) .hand { display:block; } @keyframes handTap { 0%,100% { transform:translate(0,0) rotate(-12deg); } 50% { transform:translate(-8px,-8px) rotate(-12deg); } }
   .pc.duelist { --c1:#e0568f; --c2:#a82a63; --bd:#6d1440; } .pc.guardian { --c1:#4fbf4b; --c2:#2f8a35; --bd:#1c5a22; } .pc.berserker { --c1:#e0493a; --c2:#a52a2a; --bd:#5e1414; }
   #pickStart { position:relative; z-index:1; flex:none; height:auto; min-height:0; width:min(78%,360px); padding:12px 0 14px; border-radius:16px; border:4px solid #2c5a16; background:linear-gradient(#8bd24a, #5aa82a); box-shadow:0 5px 0 #2c5a16, inset 0 2px 0 #c8f08a99; font-size:26px; text-transform:uppercase; cursor:pointer; transition:filter .2s, transform .1s; }
@@ -1144,7 +1144,7 @@ function buildBodySeg() {
   for (const [bt, label] of defs) {
     const idx = bodies.findIndex(b => b.manifest.bodyType === bt);
     const btn = document.createElement('button');
-    btn.textContent = label; btn.dataset.bt = bt; btn.dataset.i = idx;
+    btn.innerHTML = (bt === 'Male' ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="10" cy="14" r="6"/><path d="M15 9l6-6M15 3h6v6"/></svg>' : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="9" r="6"/><path d="M12 15v8M8 19h8"/></svg>') + '<span></span>'; btn.lastChild.textContent = label.replace(/^[♂♀]\s*/, ''); btn.dataset.bt = bt; btn.dataset.i = idx;
     if (idx < 0) { btn.disabled = true; btn.title = tr('Этот пол не экспортирован'); missing.push(label); }
     else btn.onclick = () => applyBody(idx);
     seg.appendChild(btn);
@@ -1188,7 +1188,7 @@ function renderPick() {
   const g = $('pickGender'); g.innerHTML = '';
   for (const [bt, label] of [['Male', tr('♂ Мужской')], ['Female', tr('♀ Женский')]]) {
     const i = bodies.findIndex(x => x.manifest.bodyType === bt); if (i < 0) continue;
-    const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = label; btn.className = i === bodyIdx ? 'on' : '';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.innerHTML = (bt === 'Male' ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="10" cy="14" r="6"/><path d="M15 9l6-6M15 3h6v6"/></svg>' : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="9" r="6"/><path d="M12 15v8M8 19h8"/></svg>') + '<span></span>'; btn.lastChild.textContent = label.replace(/^[♂♀]\s*/, ''); btn.className = i === bodyIdx ? 'on' : '';
     btn.onclick = async () => { if (i === bodyIdx) return; await applyBody(i); renderPick(); }; g.appendChild(btn);
   }
   const lg = document.createElement('button'); lg.type = 'button'; lg.className = 'lang'; lg.textContent = '🌐 ' + (I18n.lang === 'en' ? 'EN' : 'RU'); lg.setAttribute('aria-label', 'Language');
