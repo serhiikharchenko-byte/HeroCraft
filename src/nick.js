@@ -45,4 +45,4 @@ async function available(tx, pid, raw) {
   const taken = (await tx.q('SELECT 1 FROM players WHERE nick_key=$1 AND id<>$2', [k, pid])).length > 0;
   return taken ? { ok: false, message: 'Этот ник уже занят' } : { ok: true };
 }
-module.exports = { problem, clean, claim, available, key };
+module.exports = { clean, claim, available, key };

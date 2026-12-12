@@ -15,7 +15,6 @@
   #stageWrap { position:relative; min-width:0; min-height:0; }
   #stage { position:absolute; inset:0; }
   #stage canvas { display:block; width:100%; height:100%; touch-action:none; }
-  #hud { position:absolute; left:10px; top:10px; background:#000a; padding:4px 8px; border-radius:6px; font-variant-numeric:tabular-nums; pointer-events:none; }
   #status { position:absolute; left:10px; bottom:10px; right:10px; color:var(--dim); font-size:12px; pointer-events:none; }
   #status.err { color:#ff8a8a; }
   h3 { margin:14px 0 6px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); }
@@ -50,12 +49,9 @@
   .sl-row { display:grid; grid-template-columns: 82px 1fr 1fr; gap:6px; align-items:center; margin:3px 0; } .sl-row span { color:var(--dim); } .sl-row input { width:100%; }
   .step span { color:var(--dim); } .step button { padding:2px; flex:none; }
   .lbl { color:var(--dim); font-size:12px; margin-top:6px; }
-  body[data-mode=create] .mode-game { display:none !important; }
   body[data-mode=game] .mode-create { display:none !important; }
-  body:not(.dev) .dev { display:none !important; }
   .tabs { display:flex; gap:6px; margin:6px 0 10px; } .tabs button { flex:1; } .tabs button.on { background:var(--acc); border-color:var(--acc); color:#fff; }
   .seg button:disabled { opacity:.35; cursor:not-allowed; }
-  #btnDev { position:absolute; right:10px; top:10px; z-index:5; flex:none; width:40px; min-height:40px; padding:0; background:#000a; }
   #btnDone { padding:12px; font-size:15px; }
 
   /* ===== главный экран (как на эскизе): верхняя панель, герой + чучело со «СБОР», меню справа, нижняя навигация ===== */
@@ -64,7 +60,7 @@
   body.home #home { display:block; }
   body.home #app { grid-template-columns:1fr; grid-template-rows:1fr; }
   body.home #panel { display:none; }
-  body.home #hud, body.home #status { display:none; }
+  body.home #status { display:none; }
   .topbar { position:absolute; left:0; right:0; top:0; display:grid; border-bottom:2px solid #3a4157; }
   .topbar > div { padding:6px 8px; border-right:1px solid #3a4157; min-width:0; text-align:center; }
   .topbar > div:last-child { border-right:0; }
@@ -92,8 +88,6 @@
   #toast { position:absolute; left:50%; transform:translateX(-50%); opacity:0; transition:opacity .25s; pointer-events:none; white-space:nowrap; }
   #toast.on { opacity:1; }
   /* «Персонаж»: экипировка открывается поверх главного экрана */
-  body.sheet #app { grid-template-columns:1fr; }
-  body.sheet #panel { display:block; position:absolute; z-index:6; left:0; right:0; bottom:0; top:36%; border-radius:14px 14px 0 0; padding-bottom:70px; }
   #classCards { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:6px 0 10px; }
   #classCards button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 4px; text-align:center; }
   #classCards button .ic { font-size:26px; line-height:1; } #classCards button small { font-size:10px; color:var(--dim); line-height:1.15; }
@@ -102,7 +96,7 @@
   #battle { display:none; position:absolute; inset:0; z-index:4; pointer-events:none; padding-top:env(safe-area-inset-top); }
   #battle > * { pointer-events:auto; }
   body.battle #battle { display:block; }
-  body.battle #home, body.battle #panel, body.battle #hud, body.battle #status, body.battle #btnDev { display:none !important; }
+  body.battle #home, body.battle #panel, body.battle #status { display:none !important; }
   body.battle #app { grid-template-columns:1fr; grid-template-rows:1fr; }
   .bt-top { position:absolute; left:0; right:0; top:0; display:grid; align-items:start; }
   .hp { overflow:hidden; }
@@ -120,9 +114,6 @@
   .battlebtn { position:absolute; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2px 8px; line-height:1.05;
     background:linear-gradient(var(--gold1),var(--gold2)); color:#4a2a00; border:3px solid #8a5a00; border-radius:16px; box-shadow:0 4px 0 #8a5a00, inset 0 2px 0 #fff7; font-family:var(--fnt); }
   .battlebtn:active { transform:translateX(-50%) translateY(2px); box-shadow:0 2px 0 #8a5a00, inset 0 2px 0 #fff7; } .battlebtn.low { filter:grayscale(.6) brightness(.9); }
-  #sheetBar { display:none; }
-  body.sheet #sheetBar { display:flex; position:absolute; z-index:7; left:0; right:0; bottom:0; }
-  body.sheet #sheetBar button { border-radius:0; min-height:56px; }
 
   /* =====================  ТЕМА: сказочный мультяшный стиль (пергамент / золото / дерево)  ===================== */
   :root { --parch:#f2e6c6; --parch2:#e2cf9f; --ink:#3b2a14; --edge:#a67b3a; --wood:#3a2814; --gold1:#ffd75e; --gold2:#f0a21a; --or1:#ff9a2e; --or2:#e0560a; }
@@ -144,8 +135,8 @@
   .bottomnav .dot, .it .newb { position:absolute; color:#fff; border-radius:9px; pointer-events:none; }
   .bottomnav .dot { top:6px; right:14px; }
   #toast { bottom:215px !important; font-family:var(--fnt); }
-  /* создание персонажа / экипировка: пергамент */ body:not(.dev) #classCards button small { color:#7a5c2e; }
-  body:not(.dev) #panel button.primary { border-color:#7a2e08; font-family:var(--fnt); } body.sheet #sheetBar button { font-family:var(--fnt); }
+  /* создание персонажа / экипировка: пергамент */ body[data-mode] #classCards button small { color:#7a5c2e; }
+  body[data-mode] #panel button.primary { border-color:#7a2e08; font-family:var(--fnt); }
   /* бой */
   .bt-top { grid-template-columns:1fr 1fr; background:none; gap:8px; padding:8px; }
   .pcard { display:grid; grid-template-columns:auto 1fr; gap:2px 8px; align-items:center; }
@@ -229,7 +220,7 @@
   .energy .eb i { background:linear-gradient(90deg,#f2b84b,#ffd978); } .energy .eb em { font:600 8px/1 var(--fnt); text-shadow:none; color:#fff; } .energy small { font-size:9px; opacity:.8; text-shadow:0 1px 2px #000; }
   .stat { padding:5px 6px; } .stat b { font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; } .stats { gap:6px; }
   /* gold call-to-action: flat, no chunky 3D */
-  .battlebtn, .dummy button.ready, .bt-bottom button.primary, #btResult button.primary, #hist .row2 button, #invDetail .row button.primary, body:not(.dev) #panel button.primary, .dummy button {
+  .battlebtn, .dummy button.ready, .bt-bottom button.primary, #btResult button.primary, #hist .row2 button, #invDetail .row button.primary, body[data-mode] #panel button.primary, .dummy button {
     background:linear-gradient(#f7c65a,#e19a1c); color:#2a1a00; border:1px solid #ffe3a0aa; border-radius:var(--r); box-shadow:0 4px 14px #e19a1c40, inset 0 1px 0 #fff6; text-shadow:none; font-weight:700; }
   .battlebtn { min-height:50px; width:min(62%,240px); bottom:72px; border-width:1px; }
   .battlebtn span { font-size:17px; letter-spacing:.1em; text-shadow:none; font-weight:700; } .battlebtn small { font-size:11px; color:#5a3a00; font-weight:600; }
@@ -283,17 +274,16 @@
   #hist .row2 { background:var(--glass); border:1px solid var(--hair); border-radius:var(--r); padding:8px 10px; }
   #hist .row2 .m b { font-size:14px; font-weight:700; } #hist .row2 .m small { color:var(--mut); font-size:11px; } #hist .row2 button { width:40px; min-height:36px; font-size:15px; }
   /* creator / equipment panel */
-  body:not(.dev) #panel { background:linear-gradient(#171b27,#10131c); color:var(--txt); border-color:var(--hair); }
-  body:not(.dev) #panel h3, body:not(.dev) #panel .lbl, body:not(.dev) #panel .hint, body:not(.dev) #panel .step span, body:not(.dev) #panel .row label { color:var(--mut); font-family:var(--fnt); font-weight:600; letter-spacing:.06em; }
-  body:not(.dev) #panel select, body:not(.dev) #panel button { background:#ffffff0d; color:var(--txt); border:1px solid var(--hair); border-radius:10px; font-weight:600; min-height:36px; padding:6px 8px; box-shadow:none; }
-  body:not(.dev) #panel .seg button.on, body:not(.dev) #panel .tabs button.on, body:not(.dev) #classCards button.on { background:#f2b84b22; color:var(--gold); border-color:#f2b84b88; text-shadow:none; }
-  body:not(.dev) #classCards button small, body:not(.dev) #classCards button.on small { color:var(--mut); } body:not(.dev) #classCards button.on small { color:#d9c28a; }
-  body:not(.dev) #panel button.primary { background:linear-gradient(#f7c65a,#e19a1c); color:#2a1a00; border:1px solid #ffe3a0aa; box-shadow:0 4px 14px #e19a1c40; font-weight:700; text-shadow:none; }
+  body[data-mode] #panel { background:linear-gradient(#171b27,#10131c); color:var(--txt); border-color:var(--hair); }
+  body[data-mode] #panel h3, body[data-mode] #panel .lbl, body[data-mode] #panel .hint, body[data-mode] #panel .step span, body[data-mode] #panel .row label { color:var(--mut); font-family:var(--fnt); font-weight:600; letter-spacing:.06em; }
+  body[data-mode] #panel select, body[data-mode] #panel button { background:#ffffff0d; color:var(--txt); border:1px solid var(--hair); border-radius:10px; font-weight:600; min-height:36px; padding:6px 8px; box-shadow:none; }
+  body[data-mode] #panel .seg button.on, body[data-mode] #panel .tabs button.on, body[data-mode] #classCards button.on { background:#f2b84b22; color:var(--gold); border-color:#f2b84b88; text-shadow:none; }
+  body[data-mode] #classCards button small, body[data-mode] #classCards button.on small { color:var(--mut); } body[data-mode] #classCards button.on small { color:#d9c28a; }
+  body[data-mode] #panel button.primary { background:linear-gradient(#f7c65a,#e19a1c); color:#2a1a00; border:1px solid #ffe3a0aa; box-shadow:0 4px 14px #e19a1c40; font-weight:700; text-shadow:none; }
   #classCards button b { font-size:12px; } #classCards button { min-height:84px; }
   #nickIn { border:1px solid var(--hair) !important; border-radius:10px !important; background:#ffffff0d !important; color:var(--txt) !important; font:500 15px var(--fnt) !important; padding:10px 12px !important; }
   #nickIn::placeholder { color:var(--mut); }
   #nickMsg { font-size:12px !important; }
-  body.sheet #panel { border-top:1px solid var(--hair); } body.sheet #sheetBar { background:#0a0c14; border-top:1px solid var(--hair); } body.sheet #sheetBar button { background:none; color:var(--gold); border:0; font-weight:700; }
   /* item cells: grade-tinted card, big picture, small caption, tidy badges */ .it { min-width:0; }
   .it { --g:#8b93a7; --ga:rgba(139,147,167,.22); --gb:rgba(139,147,167,.6); gap:2px; overflow:visible; transition:transform .12s, box-shadow .12s; }
   .it .ic { position:absolute; left:0; right:0; display:flex; align-items:center; justify-content:center; } .it .icimg { width:auto; }
@@ -533,7 +523,7 @@
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:#ffffff22; border-radius:3px; }
 </style>
 </head>
-<body data-mode="create" class="dev">
+<body data-mode="create">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-best" viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></symbol>
 <symbol id="i-league" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5v-6z" style="fill:currentColor;fill-opacity:.22"/><path d="M12 7.5l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" style="fill:currentColor;stroke:none"/></symbol>
@@ -566,11 +556,6 @@
 
 <div id="app">
   <div id="panel">
-    <div class="dev">
-      <h3>Hero Craft · плеер v7</h3>
-      <div class="hint" id="info"></div>
-    </div>
-
     <!-- ===== создание персонажа (один раз) ===== -->
     <div class="mode-create" id="secCreator">
       <h3>Создание персонажа</h3>
@@ -595,26 +580,6 @@
       <div class="row" style="margin-top:12px"><button id="btnRandomHero">🎲 Случайно</button><button class="primary" id="btnDone">Готово →</button></div>
     </div>
 
-    <!-- ===== игра: только экипировка ===== -->
-    <div class="mode-game" id="secGame">
-      <h3>Экипировка</h3>
-      <div id="slots"></div>
-      <div class="row"><button id="btnRandom">🎲 Выпадение (тест)</button><button id="btnStrip">Снять всё</button></div>
-    </div>
-
-    <div class="dev">
-      <h3>Анимация</h3>
-      <div class="row"><label>Клип</label><select id="selAnim"></select></div>
-      <div class="row"><label>FPS</label><input type="range" id="rngFps" min="1" max="60" value="12"><span class="val" id="valFps">12</span></div>
-      <div class="row"><label>Масштаб</label><input type="range" id="rngScale" min="0.2" max="3" step="0.05" value="1"><span class="val" id="valScale">1.0</span></div>
-      <div class="row">
-        <button id="btnPlay">⏸ Pause</button>
-        <button id="btnPrev">◀</button>
-        <button id="btnNext">▶</button>
-      </div>
-      <h3>Герой</h3>
-      <div class="row"><button id="btnSaveHero">💾 Сохранить</button><button id="btnLoadHero">Загрузить</button><button id="btnEditHero">✎ Создать заново</button></div>
-    </div>
   </div>
   <div id="stageWrap">
     <div id="stage"></div>
@@ -647,11 +612,6 @@
       <div class="energy chip" id="energyBox"><span class="ei"><svg class="si" viewBox="0 0 24 24"><use href="#i-bolt"/></svg></span><div class="eb"><i id="enBar"></i><em id="enTxt">0/0</em></div><small id="enTimer"></small></div>
       <div class="amb" aria-hidden="true"></div>
       <div class="sidemenu" id="sideMenu"></div>
-      <div class="stats" id="statRow">
-        <div class="stat"><small>Атака</small><b id="stAtk">0</b></div>
-        <div class="stat"><small>БМ</small><b id="stPow">0</b></div>
-        <div class="stat"><small>Здоровье</small><b id="stHp">0</b></div>
-      </div>
       <div class="goal" id="goalCard"><div class="gi"><svg class="si" viewBox="0 0 24 24"><use href="#i-target"/></svg></div><div class="gm"><b id="goalT">Цель</b><small id="goalS">—</small></div><div class="gbar"><i id="goalBar"></i></div></div>
       <div class="afk" id="afkCard"><div class="afk-m"><div class="afk-h"><span class="afk-t"><svg class="si" style="color:#f2b84b" viewBox="0 0 24 24"><use href="#i-coin"/></svg>АФК-доход</span><span class="afk-r" id="afkRate">—</span></div><div class="afk-bar"><i id="afkBar"></i></div><div class="afk-f"><span id="afkTime">—</span><span id="afkExp"></span></div></div><button id="btnCollect">Забрать</button></div>
       <button class="battlebtn" id="btnBattle"><span><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg>В БОЙ</span><small id="battleCost">25</small></button>
@@ -690,10 +650,7 @@
       <div id="btResult" hidden><div class="card"><h2 id="btResTitle"></h2><div id="btResText"></div><div class="row"><button class="primary" id="btAgain">Ещё бой</button><button id="btInv" hidden>В инвентарь</button><button id="btHome">Продолжить</button></div></div></div>
       <div id="btLoading">Ищем соперника…</div>
     </div>
-    <div id="sheetBar"><button id="btnSheetClose">← Назад</button></div>
-    <button id="btnDev" title="Служебная панель">⚙</button>
     <div id="fpsBox" hidden style="position:fixed;left:4px;top:4px;z-index:99;font:11px/1.25 monospace;color:#9f9;background:#000a;padding:3px 6px;border-radius:6px;pointer-events:none;white-space:pre"></div>
-    <div id="hud">—</div>
     <div id="status"></div>
   </div>
 </div>
@@ -706,7 +663,7 @@
 'use strict';
 
 // Telegram Mini App: optional, never required.
-let tgUser = null, serverHero = null;      // filled by the server login (/api/me)
+let serverHero = null;                      // filled by the server login (/api/me)
 let srv = null, srvHeaders = null;          // srv = last /api/me snapshot (server is the source of truth for money, items, battles)
 async function api(method, path, body) {
   try {
@@ -716,7 +673,7 @@ async function api(method, path, body) {
 }
 async function srvLoad() {
   const r = await api('GET', '/api/me'); if (!r.ok) return false;
-  srv = r.data; srv.__t = Date.now(); tgUser = { name: srv.player.name }; serverHero = srv.player.heroCreated ? srv.hero : null; return true;
+  srv = r.data; srv.__t = Date.now(); serverHero = srv.player.heroCreated ? srv.hero : null; return true;
 }
 const authReady = new Promise(resolve => {
   const done = () => resolve();
@@ -739,8 +696,7 @@ const authReady = new Promise(resolve => {
 });
 
 const $ = id => document.getElementById(id);
-const el = { status: $('status'), hud: $('hud'), info: $('info'), slots: $('slots'), layers: $('layers'),
-  selAnim: $('selAnim'), fps: $('rngFps'), fpsV: $('valFps'), scale: $('rngScale'), scaleV: $('valScale'), play: $('btnPlay') };
+const el = { status: $('status') };
 
 function status(msg, err) { el.status.textContent = msg || ''; el.status.className = err ? 'err' : ''; }
 
@@ -753,10 +709,7 @@ const slotColors = {};            // slotId -> '#rrggbb'
 const SKIN_PRESETS = ['#fde3d0','#f3c9a0','#e0a97e','#c98e5e','#a8693f','#7a4a2b','#4f2f1c','#f6d5d5'];
 const HAIR_PRESETS = ['#1b1b1b','#4a2c17','#8a5a2b','#c9a24a','#e8d9a0','#b5361f','#7a7a7a','#f0f0f0','#3b5bdb','#a63fd0','#2e9b57'];
 const itemCol = {};            // slot -> {c1,c2,c3}: the player's chosen colours of the equipped items (from the server)
-const colsOf = (item, slot) => { const c = itemCol[slot]; return c ? [c.c1, c.c2, c.c3] : (item && item.defaultColors) || ['#ffffff', '#ffffff', '#ffffff']; };
-const sheetCache = new Map();     // path -> Promise<Texture[]|null>
 const selected = {};              // slotId -> itemId | ''
-let anim = null, playing = true, t = 0, frame = 0;
 
 // ------------------------------------------------------------------ Pixi
 if (!window.PIXI) { status('PixiJS не загрузился (CDN недоступен).', true); return; }
@@ -777,7 +730,6 @@ let viewFull = { sc: 1, x: 0, y: 0 }, viewFace = { sc: 1, x: 0, y: 0 };
 
 // ------------------------------------------------------------------ rig viewer: the hero on home / creator / inventory screens is a RigHero (skeleton), not per-clip sheets
 let rigView = null, rigToken = 0, rigTimer = 0, rigKey = '';
-const isRig = () => !!(bodies[bodyIdx] && bodies[bodyIdx].rigOnly);
 const bodySliders = {};          // segment -> [width, length] (0..1, 0.5 = default): CC2D body sliders, set in the creator, stored on the server
 function rigLook() {
   const items = {}; for (const [k, v] of Object.entries(selected)) if (v) items[k] = v;
@@ -785,15 +737,15 @@ function rigLook() {
 }
 function rigRebuildSoon() { clearTimeout(rigTimer); rigTimer = setTimeout(rigRebuild, 40); }
 async function rigRebuild() {
-  if (!isRig() || !manifest) return;
+  if (!manifest) return;
   const b = bodies[bodyIdx], key = bodyIdx + JSON.stringify({ ...rigLook(), sliders: 0 });
   if (rigView && key === rigKey) return;
   const token = ++rigToken;
   const h = await Rig.RigHero.create(b.rig, rigLook());
-  const clip = anim && b.rig.clipByName.has(anim.name) ? anim.name : 'Idle';
+  const clip = 'Idle';
   await h.load(clip);
-  if (token !== rigToken || !isRig() || bodies[bodyIdx] !== b) { h.destroy(); return; }
-  await h.play(clip); h.speed = rigSpeed();
+  if (token !== rigToken || bodies[bodyIdx] !== b) { h.destroy(); return; }
+  await h.play(clip);
   const old = rigView; rigView = h; rigKey = key; h.setSliders(bodySliders);
   if (!b.rigFrame) { h.ground(); const H = h.height || 1100; b.rigFrame = { H }; Object.assign(manifest, { frame: { width: Math.round(H * 1.15), height: Math.round(H * 1.3) }, pivot: { x: Math.round(H * 0.575), y: Math.round(H * 1.22) } }); layout(); }
   h.ground(); h.root.position.set(manifest.pivot.x, manifest.pivot.y);
@@ -829,7 +781,7 @@ function applySliders() { if (!rigView) return; rigView.setSliders(bodySliders);
 const SEG_RU = { Head: 'Голова', Ear: 'Уши', Neck: 'Шея', Body: 'Торс', UpperArm: 'Плечо', LowerArm: 'Предплечье', Hand: 'Кисть', UpperLeg: 'Бедро', LowerLeg: 'Голень', Foot: 'Стопа' };
 const SLIDER_RANGE = [0.3, 0.7];
 function buildSliderUI(box) {
-  const segs = manifest.segments || []; if (!segs.length || !isRig()) return;
+  const segs = manifest.segments || []; if (!segs.length) return;
   const t = document.createElement('div'); t.className = 'lbl'; t.textContent = 'Пропорции тела'; box.appendChild(t);
   const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = 'Ширина и длина каждой части. Меняется только при создании героя.'; box.appendChild(hint);
   for (const sg of segs) {
@@ -848,7 +800,6 @@ function buildSliderUI(box) {
   }
   const reset = document.createElement('button'); reset.textContent = 'Сбросить пропорции'; reset.onclick = () => { for (const k of Object.keys(bodySliders)) delete bodySliders[k]; box.querySelectorAll('input[type=range]').forEach(x => { x.value = 0.5; }); applySliders(); }; box.appendChild(reset);
 }
-const rigSpeed = () => { const f = +el.fps.value, base = anim && anim.fps || 30; return f && base ? f / base : 1; };
 
 function focusRect() {
   if (!manifest) return null;
@@ -860,15 +811,15 @@ function focusRect() {
 function layout() {
   const w = app.screen.width, h = app.screen.height;
   const fw = manifest ? manifest.frame.width : 512, fh = manifest ? manifest.frame.height : 512;
-  const sc = Math.min(w / fw, h / fh) * 0.9 * parseFloat(el.scale.value);
+  const sc = Math.min(w / fw, h / fh) * 0.9;
   viewFull = { sc, x: w / 2 - fw / 2 * sc, y: h / 2 - fh / 2 * sc };
   if (document.body.classList.contains('home')) {          // главный экран: герой слева, чучело справа
-    const k = Math.min(w * 0.85 / fw, h * 0.62 / fh) * parseFloat(el.scale.value);
+    const k = Math.min(w * 0.85 / fw, h * 0.62 / fh);
     const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
     viewFull = { sc: k, x: w * 0.27 - px * k, y: h * 0.6 - py * k };       // ноги героя и основание чучела на одной линии (60% высоты)
   }
   if (document.body.classList.contains('inv')) {            // экран персонажа: герой по центру между колонками слотов
-    const k = Math.min(w * 0.5 / fw, h * 0.375 / fh) * parseFloat(el.scale.value);
+    const k = Math.min(w * 0.5 / fw, h * 0.375 / fh);
     const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
     viewFull = { sc: k, x: w / 2 - px * k, y: h * 0.44 - py * k };
   }
@@ -877,7 +828,6 @@ function layout() {
   else viewFace = viewFull;
   ground.clear();
   if (manifest && manifest.pivot) ground.beginFill(0x000000, .32).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.17, fw * 0.028).endFill().beginFill(0x000000, .22).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.11, fw * 0.016).endFill();       // contact shadow
-  if (manifest && manifest.pivot && document.body.classList.contains('dev')) ground.lineStyle(2 / sc, 0xffffff, 0.15).moveTo(0, manifest.pivot.y).lineTo(fw, manifest.pivot.y);
   applyView();
   if (battleOn) layoutBattle(); else drawTown(homeBg, w, h);
 }
@@ -899,7 +849,7 @@ async function refreshLayers() { if (!manifest) return; clearTimeout(rigTimer); 
 
 function applyTints() { if (manifest) rigRebuildSoon(); }
 
-function applyFrame() { if (!manifest || !anim) return; el.hud.textContent = anim.name + '  ·  rig'; rigRebuildSoon(); }       // colour previews / selection changes call applyFrame: rebuild only if the look changed
+function applyFrame() { if (manifest) rigRebuildSoon(); }       // colour previews / selection changes call applyFrame: rebuild only if the look changed
 
 
 
@@ -940,7 +890,7 @@ function enforceClass() {
 }
 function setClass(id) {
   heroClass = id; enforceClass();
-  buildClassUI(); buildSlotsUI(); syncSlotSelects(); refreshLayers();
+  buildClassUI(); refreshLayers();
 }
 function buildClassUI() {
   const box = $('classCards'); box.innerHTML = '';
@@ -970,46 +920,14 @@ function buildClassUI() {
   $('classHint').textContent = have ? '' : 'В этом экспорте нет подходящего оружия для класса. В Unity включите нужные типы в «Weapon types» и экспортируйте заново.';
 }
 
-function buildSlotsUI() {
-  el.slots.innerHTML = '';
-  for (const slot of manifest.slots) {
-    if (slot.appearance) continue;
-    if (slot.id === 'offhand' && curClass().off === null) continue;          // двуручное оружие: вторая рука занята
-    const row = document.createElement('div'); row.className = 'row';
-    const lab = document.createElement('label'); lab.textContent = ruLabel(slot);
-    const sel = document.createElement('select'); sel.dataset.slot = slot.id;
-    sel.add(new Option('— нет —', ''));
-    for (const it of allowedItems(slot)) sel.add(new Option(it.name, it.id));
-    sel.value = selected[slot.id] || '';
-    const cbox = document.createElement('div'); cbox.className = 'row'; cbox.style.cssText = 'gap:6px;justify-content:flex-end';
-    const buildCols = () => {                                              // recolourable item: one colour picker per mask colour
-      cbox.innerHTML = ''; const it = slot.items.find(i => i.id === selected[slot.id]);
-      if (!it || !it.colorable || !it.masks) { delete itemCol[slot.id]; return; }
-      const cur = colsOf(it, slot.id), lab2 = document.createElement('span'); lab2.textContent = '🎨'; cbox.appendChild(lab2);
-      for (let k = 0; k < it.colorable; k++) {
-        const inp = document.createElement('input'); inp.type = 'color'; inp.value = cur[k] || '#ffffff'; inp.style.cssText = 'width:44px;height:28px;padding:0;border:1px solid #556;background:none';
-        inp.oninput = () => { const c = [...cbox.querySelectorAll('input')].map(x => x.value); itemCol[slot.id] = { c1: c[0], c2: c[1] || c[0], c3: c[2] || c[0] }; applyFrame(); };
-        cbox.appendChild(inp);
-      }
-    };
-    sel.onchange = () => { selected[slot.id] = sel.value; delete itemCol[slot.id]; buildCols(); refreshLayers(); };
-    row.append(lab, sel); el.slots.appendChild(row); el.slots.appendChild(cbox); buildCols();
-  }
-}
-function syncSlotSelects() {
-  document.querySelectorAll('select[data-slot]').forEach(s => { s.value = selected[s.dataset.slot] || ''; });
-}
-
 async function startWithBodies() {
-  sheetCache.clear();
   for (const k of Object.keys(selected)) delete selected[k];
   buildBodySeg();
   await applyBody(0);
   await authReady;
-  let saved = serverHero;                                  // the hero stored on the server for this Telegram user wins
-  if (!saved && !tgUser) { try { saved = JSON.parse(localStorage.getItem('cc2d_hero') || 'null'); } catch (e) {} }
-  if (saved) { try { await applyHero(saved); setMode('game'); document.body.classList.remove('dev'); return; } catch (e) { console.warn(e); } }
-  setMode('create'); document.body.classList.remove('dev');
+  if (!srv) { status('Нет связи с сервером. Откройте игру через Telegram.', true); return; }
+  if (serverHero) { try { await applyHero(serverHero); setMode('game'); return; } catch (e) { console.warn(e); } }
+  setMode('create');
 }
 
 function buildBodySeg() {
@@ -1031,7 +949,6 @@ function buildBodySeg() {
 
 async function applyBody(i) {
   bodyIdx = i;
-  const prevAnim = anim ? anim.name : null;
   const b = bodies[i];
   manifest = b.manifest;
   document.querySelectorAll('#segBody button').forEach(x => x.classList.toggle('on', +x.dataset.i === i));
@@ -1043,17 +960,9 @@ async function applyBody(i) {
   }
   enforceClass();
   if (rigView) { try { rigView.destroy(); } catch (e) { } rigView = null; rigKey = ''; }
-  el.selAnim.innerHTML = '';
-  manifest.animations.forEach((a, k) => el.selAnim.add(new Option(a.name, k)));
-  const keep = Math.max(0, manifest.animations.findIndex(a => a.name === (prevAnim || (b.rigOnly ? 'Idle' : prevAnim))));
-  setAnim(keep);
-  buildClassUI(); buildSlotsUI(); buildAppearanceUI();
+  buildClassUI(); buildAppearanceUI();
   applyTints(); layout();
   await refreshLayers();
-  const nItems = manifest.slots.reduce((n, s) => n + s.items.length, 0);
-  el.info.textContent = `${manifest.character || 'character'} (${manifest.bodyType || '?'}): ${manifest.animations.length} анимаций, ${manifest.layers.length} слоёв, ${nItems} предметов. Кадр ${manifest.frame.width}×${manifest.frame.height}.`;
-  const eq = manifest.slots.filter(sl => !sl.appearance), nCol = manifest.slots.reduce((n, sl) => n + sl.items.filter(i => i.colorable).length, 0);
-  el.info.textContent += '\nМанифест v' + (manifest.version || '?') + '. Предметов по слотам: ' + eq.map(sl => sl.id + ' ' + sl.items.length + (sl.items.length ? '' : ' ⚠')).join(', ') + '. Перекрашиваемых: ' + nCol + (nCol ? '' : ' ⚠ (нет масок: экспортируйте новым экспортёром с галочкой Recolourable equipment)') + '.';
   if (manifest.warnings && manifest.warnings.length) console.warn('[player] exporter warnings:\n' + manifest.warnings.join('\n'));
 }
 
@@ -1080,7 +989,7 @@ function buildAppearanceUI() {
   buildSliderUI(bodyX);
   for (const slot of manifest.slots) {
     if (!slot.appearance || !slot.items.length) continue;
-    if (slot.tab === 'body' && !document.body.classList.contains('dev')) continue;   // body-skin variants are not chosen in the creator (only gender, face, skin colour, class)
+    if (slot.tab === 'body') continue;                                              // body-skin variants are not chosen in the creator (only gender, face, skin colour, class)
     const box = slot.tab === 'body' ? bodyX : slot.id === 'hair' ? hair : face;
     const row = document.createElement('div'); row.className = 'step';
     const lab = document.createElement('span'); lab.textContent = ruLabel(slot);
@@ -1118,37 +1027,18 @@ document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => showT
 
 
 // ------------------------------------------------------------------ главный экран
-const HOME = {
-  icons: ['door', 'scroll', 'cart', 'star', 'replay'],
-  rate: 0.5,            // монет в секунду, копит чучело (ЗАГЛУШКА: потом считает сервер)
-  cap: 600,             // максимум накопления до «СБОР»
-  menu: [['Данжи', 'Подземелья'], ['События', 'События'], ['Рынок', 'Рынок'], ['АТП', 'АТП'], ['Бои', 'Записи боёв']],   // подписи с эскиза, поправьте
-};
-const ENERGY = { max: 250, battle: 25, regenSec: 20 };      // 1 энергия / 20 с (ЗАГЛУШКА: потом считает сервер)
-let hs = { coins: 0, cups: 0, balance: 0, power: 0, last: Date.now(), energy: 100, eAt: Date.now() };
-try { Object.assign(hs, JSON.parse(localStorage.getItem('hc_state') || '{}')); } catch (e) {}
-const saveHs = () => { try { localStorage.setItem('hc_state', JSON.stringify(hs)); } catch (e) {} };
-const afkSec = () => srv ? Math.min(srv.collect.capSec, srv.collect.sec + Math.max(0, (Date.now() - (srv.__t || Date.now())) / 1000)) : 0;
-const accrued = () => srv ? Math.floor(afkSec() * srv.collect.perSec) : Math.min(HOME.cap, Math.floor((Date.now() - hs.last) / 1000 * HOME.rate));
+const HOME = { icons: ['door', 'scroll', 'cart', 'star', 'replay'], menu: [['Данжи', 'Подземелья'], ['События', 'События'], ['Рынок', 'Рынок'], ['АТП', 'АТП'], ['Бои', 'Записи боёв']] };
+const afkSec = () => Math.min(srv.collect.capSec, srv.collect.sec + Math.max(0, (Date.now() - (srv.__t || Date.now())) / 1000));
+const accrued = () => Math.floor(afkSec() * srv.collect.perSec);
 const fmtDur = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
 const fmtAway = t => { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60); return h ? h + ' ч ' + m + ' мин' : Math.max(1, m) + ' мин'; };
 let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1600); }
-const powerOfItems = (m, items) => 50 + 30 * (m ? m.slots.filter(s => !s.appearance && items && items[s.id]).length : 0);   // БМ: заглушка, потом считает сервер по характеристикам
-function energyNow() { if (srv) return Math.min(srv.energy.max, hs.energy + Math.floor((Date.now() - hs.eAt) / 1000 / srv.energy.regenSec)); return Math.min(ENERGY.max, hs.energy + Math.floor((Date.now() - hs.eAt) / 1000 / ENERGY.regenSec)); }
+const energyAt = () => srv.__t - (srv.energy.regenSec - (srv.energy.nextIn || srv.energy.regenSec)) * 1000;      // moment the current regen tick started
+const energyNow = () => Math.min(srv.energy.max, srv.energy.cur + Math.floor((Date.now() - energyAt()) / 1000 / srv.energy.regenSec));
 let goalT = 0;
 async function srvRefresh() { const r = await api('GET', '/api/me'); if (r.ok) { srv = r.data; srv.__t = Date.now(); goalT = 0; } }
-function syncHs() {
-  hs.coins = srv.balances.coins || 0; hs.balance = srv.balances.gems || 0; hs.cups = srv.player.rating; hs.power = srv.player.power;
-  hs.energy = srv.energy.cur; hs.eAt = Date.now() - (srv.energy.regenSec - (srv.energy.nextIn || srv.energy.regenSec)) * 1000;
-}
-function spendEnergy(n) {
-  if (srv) return true;                                    // the server spends the energy
-  const cur = energyNow();
-  if (cur < n) { const s = (n - cur) * ENERGY.regenSec - Math.floor((Date.now() - hs.eAt) / 1000) % ENERGY.regenSec; toast('Не хватает энергии. Ещё ~' + Math.ceil(s / 60) + ' мин'); return false; }
-  hs.energy = cur - n; hs.eAt = Date.now(); saveHs(); return true;
-}
-function enterBattle() { if (srv) return startBattleSrv(); if (spendEnergy(ENERGY.battle)) startBattle(); }
+const enterBattle = () => startBattleSrv();
 // numbers in the header count up / down instead of jumping
 const numAnim = new WeakMap();
 function numTo(el, v) {
@@ -1174,7 +1064,7 @@ async function openRank() {
   if (document.querySelector('.rankw')) return; const w = document.createElement('div'); w.className = 'rankw';
   w.innerHTML = '<div class="card"><div class="rk-h"><b>Рейтинг арены</b><button class="rk-x" aria-label="Закрыть">✕</button></div><div class="rk-me" id="rkMe"></div><div class="rk-l" id="rkL"><div class="empty">Загрузка…</div></div></div>';
   document.body.appendChild(w); const close = () => w.remove(); w.querySelector('.rk-x').onclick = close; w.onclick = e => { if (e.target === w) close(); };
-  const my = srv ? srv.player.rating : hs.cups, lg = leagueOf(my), i = LEAGUES.findIndex(l => l[0] === lg.name), nx = LEAGUES[i + 1];
+  const my = srv.player.rating, lg = leagueOf(my), i = LEAGUES.findIndex(l => l[0] === lg.name), nx = LEAGUES[i + 1];
   $('rkMe').innerHTML = '<div class="lgi" style="--lg:' + lg.c + '"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg></div><div class="rm"><b>' + lg.name + '</b><small>' + my + ' кубков' + (nx ? ' · до «' + nx[0] + '» ещё ' + (nx[2] - my) : ' · высшая лига') + '</small>' + (nx ? '<div class="xpb2"><i style="width:' + Math.max(0, Math.min(100, 100 * (my - LEAGUES[i][2]) / (nx[2] - LEAGUES[i][2]))) + '%"></i></div>' : '') + '</div>';
   const r = await api('GET', '/api/leaderboard'); if (!r.ok) { $('rkL').innerHTML = '<div class="empty">' + esc(r.message || 'Ошибка') + '</div>'; return; }
   $('rkL').innerHTML = r.data.map(x => { const l = leagueOf(x.rating), me = srv && x.id === srv.player.id; return '<div class="rk' + (me ? ' me' : '') + '"><span class="n' + (x.rank <= 3 ? ' t' + x.rank : '') + '">' + x.rank + '</span><span class="lgi s" style="--lg:' + l.c + '"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg></span><span class="nm"><b>' + esc(x.name) + '</b><small>Ур. ' + x.level + ' · БМ ' + x.power + '</small></span><span class="cp"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg>' + x.rating + '</span></div>'; }).join('') || '<div class="empty">Пока пусто</div>';
@@ -1192,45 +1082,36 @@ function maybeWelcome() {
 const LEAGUES = [['Бронза', '#c98a54', 0], ['Серебро', '#c5ccd8', 1100], ['Золото', '#f2b84b', 1300], ['Платина', '#6fe0d2', 1500], ['Алмаз', '#7dd3fc', 1800]];
 const leagueOf = r => { let l = LEAGUES[0]; for (const x of LEAGUES) if (r >= x[2]) l = x; return { name: l[0], c: l[1] }; };
 function renderHud() {
+  if (!srv) return;
   renderNavDot();
-  const nm = (tgUser && tgUser.name) || 'Герой';
+  const P = srv.player, nm = P.name || 'Герой';
   $('hdName').textContent = nm; if (!$('hdAv').classList.contains('pic')) $('hdAv').textContent = nm.trim().charAt(0).toUpperCase() || 'Г';
-  if (srv) syncHs(); else hs.power = powerOfItems(manifest, selected);
-  numTo($('hdPower'), hs.power); { const lg = leagueOf(srv && srv.player ? srv.player.rating : hs.cups); $('hdLeague').textContent = lg.name; $('hdLg').style.setProperty('--lg', lg.c); }
-  if (srv && srv.player) { $('hdLv').textContent = srv.player.level; $('hdXp').style.width = Math.min(100, 100 * srv.player.exp / Math.max(1, srv.player.expNeed)) + '%'; }
-  const en = energyNow(); $('enBar').style.width = en / ENERGY.max * 100 + '%'; $('enTxt').textContent = en + ' / ' + ENERGY.max;
-  $('enTimer').textContent = en >= ENERGY.max ? '' : '+1 через ' + (ENERGY.regenSec - Math.floor((Date.now() - hs.eAt) / 1000) % ENERGY.regenSec) + ' с';
-  $('battleCost').innerHTML = '<svg class="si" viewBox="0 0 24 24"><use href="#i-bolt"/></svg>' + ENERGY.battle; $('btnBattle').classList.toggle('low', en < ENERGY.battle);
-  $('stAtk').textContent = srv ? srv.stats.attack : Math.round(((BATTLE.dmg[0] + BATTLE.dmg[1]) / 2) * (.75 + hs.power / 400)); $('stPow').textContent = hs.power; $('stHp').textContent = srv ? srv.stats.hp : BATTLE.hp; numTo($('hdCups'), hs.cups); numTo($('hdCoins'), hs.coins); numTo($('hdBal'), hs.balance);
-  const a = accrued(), b = $('btnCollect');
+  numTo($('hdPower'), P.power); { const lg = leagueOf(P.rating); $('hdLeague').textContent = lg.name; $('hdLg').style.setProperty('--lg', lg.c); }
+  $('hdLv').textContent = P.level; $('hdXp').style.width = Math.min(100, 100 * P.exp / Math.max(1, P.expNeed)) + '%';
+  const E = srv.energy, en = energyNow(), cost = E.costs.pve;
+  $('enBar').style.width = en / E.max * 100 + '%'; $('enTxt').textContent = en + ' / ' + E.max;
+  $('enTimer').textContent = en >= E.max ? '' : '+1 через ' + (E.regenSec - Math.floor((Date.now() - energyAt()) / 1000) % E.regenSec) + ' с';
+  $('battleCost').innerHTML = '<svg class="si" viewBox="0 0 24 24"><use href="#i-bolt"/></svg>' + cost; $('btnBattle').classList.toggle('low', en < cost);
+  numTo($('hdCups'), P.rating); numTo($('hdCoins'), srv.balances.coins || 0); numTo($('hdBal'), srv.balances.gems || 0);
+  const a = accrued(), b = $('btnCollect'), C = srv.collect, sec = afkSec(), full = sec >= C.capSec;
   b.textContent = a > 0 ? 'Забрать +' + a : 'Забрать'; b.classList.toggle('ready', a > 0);
-  if (srv) {
-    const C = srv.collect, sec = afkSec(), full = sec >= C.capSec;
-    $('afkRate').textContent = '+' + Math.round(C.perSec * 60) + ' / мин'; $('afkBar').style.width = Math.min(100, 100 * sec / C.capSec) + '%'; $('afkCard').classList.toggle('full', full);
-    $('afkTime').textContent = full ? 'Хранилище полное — заберите' : 'До заполнения ' + fmtDur(C.capSec - sec);
-    const ex = Math.floor(sec * C.expPerSec); $('afkExp').textContent = ex > 0 ? '+' + ex + ' опыта' : '';
-    maybeWelcome(); loadGoal();
-  } else { $('afkTime').textContent = 'копится…'; }
+  $('afkRate').textContent = '+' + Math.round(C.perSec * 60) + ' / мин'; $('afkBar').style.width = Math.min(100, 100 * sec / C.capSec) + '%'; $('afkCard').classList.toggle('full', full);
+  $('afkTime').textContent = full ? 'Хранилище полное — заберите' : 'До заполнения ' + fmtDur(C.capSec - sec);
+  const ex = Math.floor(sec * C.expPerSec); $('afkExp').textContent = ex > 0 ? '+' + ex + ' опыта' : '';
+  maybeWelcome(); loadGoal();
 }
 setInterval(() => { if (document.body.classList.contains('home')) renderHud(); }, 500);
 $('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.onclick = () => name === 'Записи боёв' ? openHist() : toast(name + ' — скоро'); $('sideMenu').appendChild(b); });
 $('btnCollect').onclick = async () => {
-  if (srv) {
-    const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
-    const r = await api('POST', '/api/collect'); if (!r.ok) { toast(r.message || 'Ошибка'); return; }
-    await srvRefresh(); renderHud(); toast(r.data.amount > 0 ? '+' + r.data.amount + ' монет' + (r.data.exp ? ' · +' + r.data.exp + ' опыта' : '') : 'Пока нечего собирать'); return;
-  }
-  const a = accrued();
   const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
-  if (a <= 0) { toast('Пока нечего собирать'); return; }
-  hs.coins += a; hs.last = Date.now(); saveHs(); renderHud(); toast('+' + a + ' монет');
+  const r = await api('POST', '/api/collect'); if (!r.ok) { toast(r.message || 'Ошибка'); return; }
+  await srvRefresh(); renderHud(); toast(r.data.amount > 0 ? '+' + r.data.amount + ' монет' + (r.data.exp ? ' · +' + r.data.exp + ' опыта' : '') : 'Пока нечего собирать');
 };
 $('dummy').querySelector('svg').onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); };
 $('bottomNav').onclick = e => {
   const bt = e.target.closest('button'), n = bt && bt.dataset.nav; if (!n) return;
-  if (n === 'hero') { if (srv) openInv(); else document.body.classList.add('sheet'); } else if (n === 'battle') enterBattle(); else toast('Клан — скоро');
+  if (n === 'hero') openInv(); else if (n === 'battle') enterBattle(); else toast('Клан — скоро');
 };
-$('btnSheetClose').onclick = () => document.body.classList.remove('sheet');
 
 // ------------------------------------------------------------------ экран персонажа: экипировка + инвентарь (данные только с сервера)
 const EQ_L = [['helmet', 'Шлем', '⛑️'], ['armor', 'Броня', '🥋'], ['gloves', 'Перчатки', '🧤'], ['pants', 'Штаны', '👖'], ['boots', 'Сапоги', '🥾']];
@@ -1424,7 +1305,7 @@ $('btnReset').onclick = async () => {
 };
 window.__inv = { open: openInv, close: closeInv };
 function syncHome() {
-  const b = document.body, home = b.dataset.mode === 'game' && !b.classList.contains('dev') && !b.classList.contains('battle');
+  const b = document.body, home = b.dataset.mode === 'game' && !b.classList.contains('battle');
   if (b.classList.contains('home') !== home) b.classList.toggle('home', home);
   if (!home && b.classList.contains('sheet')) b.classList.remove('sheet');   // (remove() on a missing class still fires the observer -> endless loop)
   renderHud(); layout();
@@ -1432,12 +1313,11 @@ function syncHome() {
 new MutationObserver(syncHome).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-mode'] });
 
 // ------------------------------------------------------------------ экран боя: два героя лицом друг к другу (противник отражён)
-const BATTLE = { hp: 100, dmg: [8, 16], rewardCups: 5, names: ['Тень', 'Громила', 'Гром', 'Ворон', 'Рысь', 'Клык'] };
 const homeBg = new PIXI.Graphics(); app.stage.addChildAt(homeBg, 0);
 const bworld = new PIXI.Container(); bworld.visible = false;
 const bsky = new PIXI.Graphics(), bfx = new PIXI.Container();
 bworld.addChild(bsky, bfx); app.stage.addChild(bworld);
-let fighters = [], busy = false, battleToken = 0;
+let fighters = [], battleToken = 0;
 let battleSpeed = +localStorage.getItem('hc_speed') || 1;      // 1 / 1.5 / 2: how fast fights play
 let timeK = 1;                                                   // temporary slow motion (finishing blow)
 const spd = () => battleSpeed * timeK;
@@ -1446,7 +1326,7 @@ const tween = (ms, fn) => new Promise(res => { ms /= spd(); const t0 = performan
 
 // ---- skeletal fighter, built from the rig export (sprites + per-clip tracks)
 class RigFighter {
-  constructor(hero, mirror, name) { this.hero = hero; this.mirror = mirror; this.name = name; this.hp = BATTLE.hp; this.maxHp = BATTLE.hp; this.power = 0; this.dx = 0; this.sw = 0; }
+  constructor(hero, mirror, name) { this.hero = hero; this.mirror = mirror; this.name = name; this.hp = 100; this.maxHp = 100; this.dx = 0; this.sw = 0; }
   async init() {
     const bi = bodies.findIndex(b => b.rig && b.manifest.bodyType === this.hero.body); this.body = bodies[bi < 0 ? bodies.findIndex(b => b.rig) : bi]; this.A = this.body.rig;
     this.caster = this.hero.style === 'caster'; this.magic = /^#[0-9a-f]{6}$/i.test(this.hero.magic || '') ? parseInt(this.hero.magic.slice(1), 16) : 0x8a5cff;   // enemy mages cast from range
@@ -1457,7 +1337,6 @@ class RigFighter {
     this.root = new PIXI.Container(); this.view = this.rh.root; this.root.addChild(this.view);
     this.m = { frame: { height: this.rh.height * 1.25 }, pixelsPerUnit: 1, bodyType: this.body.manifest.bodyType, animations: this.A.meta.clips.map(c => ({ name: c.name, frames: c.frames, fps: c.frames / Math.max(c.length, 0.05) })) };
     this.flt = new PIXI.ColorMatrixFilter(); this.shadow = new PIXI.Graphics();
-    this.power = powerOfItems(this.body.manifest, this.hero.items);
   }
   clip(re) { const c = this.A.meta.clips.find(x => re.test(x.name)); return c ? c.name : null; }
   idleName() { return this.clip(/^idle$/i) || this.clip(/^idle/i) || this.clip(/^default$/i) || this.A.meta.clips[0].name; }
@@ -1581,20 +1460,6 @@ app.ticker.add(() => {
     f.baseX = f.homeX + (f.off0 || 0) * (1 - f.driftK) + toward * amp * f.driftK * Math.sin(T * 1.7 + i * 2.1); f.root.x = f.baseX + f.dx; f.shadow.x = f.baseX;
   });
 });
-
-function randomHeroFor() {
-  const pick = a => a[Math.floor(Math.random() * a.length)];
-  const b = pick(bodies), m = b.manifest, cls = pick(CLASSES);
-  const items = {};
-  for (const s of m.slots) {
-    if (s.id === 'mainhand' || s.id === 'offhand') {
-      const need = cls[s.id === 'mainhand' ? 'main' : 'off']; const ok = need ? s.items.filter(it => weaponKind(it) === need) : [];
-      if (ok.length) items[s.id] = pick(ok).id;
-    } else if (s.items.length && (s.appearance ? !OPTIONAL.has(s.id) || Math.random() < .4 : Math.random() < .8)) items[s.id] = pick(s.items).id;
-  }
-  const colors = {}; m.slots.forEach(s => { if (m.layers.some(l => l.slot === s.id && l.tint === 'slot')) colors[s.id] = pick(HAIR_PRESETS); });
-  return { v: 2, cls: cls.id, body: m.bodyType, skin: pick(SKIN_PRESETS), colors, items };
-}
 
 function setHp(i) {
   const f = fighters[i]; $('btHp' + (i + 1)).style.width = Math.max(0, f.hp / f.maxHp * 100) + '%';
@@ -1794,8 +1659,7 @@ async function strikeInner(a, d, ev) {
   const kind = lo.main === 'two' ? 'two' : combo ? 'dual' : 'one';
   const clipMs = n => { const an = a.m.animations.find(x => x.name === n); return an ? Math.max(300, Math.min(900, an.frames / (an.fps || 12) * 1000)) : 450; };
   let miss = false, crit = false, dmg = 0;
-  if (ev) { miss = ev.t !== 'hit'; crit = !!ev.crit; dmg = ev.dmg || 0; }
-  else { crit = Math.random() < .2; dmg = Math.round((BATTLE.dmg[0] + Math.floor(Math.random() * (BATTLE.dmg[1] - BATTLE.dmg[0] + 1))) * (.75 + a.power / 400) * (crit ? 1.7 : 1)); }
+  miss = ev.t !== 'hit'; crit = !!ev.crit; dmg = ev.dmg || 0;
   const gap = app.screen.width * (a.rh ? 0.38 * ((a.size || 1) + (d.size || 1)) / 2 : 0.13), goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
   // 1) подбежать
   if (walk) { await a.loadAnim(walk); a.play(walk); }
@@ -1865,44 +1729,11 @@ async function dieAnim(f) {
   if (dn) { startDeath(f); await f.dyingP; await sleep(Math.max(0, deathMs(f, dn) - (performance.now() - f.dying) * spd()) + 150); return; }
   const s = f.mirror ? 1 : -1; await tween(500, p => { f.root.rotation = s * 1.45 * p; f.root.alpha = 1 - .45 * p; });
 }
-async function attackTurn() {
-  if (busy) return; busy = true; $('btAtk').disabled = true;
-  const [me, foe] = fighters;
-  await strike(me, foe);
-  if (foe.hp <= 0) { await dieAnim(foe); return endBattle(true); }
-  await sleep(450); await strike(foe, me);
-  if (me.hp <= 0) { await dieAnim(me); return endBattle(false); }
-  busy = false; $('btAtk').disabled = false;
-}
-function endBattle(win) {
-  busy = true; (win ? Sfx.win : Sfx.lose).call(Sfx);
-  if (win) { hs.cups += BATTLE.rewardCups; saveHs(); }
-  $('btResTitle').textContent = win ? 'Победа!' : 'Поражение'; $('btResTitle').className = win ? 'win' : 'lose';
-  $('btResText').innerHTML = win ? '<div class="rwt">Ваша награда</div><div class="lootl">' + lootRow('cup', 'Кубки', '+' + BATTLE.rewardCups) + '</div>' : '<div>Попробуйте ещё раз</div>';
-  $('btResult').hidden = false;
-}
-async function startBattle() {
-  if (!manifest || !bodies.length) { toast('Сначала загрузите экспорт'); return; }
-  const token = ++battleToken;
-  document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
-  $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; busy = true;
-  for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
-  fighters = []; bworld.removeChildren(); bworld.addChild(bsky, bfx); layoutBattle();
-  const me = newFighter(heroJson(), false, (tgUser && tgUser.name) || 'Вы');
-  const foe = newFighter(randomHeroFor(), true, BATTLE.names[Math.floor(Math.random() * BATTLE.names.length)]);
-  await Promise.all([me.init(), foe.init()]);
-  if (token !== battleToken) return;
-  fighters = [me, foe]; bworld.removeChildren(); bworld.addChild(bsky, me.shadow, foe.shadow, me.root, foe.root, bfx);
-  $('btAv1').textContent = me.name.trim().charAt(0).toUpperCase(); $('btAv2').textContent = foe.name.trim().charAt(0).toUpperCase();
-  $('btName1').textContent = me.name; $('btName2').textContent = foe.name + ' (тест)';
-  setHp(0); setHp(1); layoutBattle();
-  $('btLoading').hidden = true; busy = false; $('btAtk').disabled = false;
-}
 // plays one battle log (live or saved): sets the stage, strikes in order, the loser falls; resolves true when the player won, null when the fight was abandoned
 async function showBattle(B) {
   const token = ++battleToken; camReset(); timeK = 1;
   document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
-  $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = 'Идёт бой…'; busy = true;
+  $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = 'Идёт бой…';
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
   fighters = []; bworld.removeChildren(); bworld.addChild(bsky, bfx); layoutBattle();
   const me = newFighter(B.fighters[0].appearance, false, B.fighters[0].name), foe = newFighter(B.fighters[1].appearance, true, B.fighters[1].name);
@@ -1960,7 +1791,6 @@ async function replayBattle(id) {
   $('btResult').hidden = false; $('btAtk').textContent = '⚔️ Атака';
 }
 function leaveBattle() { battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
-$('btAtk').onclick = attackTurn;
 $('btInv').onclick = () => { leaveBattle(); openInv(); };
 $('btFlee').onclick = () => { const was = replayId; leaveBattle(); if (was) { replayId = null; openHist(); } };
 $('btHome').onclick = () => { const was = replayId; leaveBattle(); if (was) { replayId = null; openHist(); } };
@@ -1968,7 +1798,7 @@ $('btAgain').onclick = () => replayId ? replayBattle(replayId) : enterBattle();
 $('btSpeed').textContent = '×' + battleSpeed;
 $('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
 $('btnBattle').onclick = enterBattle;
-window.__battle = { start: startBattle, fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
+window.__battle = { fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
 function setMode(m) { $('nickBox').hidden = !(srv && !srv.player.heroCreated); document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }
@@ -1986,12 +1816,10 @@ $('btnDone').onclick = async () => {
     const e = nickLocal($('nickIn').value); if (e) { $('nickMsg').style.color = '#a33'; $('nickMsg').textContent = e; $('nickIn').focus(); return; }
     const r = await api('POST', '/api/hero/create', heroJson());
     if (!r.ok) { $('nickMsg').style.color = '#a33'; $('nickMsg').textContent = r.message || 'Не удалось создать героя'; $('nickIn').focus(); return; }
-    srv = r.data; srv.__t = Date.now(); tgUser = { name: srv.player.name }; serverHero = srv.hero; await applyHero(srv.hero); renderHud();
-    setMode('game'); document.body.classList.remove('dev'); status(''); return;
+    srv = r.data; srv.__t = Date.now(); serverHero = srv.hero; await applyHero(srv.hero); renderHud();
+    setMode('game'); status('');
   }
-  saveHero(); setMode('game'); document.body.classList.remove('dev'); status(''); };
-$('btnEditHero').onclick = () => { setMode('create'); };
-$('btnDev').onclick = () => document.body.classList.toggle('dev');
+};
 
 // ------------------------------------------------------------------ hero save / load (for the game: inventory, battles…)
 // nickname (server mode, at creation): same rules as the server; the server stays authoritative (filter, uniqueness)
@@ -2022,56 +1850,15 @@ async function applyHero(h) {
   const i = Math.max(0, bodies.findIndex(b => b.manifest.bodyType === h.body));
   await applyBody(i);
 }
-function saveHero() {
-  const txt = JSON.stringify(heroJson());
-  try { localStorage.setItem('cc2d_hero', txt); } catch (e) {}
-  try {
-    if (srv && !srv.player.heroCreated) api('POST', '/api/hero/create', JSON.parse(txt)).then(async r => {
-      if (!r.ok) { toast(r.message || 'Не удалось создать героя'); return; }
-      srv = r.data; srv.__t = Date.now(); serverHero = srv.hero; await applyHero(srv.hero); renderHud();
-    });
-  } catch (e) {}
-  return txt;
-}
-$('btnSaveHero').onclick = () => status('Герой сохранён: ' + saveHero());
-$('btnLoadHero').onclick = async () => {
-  let txt = null;
-  try { txt = localStorage.getItem('cc2d_hero'); } catch (e) {}
-  if (!txt) { status('Сохранённого героя нет.', true); return; }
-  try { await applyHero(JSON.parse(txt)); status('Герой загружен.'); } catch (e) { status('Не удалось загрузить героя: ' + e.message, true); }
-};
-
-function setAnim(i) {
-  anim = manifest.animations[i];
-  if (isRig() && rigView) { rigView.load(anim.name).then(() => rigView && rigView.play(anim.name, { speed: 1 })); }
-  el.selAnim.value = i;
-  el.fps.value = Math.round(anim.fps || 12); el.fpsV.textContent = el.fps.value;
-  t = 0; frame = 0;
-}
-
 // ------------------------------------------------------------------ production: assets are served next to the page
 async function tryLoadRemote() {
   if (location.protocol === 'file:') return false;
-  const q = new URLSearchParams(location.search);
-  const base = (q.get('src') || 'assets').replace(/\/+$/, '') + '/';
   const found = [];
   for (const bt of ['male', 'female']) {
     try {
-      try {                                                   // skeleton export wins: rig/rig.json (+ tracks and item atlases)
-        if (window.Rig && window.RigManifest) {
-          const rr = await fetch(base + bt + '/rig/rig.json', { cache: 'no-cache' });
-          if (rr.ok) { const A = await Rig.RigAssets.load(base + bt + '/rig/'); found.push({ key: base + bt + '/rig/rig.json', dir: base + bt + '/', manifest: RigManifest.toManifest(A.meta), remote: true, rig: A, rigOnly: true }); continue; }
-        }
-      } catch (e) { console.warn('[player] rig not loaded', e); }
-      const r = await fetch(base + bt + '/manifest.json', { cache: 'no-cache' });
-      if (!r.ok) continue;
-      const m = await r.json();
-      if (m.frame && m.animations && m.layers && m.slots) {
-        const b = { key: base + bt + '/manifest.json', dir: base + bt + '/', manifest: m, remote: true };
-        try { if (window.Rig) { const rr = await fetch(base + bt + '/rig/rig.json', { method: 'HEAD' }); if (rr.ok) b.rig = await Rig.RigAssets.load(base + bt + '/rig/'); } } catch (e) { console.warn('[player] rig not loaded', e); }
-        found.push(b);
-      }
-    } catch (e) { /* not there */ }
+      const A = await Rig.RigAssets.load('assets/' + bt + '/rig/');
+      found.push({ key: bt, manifest: RigManifest.toManifest(A.meta), rig: A });
+    } catch (e) { console.warn('[player] rig not loaded', bt, e); }
   }
   if (!found.length) return false;
   bodies = found;
@@ -2171,42 +1958,17 @@ function duelLoop() {
   }, 1900);
 }
 
-// ------------------------------------------------------------------ controls
-el.selAnim.onchange = () => { setAnim(+el.selAnim.value); refreshLayers(); };
-el.fps.oninput = () => { el.fpsV.textContent = el.fps.value; };
-el.scale.oninput = () => { el.scaleV.textContent = (+el.scale.value).toFixed(1); layout(); };
-el.play.onclick = () => { playing = !playing; el.play.textContent = playing ? '⏸ Pause' : '▶ Play'; };
-const step = d => { if (!anim) return; playing = false; el.play.textContent = '▶ Play'; frame = (frame + d + anim.frames) % anim.frames; applyFrame(); };
-$('btnPrev').onclick = () => step(-1);
-$('btnNext').onclick = () => step(1);
-
-$('btnStrip').onclick = () => { if (!manifest) return; for (const s of manifest.slots) if (!s.appearance) selected[s.id] = ''; syncSlotSelects(); refreshLayers(); };
-$('btnRandom').onclick = () => {
-  if (!manifest) return;
-  const pick = a => a[Math.floor(Math.random() * a.length)];
-  for (const s of manifest.slots) if (!s.appearance) { const ok = allowedItems(s); selected[s.id] = ok.length && Math.random() < 0.85 ? pick(ok).id : ''; }
-  syncSlotSelects(); refreshLayers();
-};
 app.ticker.add(() => {
   if (zoomT !== zoomGoal) {
     const d = zoomGoal - zoomT, stp = app.ticker.deltaMS / 1000 * 3.2;
     zoomT = Math.abs(d) <= stp ? zoomGoal : zoomT + Math.sign(d) * stp;
     applyView();
   }
-  if (!manifest || !anim) return;
-  if (rigView && isRig() && !battleOn) { if (playing) rigView.tick(app.ticker.deltaMS / 1000); return; }
-  if (playing) {
-    t += app.ticker.deltaMS / 1000;
-    const f = Math.floor(t * el.fps.value) % anim.frames;
-    if (f !== frame) { frame = f; applyFrame(); }
-  }
+  if (rigView && !battleOn) rigView.tick(app.ticker.deltaMS / 1000);
 });
 
-window.__player = { itemCol, applyFrame, get bodies() { return bodies; }, applyBody, applyHero, heroJson, get skinColor() { return skinColor; }, slotColors, get manifest() { return manifest; }, selected, refreshLayers, get frame() { return frame; } };
 layout();
 {
-  const q = new URLSearchParams(location.search);
-  if (!(location.protocol === 'file:' || q.has('dev'))) $('btnDev').style.display = 'none';   // players never see the dev panel
   tryLoadRemote().then(ok => { if (!ok) status('Экспорт рига не найден (assets/male/rig, assets/female/rig).', true); })
     .catch(e => { console.error(e); status(e.message, true); });
 }

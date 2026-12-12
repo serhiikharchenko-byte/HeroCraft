@@ -73,4 +73,4 @@ function publicItem(content, r) {
   return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, recolorCost: recolorCost(content, r.grade),
     equipped: r.equipped_slot || null, listingId: r.listing_id || null, lockedUntil: Number(r.locked_until || 0) };
 }
-module.exports = { recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem, rollStats };
+module.exports = { recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem };

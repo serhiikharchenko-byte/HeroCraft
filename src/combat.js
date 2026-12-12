@@ -141,4 +141,4 @@ async function replay(tx, pid, id) {
   if (!r) throw new GameError('no_battle', 'Бой не найден', 404);
   return { battle: publicBattle(r.id, r.kind, r.seed, { winner: r.winner, rounds: r.rounds, log: r.log }, r.snap), rewards: r.rewards, ratingDelta: r.rating_delta, ts: Number(r.ts) };
 }
-module.exports = { loadCombatant, refreshPower, pve, opponents, arena, history, replay, visualOf };
+module.exports = { loadCombatant, refreshPower, pve, opponents, arena, history, replay };

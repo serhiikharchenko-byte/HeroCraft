@@ -40,4 +40,4 @@ function resolve(cat, tpl, bodyType, slot, look) {
   return (hit || c[(tpl.gradeIdx || 0) % c.length]).id;
 }
 const has = (cat, tpl) => tpl.slots.some(sl => candidates(cat, tpl, 'Male', sl).length > 0);
-module.exports = { has, build, rollLook, resolve, candidates, norm };
+module.exports = { has, build, rollLook, resolve, candidates };
