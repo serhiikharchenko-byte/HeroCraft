@@ -66,6 +66,7 @@ namespace CC2DPixiExport
         }
 
         // To export more slots (Hair, Skirt, ...) just add a line here.
+        internal const string ExporterBuild = "2026-12-12-r7 (quick probe, skinned mesh, tattoo mask)";
         static readonly SlotDef[] SlotDefs =
         {
             new SlotDef("helmet",   "Helmet",   SlotCategory.Helmet),
@@ -303,6 +304,10 @@ namespace CC2DPixiExport
             alsoSplitAtPelvis = EditorGUILayout.Toggle(new GUIContent("Also cut at pelvis", "Adds a second cut at the Hip renderer's depth (3 bands) if torso and pelvis sit at different depths."), alsoSplitAtPelvis);
             extraThresholds = EditorGUILayout.TextField(new GUIContent("Extra cuts (comma separated)", "Optional additional depth cuts, e.g. to separate Helmet B from Helmet F."), extraThresholds);
             if (GUILayout.Button("Log + COPY sorting orders of the character (to pick thresholds)")) DumpDepths();
+            using (new EditorGUI.DisabledScope(!characterViewer))
+            {
+                if (GUILayout.Button("QUICK PROBE (seconds, no rendering): does every slot / item really draw something?", GUILayout.Height(28))) ProbeAll();
+            }
 
             EditorGUILayout.Space();
             if (Application.isPlaying)
@@ -432,6 +437,94 @@ namespace CC2DPixiExport
             string txt = sb.ToString();
             EditorGUIUtility.systemCopyBuffer = txt;
             Debug.Log(txt + "\n(copied to clipboard - paste it into the chat)");
+        }
+
+
+        // ------------------------------------------------------------------ quick probe (no cameras, no PNGs: a few seconds)
+        /// <summary>
+        /// Equips every part of every slot (one at a time) and checks what appears: renderers that become visible WITH content,
+        /// or - for tattoos - a texture that appears on the skin materials. Reports per slot + per failing item, copies it to the
+        /// clipboard and writes probe.txt. Restores the character afterwards.
+        /// </summary>
+        void ProbeAll()
+        {
+            if (!characterViewer) return;
+            var v = characterViewer; var root = v.transform;
+            var sb = new StringBuilder();
+            sb.AppendLine("[CC2D->Pixi] QUICK PROBE  exporter=" + ExporterBuild + "  character=" + v.name + "  body=" + v.bodyType);
+            var snap0 = Snapshot.Capture(root);
+            var orig = new Dictionary<SlotCategory, Part>();
+            foreach (SlotCategory c in Enum.GetValues(typeof(SlotCategory))) { try { orig[c] = v.slots[c].assignedPart; } catch { } }
+            int totalBad = 0;
+            try
+            {
+                for (int si = 0; si < SlotDefs.Length; si++)
+                {
+                    var d = SlotDefs[si];
+                    EditorUtility.DisplayProgressBar("CC2D quick probe", d.label, si / (float)SlotDefs.Length);
+                    var all = PartList.Static.FindParts(d.cat) ?? new List<Part>();
+                    var parts = all.Where(p => p && (p.supportedBody == null || !p.supportedBody.Any() || p.supportedBody.Contains(v.bodyType))).ToList();
+                    var links = Run.LinkPaths(d.cat).ToList();
+                    int linkFound = links.Count(p => root.Find(p));
+                    foreach (var dd in SlotDefs) v.EquipPart(dd.cat, (Part)null);
+                    snap0.RestoreVisibility();
+                    var before = ProbeState(d.cat, v, root);
+                    int ok = 0, weaponSkipped = 0; var bad = new List<string>(); var okNames = new List<string>();
+                    foreach (var p in parts)
+                    {
+                        if (p is Weapon && !WeaponAllowed(((Weapon)p).weaponCategory)) { weaponSkipped++; continue; }
+                        string why = null; HashSet<string> after = null;
+                        try { v.EquipPart(d.cat, p); after = ProbeState(d.cat, v, root); }
+                        catch (Exception e) { why = "exception: " + e.GetType().Name + " " + e.Message; }
+                        finally { v.EquipPart(d.cat, (Part)null); snap0.RestoreVisibility(); }
+                        if (why == null && after != null && after.Except(before).Any()) { ok++; if (okNames.Count < 3) okNames.Add(p.name); }
+                        else bad.Add(p.name + (why != null ? " (" + why + ")" : ""));
+                    }
+                    totalBad += bad.Count + ((parts.Count - weaponSkipped) == 0 && all.Count > 0 ? 1 : 0);
+                    string status = parts.Count - weaponSkipped == 0 ? (all.Count == 0 ? "NO PARTS IN CC2D" : "NO PARTS FOR THIS BODY (" + all.Count + " in total)")
+                                  : ok == parts.Count - weaponSkipped ? "OK" : ok == 0 ? "NOTHING DRAWS" : "PARTIAL";
+                    sb.AppendFormat("{0,-30} parts={1,-3} draw={2,-3} linkPaths={3}/{4}  {5}{6}\n", d.label, parts.Count - weaponSkipped, ok, linkFound, links.Count, status,
+                        weaponSkipped > 0 ? "  (skipped bows/guns: " + weaponSkipped + ")" : "");
+                    if (bad.Count > 0) sb.AppendLine("     does not draw: " + string.Join(", ", bad.Take(12)) + (bad.Count > 12 ? " ... +" + (bad.Count - 12) : ""));
+                    if (ok > 0) sb.AppendLine("     e.g. " + string.Join(", ", okNames));
+                    if (linkFound == 0 && d.cat != SlotCategory.SkinDetails) sb.AppendLine("     NOTE: the rig has none of the link paths now (" + string.Join(" | ", links.Take(2)) + ") - may only appear when equipped");
+                }
+            }
+            catch (Exception e) { sb.AppendLine("PROBE FAILED: " + e); Debug.LogException(e); }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+                try
+                {
+                    foreach (var dd in SlotDefs) v.EquipPart(dd.cat, (Part)null);
+                    foreach (var kv in orig) if (kv.Value) v.EquipPart(kv.Key, kv.Value);
+                    snap0.RestorePose(); snap0.RestoreVisibility();
+                }
+                catch (Exception e) { Debug.LogException(e); }
+            }
+            sb.AppendLine(totalBad == 0 ? "RESULT: every part draws." : "RESULT: " + totalBad + " problem(s) - slots with NOTHING DRAWS will export empty.");
+            string txt = sb.ToString();
+            try { Directory.CreateDirectory(OutputPath()); File.WriteAllText(Path.Combine(OutputPath(), "probe.txt"), txt); } catch { }
+            EditorGUIUtility.systemCopyBuffer = txt;
+            Debug.Log(txt + "\n(copied to clipboard, also saved to probe.txt)");
+        }
+
+        /// <summary>What is visibly drawn right now: visible renderers with content (by path) + textures on the skin materials (tattoos).</summary>
+        static HashSet<string> ProbeState(SlotCategory cat, CharacterViewer v, Transform root)
+        {
+            var set = new HashSet<string>();
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                if (IsDrawable(r) && IsVisible(r)) set.Add("R:" + PathOf(root, r.transform));
+            if (cat == SlotCategory.SkinDetails)
+            {
+                var skins = v.skins != null ? v.skins.Where(r => r).ToList() : new List<Renderer>();
+                foreach (var r in skins)
+                {
+                    var m = r.sharedMaterial; if (!m) continue;
+                    foreach (var n in m.GetTexturePropertyNames()) { var t = m.GetTexture(n); if (t) set.Add("T:" + r.name + ":" + n + "=" + t.name); }
+                }
+            }
+            return set;
         }
 
         // ------------------------------------------------------------------ shared static helpers
@@ -1500,7 +1593,7 @@ namespace CC2DPixiExport
 
                 var m = new JObj();
                 m.Add("format", "cc2d-layers");
-                m.Add("exporterBuild", "2026-12-11-r6 (masks, per-item diagnostics)");
+                m.Add("exporterBuild", ExporterBuild);
                 m.Add("version", 4);
                 m.Add("tintable", tintOn && skinSet.Count > 0);
                 m.Add("character", viewer.name);
