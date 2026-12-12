@@ -393,6 +393,7 @@
   .it::after { content:''; position:absolute; left:18%; right:18%; bottom:0; height:3px; border-radius:3px 3px 0 0; background:var(--g); box-shadow:0 0 8px var(--g); opacity:.9; }
   .it .gr { border-radius:5px; box-shadow:0 1px 3px #000a; }
   .it:active { transform:scale(.95); }
+  .it.void { background:none; border:1px dashed #ffffff1c; box-shadow:none; pointer-events:none; animation:none; } .it.void::before, .it.void::after { display:none; }
   .ped { top:44%; width:min(58vw,250px); height:40px; background:radial-gradient(ellipse at center, rgba(242,184,75,.3), rgba(242,184,75,.08) 55%, transparent 72%); }
   .ped::before { border:1px dashed rgba(255,214,130,.6); inset:0 2%; }
   .ped::after { border:1px solid rgba(255,214,130,.35); inset:6px 16%; }
@@ -1280,6 +1281,7 @@ function renderInv() {
     putIcon(d, it, null, 96);
     d.onclick = () => showItem(it, null); grid.appendChild(d);
   }
+  { const used = list.length + stacks.length, cells = Math.max(20, Math.ceil(used / 5) * 5); if (used) for (let k = used; k < cells; k++) { const v = document.createElement('div'); v.className = 'it void'; grid.appendChild(v); } }
 }
 const SLOT_RU = { mainhand: tr('в правую руку'), offhand: tr('в левую руку'), helmet: tr('на голову'), armor: tr('на тело'), gloves: tr('на руки'), pants: tr('на ноги'), boots: tr('на ступни'), skindetails: tr('на тело'), cape: tr('на спину') };
 function showItem(it, fromSlot) {
