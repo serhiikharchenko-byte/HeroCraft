@@ -66,7 +66,7 @@ namespace CC2DPixiExport
         }
 
         // To export more slots (Hair, Skirt, ...) just add a line here.
-        internal const string ExporterBuild = "2026-12-12-r8 (tattoo skin fix)";
+        internal const string ExporterBuild = "2026-12-12-r9 (rig probe)";
         static readonly SlotDef[] SlotDefs =
         {
             new SlotDef("helmet",   "Helmet",   SlotCategory.Helmet),
@@ -307,6 +307,7 @@ namespace CC2DPixiExport
             using (new EditorGUI.DisabledScope(!characterViewer))
             {
                 if (GUILayout.Button("QUICK PROBE (seconds, no rendering): does every slot / item really draw something?", GUILayout.Height(28))) ProbeAll();
+                if (GUILayout.Button("RIG PROBE (skeletal-animation feasibility): what exactly moves / swaps / deforms in the clips?", GUILayout.Height(28))) ProbeRig();
             }
 
             EditorGUILayout.Space();
@@ -507,6 +508,165 @@ namespace CC2DPixiExport
             try { Directory.CreateDirectory(OutputPath()); File.WriteAllText(Path.Combine(OutputPath(), "probe.txt"), txt); } catch { }
             EditorGUIUtility.systemCopyBuffer = txt;
             Debug.Log(txt + "\n(copied to clipboard, also saved to probe.txt)");
+        }
+
+
+        // ------------------------------------------------------------------ rig probe: can the clips be replayed as per-sprite transform tracks?
+        sealed class RStat
+        {
+            public string path, kind, shader = "?", sprite = "";
+            public int samples, shearSamples, negScale, spriteInfoBad;
+            public Vector3 minP = new Vector3(1e9f, 1e9f, 1e9f), maxP = new Vector3(-1e9f, -1e9f, -1e9f), minS = new Vector3(1e9f, 1e9f, 1e9f), maxS = new Vector3(-1e9f, -1e9f, -1e9f);
+            public float minRot = 1e9f, maxRot = -1e9f;
+            public HashSet<int> orders = new HashSet<int>(); public HashSet<string> sprites = new HashSet<string>();
+            public bool seenOn, seenOff, colorVaries, flipVaries; public Color firstColor; public bool hasColor; public int bones, verts; public string note = "";
+        }
+
+        void ProbeRig()
+        {
+            if (!characterViewer) return;
+            var v = characterViewer; var root = v.transform;
+            var cl = clips.Where(c => c).Distinct().ToList();
+            var sb = new StringBuilder();
+            sb.AppendLine("[CC2D->Pixi] RIG PROBE  exporter=" + ExporterBuild + "  character=" + v.name + "  body=" + v.bodyType + "  clips=" + cl.Count);
+            if (cl.Count == 0) { Debug.LogWarning("Add animation clips first."); return; }
+            var snap0 = Snapshot.Capture(root);
+            var orig = new Dictionary<SlotCategory, Part>();
+            foreach (SlotCategory c in Enum.GetValues(typeof(SlotCategory))) { try { orig[c] = v.slots[c].assignedPart; } catch { } }
+            var animator = v.GetComponent<Animator>(); bool animWas = animator && animator.enabled; if (animator) animator.enabled = false;
+            var stats = new Dictionary<Renderer, RStat>();
+            var clipInfo = new StringBuilder(); var bindSummary = new Dictionary<string, int>(); var missing = new HashSet<string>(); var events = new HashSet<string>();
+            try
+            {
+                // ---- 1) what the clips animate (curve bindings)
+                foreach (var clip in cl)
+                {
+                    var cb = AnimationUtility.GetCurveBindings(clip); var ob = AnimationUtility.GetObjectReferenceCurveBindings(clip);
+                    int unresolved = 0;
+                    foreach (var bd in cb.Concat(ob))
+                    {
+                        string prop = bd.propertyName; int dot = prop.IndexOf('.'); if (dot > 0) prop = prop.Substring(0, dot);
+                        string key = (bd.type != null ? bd.type.Name : "?") + "." + prop;
+                        int n; bindSummary.TryGetValue(key, out n); bindSummary[key] = n + 1;
+                        if (!string.IsNullOrEmpty(bd.path) && !root.Find(bd.path)) { unresolved++; missing.Add(bd.path); }
+                    }
+                    foreach (var e in AnimationUtility.GetAnimationEvents(clip)) events.Add(clip.name + ":" + e.functionName);
+                    clipInfo.AppendFormat("  clip {0,-26} length={1:0.###}s  fps={2}  loop={3}  curves={4}  spriteCurves={5}  unresolvedPaths={6}\n", clip.name, clip.length, clip.frameRate, clip.isLooping, cb.Length, ob.Length, unresolved);
+                }
+
+                // ---- 2) sample every clip with typical loadouts equipped (one-hand+shield, two-hander, dual one-hand) and record every drawable renderer
+                var weapons = (PartList.Static.FindParts(SlotCategory.MainHand) ?? new List<Part>()).Where(p => p).OfType<Weapon>().ToList();
+                Func<WeaponCategory, Part> firstOf = wc => weapons.FirstOrDefault(w => w.weaponCategory == wc && (w.supportedBody == null || !w.supportedBody.Any() || w.supportedBody.Contains(v.bodyType)));
+                var offW = (PartList.Static.FindParts(SlotCategory.OffHand) ?? new List<Part>()).Where(p => p).OfType<Weapon>().ToList();
+                Func<WeaponCategory, Part> offOf = wc => offW.FirstOrDefault(w => w.weaponCategory == wc && (w.supportedBody == null || !w.supportedBody.Any() || w.supportedBody.Contains(v.bodyType)));
+                var passes = new List<KeyValuePair<string, Part[]>>
+                {
+                    new KeyValuePair<string, Part[]>("one-hand + shield", new[] { firstOf(WeaponCategory.OneHanded), offOf(WeaponCategory.Shield) }),
+                    new KeyValuePair<string, Part[]>("two-hander", new[] { firstOf(WeaponCategory.TwoHanded), null }),
+                    new KeyValuePair<string, Part[]>("dual one-hand", new[] { firstOf(WeaponCategory.OneHanded), offOf(WeaponCategory.OneHanded) }),
+                };
+                int totalSamples = 0, pi = 0;
+                foreach (var pass in passes)
+                {
+                    EditorUtility.DisplayProgressBar("CC2D rig probe", pass.Key, pi++ / (float)passes.Count);
+                    foreach (var dd in SlotDefs) v.EquipPart(dd.cat, (Part)null);
+                    foreach (var dd in SlotDefs)
+                    {
+                        if (dd.cat == SlotCategory.MainHand || dd.cat == SlotCategory.OffHand || dd.cat == SlotCategory.BodySkin) continue;
+                        var any = (PartList.Static.FindParts(dd.cat) ?? new List<Part>()).FirstOrDefault(p => p && (p.supportedBody == null || !p.supportedBody.Any() || p.supportedBody.Contains(v.bodyType)));
+                        if (any) v.EquipPart(dd.cat, any);
+                    }
+                    Part skin; if (orig.TryGetValue(SlotCategory.BodySkin, out skin) && skin) v.EquipPart(SlotCategory.BodySkin, skin);
+                    if (pass.Value[0]) v.EquipPart(SlotCategory.MainHand, pass.Value[0]);
+                    if (pass.Value[1]) v.EquipPart(SlotCategory.OffHand, pass.Value[1]);
+                    snap0.CaptureVisibility();
+                    var all = root.GetComponentsInChildren<Renderer>(true).Where(r => IsDrawable(r)).ToList();
+                    foreach (var clip in cl)
+                    {
+                        int n = Mathf.Max(8, Mathf.CeilToInt(clip.length * 30f));
+                        for (int i = 0; i < n; i++)
+                        {
+                            snap0.RestorePose(); snap0.RestoreVisibility(); root.localRotation = Quaternion.identity;
+                            clip.SampleAnimation(root.gameObject, n <= 1 ? 0f : clip.length * i / (float)n);
+                            totalSamples++;
+                            foreach (var r in all)
+                            {
+                                RStat st; if (!stats.TryGetValue(r, out st)) { st = new RStat { path = PathOf(root, r.transform), kind = r.GetType().Name }; stats[r] = st; try { st.shader = r.sharedMaterial && r.sharedMaterial.shader ? r.sharedMaterial.shader.name : "none"; } catch { } }
+                                bool vis = IsVisible(r);
+                                if (vis) st.seenOn = true; else { st.seenOff = true; continue; }
+                                st.samples++;
+                                var t = r.transform; Vector3 p = root.InverseTransformPoint(t.position);
+                                float rot = Mathf.DeltaAngle(0f, (Quaternion.Inverse(root.rotation) * t.rotation).eulerAngles.z);
+                                Vector3 sc = t.lossyScale;
+                                st.minP = Vector3.Min(st.minP, p); st.maxP = Vector3.Max(st.maxP, p); st.minS = Vector3.Min(st.minS, sc); st.maxS = Vector3.Max(st.maxS, sc);
+                                st.minRot = Mathf.Min(st.minRot, rot); st.maxRot = Mathf.Max(st.maxRot, rot);
+                                if (sc.x < 0 || sc.y < 0) st.negScale++;
+                                var m = t.localToWorldMatrix; Vector3 ax = m.GetColumn(0), ay = m.GetColumn(1);
+                                if (ax.magnitude > 1e-5f && ay.magnitude > 1e-5f && Mathf.Abs(Vector3.Dot(ax, ay)) / (ax.magnitude * ay.magnitude) > 0.01f) st.shearSamples++;
+                                st.orders.Add(r.sortingOrder + (int)(SortingLayer.GetLayerValueFromID(r.sortingLayerID) * 100000));
+                                var sr = r as SpriteRenderer;
+                                if (sr)
+                                {
+                                    st.sprites.Add(sr.sprite ? sr.sprite.name : "null");
+                                    if (!st.hasColor) { st.firstColor = sr.color; st.hasColor = true; } else if (sr.color != st.firstColor) st.colorVaries = true;
+                                    if (sr.flipX || sr.flipY) st.flipVaries = true;
+                                }
+                                var smr = r as SkinnedMeshRenderer;
+                                if (smr) { st.bones = smr.bones != null ? smr.bones.Length : 0; st.verts = smr.sharedMesh ? smr.sharedMesh.vertexCount : 0; }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception e) { sb.AppendLine("PROBE FAILED: " + e); Debug.LogException(e); }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+                try
+                {
+                    foreach (var dd in SlotDefs) v.EquipPart(dd.cat, (Part)null);
+                    foreach (var kv in orig) if (kv.Value) v.EquipPart(kv.Key, kv.Value);
+                    snap0.RestorePose(); snap0.RestoreVisibility();
+                    if (animator) animator.enabled = animWas;
+                }
+                catch (Exception e) { Debug.LogException(e); }
+            }
+
+            // ---- report
+            var seen = stats.Values.Where(x => x.seenOn).ToList();
+            Func<RStat, float> travel = x => (x.maxP - x.minP).magnitude;
+            var moving = seen.Where(x => travel(x) > 0.001f || (x.maxRot - x.minRot) > 0.1f || (x.maxS - x.minS).magnitude > 0.001f).ToList();
+            var orderVar = seen.Where(x => x.orders.Count > 1).ToList(); var spriteVar = seen.Where(x => x.sprites.Count > 1).ToList();
+            var toggled = seen.Where(x => x.seenOff).ToList(); var shear = seen.Where(x => x.shearSamples > 0).ToList(); var neg = seen.Where(x => x.negScale > 0).ToList();
+            var skinned = seen.Where(x => x.kind == "SkinnedMeshRenderer").ToList(); var meshes = seen.Where(x => x.kind == "MeshRenderer").ToList();
+            sb.AppendLine("CLIPS"); sb.Append(clipInfo.ToString());
+            sb.AppendLine("WHAT THE CLIPS ANIMATE (binding type.property = count of curves)");
+            foreach (var kv in bindSummary.OrderByDescending(k => k.Value)) sb.AppendFormat("  {0,-46} {1}\n", kv.Key, kv.Value);
+            if (missing.Count > 0) sb.AppendLine("  curves whose path does not exist in the rig: " + string.Join(", ", missing.Take(8)));
+            sb.AppendLine("  animation events: " + (events.Count == 0 ? "none" : string.Join(", ", events.Take(20))));
+            sb.AppendLine("SAMPLED RENDERERS (" + seen.Count + " ever visible)  by kind: " + string.Join(", ", seen.GroupBy(x => x.kind).Select(g => g.Key + "=" + g.Count())));
+            sb.AppendLine("  moving/rotating/scaling over the clips : " + moving.Count + "   (static: " + (seen.Count - moving.Count) + ")");
+            sb.AppendLine("  SORTING ORDER changes during a clip   : " + orderVar.Count + (orderVar.Count > 0 ? "   -> " + string.Join(", ", orderVar.Take(10).Select(x => x.path + " {" + string.Join("/", x.orders.Take(4).Select(o => o.ToString()).ToArray()) + "}")) : ""));
+            sb.AppendLine("  SPRITE SWAPS during a clip            : " + spriteVar.Count + (spriteVar.Count > 0 ? "   -> " + string.Join(", ", spriteVar.Take(10).Select(x => x.path + " (" + x.sprites.Count + " sprites)")) : ""));
+            sb.AppendLine("  shown/hidden (enabled/active) toggling : " + toggled.Count + (toggled.Count > 0 ? "   -> " + string.Join(", ", toggled.Take(10).Select(x => x.path)) : ""));
+            sb.AppendLine("  SHEARED (non-uniform scale under rotation): " + shear.Count + (shear.Count > 0 ? "   -> " + string.Join(", ", shear.Take(10).Select(x => x.path)) + "   (need a full 2x3 matrix per sprite, not just x/y/rot/scale)" : "   (plain position/rotation/scale is enough)"));
+            sb.AppendLine("  negative / flipped scale              : " + neg.Count + (neg.Count > 0 ? "   -> " + string.Join(", ", neg.Take(8).Select(x => x.path)) : ""));
+            sb.AppendLine("  colour animated                       : " + seen.Count(x => x.colorVaries) + "   flipX/Y used: " + seen.Count(x => x.flipVaries));
+            sb.AppendLine("  SKINNED MESHES (deform with bones)    : " + skinned.Count + (skinned.Count > 0 ? "   -> " + string.Join(", ", skinned.Select(x => x.path + " [bones=" + x.bones + " verts=" + x.verts + "]")) : ""));
+            sb.AppendLine("  plain meshes                          : " + meshes.Count + (meshes.Count > 0 ? "   -> " + string.Join(", ", meshes.Take(8).Select(x => x.path)) : ""));
+            sb.AppendLine("  shaders: " + string.Join(", ", seen.GroupBy(x => x.shader).Select(g => g.Key + " x" + g.Count())));
+            sb.AppendLine("PER-RENDERER MOTION RANGE (units of the rig; only moving ones)");
+            foreach (var x in moving.OrderByDescending(travel).Take(40))
+                sb.AppendFormat("  {0,-70} {1,-18} move={2:0.###} rot={3:0.#}..{4:0.#} sx={5:0.##}..{6:0.##} sy={7:0.##}..{8:0.##} orders={9}{10}\n", x.path, x.kind.Replace("Renderer", ""), travel(x), x.minRot, x.maxRot, x.minS.x, x.maxS.x, x.minS.y, x.maxS.y, x.orders.Count, x.sprites.Count > 1 ? " sprites=" + x.sprites.Count : "");
+            string verdict;
+            if (skinned.Count == 0 && shear.Count == 0 && spriteVar.Count == 0) verdict = "VERDICT: the clips are pure rigid transforms - per-sprite tracks (x,y,rot,scale,order) replay them EXACTLY. Skeletal playback is fully feasible.";
+            else verdict = "VERDICT: feasible with extras: " + (skinned.Count > 0 ? skinned.Count + " skinned mesh(es) need per-frame vertices or a mesh renderer; " : "") + (shear.Count > 0 ? shear.Count + " sheared sprite(s) need a full matrix; " : "") + (spriteVar.Count > 0 ? spriteVar.Count + " sprite-swap track(s); " : "") + (orderVar.Count > 0 ? orderVar.Count + " draw-order track(s); " : "");
+            sb.AppendLine(verdict);
+            sb.AppendLine("samples taken: " + stats.Count + " renderers x all clips x 3 loadouts");
+            string txt = sb.ToString();
+            try { Directory.CreateDirectory(OutputPath()); File.WriteAllText(Path.Combine(OutputPath(), "rigprobe.txt"), txt); } catch { }
+            EditorGUIUtility.systemCopyBuffer = txt;
+            Debug.Log(txt + "\n(copied to clipboard, also saved to rigprobe.txt)");
         }
 
         /// <summary>What is visibly drawn right now: visible renderers with content (by path) + textures on the skin materials (tattoos).</summary>
