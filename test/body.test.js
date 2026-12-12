@@ -49,3 +49,15 @@ test('committed bosses use items that exist in the committed export and valid co
   for (const [bt, dir] of [['Male', 'male'], ['Female', 'female']]) { try { man[bt] = toManifest(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'assets', dir, 'rig', 'rig.json'), 'utf8'))); } catch (e) { } }
   assert.deepEqual(bossProblems(T.content, man), []);
 });
+
+test('enemy appearance: style must be melee or caster, magic a hex colour', () => {
+  const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
+  const src = path.join(__dirname, '..', 'src', 'content'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hc-'));
+  for (const f of fs.readdirSync(src)) fs.copyFileSync(path.join(src, f), path.join(tmp, f));
+  const b = JSON.parse(fs.readFileSync(path.join(tmp, 'bosses.json'), 'utf8')); const boss = b.stages[0].bosses[0];
+  const run = () => cp.spawnSync(process.execPath, ['-e', `require(${JSON.stringify(path.join(__dirname, '..', 'src', 'content.js'))}).load(${JSON.stringify(tmp)})`], { encoding: 'utf8' });
+  boss.appearance.style = 'caster'; boss.appearance.magic = '#44aaff'; fs.writeFileSync(path.join(tmp, 'bosses.json'), JSON.stringify(b));
+  assert.equal(run().status, 0, run().stderr);
+  boss.appearance.style = 'wizard'; fs.writeFileSync(path.join(tmp, 'bosses.json'), JSON.stringify(b));
+  assert.notEqual(run().status, 0);
+});

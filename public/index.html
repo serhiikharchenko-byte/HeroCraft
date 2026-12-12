@@ -1255,6 +1255,7 @@ class RigFighter {
   constructor(hero, mirror, name) { this.hero = hero; this.mirror = mirror; this.name = name; this.hp = BATTLE.hp; this.maxHp = BATTLE.hp; this.power = 0; this.dx = 0; this.sw = 0; }
   async init() {
     const bi = bodies.findIndex(b => b.rig && b.manifest.bodyType === this.hero.body); this.body = bodies[bi < 0 ? bodies.findIndex(b => b.rig) : bi]; this.A = this.body.rig;
+    this.caster = this.hero.style === 'caster'; this.magic = /^#[0-9a-f]{6}$/i.test(this.hero.magic || '') ? parseInt(this.hero.magic.slice(1), 16) : 0x8a5cff;   // enemy mages cast from range
     this.size = this.hero.scale > 0 ? this.hero.scale : 1;           // enemies / bosses may be bigger or smaller than a hero
     this.rh = await Rig.RigHero.create(this.A, { items: this.hero.items || {}, skin: this.hero.skin, colors: this.hero.colors, itemColors: this.hero.itemColors, sliders: this.hero.sliders, scale: this.size });
     const idle = this.idleName(); await this.rh.load(idle); await this.rh.play(idle); this.rh.ground();
@@ -1274,6 +1275,7 @@ class RigFighter {
   loadout() { return { main: this.kindOf('mainhand'), off: this.kindOf('offhand') }; }
   // clip by what is held: two-hander / right hand / left hand alternating for dual wield / punch when unarmed
   attackName() {
+    if (this.caster) { const n = (this.sw = (this.sw || 0) + 1); return this.clip(n % 2 ? /^cast 1$/i : /^cast 2$/i) || this.clip(/^cast/i) || this.clip(/^attack/i); }
     const { main, off } = this.loadout(), n = (this.sw = (this.sw || 0) + 1), v = ((n - 1) % 3) + 1, has = re => this.clip(re);
     if (main === 'two') return has(new RegExp('^attack two handed ' + v + '$', 'i')) || has(/^attack two handed/i) || has(/^attack both hand/i);
     if (main === 'one' && off === 'one') { const side = n % 2 ? 'main' : 'off', w = ((Math.ceil(n / 2) - 1) % 3) + 1; return has(new RegExp('^attack ' + side + ' hand ' + w + '$', 'i')) || has(/^attack main hand/i); }
@@ -1338,7 +1340,8 @@ function layoutBattle() {
   const pxPerUnit = h * 0.5 / U;
   fighters.forEach((f, i) => {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
-    f.baseX = w * (f.rh ? (i === 0 ? 0.2 : 0.8) : (i === 0 ? 0.3 : 0.7));    // риг-бойцы стоят шире: между ударами есть дистанция f.groundY = groundY;
+    f.baseX = w * (f.rh ? (i === 0 ? 0.2 : 0.8) : (i === 0 ? 0.3 : 0.7));    // риг-бойцы стоят шире: между ударами есть дистанция
+    f.groundY = groundY;
     f.root.scale.set(f.mirror ? -sc : sc, sc); f.root.position.set(f.baseX + f.dx, groundY);
     f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
   });
@@ -1405,8 +1408,14 @@ async function dodge(d, dir) {                    // промах: защитн�
   const x0 = d.dx; await tween(140, p => { d.dx = x0 + dir * 34 * easeOut(p); d.root.x = d.baseX + d.dx; d.root.rotation = dir * (d.mirror ? -1 : 1) * .1 * p; });
   await sleep(120); await tween(260, p => { d.dx = x0 + dir * 34 * (1 - easeOut(p)); d.root.x = d.baseX + d.dx; d.root.rotation = dir * (d.mirror ? -1 : 1) * .1 * (1 - p); }); d.dx = 0; d.root.x = d.baseX; d.root.rotation = 0;
 }
+function bolt(a, d, dir) {                        // magic orb flies from the caster to the target
+  const g = new PIXI.Graphics(), c = a.magic || 0x8a5cff, y = a.groundY - app.screen.height * 0.2;
+  g.beginFill(c, .25).drawCircle(0, 0, 22).endFill(); g.beginFill(c, .6).drawCircle(0, 0, 13).endFill(); g.beginFill(0xffffff, .95).drawCircle(0, 0, 6).endFill();
+  const x0 = a.baseX + a.dx + dir * 50, x1 = d.baseX + d.dx; g.position.set(x0, y); bfx.addChild(g);
+  return tween(300, p => { g.x = x0 + (x1 - x0) * p; g.y = y - Math.sin(p * Math.PI) * 14; g.scale.set(0.8 + p * .5); }).then(() => { bfx.removeChild(g); g.destroy(); });
+}
 async function strike(a, d, ev) {                      // a подбегает, бьёт (анимация и число ударов зависят от экипировки), возвращается
-  const dir = a.mirror ? -1 : 1, walk = a.walkName(), lo = a.loadout();
+  const dir = a.mirror ? -1 : 1, caster = !!a.caster, walk = caster ? null : a.walkName(), lo = a.loadout();
   bworld.sortableChildren = true; bfx.zIndex = 10; a.root.zIndex = 3; d.root.zIndex = 2;            // бьющий всегда перед получающим удар
   const combo = lo.main === 'one' && lo.off === 'one';                  // два одноручных: серия из 2 ударов (правая -> левая)
   const kind = lo.main === 'two' ? 'two' : combo ? 'dual' : 'one';
@@ -1414,10 +1423,10 @@ async function strike(a, d, ev) {                      // a подбегает, 
   let miss = false, crit = false, dmg = 0;
   if (ev) { miss = ev.t !== 'hit'; crit = !!ev.crit; dmg = ev.dmg || 0; }
   else { crit = Math.random() < .2; dmg = Math.round((BATTLE.dmg[0] + Math.floor(Math.random() * (BATTLE.dmg[1] - BATTLE.dmg[0] + 1))) * (.75 + a.power / 400) * (crit ? 1.7 : 1)); }
-  const gap = app.screen.width * (a.rh ? 0.38 * ((a.size || 1) + (d.size || 1)) / 2 : 0.13), goal = (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
+  const gap = app.screen.width * (a.rh ? 0.38 * ((a.size || 1) + (d.size || 1)) / 2 : 0.13), goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
   // 1) подбежать
   if (walk) { await a.loadAnim(walk); a.play(walk); }
-  await tween(Math.max(260, Math.min(520, Math.abs(goal) * 1.6)), p => { a.dx = goal * easeOut(p); a.root.x = a.baseX + a.dx; });
+  if (!caster) await tween(Math.max(260, Math.min(520, Math.abs(goal) * 1.6)), p => { a.dx = goal * easeOut(p); a.root.x = a.baseX + a.dx; });
   // 2) удар(ы): момент попадания — в середине клипа
   const hits = combo ? 2 : 1, reacts = [];
   const killing = !ev ? d.hp - dmg <= 0 : ev.hp[fighters.indexOf(d)] <= 0;
@@ -1430,21 +1439,24 @@ async function strike(a, d, ev) {                      // a подбегает, 
     const part = combo ? (last ? dmg - Math.floor(dmg * .45) : Math.floor(dmg * .45)) : dmg;
     await tween(ms, p => {
       if (!atk) a.root.rotation = dir * (a.mirror ? -1 : 1) * 0.28 * Math.sin(Math.min(1, p * 1.6) * Math.PI);
-      a.root.x = a.baseX + a.dx + dir * (kind === 'two' ? 22 : 12) * Math.sin(Math.min(1, p / impactAt) * Math.PI / 2);   // выпад вперёд
+      if (!caster) a.root.x = a.baseX + a.dx + dir * (kind === 'two' ? 22 : 12) * Math.sin(Math.min(1, p / impactAt) * Math.PI / 2);   // выпад вперёд
       if (!done && p >= impactAt) {
         done = true;
-        if (miss) reacts.push(dodge(d, dir));
+        const land = () => {
+        if (miss) return dodge(d, dir);
         else {
           if (last) { if (ev) { fighters[0].hp = ev.hp[0]; fighters[1].hp = ev.hp[1]; } else d.hp -= dmg; setHp(0); setHp(1); }
-          reacts.push(reactHit(a, d, dir, { dmg: part, crit: crit && last, kill: killing && last, part: combo && !last, last, kind }));
+          return reactHit(a, d, dir, { dmg: part, crit: crit && last, kill: killing && last, part: combo && !last, last, kind });
         }
+        };
+        reacts.push(caster ? bolt(a, d, dir).then(land) : land());
       }
     });
   }
   a.root.rotation = 0;
   await Promise.all(reacts);
   // 3) отскок назад к своему месту (прыжок дугой)
-  const back = a.backName && a.backName(); a.play(a.idleName()); await sleep(90);
+  const back = !caster && a.backName && a.backName(); a.play(a.idleName()); await sleep(90);
   if (back) { await a.loadAnim(back); a.play(back); }
   const dx0 = a.dx, lunge = a.root.x - (a.baseX + a.dx);
   await tween(back ? 420 : 360, p => { const e = easeOut(p); a.dx = dx0 * (1 - e); a.root.x = a.baseX + a.dx + lunge * (1 - e); a.root.y = y0 - (back ? 0 : Math.sin(p * Math.PI) * 16); });
@@ -1520,7 +1532,7 @@ function leaveBattle() { battleToken++; battleOn = false; homeBg.visible = true;
 $('btAtk').onclick = attackTurn;
 $('btFlee').onclick = leaveBattle; $('btHome').onclick = leaveBattle; $('btAgain').onclick = enterBattle;
 $('btnBattle').onclick = enterBattle;
-window.__battle = { start: startBattle, fighters: () => fighters };
+window.__battle = { start: startBattle, fighters: () => fighters, strike };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
 function setMode(m) { document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }

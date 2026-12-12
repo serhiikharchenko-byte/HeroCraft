@@ -33,6 +33,8 @@ function load(dir = path.join(__dirname, 'content')) {
   for (const b of Object.values(bossById)) {          // enemy looks: sliders / size are validated by the same rules the server uses
     const a = b.appearance || {}; const { normalizeSliders, normalizeScale } = require('./bodyshape');
     const ct = { body }; normalizeSliders(ct, a.sliders, 'enemy', true); normalizeScale(ct, a.scale);
+    if (a.style !== undefined && !['melee', 'caster'].includes(a.style)) throw new Error(`boss ${b.id}: appearance.style must be melee or caster`);
+    if (a.magic !== undefined && !/^#[0-9a-fA-F]{6}$/.test(a.magic)) throw new Error(`boss ${b.id}: appearance.magic must be a #rrggbb colour`);
   }
   const stat = new Set(['hp', 'attack', 'defense', 'speed', 'crit', 'dodge']);
   for (const t of Object.values(templates)) for (const k of Object.keys(t.stats)) if (!stat.has(k)) throw new Error(`item ${t.id}: unknown stat ${k}`);
