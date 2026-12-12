@@ -579,23 +579,8 @@
   #boot .bar i { display:block; height:100%; width:calc(var(--p) * 100%); border-radius:5px; background:linear-gradient(90deg, #e19a1c, #ffe08a); box-shadow:0 0 10px #f2b84b88; }
   #boot .bm { font:600 12px var(--fnt); color:#8f97b8; letter-spacing:.06em; min-height:14px; }
 
-  /* the finishing flourish: the figure lights up, a shockwave ring and sparks fly out, then the screen opens like a curtain */
-  #boot .fig .burst { inset:auto; left:50%; top:46%; width:10px; height:10px; margin:-5px; border-radius:50%; opacity:0; pointer-events:none; }
-  #boot.ready .fig .burst { animation:bootBurst .9s ease-out both; background:radial-gradient(circle, #fff6d0 0%, #f2b84b88 40%, transparent 70%); }
-  #boot .fig .ring { inset:auto; left:50%; top:46%; width:20px; height:20px; margin:-10px; border-radius:50%; border:3px solid #ffe08a; opacity:0; pointer-events:none; }
-  #boot.ready .fig .ring { animation:bootRing .95s cubic-bezier(.15,.7,.3,1) both; } #boot.ready .fig .ring.r2 { animation-delay:.16s; border-width:2px; }
-  #boot.ready .fig .fill, #boot.ready .fig > img.fill { animation:bootPop .8s cubic-bezier(.25,1.6,.4,1) both; transform-origin:50% 100%; filter:drop-shadow(0 0 18px #ffd56aaa) brightness(1.18); }
-  #boot.ready .ghost { opacity:0; transition:opacity .3s; } #boot.ready .scan { opacity:0 !important; }
-  #boot.ready .bar, #boot.ready .bm { opacity:0; transition:opacity .3s; }
-  #boot.ready .bt { animation:bootTitle .9s ease-out both; }
-  #boot .spark { position:absolute; left:50%; top:46%; width:6px; height:6px; margin:-3px; background:#ffe9a8; border-radius:50%; box-shadow:0 0 8px 2px #f2b84bcc; opacity:0; pointer-events:none; }
-  #boot.ready .spark { animation:bootSpark .9s cubic-bezier(.2,.8,.3,1) both; }
-  #boot.out { transform:scale(1.12); } #boot { transition:opacity .6s ease, visibility .6s, transform .6s ease-in; }
-  @keyframes bootBurst { 0% { opacity:.95; transform:scale(1); } 100% { opacity:0; transform:scale(34); } }
-  @keyframes bootRing { 0% { opacity:.9; transform:scale(1); } 100% { opacity:0; transform:scale(15); } }
-  @keyframes bootPop { 0% { transform:scale(1); } 35% { transform:scale(1.11); } 70% { transform:scale(.98); } 100% { transform:scale(1.03); } }
-  @keyframes bootTitle { 0% { letter-spacing:.14em; } 40% { letter-spacing:.3em; text-shadow:0 0 34px #ffd56a; } 100% { letter-spacing:.2em; } }
-  @keyframes bootSpark { 0% { opacity:1; transform:translate(0,0) scale(1); } 100% { opacity:0; transform:translate(var(--dx), var(--dy)) scale(.2); } }
+  /* finale: the curtain turns transparent and the REAL hero on the home screen plays a rig animation (see heroIntro) */
+  #boot.ready { background:transparent; transition:background .6s ease; } #boot.ready > * { opacity:0; transition:opacity .45s ease; }
   body[data-mode=boot] #panel, body[data-mode=boot] .mode-create { visibility:hidden; }
 </style>
 </head>
@@ -604,7 +589,7 @@
   <div class="fig" id="bootFig">
     <svg class="ghost" id="bootG" viewBox="0 0 100 200" fill="currentColor"><use href="#boot-sil"/></svg>
     <svg class="fill" id="bootF" viewBox="0 0 100 200" fill="currentColor"><use href="#boot-sil"/></svg>
-    <div class="scan"></div><div class="floor"></div><div class="burst"></div><div class="ring"></div><div class="ring r2"></div></div>
+    <div class="scan"></div><div class="floor"></div></div>
   <div class="bar"><i></i></div><div class="bm" id="bootMsg"></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="boot-sil" viewBox="0 0 100 200"><circle cx="50" cy="22" r="14"/><path d="M33 42h34l8 8 6 52-9 3-5-30-3 34 6 62-12 3-9-52-9 52-12-3 6-62-3-34-5 30-9-3 6-52z"/><path d="M84 96l4-60 4 2-2 62z" opacity=".9"/></symbol></defs></svg>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -826,29 +811,45 @@ let viewFull = { sc: 1, x: 0, y: 0 }, viewFace = { sc: 1, x: 0, y: 0 };
 // ---- boot screen: progress is driven by the real loading steps (rigs -> login -> hero), the picture fills in smoothly and never jumps backwards
 const Boot = (() => {
   const el = $('boot'); if (!el) return { set() {}, finish() {} };
-  let target = 0.06, shown = 0, done = false, last = performance.now(); $('bootSub').textContent = tr('Загрузка');
-  let own = null; try { own = localStorage.getItem('hc_boot_hero'); } catch (e) { }
+  let target = 0.06, shown = 0, done = false, intro = null, last = performance.now(); $('bootSub').textContent = tr('Загрузка');
+  let own = null; try { own = localStorage.getItem('hc_boot_hero2'); } catch (e) { }
   if (own) { for (const [id, cls] of [['bootG', 'ghost'], ['bootF', 'fill']]) { const im = document.createElement('img'); im.className = cls; im.id = id; im.src = own; im.alt = ''; $(id).replaceWith(im); } }
   const msgs = [[0, tr('Куём доспехи…')], [.35, tr('Точим мечи…')], [.65, tr('Будим героя…')], [.9, tr('Почти готово…')]];
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     shown = Math.min(target, shown + Math.max((target - shown) * 3.2 * dt, 0.32 * dt));           // eases toward the real progress, at least a steady crawl
     el.style.setProperty('--p', shown.toFixed(4)); $('bootMsg').textContent = (msgs.filter(m => shown >= m[0]).pop() || msgs[0])[1];
-    if (done && shown >= 0.999) {                                 // finale: flash, shockwave, sparks and a pose pop - the player waits for it, then the curtain opens
-      el.classList.add('ready'); const fig = $('bootFig');
-      for (let i = 0; i < 18; i++) { const sp = document.createElement('i'); sp.className = 'spark'; const a = Math.PI * 2 * i / 18 + Math.random() * .3, d = 90 + Math.random() * 110; sp.style.setProperty('--dx', Math.cos(a) * d + 'px'); sp.style.setProperty('--dy', Math.sin(a) * d * 1.2 - 20 + 'px'); sp.style.animationDelay = Math.random() * .12 + 's'; fig.appendChild(sp); }
-      setTimeout(() => el.classList.add('out'), 1250); setTimeout(() => el.remove(), 1950); return;
+    if (done && shown >= 0.999) {                                 // finale: the curtain fades while the real hero plays an animation; taps stay blocked until it ends
+      el.classList.add('ready'); const wait = ms => new Promise(r => setTimeout(r, ms));
+      Promise.race([Promise.all([wait(750), Promise.resolve().then(intro).catch(() => 0)]), wait(3200)]).then(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); });
+      return;
     }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  return { set(p) { target = Math.max(target, Math.min(p, 0.97)); }, finish() { done = true; target = 1; } };
+  return { set(p) { target = Math.max(target, Math.min(p, 0.97)); }, finish(play) { intro = play || null; done = true; target = 1; } };
 })();
-function captureBootHero() {          // the hero's own picture for the next boot screen
+
+// the home hero's greeting after the boot screen: an attack combo from the rig clips that matches the class (guardian raises the shield first)
+async function heroIntro() {
+  const h = rigView; if (!h || h.destroyed) return;
+  const names = h.A.meta.clips.map(c => c.name), find = re => names.find(n => re.test(n));
+  const seq = { berserker: [/^attack two handed 1$/i], duelist: [/^attack main hand 1$/i, /^attack off hand 1$/i], guardian: [/^shield ready$/i, /^attack main hand 1$/i] }[heroClass] || [/^attack/i];
+  for (const re of seq) {
+    const n = find(re); if (!n || h.destroyed) continue;
+    await h.load(n); if (h.destroyed) return;
+    await Promise.race([new Promise(res => h.play(n, { once: true, onEnd: res })), new Promise(r => setTimeout(r, 1400))]);
+  }
+  if (!h.destroyed) h.play('Idle');
+}
+function captureBootHero(n = 0) {          // the hero's own picture for the next boot screen (only in a calm idle pose, never mid-swing)
   try {
     if (!rigView || rigView.destroyed || document.hidden) return;
+    if (!/^idle/i.test(rigView.clip || '')) { if (n < 12) setTimeout(() => captureBootHero(n + 1), 700); return; }
     const c = app.renderer.extract.canvas(rigView.root), H = 320, k = H / c.height, o = document.createElement('canvas'); o.height = H; o.width = Math.max(1, Math.round(c.width * k));
-    o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); localStorage.setItem('hc_boot_hero', o.toDataURL('image/png'));
+    const x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, o.width, o.height);
+    const px = x.getImageData(0, 0, o.width, o.height), d = px.data; for (let i = 3; i < d.length; i += 4) if (d[i] < 40) d[i] = 0; x.putImageData(px, 0, 0);          // clean transparent edges (no visible frame)
+     localStorage.setItem('hc_boot_hero2', o.toDataURL('image/png'));
   } catch (e) { }
 }
 let bootCapT = 0;
@@ -1059,7 +1060,7 @@ async function startWithBodies() {
   Boot.set(.5); await applyBody(0); Boot.set(.66);
   await authReady; Boot.set(.82);
   if (!srv) { status(tr('Нет связи с сервером. Откройте игру через Telegram.'), true); Boot.finish(); return; }
-  if (serverHero) { try { await applyHero(serverHero); Boot.set(.95); setMode('game'); Boot.finish(); return; } catch (e) { console.warn(e); } }
+  if (serverHero) { try { await applyHero(serverHero); Boot.set(.95); setMode('game'); Boot.finish(heroIntro); return; } catch (e) { console.warn(e); } }
   setMode('create'); Boot.finish();
 }
 
