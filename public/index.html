@@ -462,6 +462,13 @@
   #invCard .sr > div { flex:1; min-width:0; } #invCard .sh { display:flex; justify-content:space-between; font:700 13px var(--fnt); } #invCard .sh b { color:var(--c); font-size:15px; }
   #invCard .sbar { height:5px; border-radius:3px; background:#05070d; margin:4px 0 3px; overflow:hidden; } #invCard .sbar i { display:block; height:100%; background:var(--c); border-radius:3px; box-shadow:0 0 8px var(--c); }
   #invCard .sr small { font:500 10.5px var(--fnt); color:var(--mut); }
+  .rslots { display:flex; gap:8px; margin:6px 0 12px; } .rs { flex:1; aspect-ratio:1; max-width:84px; border-radius:12px; border:1px solid #3d4764; background:linear-gradient(155deg,#2c3450,#111522 70%); color:#9aa3c4; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:4px; box-shadow:inset 0 0 0 1px #05060c, 0 3px 8px #0008; position:relative; }
+  .rs .ri .si { width:26px; height:26px; color:#59638a; } .rs small { font:600 9px var(--fnt); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rs.full { border-color:var(--g); background:radial-gradient(110% 100% at 50% 30%, var(--ga), #0b0e18f0 80%); box-shadow:inset 0 0 14px -4px var(--gb), 0 0 14px -4px var(--gb); color:#fff; } .rs.full .ri .si { color:var(--g); filter:drop-shadow(0 0 6px var(--g)); }
+  .rs.sel { outline:2px solid var(--gold); outline-offset:2px; } .rs.lock { opacity:.5; border-style:dashed; }
+  .rlist { max-height:36vh; overflow:auto; } .rr { display:flex; align-items:center; gap:10px; padding:8px; margin-bottom:6px; border-radius:11px; border:1px solid var(--gb); background:radial-gradient(120% 140% at 0% 0%, var(--ga), #0b0e18f0 70%); }
+  .rr > i .si { width:24px; height:24px; color:var(--g); } .rr > div { flex:1; min-width:0; } .rr b { display:block; font:700 13px var(--fnt); } .rr small { font:500 10.5px var(--fnt); color:var(--mut); }
+  .rr button { flex:none; padding:7px 12px; border-radius:9px; font:700 11px var(--fnt); background:#ffffff12; color:#fff; border:1px solid #ffffff22; } .rr button.primary { background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; border:0; }
   .icimg { width:68%; height:68%; object-fit:contain; display:block; filter:drop-shadow(0 2px 3px #0008); pointer-events:none; } .eq .icimg { width:62%; height:62%; } .eq.full .icimg { opacity:1; }
   .icbig { width:44px; height:44px; object-fit:contain; vertical-align:middle; margin-right:8px; filter:drop-shadow(0 2px 3px #0008); }
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:#ffffff22; border-radius:3px; }
@@ -545,7 +552,7 @@
     <div id="inv">
       <div class="inv-top"><button id="invClose">←</button><b>Персонаж</b><span class="pw">БМ 🔥 <i id="invPow" style="font-style:normal">0</i></span></div>
       <div id="invWho" style="text-align:center;font-size:13px;opacity:.8;margin-top:-4px"></div>
-      <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg></button><button id="btnBest" class="hb" type="button" title="Надеть лучшее" aria-label="Надеть лучшее"><svg class="si" viewBox="0 0 24 24"><use href="#i-best"/></svg></button></div>
+      <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg></button><button id="btnRune" class="hb" type="button" title="Руны" aria-label="Руны"><svg class="si" viewBox="0 0 24 24"><use href="#i-rune"/></svg></button><button id="btnBest" class="hb" type="button" title="Надеть лучшее" aria-label="Надеть лучшее"><svg class="si" viewBox="0 0 24 24"><use href="#i-best"/></svg></button></div>
       <div class="ped" aria-hidden="true"></div>
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
             <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
@@ -1100,6 +1107,7 @@ const gcol = g => (srv && srv.grades && srv.grades[g] && srv.grades[g].color) ||
 const gname = g => g === 'NG' ? '–' : g;
 const rgba = (hex, a) => { const h = String(hex).replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16) || 0x999999; return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
 const gradeVars = (el, g) => { const c = gcol(g); el.style.setProperty('--g', c); el.style.setProperty('--ga', rgba(c, .30)); el.style.setProperty('--gb', rgba(c, .75)); };
+const gradeStyle = g => { const c = gcol(g); return '--g:' + c + ';--ga:' + rgba(c, .3) + ';--gb:' + rgba(c, .75); };
 function itoast(m) { const t = $('invToast'); t.textContent = m; t.classList.add('on'); clearTimeout(invTimer); invTimer = setTimeout(() => t.classList.remove('on'), 1800); }
 const invOf = slot => srv.inventory.find(i => i.equipped === slot);
 function tabOf(it) { return it.slots.includes('skindetails') ? 'body' : (it.slots.includes('mainhand') || it.slots.includes('offhand')) ? 'weapon' : 'armor'; }
@@ -1140,6 +1148,38 @@ function renderInv() {
   const STAT_IC = { attack: ico('sword', '#ff8a6b'), defense: ico('shield', '#6bb6ff'), hp: ico('heart', '#ff6b81'), speed: ico('bolt', '#ffd166'), crit: ico('target', '#ff9f43'), dodge: ico('wind', '#7ee0c3') };
   const STAT_D = { attack: 'Сила удара: чем выше, тем больше урон.', defense: 'Снижает урон от каждого удара врага.', hp: 'Запас жизней: бой идёт, пока он не кончится.', speed: 'У кого выше — тот бьёт первым в раунде.', crit: 'Шанс критического удара (максимум 75%).', dodge: 'Шанс полностью избежать удара (максимум 60%).' };
   const PCT = { crit: 1, dodge: 1 }, MAXV = { attack: 120, defense: 80, hp: 600, speed: 60, crit: 75, dodge: 60 };
+  const modTxt = m => Object.entries(m).map(([k, v]) => (v.add ? '+' + v.add : '') + (v.mul ? '+' + Math.round(v.mul * 100) + '%' : '') + ' ' + STAT_RU[k]).join(', ');
+  let runeSel = null;
+  function showRunes() {
+    const P = srv.perks, card = $('invCard'), by = {}; for (const r of P.slots) by[r.idx] = r.perk_id;
+    const total = P.slotCount + (srv.player.premium ? 0 : 1), sel = runeSel != null && runeSel < P.slotCount ? runeSel : (() => { for (let i = 0; i < P.slotCount; i++) if (!by[i]) return i; return 0; })();
+    let h = '<h3>Руны</h3><div class="sub">Постоянные бонусы к характеристикам. Выбери ячейку и руну.</div><div class="rslots">';
+    for (let i = 0; i < total; i++) {
+      const pk = by[i] && P.all[by[i]];
+      if (i >= P.slotCount) { h += '<div class="rs lock"><span class="ri">' + ico('lock') + '</span><small>Premium</small></div>'; continue; }
+      h += '<button class="rs' + (pk ? ' full' : '') + (i === sel ? ' sel' : '') + '" data-i="' + i + '" style="' + (pk ? gradeStyle(pk.grade) : '') + '"><span class="ri">' + ico('rune') + '</span><small>' + (pk ? esc(pk.name) : 'Пусто') + '</small></button>';
+    }
+    h += '</div><div class="rlist">';
+    const owned = P.owned.slice().sort((a, b) => GRADE_ORDER.indexOf(P.all[a].grade) - GRADE_ORDER.indexOf(P.all[b].grade));
+    if (!owned.length) h += '<div class="inv-empty">Рун пока нет — их дают за достижения и боссов</div>';
+    for (const id of owned) {
+      const pk = P.all[id], at = Object.keys(by).find(i => by[i] === id);
+      h += '<div class="rr" style="' + gradeStyle(pk.grade) + '"><i>' + ico('rune') + '</i><div><b>' + esc(pk.name) + '</b><small>' + esc(modTxt(pk.mods)) + '</small></div>'
+        + (at != null ? '<button data-un="' + at + '">Снять</button>' : '<button class="primary" data-set="' + id + '">Поставить</button>') + '</div>';
+    }
+    h += '</div><div class="row"><button data-x="1">Закрыть</button></div>';
+    card.innerHTML = h; $('invDetail').hidden = false;
+    card.onclick = async e => {
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.x) { $('invDetail').hidden = true; return; }
+      if (t.dataset.i) { runeSel = +t.dataset.i; showRunes(); return; }
+      t.disabled = true;
+      const r = await api('POST', '/api/perk/set', t.dataset.un != null ? { idx: +t.dataset.un, perkId: null } : { idx: sel, perkId: t.dataset.set });
+      if (!r.ok) { itoast(r.message || 'Не удалось'); t.disabled = false; return; }
+      srv = r.data; srv.__t = Date.now(); renderInv(); renderHud(); showRunes();
+    };
+  }
+  $('btnRune').onclick = showRunes;
   $('btnBest').onclick = async () => {
     const sc = i => (i.stats.attack || 0) + (i.stats.defense || 0) + (i.stats.speed || 0) + (i.stats.crit || 0) + (i.stats.dodge || 0) + (i.stats.hp || 0) / 10;
     const used = new Set(), plan = [];
