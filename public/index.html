@@ -593,20 +593,20 @@
   #pick .plank::before { left:10px; } #pick .plank::after { right:10px; }
   .cart { font-family:var(--fnt); font-weight:800; color:#fff; -webkit-text-stroke:5px #2a170c; paint-order:stroke fill; text-shadow:0 3px 0 #2a170c; letter-spacing:.02em; }
   #pick .plank b { font-size:23px; text-transform:uppercase; }
-  #pick .gsw { position:relative; z-index:1; display:flex; gap:6px; } #pick .gsw button { min-width:96px; white-space:nowrap; display:flex; align-items:center; justify-content:center; gap:4px; min-height:0; padding:6px 12px; line-height:1.15; font-variant-emoji:text; border-radius:20px; border:3px solid #2a170c; background:linear-gradient(#b9814f,#92592d); color:#fff; font:800 13px var(--fnt); box-shadow:0 3px 0 #2a170c; text-shadow:0 2px 0 #2a170c; } #pick .gsw button.on { background:linear-gradient(#ffe08a,#f2b84b); color:#3a2208; }
+  #pick .gsw { position:relative; z-index:1; display:flex; gap:6px; } #pick .gsw button { min-width:96px; white-space:nowrap; display:flex; align-items:center; justify-content:center; gap:4px; min-height:0; padding:6px 12px; line-height:1.15; font-variant-emoji:text; border-radius:20px; border:3px solid #2a170c; background:linear-gradient(#b9814f,#92592d); color:#fff; font:800 13px var(--fnt); box-shadow:0 3px 0 #2a170c; text-shadow:0 2px 0 #2a170c; } #pick .gsw button.lang { min-width:0; padding:6px 10px; background:linear-gradient(#6fb7ff,#3a82d8); } #pick .gsw button.on { background:linear-gradient(#ffe08a,#f2b84b); color:#3a2208; }
   #pickCards { position:relative; z-index:1; width:100%; max-width:460px; flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px; min-height:0; }
   .pc { position:relative; flex:1 1 0; max-height:172px; min-height:100px; border-radius:16px; border:4px solid var(--bd); background:linear-gradient(135deg, var(--c1), var(--c2)); box-shadow:0 5px 0 var(--bd), inset 0 0 0 2px #ffffff40; padding:0; cursor:pointer; text-align:left; overflow:visible; transition:transform .15s, filter .15s; color:#fff; -webkit-tap-highlight-color:transparent; }
   .pc::before { content:''; position:absolute; inset:0; border-radius:12px; background:radial-gradient(circle at 24% 55%, #ffffff55 0, transparent 52%), repeating-conic-gradient(from 0deg at 24% 55%, #ffffff14 0 8deg, transparent 8deg 16deg); pointer-events:none; }
   .pc .emb { position:absolute; left:8px; top:8px; width:30px; height:30px; border-radius:50%; background:#ffffff30; border:2px solid #ffffff90; display:grid; place-items:center; font-size:15px; z-index:3; }
-  .pc canvas, .pc img.por { position:absolute; left:4px; bottom:4px; width:44%; height:100%; object-fit:contain; object-position:center bottom; z-index:2; pointer-events:none; filter:drop-shadow(0 3px 0 #0005); }
+  .pc canvas, .pc img.por { position:absolute; left:2px; bottom:3px; width:50%; height:calc(100% - 6px); object-fit:contain; object-position:center bottom; z-index:2; pointer-events:none; filter:drop-shadow(0 3px 0 #0006); -webkit-mask-image:linear-gradient(#000 93%, transparent); mask-image:linear-gradient(#000 93%, transparent); }
   .pc img.por.ld { opacity:.0; } .pc img.por { transition:opacity .25s; }
-  .pc .nm { position:absolute; left:44%; top:-13px; font-size:23px; z-index:4; max-width:54%; white-space:nowrap; } .pc .nm { -webkit-text-stroke:5px var(--bd); text-shadow:0 3px 0 var(--bd); }
-  .pc .rt { position:absolute; right:10px; top:20px; bottom:26px; width:52%; display:flex; flex-direction:column; justify-content:center; gap:8px; z-index:3; }
+  .pc .nm { position:absolute; left:48%; top:-13px; font-size:23px; z-index:4; max-width:50%; white-space:nowrap; } .pc .nm { -webkit-text-stroke:5px var(--bd); text-shadow:0 3px 0 var(--bd); }
+  .pc .rt { position:absolute; right:10px; top:20px; bottom:26px; width:48%; display:flex; flex-direction:column; justify-content:center; gap:8px; z-index:3; }
   .pc .rw { display:flex; align-items:center; gap:6px; height:24px; padding:0 8px; border-radius:7px; background:#0006; font:800 10px var(--fnt); letter-spacing:.04em; text-transform:uppercase; color:#f4ead8; }
   .pc .rw svg { width:13px; height:13px; flex:none; } .pc .rw span { flex:1; text-align:left; }
   .pc .sg { display:flex; gap:3px; } .pc .sg i { width:11px; height:13px; border-radius:2px; background:#00000055; box-shadow:inset 0 0 0 1px #0004; } .pc .rw.a .sg i.on { background:#ef4a3c; } .pc .rw.d .sg i.on { background:#3d8bff; } .pc .rw.h .sg i.on { background:#52d05a; }
   .pc .rw.a svg { color:#ef4a3c; } .pc .rw.d svg { color:#3d8bff; } .pc .rw.h svg { color:#52d05a; }
-  .pc .ds { position:absolute; right:10px; bottom:6px; width:52%; text-align:center; font:700 10px/1.15 var(--fnt); color:#ffffffe6; text-shadow:0 1px 0 #0009; z-index:3; }
+  .pc .ds { position:absolute; right:10px; bottom:6px; width:48%; text-align:center; font:700 10px/1.15 var(--fnt); color:#ffffffe6; text-shadow:0 1px 0 #0009; z-index:3; }
   .pc.sel { transform:scale(1.03); filter:brightness(1.08) saturate(1.1); box-shadow:0 5px 0 var(--bd), 0 0 0 3px #fff, 0 0 22px 4px #ffe08a99; }
   .pc .hand { position:absolute; right:2px; bottom:-26px; font-size:34px; z-index:6; display:none; animation:handTap 1s ease-in-out infinite; filter:drop-shadow(0 3px 0 #0006); pointer-events:none; }
   #pickCards.hint .pc:nth-child(2) .hand { display:block; } @keyframes handTap { 0%,100% { transform:translate(0,0) rotate(-12deg); } 50% { transform:translate(-8px,-8px) rotate(-12deg); } }
@@ -1158,15 +1158,16 @@ function buildBodySeg() {
 const thumbCache = {}; let pickSel = null, pickTok = 0;
 const PICK_ROWS = [['a', 'attack', tr('Урон'), '#i-sword'], ['d', 'defense', tr('Броня'), '#i-shield'], ['h', 'hp', tr('Здоровье'), '#i-heart']];
 const ratingOf = id => { const c = srv && srv.classes && srv.classes[id]; return (c && c.rating) || { attack: 4, defense: 4, hp: 4 }; };
-const thumbKey = id => 'v2' + bodies[bodyIdx].manifest.bodyType + id + skinColor;
+const thumbKey = id => 'v3' + bodies[bodyIdx].manifest.bodyType + id + skinColor;
 async function classThumb(id) {          // a bust of the hero holding this class' starter weapon, rendered from the real rig
   const b = bodies[bodyIdx], key = thumbKey(id); if (thumbCache[key]) return thumbCache[key];
   const keep = heroClass; heroClass = id; enforceClass(); const look = rigLook(); heroClass = keep; enforceClass();
   const h = await Rig.RigHero.create(b.rig, look); await h.load('Idle'); await h.play('Idle'); h.autoBlink = false; h.root.position.set(0, 0); h.setSliders(look.sliders || null);
   try {
     const bb = h.root.getLocalBounds(); if (!(bb.width > 20 && bb.height > 20)) return null;          // the WHOLE figure with its weapon, fitted into the picture
-    const W = 340, H = 300, k = Math.min(W * 0.96 / bb.width, H * 0.96 / bb.height);
-    const rt = PIXI.RenderTexture.create({ width: W, height: H }), m = new PIXI.Matrix(k, 0, 0, k, W / 2 - (bb.x + bb.width / 2) * k, H / 2 - (bb.y + bb.height / 2) * k);
+    const cropH = bb.height * 0.64;          // waist-up: the weapon is held at hip height, so it stays whole
+    const W = 400, H = 300, k = Math.min(W * 0.96 / bb.width, H * 0.98 / cropH);
+    const rt = PIXI.RenderTexture.create({ width: W, height: H }), m = new PIXI.Matrix(k, 0, 0, k, W / 2 - (bb.x + bb.width / 2) * k, H * 0.01 - bb.y * k);
     app.renderer.render(h.root, { renderTexture: rt, transform: m, clear: true });
     const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(app.renderer.extract.canvas(rt), 0, 0); rt.destroy(true);
     return (thumbCache[key] = c.toDataURL('image/png'));
@@ -1190,6 +1191,8 @@ function renderPick() {
     const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = label; btn.className = i === bodyIdx ? 'on' : '';
     btn.onclick = async () => { if (i === bodyIdx) return; await applyBody(i); renderPick(); }; g.appendChild(btn);
   }
+  const lg = document.createElement('button'); lg.type = 'button'; lg.className = 'lang'; lg.textContent = '🌐 ' + (I18n.lang === 'en' ? 'EN' : 'RU'); lg.setAttribute('aria-label', 'Language');
+  lg.onclick = () => I18n.setLang(I18n.lang === 'en' ? 'ru' : 'en'); g.appendChild(lg);
 }
 function openPick() { document.body.classList.add('picking'); document.body.classList.remove('picked'); renderPick(); }
 $('pickStart').onclick = () => {
