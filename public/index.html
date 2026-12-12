@@ -1296,6 +1296,8 @@ const LOOK_NAMES = {
   ear: [tr('Обычные'), tr('Крупные'), tr('Заострённые')],
   facialhair: [tr('Щетина'), tr('Густая щетина'), tr('Усики'), tr('Усы'), tr('Эспаньолка'), tr('Короткая борода'), tr('Густая борода'), tr('Круглая бородка'), tr('Кудрявая борода'), tr('Бакенбарды'), tr('Бакенбарды и усы'), tr('Острые усы'), tr('Длинная борода'), tr('Клинышек'), tr('Клиновидная борода'), tr('Закрученные усы'), tr('Моржовые усы'), tr('Полная борода')]
 };          // readable names for the creator's numbered parts (items come as 00, 01 …), in the order of each slot's items
+const FEMALE_HAIR = new Set([4, 5, 11, 13, 14, 15, 16, 17, 18, 19, 20]);          // long / bob styles (indices in the hair slot): offered to women only
+const creatorItems = slot => slot.items.map((it, i) => ({ it, i })).filter(x => !(slot.id === 'hair' && manifest.bodyType === 'Male' && FEMALE_HAIR.has(x.i)));
 const itemLabel = (slot, i) => { const n = LOOK_NAMES[slot.id]; return n && n.length === slot.items.length ? n[i] : ruLabel(slot) + ' ' + (i + 1); };
 const OPTIONAL = new Set(['facialhair']);   // creator slots that start empty (no beard); tattoos are equipment items now
 function buildAppearanceUI() {
@@ -1314,11 +1316,11 @@ function buildAppearanceUI() {
     const prev = document.createElement('button'); prev.textContent = '◀';
     const sel = document.createElement('select'); sel.dataset.slot = slot.id;
     if (!slot.required) sel.add(new Option(tr('— нет —'), ''));
-    slot.items.forEach((it, i) => sel.add(new Option(itemLabel(slot, i), it.id)));
+    creatorItems(slot).forEach(({ it, i }) => sel.add(new Option(itemLabel(slot, i), it.id)));
     sel.value = selected[slot.id] || '';
     const next = document.createElement('button'); next.textContent = '▶';
     const go = d => {
-      const ids = [...(slot.required ? [] : ['']), ...slot.items.map(i => i.id)];
+      const ids = [...(slot.required ? [] : ['']), ...creatorItems(slot).map(x => x.it.id)];
       const k = (ids.indexOf(selected[slot.id] || '') + d + ids.length) % ids.length;
       selected[slot.id] = ids[k]; sel.value = ids[k]; refreshLayers();
     };
@@ -2478,7 +2480,7 @@ function setMode(m) { document.body.dataset.mode = m; if (m !== 'create') zoomGo
 function randomAppearance() {
   if (!manifest) return;
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  for (const s of manifest.slots) if (s.appearance) selected[s.id] = s.items.length && (!OPTIONAL.has(s.id) || Math.random() < 0.5) ? pick(s.items).id : '';
+  for (const s of manifest.slots) if (s.appearance) selected[s.id] = s.items.length && (!OPTIONAL.has(s.id) || Math.random() < 0.5) ? pick(creatorItems(s)).it.id : '';
   skinColor = pick(SKIN_PRESETS);
   for (const k of Object.keys(slotColors)) slotColors[k] = pick(HAIR_PRESETS);
   buildAppearanceUI(); applyTints(); refreshLayers();
