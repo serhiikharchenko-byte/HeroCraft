@@ -514,6 +514,7 @@ function layout() {
   if (f) { const k = Math.min(w / f.w, h / f.h) * 0.92; viewFace = { sc: k, x: w / 2 - (f.x + f.w / 2) * k, y: h / 2 - (f.y + f.h / 2) * k }; }
   else viewFace = viewFull;
   ground.clear();
+  if (manifest && manifest.pivot) ground.beginFill(0x000000, .32).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.17, fw * 0.028).endFill().beginFill(0x000000, .22).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.11, fw * 0.016).endFill();       // contact shadow
   if (manifest && manifest.pivot && document.body.classList.contains('dev')) ground.lineStyle(2 / sc, 0xffffff, 0.15).moveTo(0, manifest.pivot.y).lineTo(fw, manifest.pivot.y);
   applyView();
   if (battleOn) layoutBattle(); else drawTown(homeBg, w, h);
@@ -1028,7 +1029,7 @@ function drawArena(g, w, h) {                            // вечерние р�
   g.lineStyle(0);
 }
 function drawTown(g, w, h) {                             // главный экран / создание: городская площадь на закате
-  const hor = h * 0.6;
+  const hor = h * 0.5;                                     // the floor starts well above the characters' feet (they stand ON it, not on its far edge)
   g.clear();
   skyStrips(g, w, 0, hor, [0x5aa3d8, 0xa7d0ea, 0xf6dba8]);
   g.beginFill(0x7b5a4a);                                   // крыши
@@ -1571,7 +1572,7 @@ const GOBLIN = { body: 'Male', skin: '#6fae3c', colors: { hair: '#3b2a14' },
   itemColors: { helmet: { c1: '#7a4a24', c2: '#b3262d', c3: '#e0b93a' }, armor: { c1: '#7a4a24', c2: '#b3262d', c3: '#e0b93a' }, pants: { c1: '#4e3320', c2: '#8f1f26', c3: '#c9a24a' }, boots: { c1: '#4e3320', c2: '#2d1d10', c3: '#c9a24a' }, gloves: { c1: '#4e3320', c2: '#2d1d10', c3: '#c9a24a' }, mainhand: { c1: '#9aa3ad', c2: '#5a3a1c', c3: '#e0b93a' } },
   sliders: { Head: [0.8, 0.7], Ear: [1, 1], Neck: [0.7, 0.2], Body: [1, 0.2], UpperArm: [0.75, 0.3], LowerArm: [0.75, 0.3], Hand: [0.8, 0.7], UpperLeg: [0.85, 0.15], LowerLeg: [0.85, 0.15], Foot: [0.8, 0.7] },
   stretch: 1.3 };                                       // extra width when the export has no body sliders yet
-let gobApp = null, gobHero = null, gobSl = false;
+let gobApp = null, gobHero = null, gobSl = false, gobShadow = null;
 async function buildGoblin() {
   try {
     const b = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig); if (!b || gobApp) return;
@@ -1582,7 +1583,7 @@ async function buildGoblin() {
     gobSl = h.setSliders(GOBLIN.sliders);
     await h.load('Idle'); await h.play('Idle'); h.ground();
     gobApp = new PIXI.Application({ width: 100, height: 100, backgroundAlpha: 0, antialias: true, resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true });
-    gobApp.stage.addChild(h.root); gobHero = h;
+    gobShadow = new PIXI.Graphics(); gobApp.stage.addChild(gobShadow, h.root); gobHero = h;
     gobApp.ticker.add(() => { if (document.body.classList.contains('home')) h.tick(gobApp.ticker.deltaMS / 1000); });
     gobApp.view.onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); h.emote('Hurt', 400); };
     svg.style.display = 'none'; $('dummy').insertBefore(gobApp.view, svg);
@@ -1599,6 +1600,7 @@ function layoutGoblin() {
   const gh = heroH * (gobSl ? 0.62 : 0.55), W = Math.round(gh * 1.15), H = Math.round(gh * 1.15), key = [W, H, Math.round(feetY), Math.round(heroX)].join();
   if (key === gobApp._key) return; gobApp._key = key;
   gobApp.renderer.resize(W, H);
+  if (gobShadow) { gobShadow.clear().beginFill(0x000000, .32).drawEllipse(W / 2, H - 3, W * 0.27, Math.max(3, W * 0.045)).endFill().beginFill(0x000000, .22).drawEllipse(W / 2, H - 3, W * 0.17, Math.max(2, W * 0.026)).endFill(); }
   const k = gh / gobHero.height; gobHero.root.scale.set(k * (gobSl ? 1 : GOBLIN.stretch), k); gobHero.root.position.set(W / 2, H - 2);
   const gx = Math.min(home.width - W / 2 - 8, heroX + heroH * 0.55);
   const v = gobApp.view.style; v.width = W + 'px'; v.height = H + 'px'; v.left = Math.round(Math.max(W, 120) / 2 - W / 2) + 'px'; v.top = Math.round(feetY - H + 2) + 'px'; v.transform = 'scaleX(-1)';
