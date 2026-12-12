@@ -228,6 +228,15 @@
   #invDetail .row button.primary { background:linear-gradient(var(--or1),var(--or2)); color:#fff; border-color:#7a2e08; text-shadow:0 1px 0 #7a2e08; }
   #invToast { position:absolute; left:50%; top:calc(60px + env(safe-area-inset-top)); transform:translateX(-50%); background:#000c; color:#fff; padding:8px 14px; border-radius:12px; font-size:15px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:6; } #invToast.on { opacity:1; }
 
+  /* floating damage numbers and speech bubbles on the home screen */
+  .hfloat { position:absolute; z-index:7; pointer-events:none; transform:translate(-50%,-50%); font:800 20px/1 var(--fnt); color:#fff; text-shadow:0 0 3px #000, 0 2px 0 #000a, 0 0 8px #0008; -webkit-text-stroke:.6px #000; animation:hrise 1s cubic-bezier(.2,.8,.3,1) forwards; white-space:nowrap; }
+  .hfloat.crit { color:#ffb347; font-size:26px; } .hfloat.crit::after { content:'КРИТ!'; display:block; font-size:11px; letter-spacing:.1em; color:#ffe14a; text-align:center; margin-top:2px; }
+  .hfloat.me { color:#ff8b8b; font-size:16px; }
+  @keyframes hrise { 0% { opacity:0; transform:translate(-50%,-30%) scale(.5); } 15% { opacity:1; transform:translate(-50%,-70%) scale(1.25); } 30% { transform:translate(-50%,-90%) scale(1); } 100% { opacity:0; transform:translate(-50%,-260%) scale(1); } }
+  .say { position:absolute; z-index:7; pointer-events:none; transform:translate(-50%,-100%); background:#fff; color:#1b1f2b; font:700 12px/1.15 var(--fnt); padding:6px 10px; border-radius:12px; box-shadow:0 4px 12px #0006; white-space:nowrap; animation:spop 1.7s ease forwards; transform-origin:50% 100%; }
+  .say::after { content:''; position:absolute; left:50%; bottom:-5px; width:10px; height:10px; background:#fff; transform:translateX(-50%) rotate(45deg); border-radius:2px; }
+  .say.me { background:#e9f0ff; } .say.me::after { background:#e9f0ff; }
+  @keyframes spop { 0% { opacity:0; transform:translate(-50%,-80%) scale(.6); } 12% { opacity:1; transform:translate(-50%,-100%) scale(1.08); } 20% { transform:translate(-50%,-100%) scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-110%) scale(.98); } }
   /* =====================  ТЕМА v2: чистый современный интерфейс (тёмное стекло, тонкие линии, один акцент)  ===================== */
   :root { --fnt:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --glass:rgba(14,17,26,.72); --glass2:rgba(24,28,40,.86); --hair:rgba(255,255,255,.12); --txt:#eef0f6; --mut:#9aa3b8; --gold:#f2b84b; --gold-d:#c98a14; --r:12px; }
   html, body { font-family:var(--fnt); letter-spacing:0; -webkit-font-smoothing:antialiased; }
@@ -318,6 +327,8 @@
   #nickIn::placeholder { color:var(--mut); }
   #nickMsg { font-size:12px !important; }
   body.sheet #panel { border-top:1px solid var(--hair); } body.sheet #sheetBar { background:#0a0c14; border-top:1px solid var(--hair); } body.sheet #sheetBar button { background:none; color:var(--gold); border:0; font-weight:700; }
+  .icimg { width:68%; height:68%; object-fit:contain; display:block; filter:drop-shadow(0 2px 3px #0008); pointer-events:none; } .eq .icimg { width:62%; height:62%; } .eq.full .icimg { opacity:1; }
+  .icbig { width:44px; height:44px; object-fit:contain; vertical-align:middle; margin-right:8px; filter:drop-shadow(0 2px 3px #0008); }
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:#ffffff22; border-radius:3px; }
 </style>
 </head>
@@ -931,6 +942,16 @@ function renderNavDot() {
   const b = document.querySelector('#bottomNav [data-nav="hero"]'); if (!b) return; let d = b.querySelector('.dot'); const n = invNew().length;
   if (!n) { if (d) d.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'dot'; b.appendChild(d); } d.textContent = n;
 }
+// real item pictures from the rig (its atlas sprites, recoloured as the item is); emoji stays as a placeholder / fallback (cape and other mesh items)
+async function invIconUrl(it, slot, px) {
+  const A = rigView && rigView.A; if (!A || !A.itemIcon || !it || !it.look) return null;
+  const tries = slot ? [slot, ...it.slots.filter(x => x !== slot)] : it.slots;
+  for (const sl of tries) { const u = await A.itemIcon(sl, it.look, it.colors, px || 96); if (u) return u; }
+  return null;
+}
+function putIcon(host, it, slot, px) {
+  invIconUrl(it, slot, px).then(u => { if (!u || !host.isConnected) return; const old = host.querySelector('.ic'); const im = new Image(); im.className = 'icimg'; im.src = u; im.alt = ''; if (old) old.replaceWith(im); });
+}
 function renderInv() {
   if (!srv) return;
   $('btnReset').hidden = !srv.canReset;
@@ -941,6 +962,7 @@ function renderInv() {
     b.style.borderColor = it ? gcol(it.grade) : '';
     b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ic) + '</span><small>' + (it ? it.name : label) + '</small>' + (it ? '<span class="gr" style="background:' + gcol(it.grade) + '">' + gname(it.grade) + '</span>' : '');
     b.onclick = () => { if (it) showItem(it, slot); else { invSlot = invSlot === slot ? null : slot; renderInv(); } };
+    if (it) putIcon(b, it, slot, 72);
     box.appendChild(b); } };
   mk(EQ_L, $('eqL')); mk(EQ_R, $('eqR'));
   $('invStats').innerHTML = Object.keys(STAT_RU).map(k => '<span>' + STAT_RU[k] + ' <em>' + (srv.stats[k] || 0) + '</em></span>').join('');
@@ -954,6 +976,7 @@ function renderInv() {
     const d = document.createElement('div'); d.className = 'it'; d.style.borderColor = gcol(it.grade);
     d.innerHTML = '<span class="gr" style="background:' + gcol(it.grade) + '">' + gname(it.grade) + '</span><span class="ic">' + (FAM_IC[it.family] || '📦') + '</span><small>' + it.name.replace(/ \[.*\]/, '') + '</small>' + (it.equipped ? '<span class="mk">✅</span>' : it.listingId ? '<span class="mk">🏷️</span>' : '');
     if ((it.serial || 0) > invSeen() && !it.equipped) d.insertAdjacentHTML('beforeend', '<span class="newb">NEW</span>');
+    putIcon(d, it, null, 96);
     d.onclick = () => showItem(it, null); grid.appendChild(d);
   }
 }
@@ -972,6 +995,7 @@ function showItem(it, fromSlot) {
   else for (const sl of it.slots) btns += '<button class="primary" data-a="eq" data-s="' + sl + '">Надеть ' + (SLOT_RU[sl] || sl) + '</button>';
   const recol = it.colorable && !it.listingId ? '<button data-a="rc">🎨 Перекрасить</button>' : '';
   card.innerHTML = '<h3 style="color:' + gcol(it.grade) + ';-webkit-text-stroke:.5px #0006">' + (FAM_IC[it.family] || '') + ' ' + it.name + '</h3><div class="sub">Грейд ' + (srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade) + ' · №' + it.serial + (it.equipped ? ' · надето' : '') + '</div>' + rows.join('') + '<div class="row">' + btns + recol + '<button data-a="x">Закрыть</button></div>';
+  invIconUrl(it, fromSlot || it.equipped, 128).then(u => { if (!u) return; const h = card.querySelector('h3'); if (!h) return; const im = new Image(); im.className = 'icbig'; im.src = u; h.prepend(im); });
   card.onclick = async e => {
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
     if (a === 'x') { revertPreview(); $('invDetail').hidden = true; return; }
@@ -1677,7 +1701,7 @@ async function buildGoblin() {
     gobApp = new PIXI.Application({ width: 100, height: 100, backgroundAlpha: 0, antialias: true, resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true });
     gobShadow = new PIXI.Graphics(); gobApp.stage.addChild(gobShadow, h.root); gobHero = h;
     gobApp.ticker.add(() => { if (document.body.classList.contains('home')) h.tick(gobApp.ticker.deltaMS / 1000); });
-    gobApp.view.onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); h.emote('Hurt', 400); };
+    gobApp.view.onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); h.emote('Hurt', 400); goblinHurt(undefined, true); dropLoot(); };
     svg.style.display = 'none'; $('dummy').insertBefore(gobApp.view, svg);
     gobApp.view.style.transition = 'transform .28s ease-out'; gobApp.view.style.left = gobApp.view.style.top = '0'; gobApp.view.style.bottom = 'auto';
     window.__gob = () => [gobHero, gobApp, rigView, app.view.getBoundingClientRect(), rigView.root.getGlobalPosition(), $('home').getBoundingClientRect()]; layoutGoblin(); if (!window.__nod) duelLoop();
@@ -1710,10 +1734,28 @@ async function duelStrike(att, def, dir, attBody, defBody) {
   if (!document.body.classList.contains('home') || document.body.classList.contains('inv')) return;
   if (dir && gobApp) gobApp.view.style.transform = 'translateX(' + dir + ') scaleX(-1)';
   await att.play(a, { once: true, onEnd: () => idle && att.play(idle) });
-  if (def === gobHero) setTimeout(dropLoot, 320);
+  if (def === gobHero) { setTimeout(dropLoot, 320); setTimeout(() => goblinHurt(), 300); } else { setTimeout(heroHurt, 300); if (Math.random() < .3) hSay('gob', goblinHead(), pick(TAUNT)); }
   setTimeout(() => { if (hit && !def.destroyed) def.play(hit, { once: true, onEnd: () => def.play(duelClip(defBody.rig, /^idle$/i) || 'Idle') }); }, 260);
   setTimeout(() => { if (gobApp) gobApp.view.style.transform = 'scaleX(-1)'; }, 700);
 }
+// ---- home screen life: damage numbers and speech bubbles over the goblin / the hero
+const PAIN = ['Ай, больно!', 'Ой-ой-ой!', 'Моя голова!', 'За что?!', 'Эй, аккуратнее!', 'Мамочки!', 'Ай! Мои монетки!', 'Потише, а?', 'Больно же!', 'Ууух!'];
+const TAUNT = ['Хе-хе!', 'Получай!', 'Моё!', 'Не отдам!', 'Иди сюда!', 'Бе-бе-бе!', 'Рррр!'];
+const HERO_SAY = ['Ха!', 'Ай!', 'Неплохо!', 'Держись!', 'Ещё разок!'];
+const homeBox = () => $('home').getBoundingClientRect();
+function goblinHead() { if (!gobApp) return null; const r = gobApp.view.getBoundingClientRect(), h = homeBox(); return { x: r.left - h.left + r.width * 0.5, y: r.top - h.top + r.height * 0.1 }; }
+function heroHead() { if (!rigView || rigView.destroyed) return null; const vr = app.view.getBoundingClientRect(), h = homeBox(), g = rigView.root.getGlobalPosition(), hh = rigView.height * Math.abs(rigView.root.worldTransform.d); return { x: vr.left - h.left + g.x, y: vr.top - h.top + g.y - hh * 0.97 }; }
+function hFloat(at, text, cls) { if (!at) return; const e = document.createElement('div'); e.className = 'hfloat ' + (cls || ''); e.textContent = text; e.style.left = (at.x + (Math.random() - .5) * 22) + 'px'; e.style.top = (at.y + (Math.random() - .5) * 8) + 'px'; $('home').appendChild(e); setTimeout(() => e.remove(), 1050); }
+const saying = new Set();
+function hSay(who, at, text) { if (!at || saying.has(who)) return; saying.add(who); const e = document.createElement('div'); e.className = 'say' + (who === 'hero' ? ' me' : ''); e.textContent = text; e.style.left = at.x + 'px'; e.style.top = (at.y - 4) + 'px'; $('home').appendChild(e); setTimeout(() => { e.remove(); saying.delete(who); }, 1700); }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function goblinHurt(crit, sound) {                              // a blow lands on the goblin: number, cry of pain, coin
+  const atk = srv && srv.stats ? srv.stats.attack : 12; crit = crit === undefined ? Math.random() < .15 : crit;
+  const dmg = Math.max(1, Math.round(atk * (.55 + Math.random() * .5) * (crit ? 1.8 : 1) / 3));
+  const at = goblinHead(); hFloat(at && { x: at.x + 34, y: at.y + 24 }, '−' + dmg, crit ? 'crit' : ''); if (crit || Math.random() < .65) hSay('gob', at, pick(PAIN));
+  if (sound) (crit ? Sfx.crit() : Sfx.hit(1));          // only for taps: the background duel stays quiet
+}
+function heroHurt() { const at = heroHead(); hFloat(at && { x: at.x - 30, y: at.y + 30 }, '−' + (2 + Math.floor(Math.random() * 6)), 'me'); if (Math.random() < .3) hSay('hero', at, pick(HERO_SAY)); }
 function dropLoot() {                                   // a coin pops out of the goblin when the hero lands a blow
   if (!gobApp) return; const r = gobApp.view.getBoundingClientRect(), home = $('home').getBoundingClientRect(), c = document.createElement('span');
   c.className = 'loot'; c.textContent = Math.random() < 0.2 ? '💎' : '🪙'; c.style.left = (r.left - home.left + r.width * 0.45 + (Math.random() - .5) * 30) + 'px'; c.style.top = (r.top - home.top + r.height * 0.4) + 'px';

@@ -86,6 +86,73 @@
       const p = (this.opts.loadTrack ? this.opts.loadTrack(c) : loadTrackFile(this.dir + c.file)).then(t => { const F = a => a instanceof Float32Array ? a : Float32Array.from(a); t.mf = F(t.m); t.bmf = F(t.bm || []); t.lnf = t.ln && t.ln.length ? F(t.ln) : null; if (t.lnf) repairLocals(this.meta, t); t.fxf = {}; for (const [lo, a] of Object.entries(t.fx || {})) t.fxf[lo] = F(a); this.ready.set(name, t); return t; });
       this.tracks.set(name, p); return p;
     }
+    // a picture of one rig item (weapon, shield, armour piece...) for inventory slots: its real sprites from the atlas, recoloured like in the game, placed as in the
+    // rest pose of the Idle clip, then fitted into a px x px canvas. Weapons are straightened (blade up-right). Skinned (mesh) items cannot be flattened: returns null.
+    async itemIcon(slotId, itemId, colors, px) {
+      px = px || 96; const key = [slotId, itemId, colors ? [colors.c1, colors.c2, colors.c3].join() : '', px].join('|');
+      this.icons = this.icons || new Map(); if (this.icons.has(key)) return this.icons.get(key);
+      const p = (async () => {
+        const item = this.item(slotId, itemId); if (!item || !item.parts) return null;
+        const atlas = await this.atlasData(item.atlas); if (!atlas) return null; const mask = item.mask ? await this.atlasData(item.mask) : null;
+        const clip = this.meta.clips.find(c => /^idle$/i.test(c.name)) || this.meta.clips[0], T = clip && await this.track(clip.name); if (!T) return null;
+        const R = this.meta.renderers, NR = R.length, k = this.k, weapon = slotId === 'mainhand' || slotId === 'offhand';
+        const cols = colors ? [colors.c1, colors.c2, colors.c3].map(hexRgb) : (item.defaultColors || []).map(hexRgb), parts = [];
+        const rot = weapon && !(item.weaponCategory === 'Shield') ? Math.PI / 4 : 0, cr = Math.cos(rot), sr = Math.sin(rot);
+        for (const [ridS, e] of Object.entries(item.parts).sort((a, b) => a[0] - b[0])) {
+          const rid = +ridS, rd = R[rid]; if (!rd) continue;
+          const [, , w, h] = e, pxl = crop(atlas, e); if (mask && item.colorable && cols.length) recolor(pxl, crop(mask, e), cols);
+          if (rd.kind === 'skinned') {              // mesh: skin the vertices with the Idle frame-0 bones (as the player does), then draw the textured triangles
+            const mesh = this.meta.meshes[rid], B = this.meta.bones.length; if (!mesh || !T.bmf || !B) return null;
+            const comp = {}; for (const [bid, bind] of Object.entries(mesh.bind)) { const q = bid * 6; comp[bid] = mulAff([T.bmf[q], T.bmf[q + 1], T.bmf[q + 2], T.bmf[q + 3], T.bmf[q + 4], T.bmf[q + 5]], bind); }
+            const V = mesh.verts, W = mesh.bw, n = V.length / 2, vx = new Float32Array(n), vy = new Float32Array(n);
+            for (let i = 0; i < n; i++) {
+              const x = V[i * 2], y = V[i * 2 + 1]; let X = 0, Y = 0, ws = 0;
+              for (let j = 0; j < 4; j++) { const b2 = W[i * 8 + j * 2], w2 = W[i * 8 + j * 2 + 1]; if (b2 < 0 || !w2) continue; const c = comp[b2]; if (!c) continue; X += w2 * (c[0] * x + c[2] * y + c[4]); Y += w2 * (c[1] * x + c[3] * y + c[5]); ws += w2; }
+              if (ws === 0) { X = x; Y = y; } else if (Math.abs(ws - 1) > 0.001) { X /= ws; Y /= ws; }
+              vx[i] = X * k; vy[i] = -Y * k;
+            }
+            parts.push({ cv: toCanvas(pxl, w, h), w, h, mesh: { vx, vy, uv: mesh.uvs, tris: mesh.tris } }); continue;
+          }
+          const o = rid * 6, sc = k / e[6]; let a = T.mf[o], b = T.mf[o + 1], c = T.mf[o + 2], d = T.mf[o + 3], tx = T.mf[o + 4] * k, ty = -T.mf[o + 5] * k;
+          let ma = a * sc, mb = -b * sc, mc = -c * sc, md = d * sc;
+          if (weapon) { const s1 = Math.hypot(ma, mb) || sc, s2 = Math.hypot(mc, md) || sc; ma = s1; mb = 0; mc = 0; md = s2; }
+          // rotate the whole group by rot
+          const A = cr * ma - sr * mb, B = sr * ma + cr * mb, C = cr * mc - sr * md, D = sr * mc + cr * md, X = cr * tx - sr * ty, Y = sr * tx + cr * ty;
+          parts.push({ cv: toCanvas(pxl, w, h), w, h, ax: e[4] / w, ay: 1 - e[5] / h, m: [A, B, C, D, X, Y] });
+        }
+        if (!parts.length) return null;
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const q of parts) if (q.mesh) { for (let i = 0; i < q.mesh.vx.length; i++) { const X = q.mesh.vx[i], Y = q.mesh.vy[i]; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; } }
+        else for (const [u, v] of [[0, 0], [q.w, 0], [0, q.h], [q.w, q.h]]) {
+          const lx = u - q.ax * q.w, ly = v - q.ay * q.h, X = q.m[0] * lx + q.m[2] * ly + q.m[4], Y = q.m[1] * lx + q.m[3] * ly + q.m[5];
+          if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
+        }
+        const pad = px * 0.08, f = (px - 2 * pad) / Math.max(x1 - x0, y1 - y0, 1), ox = (px - (x1 - x0) * f) / 2, oy = (px - (y1 - y0) * f) / 2;
+        const cv = document.createElement('canvas'); cv.width = cv.height = px; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+        for (const q of parts) {
+          if (q.mesh) {
+            const { vx, vy, uv, tris } = q.mesh;
+            for (let t = 0; t < tris.length; t += 3) {
+              const id = [tris[t], tris[t + 1], tris[t + 2]], S = id.map(i => [uv[i * 2] * q.w, (1 - uv[i * 2 + 1]) * q.h]), D = id.map(i => [(vx[i] - x0) * f + ox, (vy[i] - y0) * f + oy]);
+              const det = (S[1][0] - S[0][0]) * (S[2][1] - S[0][1]) - (S[2][0] - S[0][0]) * (S[1][1] - S[0][1]); if (Math.abs(det) < 1e-6) continue;
+              const A = ((D[1][0] - D[0][0]) * (S[2][1] - S[0][1]) - (D[2][0] - D[0][0]) * (S[1][1] - S[0][1])) / det, C = ((D[2][0] - D[0][0]) * (S[1][0] - S[0][0]) - (D[1][0] - D[0][0]) * (S[2][0] - S[0][0])) / det;
+              const B = ((D[1][1] - D[0][1]) * (S[2][1] - S[0][1]) - (D[2][1] - D[0][1]) * (S[1][1] - S[0][1])) / det, Dd = ((D[2][1] - D[0][1]) * (S[1][0] - S[0][0]) - (D[1][1] - D[0][1]) * (S[2][0] - S[0][0])) / det;
+              g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath();
+              const cx = (D[0][0] + D[1][0] + D[2][0]) / 3, cy = (D[0][1] + D[1][1] + D[2][1]) / 3;        // clip a hair larger than the triangle: no seams between neighbours
+              D.forEach((d, i) => { const dx = d[0] - cx, dy = d[1] - cy, l = Math.hypot(dx, dy) || 1, X = d[0] + dx / l * 0.6, Y = d[1] + dy / l * 0.6; i ? g.lineTo(X, Y) : g.moveTo(X, Y); });
+              g.closePath(); g.clip(); g.setTransform(A, B, C, Dd, D[0][0] - A * S[0][0] - C * S[0][1], D[0][1] - B * S[0][0] - Dd * S[0][1]); g.drawImage(q.cv, 0, 0); g.restore();
+            }
+            continue;
+          }
+          g.setTransform(q.m[0] * f, q.m[1] * f, q.m[2] * f, q.m[3] * f, (q.m[4] - x0) * f + ox, (q.m[5] - y0) * f + oy);
+          g.drawImage(q.cv, -q.ax * q.w, -q.ay * q.h);
+        }
+        g.setTransform(1, 0, 0, 1, 0, 0); const dat = g.getImageData(0, 0, px, px).data; let solid = 0; for (let i = 3; i < dat.length; i += 4) if (dat[i] > 40) solid++;
+        if (solid < px * px * 0.02) return null;              // nothing recognisable was drawn (degenerate cloth bones...): the caller falls back to its emoji
+        return cv.toDataURL('image/png');
+      })().catch(() => null);
+      this.icons.set(key, p); return p;
+    }
     // loadout of a set of equipped items: none | one | two | oneshield | dual
     static loadoutOf(assets, items) {
       const cat = s => { const it = assets.item(s, (items || {})[s]); return it ? it.weaponCategory : null; };
