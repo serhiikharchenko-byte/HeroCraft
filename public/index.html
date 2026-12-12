@@ -1400,7 +1400,7 @@ class RigFighter {
   loadAnim(name) { return name ? this.rh.load(name) : Promise.resolve(false); }
   play(name, once, hold) { if (!name) return; this.rh.play(name, { once: !!once, hold: !!hold, onEnd: once && !hold ? () => this.play(this.idleName()) : null }); }
   tick(dt) { if (performance.now() < hitStopUntil) return; this.rh.tick(dt * spd()); }
-  flash(ms) { this.flt.matrix = [1, 0, 0, 0, .55, 0, .35, 0, 0, 0, 0, 0, .35, 0, 0, 0, 0, 0, 1, 0]; this.root.filters = [this.flt]; setTimeout(() => { this.root.filters = null; }, ms); }
+  flash(ms) { this.flt.matrix = [1, 0, 0, 0, .22, 0, .72, 0, 0, 0, 0, 0, .72, 0, 0, 0, 0, 0, 1, 0]; this.root.filters = [this.flt]; setTimeout(() => { this.root.filters = null; }, ms); }
   destroyBake() { try { this.rh.destroy(); } catch (e) { } }
 }
 const newFighter = (hero, mirror, name) => new RigFighter(hero, mirror, name);

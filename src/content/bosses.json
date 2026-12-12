@@ -1,23 +1,230 @@
 {
   "_doc": "rewards.perk = rune (perks.json id) granted on a win (once; duplicates ignored); optional rewards.perkChance 0..1. Stages are played in order; a boss unlocks after the previous boss was beaten. Drop gradeWeights rise with the stage (NG/D early, C..S later). Add a stage/boss here, no code change.",
   "stages": [
-    { "id": "s1", "name": "Лесные тропы", "bosses": [
-      { "id": "goblin_chief", "name": "Вожак гоблинов", "level": 1, "stats": { "hp": 120, "attack": 11, "defense": 3, "speed": 9, "crit": 4, "dodge": 2 },
-        "rewards": { "exp": 25, "coins": [20, 35] , "perk": "vitality" }, "drop": { "chance": 0.6, "grades": { "NG": 80, "D": 20 } },
-        "appearance": { "body": "Male", "skin": "#7aa05a", "items": { "hair": "00", "eyes": "00", "armor": "Fantasy_00_Male" } } },
-      { "id": "wolf_alpha", "name": "Вожак волков", "level": 3, "stats": { "hp": 150, "attack": 14, "defense": 4, "speed": 13, "crit": 6, "dodge": 5 },
-        "rewards": { "exp": 40, "coins": [30, 50] , "perk": "swift" }, "drop": { "chance": 0.6, "grades": { "NG": 60, "D": 40 } },
-        "appearance": { "body": "Female", "skin": "#8a8a8a", "items": { "hair": "01", "eyes": "01" } } } ] },
-    { "id": "s2", "name": "Руины", "bosses": [
-      { "id": "skeleton_knight", "name": "Рыцарь-скелет", "level": 6, "stats": { "hp": 260, "attack": 20, "defense": 9, "speed": 10, "crit": 6, "dodge": 3 },
-        "rewards": { "exp": 70, "coins": [60, 90] , "perk": "iron_skin" }, "drop": { "chance": 0.7, "grades": { "NG": 25, "D": 55, "C": 20 } },
-        "appearance": { "body": "Male", "skin": "#d8d8c8", "items": { "hair": "00", "armor": "Fantasy_01_Male", "helmet": "Fantasy_00" } } },
-      { "id": "dark_mage", "name": "Тёмный маг", "level": 9, "stats": { "hp": 320, "attack": 27, "defense": 8, "speed": 12, "crit": 10, "dodge": 6 },
-        "rewards": { "exp": 100, "coins": [90, 130] , "perk": "sharp_eye" }, "drop": { "chance": 0.7, "grades": { "D": 50, "C": 40, "B": 10 } },
-        "appearance": { "body": "Female", "skin": "#6a5a7a", "items": { "hair": "01", "eyes": "01" } } } ] },
-    { "id": "s3", "name": "Вулканическая цитадель", "bosses": [
-      { "id": "fire_giant", "name": "Огненный великан", "level": 14, "stats": { "hp": 650, "attack": 42, "defense": 16, "speed": 9, "crit": 8, "dodge": 2 },
-        "rewards": { "exp": 180, "coins": [160, 240] , "perk": "berserk" }, "drop": { "chance": 0.8, "grades": { "C": 55, "B": 33, "A": 10, "S": 2 } },
-        "appearance": { "body": "Male", "skin": "#c4552b", "items": { "hair": "00", "facialhair": "01", "armor": "Fantasy_01_Male" } } } ] }
+    {
+      "id": "s1",
+      "name": "Лесные тропы",
+      "bosses": [
+        {
+          "id": "goblin_chief",
+          "name": "Вожак гоблинов",
+          "level": 1,
+          "stats": {
+            "hp": 120,
+            "attack": 11,
+            "defense": 3,
+            "speed": 9,
+            "crit": 4,
+            "dodge": 2
+          },
+          "rewards": {
+            "exp": 25,
+            "coins": [
+              20,
+              35
+            ],
+            "perk": "vitality"
+          },
+          "drop": {
+            "chance": 0.6,
+            "grades": {
+              "NG": 80,
+              "D": 20
+            }
+          },
+          "appearance": {
+            "body": "Male",
+            "skin": "#7aa05a",
+            "items": {
+              "hair": "00",
+              "eyes": "00",
+              "armor": "Fantasy_00_Male",
+              "pants": "Base_00_Male",
+              "boots": "Fantasy_00",
+              "mainhand": "Axe_00"
+            }
+          }
+        },
+        {
+          "id": "wolf_alpha",
+          "name": "Вожак волков",
+          "level": 3,
+          "stats": {
+            "hp": 150,
+            "attack": 14,
+            "defense": 4,
+            "speed": 13,
+            "crit": 6,
+            "dodge": 5
+          },
+          "rewards": {
+            "exp": 40,
+            "coins": [
+              30,
+              50
+            ],
+            "perk": "swift"
+          },
+          "drop": {
+            "chance": 0.6,
+            "grades": {
+              "NG": 60,
+              "D": 40
+            }
+          },
+          "appearance": {
+            "body": "Female",
+            "skin": "#8a8a8a",
+            "items": {
+              "hair": "01",
+              "eyes": "01",
+              "armor": "Base_00_Female",
+              "pants": "Base_00_Female",
+              "boots": "Fantasy_00",
+              "mainhand": "Dagger_00"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "name": "Руины",
+      "bosses": [
+        {
+          "id": "skeleton_knight",
+          "name": "Рыцарь-скелет",
+          "level": 6,
+          "stats": {
+            "hp": 260,
+            "attack": 20,
+            "defense": 9,
+            "speed": 10,
+            "crit": 6,
+            "dodge": 3
+          },
+          "rewards": {
+            "exp": 70,
+            "coins": [
+              60,
+              90
+            ],
+            "perk": "iron_skin"
+          },
+          "drop": {
+            "chance": 0.7,
+            "grades": {
+              "NG": 25,
+              "D": 55,
+              "C": 20
+            }
+          },
+          "appearance": {
+            "body": "Male",
+            "skin": "#d8d8c8",
+            "items": {
+              "hair": "00",
+              "armor": "Fantasy_01_Male",
+              "helmet": "Fantasy_00",
+              "pants": "Fantasy_01_Male",
+              "boots": "Fantasy_01",
+              "gloves": "Fantasy_01",
+              "mainhand": "Axe_01"
+            }
+          }
+        },
+        {
+          "id": "dark_mage",
+          "name": "Тёмный маг",
+          "level": 9,
+          "stats": {
+            "hp": 320,
+            "attack": 27,
+            "defense": 8,
+            "speed": 12,
+            "crit": 10,
+            "dodge": 6
+          },
+          "rewards": {
+            "exp": 100,
+            "coins": [
+              90,
+              130
+            ],
+            "perk": "sharp_eye"
+          },
+          "drop": {
+            "chance": 0.7,
+            "grades": {
+              "D": 50,
+              "C": 40,
+              "B": 10
+            }
+          },
+          "appearance": {
+            "body": "Female",
+            "skin": "#6a5a7a",
+            "items": {
+              "hair": "01",
+              "eyes": "01",
+              "armor": "Fantasy_03_Female",
+              "pants": "Fantasy_03_Female",
+              "boots": "Fantasy_03",
+              "cape": "Fantasy_01"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "name": "Вулканическая цитадель",
+      "bosses": [
+        {
+          "id": "fire_giant",
+          "name": "Огненный великан",
+          "level": 14,
+          "stats": {
+            "hp": 650,
+            "attack": 42,
+            "defense": 16,
+            "speed": 9,
+            "crit": 8,
+            "dodge": 2
+          },
+          "rewards": {
+            "exp": 180,
+            "coins": [
+              160,
+              240
+            ],
+            "perk": "berserk"
+          },
+          "drop": {
+            "chance": 0.8,
+            "grades": {
+              "C": 55,
+              "B": 33,
+              "A": 10,
+              "S": 2
+            }
+          },
+          "appearance": {
+            "body": "Male",
+            "skin": "#c4552b",
+            "items": {
+              "hair": "00",
+              "facialhair": "01",
+              "armor": "Fantasy_01_Male",
+              "pants": "Fantasy_02_Male",
+              "boots": "Fantasy_02",
+              "gloves": "Fantasy_02",
+              "helmet": "Fantasy_02",
+              "mainhand": "Axe_02"
+            }
+          }
+        }
+      ]
+    }
   ]
 }

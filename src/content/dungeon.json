@@ -39,7 +39,11 @@
         "skin": "#7aa05a",
         "items": {
           "hair": "00",
-          "eyes": "00"
+          "eyes": "00",
+          "armor": "Fantasy_00_Male",
+          "pants": "Base_00_Male",
+          "boots": "Fantasy_00",
+          "mainhand": "Dagger_00"
         }
       }
     },
@@ -50,7 +54,12 @@
         "skin": "#8a8a8a",
         "items": {
           "hair": "01",
-          "eyes": "01"
+          "eyes": "01",
+          "armor": "Base_00_Female",
+          "pants": "Base_00_Female",
+          "gloves": "Fantasy_01",
+          "boots": "Fantasy_01",
+          "mainhand": "Dagger_01"
         }
       }
     },
@@ -61,7 +70,11 @@
         "skin": "#d8d8c8",
         "items": {
           "hair": "00",
-          "armor": "Fantasy_01_Male"
+          "armor": "Fantasy_01_Male",
+          "pants": "Fantasy_01_Male",
+          "boots": "Fantasy_01",
+          "helmet": "Fantasy_01",
+          "mainhand": "Axe_00"
         }
       }
     },
@@ -74,7 +87,11 @@
         "magic": "#8a5cff",
         "items": {
           "hair": "01",
-          "eyes": "01"
+          "eyes": "01",
+          "armor": "Fantasy_02_Female",
+          "pants": "Fantasy_02_Female",
+          "boots": "Fantasy_02",
+          "cape": "Fantasy_00"
         }
       }
     }
@@ -87,7 +104,12 @@
       "items": {
         "hair": "00",
         "armor": "Fantasy_01_Male",
-        "helmet": "Fantasy_00"
+        "helmet": "Fantasy_00",
+        "pants": "Fantasy_02_Male",
+        "boots": "Fantasy_02",
+        "gloves": "Fantasy_02",
+        "cape": "Base_01",
+        "mainhand": "Axe_01"
       }
     }
   },
@@ -100,7 +122,13 @@
       "items": {
         "hair": "00",
         "facialhair": "01",
-        "armor": "Fantasy_01_Male"
+        "armor": "Fantasy_03_Male",
+        "pants": "Fantasy_03_Male",
+        "helmet": "Fantasy_03",
+        "boots": "Fantasy_03",
+        "gloves": "Fantasy_03",
+        "cape": "Fantasy_01",
+        "mainhand": "Axe_02"
       }
     },
     "mult": 1.5,
