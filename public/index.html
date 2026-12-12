@@ -334,6 +334,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@7.4.2/dist/pixi.min.js"></script>
+<script src="rig.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1170,6 +1171,43 @@ class Fighter {
   flash(ms) { this.flt.matrix = [1, 0, 0, 0, .55, 0, .35, 0, 0, 0, 0, 0, .35, 0, 0, 0, 0, 0, 1, 0]; this.root.filters = [this.flt]; setTimeout(() => { this.root.filters = null; }, ms); }
 }
 
+// ---- skeletal fighter: same interface as Fighter, but built from the rig export (sprites + per-clip tracks)
+class RigFighter {
+  constructor(hero, mirror, name) { this.hero = hero; this.mirror = mirror; this.name = name; this.hp = BATTLE.hp; this.maxHp = BATTLE.hp; this.power = 0; this.dx = 0; this.sw = 0; }
+  async init() {
+    const bi = bodies.findIndex(b => b.rig && b.manifest.bodyType === this.hero.body); this.body = bodies[bi < 0 ? bodies.findIndex(b => b.rig) : bi]; this.A = this.body.rig;
+    this.rh = await Rig.RigHero.create(this.A, { items: this.hero.items || {}, skin: this.hero.skin, colors: this.hero.colors, itemColors: this.hero.itemColors });
+    const idle = this.idleName(); await this.rh.load(idle); await this.rh.play(idle); this.rh.ground();
+    this.root = new PIXI.Container(); this.view = this.rh.root; this.root.addChild(this.view);
+    this.m = { frame: { height: this.rh.height * 1.25 }, pixelsPerUnit: 1, bodyType: this.body.manifest.bodyType, animations: this.A.meta.clips.map(c => ({ name: c.name, frames: c.frames, fps: c.frames / Math.max(c.length, 0.05) })) };
+    this.flt = new PIXI.ColorMatrixFilter(); this.shadow = new PIXI.Graphics();
+    this.power = powerOfItems(this.body.manifest, this.hero.items);
+  }
+  clip(re) { const c = this.A.meta.clips.find(x => re.test(x.name)); return c ? c.name : null; }
+  idleName() { return this.clip(/^idle$/i) || this.clip(/^idle/i) || this.clip(/^default$/i) || this.A.meta.clips[0].name; }
+  hitName() { return this.clip(/^hit$/i); }
+  deathName() { return this.clip(/^(die|death)/i); }
+  walkName() { return this.clip(/^run$/i) || this.clip(/^walk$/i); }
+  backName() { return this.clip(/^run back$/i) || this.clip(/^walk back$/i); }
+  blockName() { return this.clip(/^shield block/i); }
+  kindOf(slot) { const it = this.A.item(slot, (this.hero.items || {})[slot]); const c = it && it.weaponCategory; return c === 'TwoHanded' ? 'two' : c === 'OneHanded' ? 'one' : c === 'Shield' ? 'shield' : null; }
+  loadout() { return { main: this.kindOf('mainhand'), off: this.kindOf('offhand') }; }
+  // clip by what is held: two-hander / right hand / left hand alternating for dual wield / punch when unarmed
+  attackName() {
+    const { main, off } = this.loadout(), n = (this.sw = (this.sw || 0) + 1), v = ((n - 1) % 3) + 1, has = re => this.clip(re);
+    if (main === 'two') return has(new RegExp('^attack two handed ' + v + '$', 'i')) || has(/^attack two handed/i) || has(/^attack both hand/i);
+    if (main === 'one' && off === 'one') { const side = n % 2 ? 'main' : 'off', w = ((Math.ceil(n / 2) - 1) % 3) + 1; return has(new RegExp('^attack ' + side + ' hand ' + w + '$', 'i')) || has(/^attack main hand/i); }
+    if (main === 'one') return has(new RegExp('^attack main hand ' + v + '$', 'i')) || has(/^attack main hand/i);
+    return has(new RegExp('^attack punch ' + v + '$', 'i')) || has(/^attack punch/i) || has(/^attack/i);
+  }
+  loadAnim(name) { return name ? this.rh.load(name) : Promise.resolve(false); }
+  play(name, once, hold) { if (!name) return; this.rh.play(name, { once: !!once, hold: !!hold, onEnd: once && !hold ? () => this.play(this.idleName()) : null }); }
+  tick(dt) { if (performance.now() < hitStopUntil) return; this.rh.tick(dt); }
+  flash(ms) { this.flt.matrix = [1, 0, 0, 0, .55, 0, .35, 0, 0, 0, 0, 0, .35, 0, 0, 0, 0, 0, 1, 0]; this.root.filters = [this.flt]; setTimeout(() => { this.root.filters = null; }, ms); }
+  destroyBake() { try { this.rh.destroy(); } catch (e) { } }
+}
+function newFighter(hero, mirror, name) { return bodies.some(b => b.rig) ? new RigFighter(hero, mirror, name) : new Fighter(hero, mirror, name); }
+
 const mixc = (a, b, t) => { const ch = s => [(a >> s) & 255, (b >> s) & 255]; return [16, 8, 0].reduce((o, s) => { const [x, y] = ch(s); return (o << 8) | Math.round(x + (y - x) * t); }, 0); };
 function skyStrips(g, w, y0, y1, stops) {              // вертикальный градиент полосами
   const n = 28;
@@ -1280,8 +1318,9 @@ async function reactHit(a, d, dir, o) {
   if (kill) return;
   if (last) { await sleep(150); await tween(380, p => { const e = easeOut(p); d.dx = (x0 + dir * dist) * (1 - e); d.root.x = d.baseX + d.dx; d.root.rotation = tilt * (1 - e); }); d.dx = 0; d.root.x = d.baseX; d.root.rotation = 0; }
 }
-async function dodge(d, dir) {                    // промах: защитник отскакивает/уклоняется
+async function dodge(d, dir) {                    // промах: защитник отскакивает/уклоняется (со щитом — блок)
   floatText(d, 'Мимо', false);
+  const bl = d.blockName && d.blockName(); if (bl && d.loadout().off === 'shield') { await d.loadAnim(bl); d.play(bl, true); }
   const x0 = d.dx; await tween(140, p => { d.dx = x0 + dir * 34 * easeOut(p); d.root.x = d.baseX + d.dx; d.root.rotation = dir * (d.mirror ? -1 : 1) * .1 * p; });
   await sleep(120); await tween(260, p => { d.dx = x0 + dir * 34 * (1 - easeOut(p)); d.root.x = d.baseX + d.dx; d.root.rotation = dir * (d.mirror ? -1 : 1) * .1 * (1 - p); }); d.dx = 0; d.root.x = d.baseX; d.root.rotation = 0;
 }
@@ -1322,9 +1361,10 @@ async function strike(a, d, ev) {                      // a подбегает, 
   a.root.rotation = 0;
   await Promise.all(reacts);
   // 3) отскок назад к своему месту (прыжок дугой)
-  a.play(a.idleName()); await sleep(90);
+  const back = a.backName && a.backName(); a.play(a.idleName()); await sleep(90);
+  if (back) { await a.loadAnim(back); a.play(back); }
   const dx0 = a.dx, lunge = a.root.x - (a.baseX + a.dx);
-  await tween(360, p => { const e = easeOut(p); a.dx = dx0 * (1 - e); a.root.x = a.baseX + a.dx + lunge * (1 - e); a.root.y = y0 - Math.sin(p * Math.PI) * 16; });
+  await tween(back ? 420 : 360, p => { const e = easeOut(p); a.dx = dx0 * (1 - e); a.root.x = a.baseX + a.dx + lunge * (1 - e); a.root.y = y0 - (back ? 0 : Math.sin(p * Math.PI) * 16); });
   a.dx = 0; a.root.x = a.baseX; a.root.y = y0; a.play(a.idleName());
 }
 async function dieAnim(f) {
@@ -1355,8 +1395,8 @@ async function startBattle() {
   $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; busy = true;
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
   fighters = []; bworld.removeChildren(); bworld.addChild(bsky, bfx); layoutBattle();
-  const me = new Fighter(heroJson(), false, (tgUser && tgUser.name) || 'Вы');
-  const foe = new Fighter(randomHeroFor(), true, BATTLE.names[Math.floor(Math.random() * BATTLE.names.length)]);
+  const me = newFighter(heroJson(), false, (tgUser && tgUser.name) || 'Вы');
+  const foe = newFighter(randomHeroFor(), true, BATTLE.names[Math.floor(Math.random() * BATTLE.names.length)]);
   await Promise.all([me.init(), foe.init()]);
   if (token !== battleToken) return;
   fighters = [me, foe]; bworld.removeChildren(); bworld.addChild(bsky, me.shadow, foe.shadow, me.root, foe.root, bfx);
@@ -1376,7 +1416,7 @@ async function startBattleSrv() {
   $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = 'Идёт бой…'; busy = true;
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
   fighters = []; bworld.removeChildren(); bworld.addChild(bsky, bfx); layoutBattle();
-  const me = new Fighter(B.fighters[0].appearance, false, B.fighters[0].name), foe = new Fighter(B.fighters[1].appearance, true, B.fighters[1].name);
+  const me = newFighter(B.fighters[0].appearance, false, B.fighters[0].name), foe = newFighter(B.fighters[1].appearance, true, B.fighters[1].name);
   for (const [f, i] of [[me, 0], [foe, 1]]) { f.hp = f.maxHp = B.fighters[i].hp; f.power = B.fighters[i].power; }
   await Promise.all([me.init(), foe.init()]);
   if (token !== battleToken) return;
@@ -1467,7 +1507,11 @@ async function tryLoadRemote() {
       const r = await fetch(base + bt + '/manifest.json', { cache: 'no-cache' });
       if (!r.ok) continue;
       const m = await r.json();
-      if (m.frame && m.animations && m.layers && m.slots) found.push({ key: base + bt + '/manifest.json', dir: base + bt + '/', manifest: m, remote: true });
+      if (m.frame && m.animations && m.layers && m.slots) {
+        const b = { key: base + bt + '/manifest.json', dir: base + bt + '/', manifest: m, remote: true };
+        try { if (window.Rig) { const rr = await fetch(base + bt + '/rig/rig.json', { method: 'HEAD' }); if (rr.ok) b.rig = await Rig.RigAssets.load(base + bt + '/rig/'); } } catch (e) { console.warn('[player] rig not loaded', e); }
+        found.push(b);
+      }
     } catch (e) { /* not there */ }
   }
   if (!found.length) return false;

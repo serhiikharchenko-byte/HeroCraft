@@ -1,0 +1,37 @@
+# cc2d-rig format v1 (skeletal playback)
+
+Produced by `unity/Assets/Editor/CC2DRigExporter.cs` (`Tools/CC2D/Export Rig (skeletal)`),
+validated by `node tools/validate-rig.js <dir> [--strict]`, played by `public/rig.js` (`Rig.RigAssets`, `Rig.RigHero`).
+Deploy the per-body output to `public/assets/<male|female>/rig/`; the player picks it up automatically
+(`<bt>/rig/rig.json`) and falls back to the layered-sheet pipeline when absent.
+
+## Layout
+```
+rig/rig.json
+rig/tracks/<clip>.json
+rig/items/<slot>/<item>.png        atlas of the item's sprites
+rig/items/<slot>/<item>_m.png      colour-mask atlas, identical layout (recolourable items)
+```
+
+## rig.json
+`format:"cc2d-rig", version:1, exporterBuild, bodyType, fps, ppu, loadouts ["none","one","two","oneshield","dual"]`
+- `renderers[{id,name,path,kind:"sprite"|"skinned",slot,tint:"skin"|"slot"|null}]` — ids are the static draw order (sorting depth; CC2D never changes it at runtime).
+- `bones[{id,path}]`, `meshes{rid:{verts,uvs,tris,bw,bind}}` — skinned cape/skirt (`bw` = 4×(bone,weight) per vertex, `bind{boneId:[a,b,c,d,tx,ty]}`).
+- `base` — items drawn with every slot empty; `slots[{id,label,appearance,tab,required,items[]}]`.
+- item: `{id,name,package,weaponCategory,colorable,defaultColors,atlas,mask,size,parts{rid:[x,y,w,h,pivotX,pivotY,ppu]}}` (rect y in PNG top-left coordinates, pivot in px from rect bottom-left).
+- `clips[{name,frames,fps,length,loop,file}]`, `warnings[]`.
+
+## Track file
+`{name,frames,length,loop,fps, m:[frames×R×6], bm:[frames×B×6], vis:{loadout:[per-frame string of 0/1 per renderer]}}`.
+Matrices are 2×3 affine `a,b,c,d,tx,ty`, root-relative, Unity y-up units (full matrices so sheared sprites work).
+Visibility depends on the equipped weapon loadout (one-hand / two-hand / one+shield / dual / none).
+
+## Player maths
+Unity y-up → Pixi y-down: `a=a·sc, b=−b·sc, c=−c·sc, d=d·sc, tx=tx·k, ty=−ty·k`, `k=rig.ppu`, `sc=k/spritePPU`.
+Sprite anchor `(pvx/w, 1−pvy/h)`. Skinned vertex = Σ w·(boneRel·bind)(v). Recolour: `out = base·(1+Σ m_k(c_k−1))`
+(3 mask regions); skin/hair tint = multiply; tattoos/scars/dirt = ink drawn `source-atop` over the skin sprite.
+Everything is baked once on the CPU into small textures; no runtime filters. Frames are interpolated linearly; visibility uses the floor frame.
+
+## Status
+Verified: validator + player against a synthetic rig (`tools/make-synthetic-rig.js`, `test/rig.test.js`) and in a real browser battle.
+Not yet verified against a real Unity export (mask model, tattoo crops) — send `rig.json` and the `[CC2D-RIG]` console log.

@@ -1,0 +1,119 @@
+// Unit tests of the skeletal rig player (public/rig.js) with a fake PIXI + canvas, driven by the synthetic rig from tools/make-synthetic-rig.js
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs'), os = require('os'), path = require('path');
+const { build, decodePng, ID, pose } = require('../tools/make-synthetic-rig');
+const { validateRig } = require('../tools/validate-rig');
+
+// ---- fakes
+const canvases = [];
+class FakeMatrix { set(a, b, c, d, tx, ty) { Object.assign(this, { a, b, c, d, tx, ty }); return this; } }
+class FakeContainer { constructor() { this.children = []; this.pivot = { x: 0, y: 0, set(x, y) { this.x = x; this.y = y; } }; } addChild(c) { this.children.push(c); return c; } getLocalBounds() { return { x: -50, y: -200, width: 100, height: 200 }; } destroy() { } }
+class FakeSprite { constructor(t) { this.texture = t; this.anchor = { set: (x, y) => { this.anchor.x = x; this.anchor.y = y; } }; this.transform = { setFromMatrix: m => { this.m = { ...m }; } }; this.visible = true; } }
+class FakeMesh { constructor(t, v, uv, idx) { this.texture = t; this.vertices = v; this.uvs = uv; this.indices = idx; this.transform = {}; this.geometry = { getBuffer: () => ({ update() { } }) }; } }
+global.PIXI = { Container: FakeContainer, Sprite: FakeSprite, SimpleMesh: FakeMesh, Matrix: FakeMatrix, Texture: { from: c => ({ canvas: c, destroy() { } }) } };
+global.ImageData = class { constructor(data, w, h) { this.data = data; this.width = w; this.height = h; } };
+global.document = { createElement: () => { const c = { width: 0, height: 0, ops: [] }; c.getContext = () => ({ putImageData: id => { c.data = id.data; }, drawImage: (...a) => c.ops.push({ op: c.ctxOp, a }), set globalCompositeOperation(v) { c.ctxOp = v; }, get globalCompositeOperation() { return c.ctxOp; } }); canvases.push(c); return c; } };
+require('../public/rig.js');
+const { RigAssets, RigHero } = global.Rig;
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rig-'));
+build(dir, 'Male');
+const assets = () => new RigAssets(JSON.parse(fs.readFileSync(path.join(dir, 'rig.json'), 'utf8')), '', {
+  decode: p => decodePng(fs.readFileSync(path.join(dir, p))), loadTrack: async c => JSON.parse(fs.readFileSync(path.join(dir, c.file), 'utf8')),
+});
+const look = (items, extra) => ({ items: { bodyskin: 'Base_00', hair: '00', armor: 'Fantasy_00', cape: 'Base_00', ...items }, skin: '#ffffff', colors: { hair: '#ffffff' }, ...extra });
+const byName = (h, name) => h.objs.find(o => h.A.meta.renderers[o.__rid].name === name);
+const close = (a, b, e = 1e-3) => assert.ok(Math.abs(a - b) <= e, `${a} !~ ${b}`);
+
+test('the synthetic export passes the rig validator', () => { const r = validateRig(dir); assert.deepEqual(r.errors, []); });
+
+test('validator catches broken tracks, atlases and meshes', () => {
+  const d2 = fs.mkdtempSync(path.join(os.tmpdir(), 'rig-bad-')); build(d2, 'Male');
+  const rig = JSON.parse(fs.readFileSync(path.join(d2, 'rig.json'), 'utf8'));
+  rig.slots[0].items[0].parts[99] = [0, 0, 10, 10, 0, 0, 100]; rig.slots[2].items[0].parts[ID['Armor Body']][2] = 9999; rig.meshes[0].bw.pop(); rig.slots.push({ id: 'x', items: [{ id: 'Bow_00', weaponCategory: 'Bow', parts: {}, atlas: 'nope.png' }] });
+  fs.writeFileSync(path.join(d2, 'rig.json'), JSON.stringify(rig));
+  const t = JSON.parse(fs.readFileSync(path.join(d2, 'tracks/Idle.json'), 'utf8')); t.m.pop(); fs.writeFileSync(path.join(d2, 'tracks/Idle.json'), JSON.stringify(t));
+  fs.unlinkSync(path.join(d2, 'items/hair/00.png'));
+  const e = validateRig(d2).errors.join('\n');
+  for (const x of ['unknown renderer 99', 'outside the atlas', 'bw length', 'bows/guns', 'm has', 'missing atlas']) assert.ok(e.includes(x), x + '\n' + e);
+});
+
+test('sprites are placed with the exported matrix (y flip, pixel scale) and anchored at the sprite pivot', async () => {
+  const A = assets(), h = await RigHero.create(A, look({}));
+  await h.play('Idle'); h.pose(0);
+  const body = byName(h, 'Body'), P = pose('Idle', 0).M[ID.Body];
+  close(body.m.a, P[0]); close(body.m.b, -P[1]); close(body.m.c, -P[2]); close(body.m.d, P[3]); close(body.m.tx, P[4] * 100); close(body.m.ty, -P[5] * 100);
+  close(body.anchor.x, 28 / 56); close(body.anchor.y, 1 - 40 / 80);
+});
+
+test('clip time interpolates between exported frames and loops', async () => {
+  const A = assets(), h = await RigHero.create(A, look({}));
+  await h.play('Run'); const T = h.track, R = A.meta.renderers.length, i = ID['Leg L'];
+  h.pose(0); const m0 = { ...byName(h, 'Leg L').m };
+  h.pose(T.length / T.frames); const m1 = { ...byName(h, 'Leg L').m };
+  h.pose(T.length / T.frames / 2); const mid = byName(h, 'Leg L').m;
+  close(mid.a, (m0.a + m1.a) / 2, 1e-3); close(mid.tx, (m0.tx + m1.tx) / 2, 1e-2);
+  h.pose(T.length + 0.0001); close(byName(h, 'Leg L').m.a, m0.a, 5e-3);        // wrapped back to the start
+  assert.equal(T.mf.length, T.frames * R * 6);
+});
+
+test('visibility follows the weapon loadout (shield only with sword+shield, second weapon only when dual wielding)', async () => {
+  const A = assets();
+  let h = await RigHero.create(A, look({ mainhand: 'Sword_00', offhand: 'Shield_00' })); assert.equal(h.loadout, 'oneshield'); await h.play('Idle'); h.pose(0);
+  assert.equal(byName(h, 'Shield F').visible, true); assert.equal(byName(h, 'Weapon R').visible, true);
+  h = await RigHero.create(A, look({ mainhand: 'Great_00' })); assert.equal(h.loadout, 'two'); await h.play('Idle'); h.pose(0);
+  assert.equal(byName(h, 'Weapon R').visible, true); assert.equal(byName(h, 'Shield F'), undefined);
+  h = await RigHero.create(A, look({ mainhand: 'Sword_00', offhand: 'Sword_01' })); assert.equal(h.loadout, 'dual'); await h.play('Idle'); h.pose(0);
+  assert.equal(byName(h, 'Weapon L').visible, true);
+  h = await RigHero.create(A, look({})); assert.equal(h.loadout, 'none'); await h.play('Idle'); h.pose(0); assert.equal(byName(h, 'Weapon R'), undefined);
+  assert.equal(RigAssets.loadoutOf(A, { mainhand: 'Sword_00' }), 'one');
+});
+
+test('colour mask recolour: three regions take three colours; white = unchanged; hair/skin are tinted', async () => {
+  const A = assets();
+  let h = await RigHero.create(A, look({}, { itemColors: { armor: { c1: '#ff0000', c2: '#00ff00', c3: '#0000ff' } }, skin: '#ff8000', colors: { hair: '#0000ff' } }));
+  const armor = byName(h, 'Armor Body').texture.canvas, W = armor.width, px = (x, y) => Array.from(armor.data.slice((y * W + x) * 4, (y * W + x) * 4 + 3));
+  assert.deepEqual(px(40, 10).map(Math.round), [235, 0, 0]);         // region 1 (top) -> red
+  assert.deepEqual(px(40, 70).map(Math.round), [0, 235, 0]);         // region 2 (bottom right) -> green
+  assert.deepEqual(px(10, 70).map(Math.round), [0, 0, 235]);         // region 3 (bottom left) -> blue
+  const body = byName(h, 'Body').texture.canvas, bp = (body.data.slice((20 * body.width + 20) * 4, (20 * body.width + 20) * 4 + 3));
+  assert.deepEqual(Array.from(bp).map(Math.round), [235, Math.round(235 * 128 / 255), 0]);
+  const hair = byName(h, 'Hair S').texture.canvas, hp = hair.data.slice((15 * hair.width + 20) * 4, (15 * hair.width + 20) * 4 + 3);
+  assert.deepEqual(Array.from(hp).map(Math.round), [0, 0, 230]);
+  h = await RigHero.create(A, look({}));                              // default colours (white): unchanged
+  const a2 = byName(h, 'Armor Body').texture.canvas; assert.deepEqual(Array.from(a2.data.slice((10 * a2.width + 40) * 4, (10 * a2.width + 40) * 4 + 3)), [235, 235, 235]);
+});
+
+test('tattoo is drawn over the skin sprite only where the skin has pixels (source-atop), tinted by its colour', async () => {
+  canvases.length = 0;
+  const A = assets(), h = await RigHero.create(A, look({ skindetails: 'Tattoo_00' }, { itemColors: { skindetails: { c1: '#ff0000' } } }));
+  const sk = byName(h, 'Body').texture.canvas, ov = sk.ops.find(o => o.op === 'source-atop');
+  assert.ok(ov, 'overlay drawn with source-atop');
+  const tc = ov.a[0]; assert.deepEqual(Array.from(tc.data.slice(0, 3)), [255, 0, 0]);        // white stripe tinted red
+});
+
+test('skinned cape: rest pose reproduces the mesh, a swinging bone moves the bottom vertices only', async () => {
+  const A = assets(), h = await RigHero.create(A, look({}));
+  await h.play('Idle'); h.pose(0);
+  const cape = byName(h, 'Mesh_Cape'), V = A.meta.meshes[0].verts;
+  for (let i = 0; i < V.length / 2; i++) { close(cape.vertices[i * 2], V[i * 2] * 100, 0.05); close(cape.vertices[i * 2 + 1], -V[i * 2 + 1] * 100, 0.05); }
+  await h.play('Run'); h.pose(0.1);
+  const topSame = Math.abs(cape.vertices[0] - V[0] * 100) < 6, bottomMoved = Math.abs(cape.vertices[4] - V[4] * 100) > 2;
+  assert.ok(topSame && bottomMoved, `top ${cape.vertices[0]} bottom ${cape.vertices[4]}`);
+  assert.ok(cape.texture.canvas.width === 32 && cape.uvs[1] === 0);          // v flipped for the top-left image origin
+});
+
+test('one-shot clips call onEnd and hold the last pose; unknown clips are reported', async () => {
+  const A = assets(), h = await RigHero.create(A, look({}));
+  let ended = 0; assert.equal(await h.play('Attack Main Hand 1', { once: true, hold: false, onEnd: () => ended++ }), true);
+  h.tick(0.2); assert.equal(ended, 0); h.tick(0.5); assert.equal(ended, 1); h.tick(0.5); assert.equal(ended, 1);
+  assert.equal(await h.play('Nope'), false); assert.equal(h.has('Die'), true); assert.equal(h.has('Nope'), false);
+});
+
+test('ground() puts the feet at the origin and clones are independent', async () => {
+  const A = assets(), h = await RigHero.create(A, look({})); await h.play('Idle'); h.pose(0); h.ground();
+  assert.equal(h.root.pivot.y, 0); assert.equal(h.root.pivot.x, 0);            // fake bounds: centred x, bottom y=0
+  const h2 = await RigHero.create(A, look({ mainhand: 'Great_00' })); assert.notEqual(h.objs.length, h2.objs.length);
+  h2.destroy(); assert.equal(h2.objs.length, 0);
+});

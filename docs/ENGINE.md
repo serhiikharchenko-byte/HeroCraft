@@ -10,3 +10,7 @@
 Content is data (`src/content/*.json`): add a family with a `match` regex to bind it to exported item names.
 
 Tests: `npm test` (PGlite, no external DB): game rules, catalogue, validator.
+
+## Skeletal rig pipeline
+See `docs/RIG_FORMAT.md`. Export with `Tools/CC2D/Export Rig (skeletal)` (Items per slot = 0), copy to `public/assets/<body>/rig/`,
+check with `node tools/validate-rig.js public/assets/male/rig`. Battles use `RigFighter` when a rig exists; the old layered path is the fallback.
