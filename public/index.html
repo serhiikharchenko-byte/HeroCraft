@@ -1006,24 +1006,25 @@ function skyStrips(g, w, y0, y1, stops) {              // вертикальны
     g.beginFill(mixc(stops[k], stops[k + 1], seg - k)).drawRect(0, y0 + (y1 - y0) * i / n, w, (y1 - y0) / n + 1).endFill();
   }
 }
-function drawArena(g, w, h) {                            // вечерние руины: небо, арка, каменный пол
-  const hor = h * 0.55;
+function drawArena(g, w, h) {                            // вечерние руины: небо, арка, каменный пол (шире экрана и выше/ниже него: камера отъезжает)
+  const hor = h * 0.55, top = -h * 0.35, bot = h * 1.35, sw = w, cx = w / 2;
   g.clear();
-  skyStrips(g, w, 0, hor, [0x2a2352, 0x5b3d7a, 0xc9707a, 0xf0a46a]);
-  g.beginFill(0xffd9a0, .35).drawEllipse(w * .5, hor, w * .55, h * .1).endFill();
-  g.beginFill(0x3b2d5e);                                   // дальние руины
-  [[.02, .30, .10], [.12, .22, .08], [.78, .26, .09], [.90, .33, .10], [.66, .38, .07]].forEach(([x, top, ww]) => g.drawRect(w * x, h * top, w * ww, hor - h * top));
+  skyStrips(g, w, top, hor, [0x2a2352, 0x5b3d7a, 0xc9707a, 0xf0a46a]);
+  g.beginFill(0xffd9a0, .35).drawEllipse(cx, hor, w * .4, h * .1).endFill();
+  g.beginFill(0x3b2d5e);                                   // дальние руины: по всей ширине
+  const ruins = [[.02, .30, .10], [.12, .22, .08], [.78, .26, .09], [.90, .33, .10], [.66, .38, .07]];
+  for (let k = 0; k < 3; k++) ruins.forEach(([x, t, ww]) => g.drawRect(w * (k / 3 + x / 3), h * t, w * ww / 3, hor - h * t));
   g.endFill();
-  const ax = w * .5, aw = w * .46, ay = h * .20;           // арка
-  g.beginFill(0x4a3a72).drawRect(ax - aw / 2, ay + aw / 2, aw, hor - ay - aw / 2).drawCircle(ax, ay + aw / 2, aw / 2).endFill();
-  g.beginFill(0x2a1f46).drawRect(ax - aw * .32, ay + aw * .55, aw * .64, hor - ay - aw * .55).drawCircle(ax, ay + aw * .55, aw * .32).endFill();
-  g.beginFill(0xd98a5a, .35).drawRect(ax - aw * .32, hor - h * .05, aw * .64, h * .05).endFill();
-  skyStrips(g, w, hor, h, [0x4a4f86, 0x2c3466, 0x1a2046]);  // пол
+  const aw = Math.min(w * .3, h * .5), ay = h * .20;       // арка по центру
+  g.beginFill(0x4a3a72).drawRect(cx - aw / 2, ay + aw / 2, aw, hor - ay - aw / 2).drawCircle(cx, ay + aw / 2, aw / 2).endFill();
+  g.beginFill(0x2a1f46).drawRect(cx - aw * .32, ay + aw * .55, aw * .64, hor - ay - aw * .55).drawCircle(cx, ay + aw * .55, aw * .32).endFill();
+  g.beginFill(0xd98a5a, .35).drawRect(cx - aw * .32, hor - h * .05, aw * .64, h * .05).endFill();
+  for (const sx of [.17, .83]) { const x = w * sx; g.beginFill(0x4a3a72).drawRect(x - aw * .2, h * .3, aw * .4, hor - h * .3).drawRect(x - aw * .26, h * .27, aw * .52, h * .03).endFill(); }   // колонны по краям сцены
+  skyStrips(g, w, hor, bot, [0x4a4f86, 0x2c3466, 0x1a2046]);  // пол
   g.lineStyle(2, 0x10163a, .45);
-  for (let i = 1; i <= 7; i++) { const y = hor + (h - hor) * Math.pow(i / 7, 1.7); g.moveTo(0, y).lineTo(w, y); }
-  for (let i = -6; i <= 6; i++) g.moveTo(w * .5 + i * w * .03, hor).lineTo(w * .5 + i * w * .26, h);
+  for (let i = 1; i <= 9; i++) { const y = hor + (bot - hor) * Math.pow(i / 9, 1.7); g.moveTo(0, y).lineTo(w, y); }
+  for (let i = -14; i <= 14; i++) g.moveTo(cx + i * sw * .018, hor).lineTo(cx + i * sw * .2, bot);
   g.lineStyle(0);
-  g.beginFill(0x000000, .22).drawRect(0, 0, w, h * .08).drawRect(0, h * .92, w, h * .08).endFill();
 }
 function drawTown(g, w, h) {                             // главный экран / создание: городская площадь на закате
   const hor = h * 0.6;
@@ -1041,22 +1042,23 @@ function drawTown(g, w, h) {                             // главный эк�
 }
 function layoutBattle() {
   const w = app.screen.width, h = app.screen.height;
-  const groundY = h * 0.72;
-  drawArena(bsky, w, h);
+  const groundY = h * 0.72, st = stageBox();
+  drawArena(bsky, st.r - st.l, h); bsky.x = st.l;
   if (!fighters.length) return;
   const A = fighters[0], U = A.m.frame.height / (A.m.pixelsPerUnit || A.m.frame.height);      // высота кадра героя A в мировых единицах
   const pxPerUnit = h * 0.6 / U;                                         // bigger fighters: the scene fills the screen
   fighters.forEach((f, i) => {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
-    f.homeX = f.baseX = w * (f.rh ? (i === 0 ? 0.22 : 0.78) : (i === 0 ? 0.3 : 0.7));    // риг-бойцы стоят шире: между ударами есть дистанция
+    f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (i === 0 ? -1 : 1);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
     f.groundY = groundY;
     f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, groundY);
-    if (f.rh) { try { const bb = f.root.getBounds(); f.headTop = bb.y; } catch (e) { f.headTop = 0; } }
     f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
+    if (f.rh) { try { f.headTop = groundY + f.root.getLocalBounds().y * f.sy; } catch (e) { f.headTop = 0; } }      // head line in stage coordinates (damage numbers go above it)
   });
+  camSnap();
 }
 app.ticker.add(() => {
-  if (!battleOn) return; const dt = app.ticker.deltaMS / 1000; fighters.forEach(f => f.tick(dt));
+  if (!battleOn) return; const dt = app.ticker.deltaMS / 1000; fighters.forEach(f => f.tick(dt)); camTick(dt);
   // footwork between blows: the fighters shift their weight back and forth (small, out of phase), eased in after every exchange
   const T = performance.now() / 1000;
   fighters.forEach((f, i) => {
@@ -1094,7 +1096,7 @@ function floatText(f, txt, crit) {                 // синяя «звезда�
   c.addChild(star, t);
   if (crit) { const k = new PIXI.Text('КРИТ!', { fontFamily: 'Lilita One, Trebuchet MS, sans-serif', fontSize: 22, fill: 0xffe14a, stroke: 0x7a2e08, strokeThickness: 5 }); k.anchor.set(0.5); k.y = -46; k.rotation = -.2; c.addChild(k); }
   // above the head (never over the face: expressions must stay readable); the head line is measured from the idle pose in layoutBattle
-  const top = f.headTop > 0 ? Math.max(f.headTop - (crit ? 52 : 44), 100) : f.groundY - app.screen.height * 0.34;
+  const top = f.headTop > 0 ? Math.max(f.headTop - (crit ? 52 : 44), bworld.toLocal(new PIXI.Point(0, 100)).y) : f.groundY - app.screen.height * 0.34;
   c.position.set(f.baseX + f.dx, top); bfx.addChild(c);
   const y0 = c.y; tween(900, p => { c.y = y0 - 40 * p; c.scale.set(p < .15 ? .6 + p * 2.7 : 1); c.alpha = p < .7 ? 1 : 1 - (p - .7) / .3; }).then(() => { bfx.removeChild(c); c.destroy({ children: true }); });
 }
@@ -1181,15 +1183,27 @@ app.ticker.add(() => {
 // ---- боевая хореография: подбежал -> удар(ы) по экипировке -> реакция защитника (отброс по силе удара) -> отскок назад
 let hitStopUntil = 0;
 const easeOut = p => 1 - (1 - p) * (1 - p);
-// ---- camera: shake + punch-in zoom around a point (applied to bworld through pivot/position/scale; identity when idle)
-const cam = { sx: 0, sy: 0, z: 1, px: 0, py: 0 };
-function camApply() { bworld.pivot.set(cam.px, cam.py); bworld.position.set(cam.px + cam.sx, cam.py + cam.sy); bworld.scale.set(cam.z); }
-function camReset() { cam.sx = cam.sy = 0; cam.z = 1; camApply(); }
-function shakeWorld(px, ms) { tween(ms, p => { const k = px * (1 - p) * (1 - p); cam.sx = (Math.random() - .5) * k * 2; cam.sy = (Math.random() - .5) * k * 1.4; camApply(); }).then(() => { cam.sx = cam.sy = 0; camApply(); }); }
+// ---- camera over a stage wider than the screen: it frames both fighters (zooming out when they stand apart, in when they close up), eases toward the action,
+// shakes on hits and punches in on crits / the finishing blow. World coordinates stay the same; only bworld's pivot / position / scale move.
+const STAGE = 1.5;                                                    // stage width in screen widths
+const cam = { x: 0, z: 1, pz: 0, fx: 0, sx: 0, sy: 0, init: false };
+const stageBox = () => { const w = app.screen.width; return { l: -(STAGE - 1) / 2 * w, r: (1 + (STAGE - 1) / 2) * w }; };
+function camTarget() {
+  const w = app.screen.width, fs = fighters.filter(f => f && f.root); if (!fs.length) return { x: w / 2, z: 1 };
+  let lo = Infinity, hi = -Infinity;
+  for (const f of fs) { const [a, b] = f.extX || [f.root.x - 0.19 * w, f.root.x + 0.19 * w]; if (a < lo) lo = a; if (b > hi) hi = b; }     // extents: a standing fighter, or the lying body of the loser
+  const st = stageBox(), z = Math.max(w / (st.r - st.l), Math.min(1, w / (hi - lo + 0.16 * w))), half = w / (2 * z);
+  return { x: Math.max(st.l + half, Math.min(st.r - half, (lo + hi) / 2)), z };
+}
+function camApply() { const w = app.screen.width, h = app.screen.height; bworld.pivot.set(cam.x + cam.fx, h * .5); bworld.position.set(w / 2 + cam.sx, h * .5 + cam.sy); bworld.scale.set(cam.z * (1 + cam.pz)); }
+function camSnap() { const t = camTarget(); cam.x = t.x; cam.z = t.z; cam.pz = cam.fx = cam.sx = cam.sy = 0; camApply(); }
+function camReset() { camSnap(); }
+function camTick(dt) { const t = camTarget(), k = Math.min(1, dt * 9); cam.x += (t.x - cam.x) * k; cam.z += (t.z - cam.z) * Math.min(1, dt * 3); camApply(); }
+function shakeWorld(px, ms) { tween(ms, p => { const k = px * (1 - p) * (1 - p); cam.sx = (Math.random() - .5) * k * 2; cam.sy = (Math.random() - .5) * k * 1.4; }).then(() => { cam.sx = cam.sy = 0; }); }
 let punchId = 0;
-function camPunch(z, ms, x, y) {              // quick zoom in on (x, y) and ease back out
-  const id = ++punchId; cam.px = x; cam.py = y;
-  tween(ms, p => { if (id !== punchId) return; const e = p < .25 ? p / .25 : 1 - (p - .25) / .75; cam.z = 1 + z * e * e * (3 - 2 * e); camApply(); }).then(() => { if (id === punchId) { cam.z = 1; camApply(); } });
+function camPunch(z, ms, x) {                 // quick zoom in toward x and ease back out
+  const id = ++punchId, dx = (x - cam.x) * 0.35;
+  tween(ms, p => { if (id !== punchId) return; const e = p < .25 ? p / .25 : 1 - (p - .25) / .75, q = e * e * (3 - 2 * e); cam.pz = z * q; cam.fx = dx * q; }).then(() => { if (id === punchId) cam.pz = cam.fx = 0; });
 }
 function slowMo(k, realMs) { timeK = k; setTimeout(() => { timeK = 1; }, realMs); }
 // sparks flying off the impact point, mostly in the direction of the blow
@@ -1229,7 +1243,7 @@ async function reactHit(a, d, dir, o) {
   sparksFx(hx, hy, dir, big ? 14 : 7, crit ? 0xffb347 : 0xfff2c4, big ? 1.4 : 1);
   dustFx(d.baseX + d.dx, d.groundY, dir, big ? 6 : 3, 1);
   shakeWorld(crit ? 16 : kill ? 18 : kind === 'two' ? 9 : 4, crit || kill ? 300 : 220);
-  if (crit || kill) camPunch(kill ? 0.09 : 0.055, kill ? 520 : 340, hx, hy);
+  if (crit || kill) camPunch(kill ? 0.09 : 0.055, kill ? 520 : 340, hx);
   if (kill) slowMo(0.3, 650);
   if (crit) Sfx.crit(); else Sfx.hit(kill || kind === 'two' ? 1.4 : 1);
   if (crit && a.rh) a.rh.emote('Attack', 900);
@@ -1324,9 +1338,10 @@ async function fitLoser(d) {
   const rh = d.rh, keep = rh.t; rh.pose((rh.track.length || 1) * 0.999);
   const bb = d.root.getBounds(), p0 = bworld.toLocal(new PIXI.Point(bb.x, 0)), p1 = bworld.toLocal(new PIXI.Point(bb.x + bb.width, 0));
   rh.pose(keep);
-  const W = app.screen.width, m = Math.max(14, W * 0.04);
-  const shift = p0.x < m ? m - p0.x : p1.x > W - m ? (W - m) - p1.x : 0; if (!shift) return;
-  const x0 = d.dx; await tween(420, p => { d.dx = x0 + shift * easeOut(p); d.root.x = d.baseX + d.dx; });
+  const st = stageBox(), m = Math.max(14, app.screen.width * 0.04);
+  const shift = p0.x < st.l + m ? st.l + m - p0.x : p1.x > st.r - m ? (st.r - m) - p1.x : 0; if (!shift) { d.extX = [p0.x, p1.x]; return; }
+  const x0 = d.dx; d.extX = [p0.x + shift, p1.x + shift];
+  await tween(420, p => { d.dx = x0 + shift * easeOut(p); d.root.x = d.baseX + d.dx; });
 }
 function startDeath(f) {
   const dn = f.deathName(); if (!dn || f.dying) return; Sfx.die();
