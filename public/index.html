@@ -512,11 +512,11 @@ function loadSheet(path, single) {
   const body = bodies[bodyIdx];
   return loadSheetB({ manifest, dir: baseDir, remote: body && body.remote }, path, single);
 }
-function loadSheetB(body, path, single) {       // body = { manifest, dir, remote }: lets the battle load ANY body type, not only the current one
+function loadSheetB(body, path, single, nocache) {       // body = { manifest, dir, remote }: lets the battle load ANY body type, not only the current one
   if (!path) return Promise.resolve(null);
   const manifest = body.manifest, baseDir = body.dir;
   const ckey = baseDir + path + (single ? '#p' : '');
-  if (sheetCache.has(ckey)) return sheetCache.get(ckey);
+  if (!nocache && sheetCache.has(ckey)) return sheetCache.get(ckey);
   const p = (async () => {
     let src;
     if (body && body.remote) src = baseDir + path;
@@ -535,7 +535,7 @@ function loadSheetB(body, path, single) {       // body = { manifest, dir, remot
     }
     return frames.length ? frames : null;
   })().catch(e => { console.warn('[player] sheet failed', path, e); return null; });
-  sheetCache.set(ckey, p);
+  if (!nocache) sheetCache.set(ckey, p);
   return p;
 }
 
@@ -1081,18 +1081,21 @@ let fighters = [], busy = false, battleToken = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const tween = (ms, fn) => new Promise(res => { const t0 = performance.now(); const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms); fn(p); if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
 
+const BAKE_SCALE = 0.5;            // battle sprites are composed at half size (256 px frames): 4x less texture memory, sharp enough on phones
 class Fighter {
-  constructor(hero, mirror, name) { this.hero = hero; this.mirror = mirror; this.name = name; this.hp = BATTLE.hp; this.maxHp = BATTLE.hp; this.power = 0; this.t = 0; this.frame = -1; this.dx = 0; this.layers = []; }
+  constructor(hero, mirror, name) { this.hero = hero; this.mirror = mirror; this.name = name; this.hp = BATTLE.hp; this.maxHp = BATTLE.hp; this.power = 0; this.t = 0; this.frame = -1; this.dx = 0; this.layers = []; this.flat = {}; this.bakes = {}; this.lock = Promise.resolve(); }
   async init() {
     const bi = bodies.findIndex(b => b.manifest.bodyType === this.hero.body);
     this.body = bodies[bi < 0 ? 0 : bi]; const m = this.m = this.body.manifest;
     this.root = new PIXI.Container(); this.view = new PIXI.Container(); this.view.sortableChildren = true;
     this.view.pivot.set(m.pivot ? m.pivot.x : m.frame.width / 2, m.pivot ? m.pivot.y : m.frame.height * 0.9);
     this.root.addChild(this.view);
+    this.bc = new PIXI.Container(); this.bc.sortableChildren = true;       // off-screen: layers are composed here once per clip
+    this.flatSp = new PIXI.Sprite(PIXI.Texture.EMPTY); this.flatSp.scale.set(1 / BAKE_SCALE); this.view.addChild(this.flatSp);
     [...m.layers].sort((a, b) => a.z - b.z).forEach((l, i) => {
       const sp = new PIXI.Sprite(PIXI.Texture.EMPTY); sp.zIndex = i;
       sp.tint = l.tint === 'skin' ? hexNum(this.hero.skin || '#e0b090') : l.tint === 'slot' ? hexNum((this.hero.colors || {})[l.slot] || '#ffffff') : 0xffffff;
-      const msp = makeRecolorSprite(); msp.zIndex = i + 0.5; this.view.addChild(sp, msp); this.layers.push({ sp, msp, layer: l, frames: {}, mframes: {} });
+      const msp = makeRecolorSprite(); msp.zIndex = i + 0.5; this.bc.addChild(sp, msp); this.layers.push({ sp, msp, layer: l, frames: {}, mframes: {} });
     });
     this.flt = new PIXI.ColorMatrixFilter();
     this.power = powerOfItems(m, this.hero.items);
@@ -1123,19 +1126,39 @@ class Fighter {
     else { const s = this.m.slots.find(x => x.id === layer.slot), it = s && s.items.find(i => i.id === (this.hero.items || {})[layer.slot]); files = it && it.files; }
     return files && (files[layer.id] || files[layer.band]);
   }
-  async loadAnim(name) {
+  // Mobile-friendly: every layer sheet of a clip is loaded, composed (tint + recolour masks) into ONE half-size texture and then released.
+  // The fight draws a single sprite per hero; GPU memory per clip ~2 MB instead of ~8 MB x layers.
+  loadAnim(name) { return this.bakes[name] || (this.bakes[name] = this.lock = this.lock.then(() => this.bake(name)).catch(e => { console.warn('[player] bake failed', name, e); })); }
+  async bake(name) {
+    const fw = this.m.frame.width, fh = this.m.frame.height, S = BAKE_SCALE, an = this.m.animations.find(a => a.name === name);
+    const used = [], srcs = [];
     await Promise.all(this.layers.map(async L => {
-      if (L.frames[name] !== undefined) return;
       const f = this.filesOf(L.layer), path = f && f[name];
-      L.frames[name] = path ? await loadSheetB(this.body, path) : null;
+      L.cf = path ? await loadSheetB(this.body, path, false, true) : null;
       const it = L.layer.slot !== 'base' && this.itemOf(L.layer.slot), mp = it && it.masks && (it.masks[L.layer.id] || it.masks[L.layer.band]);
-      L.mframes[name] = mp && mp[name] ? await loadSheetB(this.body, mp[name]) : null;
+      L.cm = mp && mp[name] ? await loadSheetB(this.body, mp[name], false, true) : null;
+      for (const a of [L.cf, L.cm]) if (a && a[0]) srcs.push(a[0].baseTexture);
     }));
+    const n = Math.max(1, Math.min(an ? an.frames : 1, ...this.layers.map(L => (L.cf || [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]).length)));
+    const w = Math.round(fw * S), h = Math.round(fh * S);
+    const rt = PIXI.RenderTexture.create({ width: w * n, height: h, resolution: 1 });
+    for (let f = 0; f < n; f++) {
+      for (const L of this.layers) {
+        const tex = L.cf && L.cf[Math.min(f, L.cf.length - 1)]; L.sp.texture = tex || PIXI.Texture.EMPTY; L.sp.visible = !!tex;
+        const mt = L.cm && L.cm[Math.min(f, L.cm.length - 1)]; L.msp.visible = !!mt;
+        if (mt) { L.msp.texture = mt; const c = (this.hero.itemColors || {})[L.layer.slot], it = this.itemOf(L.layer.slot); setRecolor(L.msp, c ? [c.c1, c.c2, c.c3] : (it && it.defaultColors) || []); }
+      }
+      this.bc.scale.set(S); this.bc.position.set(f * w, 0);
+      app.renderer.render(this.bc, { renderTexture: rt, clear: f === 0 });
+    }
+    for (const L of this.layers) { L.cf = L.cm = null; L.sp.texture = PIXI.Texture.EMPTY; L.msp.texture = PIXI.Texture.EMPTY; }
+    for (const b of srcs) { try { b.destroy(); } catch (e) { } }       // free the big layer sheets right away
+    this.rts = (this.rts || []).concat(rt);
+    this.flat[name] = Array.from({ length: n }, (_, f) => new PIXI.Texture(rt.baseTexture, new PIXI.Rectangle(f * w, 0, w, h)));
   }
+  destroyBake() { try { this.bc.destroy({ children: true }); } catch (e) { } for (const rt of this.rts || []) { try { rt.destroy(true); } catch (e) { } } this.rts = []; this.flat = {}; }
   play(name, once, hold) { this.anim = this.m.animations.find(a => a.name === name); this.t = 0; this.once = !!once; this.hold = !!hold; this.frozen = !once && name === this.idleName() && !/idle|stand|default/i.test(name); this.draw(0); }
-  draw(f) { for (const L of this.layers) { const fr = L.frames[this.anim.name]; const tex = fr && fr[Math.min(f, fr.length - 1)]; L.sp.texture = tex || PIXI.Texture.EMPTY; L.sp.visible = !!tex;
-    const mf = L.mframes[this.anim.name], mt = mf && mf[Math.min(f, mf.length - 1)]; L.msp.visible = !!mt;
-    if (mt) { L.msp.texture = mt; const c = (this.hero.itemColors || {})[L.layer.slot], it = this.itemOf(L.layer.slot); setRecolor(L.msp, c ? [c.c1, c.c2, c.c3] : (it && it.defaultColors) || []); } } this.frame = f; }
+  draw(f) { const fr = this.flat[this.anim.name]; this.flatSp.texture = fr ? fr[Math.min(f, fr.length - 1)] : PIXI.Texture.EMPTY; this.flatSp.visible = !!fr; this.frame = f; }
   tick(dt) {
     this.ph = (this.ph || 0) + dt;                                  // procedural idle breathing, always on (works with no idle clip too)
     if (this.view) { const b = Math.sin(this.ph * 2.4) * 0.012; this.view.scale.set(1 - b * .5, 1 + b); }
@@ -1282,7 +1305,7 @@ async function startBattle() {
   const token = ++battleToken;
   document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
   $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; busy = true;
-  for (const f of fighters) f.root.destroy({ children: true });
+  for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
   fighters = []; bworld.removeChildren(); bworld.addChild(bsky, bfx); layoutBattle();
   const me = new Fighter(heroJson(), false, (tgUser && tgUser.name) || 'Вы');
   const foe = new Fighter(randomHeroFor(), true, BATTLE.names[Math.floor(Math.random() * BATTLE.names.length)]);
@@ -1303,7 +1326,7 @@ async function startBattleSrv() {
   const B = r.data.battle, token = ++battleToken;
   document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
   $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = 'Идёт бой…'; busy = true;
-  for (const f of fighters) f.root.destroy({ children: true });
+  for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
   fighters = []; bworld.removeChildren(); bworld.addChild(bsky, bfx); layoutBattle();
   const me = new Fighter(B.fighters[0].appearance, false, B.fighters[0].name), foe = new Fighter(B.fighters[1].appearance, true, B.fighters[1].name);
   for (const [f, i] of [[me, 0], [foe, 1]]) { f.hp = f.maxHp = B.fighters[i].hp; f.power = B.fighters[i].power; }
