@@ -562,9 +562,33 @@
   .dgb button:disabled { opacity:.5; } .dgt { font:500 11px/1.45 var(--fnt); color:var(--mut); }
   #dgBanner { position:absolute; left:50%; top:calc(92px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:3; font:800 12px var(--fnt); letter-spacing:.06em; text-transform:uppercase; color:#ffd98a; background:#0b0e18cc; border:1px solid #f2b84b55; border-radius:8px; padding:6px 12px; white-space:nowrap; pointer-events:none; } #dgBanner[hidden] { display:none; }
   .kit { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; } .kit span { font:700 11px var(--fnt); color:var(--txt); background:var(--glass); border:1px solid var(--hair); border-radius:8px; padding:6px 10px; }
+
+  /* boot screen: the hero is drawn bottom-up while the game loads (own picture when we have one, a golden silhouette on the first visit) */
+  #boot { position:fixed; inset:0; z-index:5000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; background:radial-gradient(ellipse 70% 50% at 50% 42%, #2a2f55 0%, #141729 55%, #0b0d18 100%); transition:opacity .55s ease, visibility .55s; --p:0; }
+  #boot.out { opacity:0; visibility:hidden; pointer-events:none; }
+  #boot .bt { font:800 26px var(--fnt); letter-spacing:.14em; text-transform:uppercase; color:#f6e3b0; text-shadow:0 0 18px #f2b84b66; }
+  #boot .bt small { display:block; margin-top:4px; font:600 11px var(--fnt); letter-spacing:.3em; color:#8f97b8; text-shadow:none; }
+  #boot .fig { position:relative; width:min(46vw,190px); height:min(58vh,340px); }
+  #boot .fig > * { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; }
+  #boot .ghost { opacity:.2; filter:brightness(0) invert(.75) drop-shadow(0 0 6px #f2b84b88); }
+  #boot .fill { clip-path:inset(calc((1 - var(--p)) * 100%) 0 0 0); }
+  #boot svg.fill, #boot svg.ghost { color:#f2b84b; } #boot svg.fill { filter:drop-shadow(0 0 10px #f2b84b99); } #boot svg.ghost { filter:none; opacity:.16; }
+  #boot .fig > .scan { inset:auto -14% auto -14%; width:auto; height:3px; top:auto; bottom:calc(var(--p) * 100%); background:linear-gradient(90deg, transparent, #ffe9a8, transparent); box-shadow:0 0 16px 4px #f2b84baa; border-radius:3px; opacity:calc(1 - (var(--p) - .96) * 25); }
+  #boot .fig > .floor { inset:auto auto -8px 50%; width:120%; height:22px; transform:translateX(-50%); background:radial-gradient(ellipse at center, #000a 0%, transparent 70%); }
+  #boot .bar { width:min(58vw,240px); height:5px; border-radius:5px; background:#ffffff14; overflow:hidden; }
+  #boot .bar i { display:block; height:100%; width:calc(var(--p) * 100%); border-radius:5px; background:linear-gradient(90deg, #e19a1c, #ffe08a); box-shadow:0 0 10px #f2b84b88; }
+  #boot .bm { font:600 12px var(--fnt); color:#8f97b8; letter-spacing:.06em; min-height:14px; }
+  body[data-mode=boot] #panel, body[data-mode=boot] .mode-create { visibility:hidden; }
 </style>
 </head>
-<body data-mode="create">
+<body data-mode="boot">
+<div id="boot"><div class="bt">HeroCraft<small id="bootSub">Загрузка</small></div>
+  <div class="fig" id="bootFig">
+    <svg class="ghost" id="bootG" viewBox="0 0 100 200" fill="currentColor"><use href="#boot-sil"/></svg>
+    <svg class="fill" id="bootF" viewBox="0 0 100 200" fill="currentColor"><use href="#boot-sil"/></svg>
+    <div class="scan"></div><div class="floor"></div></div>
+  <div class="bar"><i></i></div><div class="bm" id="bootMsg"></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="boot-sil" viewBox="0 0 100 200"><circle cx="50" cy="22" r="14"/><path d="M33 42h34l8 8 6 52-9 3-5-30-3 34 6 62-12 3-9-52-9 52-12-3 6-62-3-34-5 30-9-3 6-52z"/><path d="M84 96l4-60 4 2-2 62z" opacity=".9"/></symbol></defs></svg>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-best" viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></symbol>
 <symbol id="i-league" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5v-6z" style="fill:currentColor;fill-opacity:.22"/><path d="M12 7.5l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" style="fill:currentColor;stroke:none"/></symbol>
@@ -780,6 +804,32 @@ let viewFull = { sc: 1, x: 0, y: 0 }, viewFace = { sc: 1, x: 0, y: 0 };
 
 
 // ------------------------------------------------------------------ rig viewer: the hero on home / creator / inventory screens is a RigHero (skeleton), not per-clip sheets
+
+// ---- boot screen: progress is driven by the real loading steps (rigs -> login -> hero), the picture fills in smoothly and never jumps backwards
+const Boot = (() => {
+  const el = $('boot'); if (!el) return { set() {}, finish() {} };
+  let target = 0.06, shown = 0, done = false, last = performance.now(); $('bootSub').textContent = tr('Загрузка');
+  let own = null; try { own = localStorage.getItem('hc_boot_hero'); } catch (e) { }
+  if (own) { for (const [id, cls] of [['bootG', 'ghost'], ['bootF', 'fill']]) { const im = document.createElement('img'); im.className = cls; im.id = id; im.src = own; im.alt = ''; $(id).replaceWith(im); } }
+  const msgs = [[0, tr('Куём доспехи…')], [.35, tr('Точим мечи…')], [.65, tr('Будим героя…')], [.9, tr('Почти готово…')]];
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    shown = Math.min(target, shown + Math.max((target - shown) * 3.2 * dt, 0.32 * dt));           // eases toward the real progress, at least a steady crawl
+    el.style.setProperty('--p', shown.toFixed(4)); $('bootMsg').textContent = (msgs.filter(m => shown >= m[0]).pop() || msgs[0])[1];
+    if (done && shown >= 0.999) { setTimeout(() => el.classList.add('out'), 180); setTimeout(() => el.remove(), 900); return; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return { set(p) { target = Math.max(target, Math.min(p, 0.97)); }, finish() { done = true; target = 1; } };
+})();
+function captureBootHero() {          // the hero's own picture for the next boot screen
+  try {
+    if (!rigView || rigView.destroyed || document.hidden) return;
+    const c = app.renderer.extract.canvas(rigView.root), H = 320, k = H / c.height, o = document.createElement('canvas'); o.height = H; o.width = Math.max(1, Math.round(c.width * k));
+    o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); localStorage.setItem('hc_boot_hero', o.toDataURL('image/png'));
+  } catch (e) { }
+}
+let bootCapT = 0;
 let rigView = null, rigToken = 0, rigTimer = 0, rigKey = '';
 const bodySliders = {};          // segment -> [width, length] (0..1, 0.5 = default): CC2D body sliders, set in the creator, stored on the server
 function rigLook() {
@@ -984,11 +1034,11 @@ function buildClassUI() {
 async function startWithBodies() {
   for (const k of Object.keys(selected)) delete selected[k];
   buildBodySeg();
-  await applyBody(0);
-  await authReady;
-  if (!srv) { status(tr('Нет связи с сервером. Откройте игру через Telegram.'), true); return; }
-  if (serverHero) { try { await applyHero(serverHero); setMode('game'); return; } catch (e) { console.warn(e); } }
-  setMode('create');
+  Boot.set(.5); await applyBody(0); Boot.set(.66);
+  await authReady; Boot.set(.82);
+  if (!srv) { status(tr('Нет связи с сервером. Откройте игру через Telegram.'), true); Boot.finish(); return; }
+  if (serverHero) { try { await applyHero(serverHero); Boot.set(.95); setMode('game'); Boot.finish(); return; } catch (e) { console.warn(e); } }
+  setMode('create'); Boot.finish();
 }
 
 function buildBodySeg() {
@@ -1411,7 +1461,7 @@ $('btnReset').onclick = async () => {
 window.__inv = { open: openInv, close: closeInv };
 function syncHome() {
   const b = document.body, home = b.dataset.mode === 'game' && !b.classList.contains('battle');
-  if (b.classList.contains('home') !== home) b.classList.toggle('home', home);
+  if (b.classList.contains('home') !== home) { b.classList.toggle('home', home); if (home) { clearTimeout(bootCapT); bootCapT = setTimeout(captureBootHero, 2500); } }
   if (!home && b.classList.contains('sheet')) b.classList.remove('sheet');   // (remove() on a missing class still fires the observer -> endless loop)
   renderHud(); layout();
 }
@@ -2254,7 +2304,7 @@ async function tryLoadRemote() {
   for (const bt of ['male', 'female']) {
     try {
       const A = await Rig.RigAssets.load('assets/' + bt + '/rig/');
-      found.push({ key: bt, manifest: RigManifest.toManifest(A.meta), rig: A });
+      found.push({ key: bt, manifest: RigManifest.toManifest(A.meta), rig: A }); Boot.set(found.length * .2);
     } catch (e) { console.warn('[player] rig not loaded', bt, e); }
   }
   if (!found.length) return false;
@@ -2369,8 +2419,8 @@ app.ticker.add(() => {
 
 layout();
 {
-  tryLoadRemote().then(ok => { if (!ok) status(tr('Экспорт рига не найден (assets/male/rig, assets/female/rig).'), true); })
-    .catch(e => { console.error(e); status(e.message, true); });
+  tryLoadRemote().then(ok => { if (!ok) { status(tr('Экспорт рига не найден (assets/male/rig, assets/female/rig).'), true); Boot.finish(); } })
+    .catch(e => { console.error(e); status(e.message, true); Boot.finish(); });
 }
 })();
 </script>

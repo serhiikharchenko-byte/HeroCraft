@@ -54,6 +54,7 @@
     'Удалить персонажа, предметы и весь прогресс и создать нового? Это нельзя отменить.': 'Delete the character, items and all progress and create a new one? This cannot be undone.',
     'Персонаж': 'Character', '↺ Создать персонажа заново': '↺ Create a new character', 'Без грейда': 'No grade',
     // ---- battle
+    'Загрузка': 'Loading', 'Куём доспехи…': 'Forging armor…', 'Точим мечи…': 'Sharpening swords…', 'Будим героя…': 'Waking the hero…', 'Почти готово…': 'Almost ready…',
     'Блок': 'Block', 'Контрудар': 'Counter',
     '2 удара за ход по 60% урона, у каждого свой крит. Лучше против слабой брони': '2 blows per turn at 60% damage, each rolls its own crit. Best against light armor',
     'Шанс блока растёт с защитой: урон −55% и контрудар': 'Block chance grows with defense: −55% damage and a counter-blow',
