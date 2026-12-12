@@ -23,7 +23,7 @@ namespace CC2DPixiExport
 {
     public class CC2DRigExporter : EditorWindow
     {
-        internal const string Build = "2026-12-12-rig2";
+        internal const string Build = "2026-12-12-rig3";
 
         sealed class SlotInfo
         {
@@ -402,7 +402,7 @@ namespace CC2DPixiExport
                         {
                             if (!mainTex) continue;
                             int tw, th; var px = ReadTexture(mainTex, false, out tw, out th); Color32[] mp = null;
-                            if (maskTex) { int mw, mh; mp = ReadTexture(maskTex, true, out mw, out mh); if (mw != tw || mh != th) { mp = null; warnings.Add("Item " + id + ": cape/skirt mask size differs from texture - mask skipped."); it.colorable = 0; } }
+                            if (maskTex) { int mw, mh; mp = ReadTexture(maskTex, true, out mw, out mh); if (mw != tw || mh != th) { mp = CropScaled(mp, mw, mh, mw / (float)tw, mh / (float)th, 0, 0, tw, th); resampled++; } }
                             if (tw > 1024 || th > 1024) warnings.Add("Item " + (sl != null ? sl.id : "") + "/" + id + ": large cloth texture " + tw + "x" + th + ".");
                             it.crops.Add(new Crop2 { rid = rd.id, px = px, mpx = mp, w = tw, h = th, pvx = 0, pvy = 0, ppu = 1f });
                             continue;
@@ -420,14 +420,14 @@ namespace CC2DPixiExport
                             int fw, fh; var full = read(mainTex, false); fw = dims[mainTex][0]; fh = dims[mainTex][1];
                             float sx = fw / (float)tex.width, sy = fh / (float)tex.height;
                             int dx = Mathf.RoundToInt(x * sx), dy = Mathf.RoundToInt(y * sy), dw = Mathf.Max(1, Mathf.RoundToInt(cw * sx)), dh = Mathf.Max(1, Mathf.RoundToInt(ch * sy));
-                            c = new Crop2 { rid = rd.id, px = Crop(full, fw, fh, dx, dy, dw, dh), w = dw, h = dh, pvx = sp.pivot.x, pvy = sp.pivot.y, ppu = sp.pixelsPerUnit };
+                            c = new Crop2 { rid = rd.id, px = Crop(full, fw, fh, dx, dy, dw, dh), w = dw, h = dh, pvx = sp.pivot.x - sp.textureRectOffset.x, pvy = sp.pivot.y - sp.textureRectOffset.y, ppu = sp.pixelsPerUnit };
                         }
                         else
                         {
                             Texture src = tex;
                             // the sprite of a part belongs to part.texture; its colour mask has the same layout
                             int sw, sh; var full = read(src, false); sw = dims[src][0]; sh = dims[src][1];
-                            c = new Crop2 { rid = rd.id, px = Crop(full, sw, sh, x, y, cw, ch), w = cw, h = ch, pvx = sp.pivot.x, pvy = sp.pivot.y, ppu = sp.pixelsPerUnit };
+                            c = new Crop2 { rid = rd.id, px = Crop(full, sw, sh, x, y, cw, ch), w = cw, h = ch, pvx = sp.pivot.x - sp.textureRectOffset.x, pvy = sp.pivot.y - sp.textureRectOffset.y, ppu = sp.pixelsPerUnit };
                             if (maskTex && rd.tint == null)
                             {
                                 int mw, mh; Color32[] mfull;

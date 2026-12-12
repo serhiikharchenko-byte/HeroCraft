@@ -42,7 +42,7 @@ function validateRig(dir) {
     if (c.frames !== t.frames) errors.push(`clip ${c.name}: rig.json says ${c.frames} frames, track has ${t.frames}`);
   }
   // items / atlases
-  let items = 0, crops = 0; const bySlot = {};
+  let items = 0, crops = 0, pivotOut = 0; const bySlot = {};
   const checkItem = (slotId, it) => {
     items++; const key = slotId + '/' + it.id;
     if (/bow|gun|rifle/i.test(it.id) || /bow|gun|rifle/i.test(it.weaponCategory || '')) errors.push(`${key}: bows/guns must not be exported`);
@@ -56,6 +56,7 @@ function validateRig(dir) {
       crops++; const r = R[+rid]; if (!r) { errors.push(`${key}: part for unknown renderer ${rid}`); continue; }
       const [x, y, w, h, , , ppu] = e; if (x < 0 || y < 0 || x + w > s.w || y + h > s.h) errors.push(`${key}: rect of renderer ${rid} is outside the atlas`);
       if (!(ppu > 0)) errors.push(`${key}: ppu of renderer ${rid}`);
+      if (slotId !== 'skindetails' && (e[4] > w + 1 || e[5] > h + 1 || e[4] < -1 || e[5] < -1)) pivotOut++;
       if (slotId !== 'base' && slotId !== 'skindetails' && r.slot !== slotId) warnings.push(`${key}: renderer ${rid} (${r.path}) belongs to slot ${r.slot}`);
     }
   };
@@ -66,6 +67,7 @@ function validateRig(dir) {
     if (!(sl.items || []).length) (sl.required ? errors : warnings).push(`slot ${sl.id} has no items`);
   }
   for (const w of rig.warnings || []) warnings.push('exporter: ' + w);
+  if (pivotOut > crops * 0.02) errors.push(`${pivotOut} of ${crops} sprites have a pivot outside their rect: exported with an old exporter (before rig3), sprites would be misplaced - re-export`);
   info.push(`renderers: ${R.length}  bones: ${B}  clips: ${clipNames.length} (${frames} frames)  items: ${items}  sprites: ${crops}`, 'per slot: ' + Object.entries(bySlot).map(([k, v]) => k + '=' + v).join(' '));
   return { errors, warnings, info, rig, bodyType: rig.bodyType };
 }
