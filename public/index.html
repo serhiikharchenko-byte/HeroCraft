@@ -419,6 +419,39 @@
   .eq .ic { color:#6f7a9c; } .eq .ic .si { width:calc(var(--slot) * .5); height:calc(var(--slot) * .5); } .eq.lock .ic .si { width:calc(var(--slot) * .36); height:calc(var(--slot) * .36); }
   .inv-stats .sp i { display:flex; width:18px; height:18px; } .inv-stats .sp i .si { width:18px; height:18px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
+  /* =====================  v4: профессиональный экран персонажа  ===================== */
+  #inv::before { background:radial-gradient(ellipse 60% 40% at 50% 30%, rgba(0,0,0,0) 40%, rgba(4,5,10,.65) 100%), linear-gradient(rgba(5,6,12,.25), rgba(5,6,12,0) 30%, rgba(5,6,12,.45)); }
+  .inv-top { padding:0; } .inv-top b { text-align:center; letter-spacing:.14em; text-transform:uppercase; font-size:13px; color:#e9deb9; }
+  .inv-top .pw { background:linear-gradient(180deg,#3a2f14,#1f1a0d); border:1px solid #f2b84b88; box-shadow:0 0 12px -3px #f2b84baa, inset 0 1px 0 #ffffff22; color:#ffd98a; font-weight:700; }
+  #invWho { display:flex; flex-direction:column; align-items:center; gap:1px; top:calc(50px + env(safe-area-inset-top)); opacity:1 !important; }
+  #invWho b { font:800 16px/1.1 var(--fnt); letter-spacing:.04em; color:#fff; padding:0 22px; position:relative; text-shadow:0 2px 6px #000c; }
+  #invWho b::before, #invWho b::after { content:''; position:absolute; top:50%; width:16px; height:1px; background:linear-gradient(90deg, transparent, #f2b84b); } #invWho b::before { left:0; } #invWho b::after { right:0; transform:scaleX(-1); }
+  #invWho small { font:600 9.5px var(--fnt); color:#9aa3c4; letter-spacing:.08em; text-transform:uppercase; }
+  .eqcol { top:calc(84px + env(safe-area-inset-top)); }
+  .eq, .eq.lock { border-radius:11px; border:1px solid #566087; background:linear-gradient(155deg,#2c3450,#111522 70%); box-shadow:inset 0 0 0 1px #05060c, inset 0 2px 0 #ffffff1c, inset 0 -8px 14px #0006, 0 4px 10px #000a; }
+  .eq::before { inset:3px; border:1px solid #ffffff10; border-radius:8px; }
+  .eq::after { content:''; position:absolute; top:5px; bottom:5px; width:1px; opacity:.0; }
+  .eqcol.left .eq:not(.lock)::after, .eqcol.right .eq:not(.lock)::after { opacity:1; top:50%; bottom:auto; height:1px; width:calc(var(--slot) * .42); background:linear-gradient(90deg, #f2b84b99, transparent); }
+  .eqcol.left .eq::after { left:100%; } .eqcol.right .eq::after { right:100%; transform:scaleX(-1); }
+  .eq.full { border-color:var(--g); background:radial-gradient(110% 100% at 50% 30%, var(--ga), #0b0e18f0 80%); box-shadow:inset 0 0 0 1px #05060c, inset 0 0 14px -4px var(--gb), 0 0 16px -4px var(--gb), 0 4px 10px #000a; }
+  .eq:not(.full):not(.lock) .ic { color:#59638a; opacity:.75; filter:none; }
+  .eq.lock { opacity:.5; border-style:dashed; }
+  .eq .gr { right:-5px; top:-6px; border-radius:6px; box-shadow:0 2px 4px #000a; }
+  .inv-stats { bottom:calc(49% + 10px); gap:6px; }
+  .inv-stats .sp { position:relative; background:linear-gradient(180deg,#1b2033f0,#0e1220f0); border:1px solid #2f3856; border-top:2px solid var(--c,#8b93a7); border-radius:9px; padding:4px 6px 5px; box-shadow:0 4px 10px #0009, inset 0 1px 0 #ffffff10; }
+  .inv-stats .sp b { font-size:15px; letter-spacing:.01em; }
+  .inv-panel { background:linear-gradient(180deg,#1b2034,#0d101b); border-top:1px solid #f2b84b55; box-shadow:0 -12px 34px #000c, 0 -1px 0 #f2b84b22; padding-top:16px; }
+  .inv-panel::before { content:''; position:absolute; left:50%; top:6px; width:38px; height:4px; border-radius:2px; transform:translateX(-50%); background:#ffffff22; }
+  .inv-tabs { gap:4px; padding:3px; margin-bottom:10px; background:#05070dcc; border:1px solid #232a40; border-radius:12px; }
+  .inv-tabs button { border-radius:9px; background:transparent; color:#8d96b8; font-weight:700; letter-spacing:.02em; }
+  .inv-tabs button.on { background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; border:0; box-shadow:0 2px 8px #e19a1c66, inset 0 1px 0 #fff7; }
+  .it { border-color:var(--gb); background:radial-gradient(110% 100% at 50% 25%, var(--ga), #0b0e18f0 82%); }
+  .it::after { content:''; position:absolute; left:18%; right:18%; bottom:0; height:3px; border-radius:3px 3px 0 0; background:var(--g); box-shadow:0 0 8px var(--g); opacity:.9; }
+  .it .gr { border-radius:5px; box-shadow:0 1px 3px #000a; }
+  .it:active { transform:scale(.95); }
+  .ped { top:35.5%; width:min(58vw,250px); height:40px; background:radial-gradient(ellipse at center, rgba(242,184,75,.3), rgba(242,184,75,.08) 55%, transparent 72%); }
+  .ped::before { border:1px dashed rgba(255,214,130,.6); inset:0 2%; }
+  .ped::after { border:1px solid rgba(255,214,130,.35); inset:6px 16%; }
   .icimg { width:68%; height:68%; object-fit:contain; display:block; filter:drop-shadow(0 2px 3px #0008); pointer-events:none; } .eq .icimg { width:62%; height:62%; } .eq.full .icimg { opacity:1; }
   .icbig { width:44px; height:44px; object-fit:contain; vertical-align:middle; margin-right:8px; filter:drop-shadow(0 2px 3px #0008); }
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:#ffffff22; border-radius:3px; }
@@ -720,7 +753,7 @@ function layout() {
     viewFull = { sc: k, x: w * 0.27 - px * k, y: h * 0.6 - py * k };       // ноги героя и основание чучела на одной линии (60% высоты)
   }
   if (document.body.classList.contains('inv')) {            // экран персонажа: герой по центру между колонками слотов
-    const k = Math.min(w * 0.46 / fw, h * 0.285 / fh) * parseFloat(el.scale.value);
+    const k = Math.min(w * 0.46 / fw, h * 0.33 / fh) * parseFloat(el.scale.value);
     const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
     viewFull = { sc: k, x: w / 2 - px * k, y: h * 0.355 - py * k };
   }
@@ -1060,8 +1093,8 @@ function tabOf(it) { return it.slots.includes('skindetails') ? 'body' : (it.slot
 const invSeen = () => +localStorage.getItem('hc_inv_seen') || 0;                  // highest item serial the player has looked at
 const invMax = () => (srv ? srv.inventory : []).reduce((m, i) => Math.max(m, i.serial || 0), 0);
 const invNew = () => (srv ? srv.inventory : []).filter(i => (i.serial || 0) > invSeen() && !i.equipped);
-function openInv() { invSlot = null; invTab = 'all'; document.body.classList.add('inv'); renderInv(); if (rigView && !rigView.destroyed) rigView.play('Idle'); }
-function closeInv() { $('invDetail').hidden = true; document.body.classList.remove('inv'); try { localStorage.setItem('hc_inv_seen', String(invMax())); } catch (e) { } renderNavDot(); }
+function openInv() { invSlot = null; invTab = 'all'; document.body.classList.add('inv'); layout(); renderInv(); if (rigView && !rigView.destroyed) rigView.play('Idle'); }
+function closeInv() { $('invDetail').hidden = true; document.body.classList.remove('inv'); layout(); try { localStorage.setItem('hc_inv_seen', String(invMax())); } catch (e) { } renderNavDot(); }
 function renderNavDot() {
   const b = document.querySelector('#bottomNav [data-nav="hero"]'); if (!b) return; let d = b.querySelector('.dot'); const n = invNew().length;
   if (!n) { if (d) d.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'dot'; b.appendChild(d); } d.textContent = n;
@@ -1080,7 +1113,7 @@ function renderInv() {
   if (!srv) return;
   $('btnReset').hidden = !srv.canReset;
   $('invPow').textContent = srv.player.power;
-  $('invWho').textContent = srv.player.name + (srv.player.tgName ? '  ·  Telegram: ' + srv.player.tgName : '');
+  { const w = $('invWho'); w.textContent = ''; const nb = document.createElement('b'); nb.textContent = srv.player.name; w.appendChild(nb); if (srv.player.tgName) { const sm = document.createElement('small'); sm.textContent = 'Telegram · ' + srv.player.tgName; w.appendChild(sm); } }
   const mk = (list, box) => { box.innerHTML = ''; for (const [slot, label, ic, locked] of list) {
     if (locked) { const l = document.createElement('button'); l.className = 'eq lock'; l.disabled = true; l.title = label + ' (скоро)'; l.innerHTML = '<span class="ic">' + ico('lock') + '</span>'; box.appendChild(l); continue; }
     const it = invOf(slot), b = document.createElement('button'); b.className = 'eq' + (it ? ' full' : '') + (it && ['B', 'A', 'S'].includes(it.grade) ? ' hi' : '') + (invSlot === slot ? ' sel' : '');
@@ -1090,8 +1123,9 @@ function renderInv() {
     if (it) putIcon(b, it, slot, 72);
     box.appendChild(b); } };
   mk(EQ_L, $('eqL')); mk(EQ_R, $('eqR'));
+  const STAT_C = { attack: '#ff8a6b', defense: '#6bb6ff', hp: '#ff6b81', speed: '#ffd166', crit: '#ff9f43', dodge: '#7ee0c3' };
   const STAT_IC = { attack: ico('sword', '#ff8a6b'), defense: ico('shield', '#6bb6ff'), hp: ico('heart', '#ff6b81'), speed: ico('bolt', '#ffd166'), crit: ico('target', '#ff9f43'), dodge: ico('wind', '#7ee0c3') };
-  $('invStats').innerHTML = Object.keys(STAT_RU).map(k => '<div class="sp"><i>' + (STAT_IC[k] || '') + '</i><span>' + STAT_RU[k] + '</span><b>' + (srv.stats[k] || 0) + '</b></div>').join('');
+  $('invStats').innerHTML = Object.keys(STAT_RU).map(k => '<div class="sp" style="--c:' + (STAT_C[k] || '#8b93a7') + '"><i>' + (STAT_IC[k] || '') + '</i><span>' + STAT_RU[k] + '</span><b>' + (srv.stats[k] || 0) + '</b></div>').join('');
   const tabs = $('invTabs'); tabs.innerHTML = '';
   for (const [id, name] of INV_TABS) { const b = document.createElement('button'); b.textContent = name; b.className = invTab === id && !invSlot ? 'on' : ''; b.onclick = () => { invTab = id; invSlot = null; renderInv(); }; tabs.appendChild(b); }
   let list = srv.inventory.filter(i => invSlot ? i.slots.includes(invSlot) : invTab === 'all' || tabOf(i) === invTab);
@@ -1271,7 +1305,22 @@ function drawArena(g, w, h) {                            // вечерние р�
   for (let i = -14; i <= 14; i++) g.moveTo(cx + i * sw * .018, hor).lineTo(cx + i * sw * .2, bot);
   g.lineStyle(0);
 }
+function drawSanctum(g, w, h) {                           // экран персонажа: тёмный зал с тёплым световым пятном и постаментом
+  g.clear();
+  const top = [0x0d1020, 0x07080f], N = 40;
+  for (let i = 0; i < N; i++) { const t = i / (N - 1), c = (a, b, sh) => Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t); g.beginFill((c(top[0], top[1], 16) << 16) | (c(top[0], top[1], 8) << 8) | c(top[0], top[1], 0)).drawRect(0, h * i / N, w, h / N + 1).endFill(); }
+  const cx = w / 2, cy = h * 0.2;
+  for (let i = 14; i >= 1; i--) g.beginFill(0xf2b84b, 0.02 + 0.01 * (14 - i) / 14).drawEllipse(cx, cy, w * 0.62 * i / 14, h * 0.26 * i / 14).endFill();      // spotlight
+  g.lineStyle(1, 0xffffff, 0.035);
+  for (let x = -h; x < w + h; x += 26) { g.moveTo(x, 0).lineTo(x + h * 0.6, h * 0.6); }                                  // faint diagonal weave
+  g.lineStyle(0);
+  const fy = h * 0.355;
+  g.beginFill(0x000000, .35).drawEllipse(cx, fy + 4, w * 0.30, h * 0.036).endFill();
+  g.beginFill(0x1a2036).drawEllipse(cx, fy, w * 0.27, h * 0.03).endFill();
+  g.lineStyle(1.5, 0xf2b84b, .5).drawEllipse(cx, fy, w * 0.27, h * 0.03).lineStyle(1, 0xf2b84b, .25).drawEllipse(cx, fy, w * 0.2, h * 0.021).lineStyle(0);
+}
 function drawTown(g, w, h) {                             // главный экран / создание: городская площадь на закате
+  if (document.body.classList.contains('inv')) return drawSanctum(g, w, h);
   const hor = h * 0.5;                                     // the floor starts well above the characters' feet (they stand ON it, not on its far edge)
   g.clear();
   skyStrips(g, w, 0, hor, [0x5aa3d8, 0xa7d0ea, 0xf6dba8]);
