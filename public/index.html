@@ -1952,6 +1952,7 @@ class RigFighter {
     if (this.caster) { const n = (this.sw = (this.sw || 0) + 1); return this.clip(n % 2 ? /^cast 1$/i : /^cast 2$/i) || this.clip(/^cast/i) || this.clip(/^attack/i); }
     const { main, off } = this.loadout(), n = (this.sw = (this.sw || 0) + 1), has = re => this.clip(re);
     let v = 1 + Math.floor(Math.random() * 3); if (v === this.lastV) v = (v % 3) + 1; this.lastV = v;          // three swings per weapon, never the same one twice in a row
+    if (!(main === 'one' && off === 'one') && Math.random() < .1) { const k = has(new RegExp('^attack kick ' + (1 + Math.floor(Math.random() * 2)) + '$', 'i')); if (k) return k; }          // now and then a kick
     if (main === 'two') return has(new RegExp('^attack two handed ' + v + '$', 'i')) || has(/^attack two handed/i) || has(/^attack both hand/i);
     if (main === 'one' && off === 'one') { const w = (n % 2 ? 'main' : 'off'); return has(new RegExp('^attack both hand ' + v + '$', 'i')) || has(new RegExp('^attack ' + w + ' hand ' + v + '$', 'i')) || has(/^attack main hand/i); }          // two blades: the both-hands swing
     if (main === 'one') return has(new RegExp('^attack main hand ' + v + '$', 'i')) || has(/^attack main hand/i);
@@ -1965,10 +1966,17 @@ class RigFighter {
     else if (main === 'two') has(/^attack two handed/i).forEach(n => out.add(n));
     else if (main === 'one') { has(/^attack main hand/i).forEach(n => out.add(n)); if (off === 'one') has(/^attack off hand/i).forEach(n => out.add(n)); }
     else has(/^attack punch/i).forEach(n => out.add(n));
+    if (!this.caster) { has(/^attack both hand/i).forEach(n => out.add(n)); has(/^attack kick/i).forEach(n => out.add(n)); }
+    has(/^idle/i).forEach(n => out.add(n));
     if (off === 'shield' && this.blockName()) out.add(this.blockName());
     return [...out];
   }
   loadAnim(name) { return name ? this.rh.load(name) : Promise.resolve(false); }
+  async stance() {                                   // a fresh resting pose between blows (relaxed / wide / narrow / straight), never the one it already stands in
+    if (this.lock || this.hp <= 0 || this.dying || this.caster) return;
+    const o = this.A.meta.clips.map(c => c.name).filter(n => /^idle/i.test(n) && n !== this.cur); if (!o.length) return;
+    const n = o[Math.floor(Math.random() * o.length)]; await this.loadAnim(n); if (this.lock || this.hp <= 0 || this.dying) return; this.cur = n; this.play(n);
+  }
   play(name, once, hold) { if (!name) return; this.rh.play(name, { once: !!once, hold: !!hold, onEnd: once && !hold ? () => this.play(this.idleName()) : null }); }
   tick(dt) { if (performance.now() < hitStopUntil) return; this.rh.tick(dt * spd()); }
   flash(ms) { this.flt.matrix = [1, 0, 0, 0, .22, 0, .72, 0, 0, 0, 0, 0, .72, 0, 0, 0, 0, 0, 1, 0]; this.root.filters = [this.flt]; setTimeout(() => { this.root.filters = null; }, ms); }
@@ -2338,7 +2346,7 @@ async function strikeInner(a, d, ev) {
   const killing = !ev ? d.hp - dmg <= 0 : ev.hp[fighters.indexOf(d)] <= 0;
   for (let i = 0; i < hits; i++) {
     const atk = i === 0 ? pre : a.attackName(), last = i === hits - 1;
-    let ms = atk ? clipMs(atk) : 450; if (kind === 'two') ms *= 1.25;           // двуручное: долгий замах
+    let ms = atk ? clipMs(atk) : 450; if (kind === 'two' && !/kick/i.test(atk || '')) ms *= 1.25;           // двуручное: долгий замах
     if (atk) { await a.loadAnim(atk); a.play(atk, true); }
     if (a.rh) a.rh.emote('Attack', 600);
     Sfx.whoosh(kind === 'two'); trailStart(a, crit ? 0xffb347 : 0xdfeaff);
@@ -2436,6 +2444,7 @@ async function playLog(B, token) {
     if (dgWorld) renderDgSlots();
     await strike(fighters[ev.a], fighters[1 - ev.a], ev);
     if (foe && ev.t === 'hit' && fighters[ev.a] !== foe) { const left = ev.hp[1], mx = foe.maxHp || B.fighters[1].maxHp || 1; if (left > 0 && !low && left / mx < 0.3) { low = true; bark(foe, 'low'); } else if (left > 0 && Math.random() < 0.3) bark(foe, 'hit'); }
+    for (const f of fighters) if (f && f.stance && Math.random() < .6) f.stance();          // shift the stance while waiting
     await sleep(260 + Math.random() * 260);                              // people do not strike on a metronome
     liveI++;
   }
@@ -2834,12 +2843,16 @@ function gobBehind(on) {
 const homeLast = new Map();
 function homeAttack(A, items) {                       // the swing that matches what is held: two-hander / one-hander / dual wield / fists (same rules as in fights)
   const kind = slot => { const it = A.item(slot, (items || {})[slot]), c = it && it.weaponCategory; return c === 'TwoHanded' ? 'two' : c === 'OneHanded' ? 'one' : c === 'Shield' ? 'shield' : null; };
-  const main = kind('mainhand'), off = kind('offhand'), has = re => duelClip(A, re), st = homeLast.get(A) || (homeLast.set(A, { v: 0 }), homeLast.get(A));
+  const main = kind('mainhand'), off = kind('offhand'), has = re => duelClip(A, re); if (!(main === 'one' && off === 'one') && Math.random() < .1) { const k = has(new RegExp('^attack kick ' + (1 + Math.floor(Math.random() * 2)) + '$', 'i')); if (k) return k; }
+  const st = homeLast.get(A) || (homeLast.set(A, { v: 0 }), homeLast.get(A));
   let v = 1 + Math.floor(Math.random() * 3); if (v === st.v) v = (v % 3) + 1; st.v = v;
   if (main === 'two') return has(new RegExp('^attack two handed ' + v + '$', 'i')) || has(/^attack two handed/i) || has(/^attack both hand/i);
   if (main === 'one' && off === 'one') return has(new RegExp('^attack both hand ' + v + '$', 'i')) || has(new RegExp('^attack main hand ' + v + '$', 'i')) || has(/^attack main hand/i);
   if (main === 'one') return has(new RegExp('^attack main hand ' + v + '$', 'i')) || has(/^attack main hand/i);
   return has(new RegExp('^attack punch ' + v + '$', 'i')) || has(/^attack punch/i) || has(/^attack/i);
+}
+async function homeStance(v, A) {                    // a different resting pose after each exchange
+  try { if (!v || v.destroyed || !document.body.classList.contains('home')) return; const st = homeLast.get(A) || (homeLast.set(A, { v: 0 }), homeLast.get(A)), o = A.meta.clips.map(c => c.name).filter(n => /^idle/i.test(n) && n !== st.pose); if (!o.length) return; const n = o[Math.floor(Math.random() * o.length)]; await v.load(n); st.pose = n; v.play(n); } catch (e) { }
 }
 async function duelStrike(att, def, dir, attBody, defBody) {
   const a = homeAttack(attBody.rig, att === gobHero ? GOBLIN.items : (srv && srv.hero && srv.hero.items)) || duelClip(attBody.rig, /^attack main hand 1$/i) || duelClip(attBody.rig, /^attack/i), hit = duelClip(defBody.rig, /^hit$/i), idle = duelClip(attBody.rig, /^idle$/i);
@@ -2852,6 +2865,7 @@ async function duelStrike(att, def, dir, attBody, defBody) {
   if (def === gobHero) { setTimeout(dropLoot, 320); setTimeout(() => goblinHurt(), 300); } else { setTimeout(heroHurt, 300); if (Math.random() < .3) hSay('gob', goblinHead(), sayFrom(TAUNT)); }
   setTimeout(() => { if (hit && !def.destroyed) def.play(hit, { once: true, onEnd: () => def.play(duelClip(defBody.rig, /^idle$/i) || 'Idle') }); }, 260);
   setTimeout(() => { if (gobApp) gobApp.view.style.transform = 'scaleX(-1)'; }, 700);
+  setTimeout(() => { if (Math.random() < .7) homeStance(att, attBody.rig); if (Math.random() < .7) homeStance(def, defBody.rig); }, 1000);
 }
 (() => { const a = document.querySelector('.amb'); if (!a) return; for (let n = 0; n < 16; n++) { const m = document.createElement('i'); m.style.left = (Math.random() * 100) + '%'; m.style.setProperty('--d', (9 + Math.random() * 9).toFixed(1) + 's'); m.style.setProperty('--w', (-Math.random() * 14).toFixed(1) + 's'); m.style.setProperty('--x', ((Math.random() - .5) * 90).toFixed(0) + 'px'); a.appendChild(m); } })();
 // ---- home screen life: damage numbers and speech bubbles over the goblin / the hero
