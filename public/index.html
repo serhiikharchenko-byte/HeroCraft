@@ -1297,7 +1297,8 @@ const LOOK_NAMES = {
   facialhair: [tr('Щетина'), tr('Густая щетина'), tr('Усики'), tr('Усы'), tr('Эспаньолка'), tr('Короткая борода'), tr('Густая борода'), tr('Круглая бородка'), tr('Кудрявая борода'), tr('Бакенбарды'), tr('Бакенбарды и усы'), tr('Острые усы'), tr('Длинная борода'), tr('Клинышек'), tr('Клиновидная борода'), tr('Закрученные усы'), tr('Моржовые усы'), tr('Полная борода')]
 };          // readable names for the creator's numbered parts (items come as 00, 01 …), in the order of each slot's items
 const FEMALE_HAIR = new Set([4, 5, 11, 13, 14, 15, 16, 17, 18, 19, 20]);          // long / bob styles (indices in the hair slot): offered to women only
-const creatorItems = slot => slot.items.map((it, i) => ({ it, i })).filter(x => !(slot.id === 'hair' && manifest.bodyType === 'Male' && FEMALE_HAIR.has(x.i)));
+const LOUD_MOUTH = new Set([6, 18, 19, 20, 21, 22, 24, 28, 29]);          // snarls, shouts, open mouths, tongue: expressions, not resting faces
+const creatorItems = slot => slot.items.map((it, i) => ({ it, i })).filter(x => !(slot.id === 'hair' && manifest.bodyType === 'Male' && FEMALE_HAIR.has(x.i)) && !(slot.id === 'mouth' && LOUD_MOUTH.has(x.i)));
 const itemLabel = (slot, i) => { const n = LOOK_NAMES[slot.id]; return n && n.length === slot.items.length ? n[i] : ruLabel(slot) + ' ' + (i + 1); };
 const OPTIONAL = new Set(['facialhair']);   // creator slots that start empty (no beard); tattoos are equipment items now
 function buildAppearanceUI() {
