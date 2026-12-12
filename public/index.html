@@ -469,6 +469,7 @@
 </head>
 <body data-mode="create" class="dev">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-best" viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></symbol>
 <symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
 <symbol id="i-helmet" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3l-2.2 4H15v-3.5H9V19H6.2z"/><path d="M12 4v5"/></symbol>
 <symbol id="i-armor" viewBox="0 0 24 24"><path d="M8.5 3.5L3 6.5l2 5 3-1V21h8V10.5l3 1 2-5-5.5-3L14 5.5h-4z"/></symbol>
@@ -544,7 +545,7 @@
     <div id="inv">
       <div class="inv-top"><button id="invClose">←</button><b>Персонаж</b><span class="pw">БМ 🔥 <i id="invPow" style="font-style:normal">0</i></span></div>
       <div id="invWho" style="text-align:center;font-size:13px;opacity:.8;margin-top:-4px"></div>
-      <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg></button></div>
+      <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg></button><button id="btnBest" class="hb" type="button" title="Надеть лучшее" aria-label="Надеть лучшее"><svg class="si" viewBox="0 0 24 24"><use href="#i-best"/></svg></button></div>
       <div class="ped" aria-hidden="true"></div>
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
             <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
@@ -1139,6 +1140,22 @@ function renderInv() {
   const STAT_IC = { attack: ico('sword', '#ff8a6b'), defense: ico('shield', '#6bb6ff'), hp: ico('heart', '#ff6b81'), speed: ico('bolt', '#ffd166'), crit: ico('target', '#ff9f43'), dodge: ico('wind', '#7ee0c3') };
   const STAT_D = { attack: 'Сила удара: чем выше, тем больше урон.', defense: 'Снижает урон от каждого удара врага.', hp: 'Запас жизней: бой идёт, пока он не кончится.', speed: 'У кого выше — тот бьёт первым в раунде.', crit: 'Шанс критического удара (максимум 75%).', dodge: 'Шанс полностью избежать удара (максимум 60%).' };
   const PCT = { crit: 1, dodge: 1 }, MAXV = { attack: 120, defense: 80, hp: 600, speed: 60, crit: 75, dodge: 60 };
+  $('btnBest').onclick = async () => {
+    const sc = i => (i.stats.attack || 0) + (i.stats.defense || 0) + (i.stats.speed || 0) + (i.stats.crit || 0) + (i.stats.dodge || 0) + (i.stats.hp || 0) / 10;
+    const used = new Set(), plan = [];
+    for (const [slot, , , locked] of [...EQ_L, ...EQ_R]) {
+      if (locked) continue;
+      const cand = srv.inventory.filter(i => i.slots.includes(slot) && !used.has(i.id) && !i.listingId).sort((a, b) => sc(b) - sc(a) || GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade))[0], cur = invOf(slot);
+      if (!cand) { if (cur) used.add(cur.id); continue; }
+      used.add(cand.id);
+      if (!cur || cur.id !== cand.id) { if (!cur || sc(cand) > sc(cur)) plan.push([cand.id, slot]); else used.add(cur.id); }
+    }
+    if (!plan.length) { itoast('Уже надето лучшее'); return; }
+    $('btnBest').disabled = true; let ok = 0;
+    for (const [itemId, slot] of plan) { const r = await api('POST', '/api/equip', { itemId, slot }); if (r.ok) { srv = r.data; srv.__t = Date.now(); ok++; } }
+    $('btnBest').disabled = false; invSlot = null; renderInv(); await applyHero(srv.hero); renderHud();
+    itoast(ok ? 'Надето: ' + ok : 'Не удалось надеть');
+  };
   $('btnStats').onclick = () => {
     const P = srv.player, card = $('invCard'), pc = Math.min(100, Math.round(100 * P.exp / Math.max(1, P.expNeed)));
     card.innerHTML = '<h3>' + esc(P.name) + '</h3><div class="sub">Уровень ' + P.level + ' · БМ ' + P.power + ' · Кубки ' + P.rating + '</div>'
