@@ -639,7 +639,7 @@
   #chatSend { flex:none; width:48px; border-radius:12px; border:0; background:linear-gradient(#8bd24a,#5aa82a); color:#fff; font:20px var(--fnt); } #chatErr { min-height:16px; font:600 12px var(--fnt); color:#ffb4a8; margin:4px 2px 0; }
   .sidemenu button { position:relative; } .sidemenu button .bdg { position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e0493a; color:#fff; font:800 10px/16px var(--fnt); text-align:center; box-shadow:0 1px 0 #0006; }
   /* ===== character creator, cartoon skin (matches the pick screen) ===== */
-  body[data-mode=create] #panel { background:linear-gradient(#7a5a45, #5f4332) !important; border-top:5px solid #3b2112 !important; border-radius:22px 22px 0 0; box-shadow:0 -4px 0 #a8693a inset; padding:14px 14px 16px !important; color:#fff; }
+  body[data-mode=create] #panel { background:#6b4d3b !important; border-top:5px solid #3b2112 !important; border-radius:22px 22px 0 0; box-shadow:0 -4px 0 #a8693a inset; padding:14px 14px 16px !important; color:#fff; }
   body.battle.arena #stage { background:url(assets/bg/forest.png) center bottom / auto 130% no-repeat, #1fbf9f; }
   body.home:not(.inv) #stage { background:url(assets/bg/forest.png) center bottom / auto 130% no-repeat, #1fbf9f; }          /* home: the same flat forest, enlarged so the horizon sits above the heroes' feet */
   body[data-mode=create] #stage { box-shadow:inset 0 -6px 0 #2a170c55; background:url(assets/bg/forest.png) center bottom / cover no-repeat, #1fbf9f; }
@@ -674,14 +674,22 @@
   body[data-mode=create] #panel #bodyPresets button.bp.on { background:linear-gradient(#ffe08a, #f2b84b) !important; color:#3a2208 !important; text-shadow:none; }
   #btnFine { width:100%; min-height:30px !important; background:none !important; border:2px dashed #ffe9c466 !important; box-shadow:none !important; color:#ffe9c4 !important; font-size:12px !important; }
   #nickBox, #tab-name .nickrow { display:flex; gap:8px; } #tab-name .nickrow input { flex:1; min-width:0; box-sizing:border-box; padding:11px 12px; border-radius:11px; border:3px solid #2a170c; background:#fff7e3; color:#2a170c; font:700 16px var(--fnt); }
-  #btnRandName { flex:none; width:52px; min-height:0 !important; font-size:22px !important; background:linear-gradient(#5fb6ff, #2f7fd6) !important; border-color:#12356a !important; box-shadow:0 3px 0 #12356a !important; }
+  body[data-mode=create] #panel #btnRandName, #btnRandName { flex:none; width:56px; height:auto; border-radius:14px !important; min-height:0 !important; font-size:22px !important; background:linear-gradient(#6fc0ff, #3487dc) !important; border-color:#12356a !important; box-shadow:0 4px 0 #12356a, inset 0 2px 0 #ffffff55 !important; }
   #nickMsg { min-height:18px; font:700 12px var(--fnt); margin:6px 2px 2px; color:#ffb4a8; }
   #heroSum { display:flex; align-items:center; gap:10px; padding:9px 10px; margin:2px 0 12px; border-radius:14px; border:3px solid var(--bd); background:linear-gradient(135deg, var(--c1), var(--c2)); box-shadow:0 3px 0 var(--bd); color:#fff; }
   #heroSum .emb { width:34px; height:34px; border-radius:50%; background:#ffffff30; border:2px solid #ffffff90; display:grid; place-items:center; font-size:17px; flex:none; }
   #heroSum .tx { flex:1; min-width:0; } #heroSum .tx b { display:block; font:800 16px var(--fnt); } #heroSum .tx small { display:block; font:600 11px var(--fnt); opacity:.9; }
   #heroSum .rt { display:flex; flex-direction:column; gap:3px; flex:none; } #heroSum .rw { display:flex; gap:2px; } #heroSum .rw i { width:9px; height:9px; border-radius:2px; background:#00000055; } #heroSum .rw.a i.on { background:#ef4a3c; } #heroSum .rw.d i.on { background:#3d8bff; } #heroSum .rw.h i.on { background:#52d05a; }
   #heroSum.duelist { --c1:#e0568f; --c2:#a82a63; --bd:#6d1440; } #heroSum.guardian { --c1:#4fbf4b; --c2:#2f8a35; --bd:#1c5a22; } #heroSum.berserker { --c1:#e0493a; --c2:#a52a2a; --bd:#5e1414; }
-  #wizNav { position:sticky; bottom:-16px; z-index:5; margin:12px -14px -16px; padding:10px 14px 16px; background:linear-gradient(#5f433200, #5f4332 24%); } #wizNav > button { flex:1; } #wizNav > #btnBack { flex:none; width:54px; font-size:22px !important; background:linear-gradient(#e0568f, #a82a63) !important; border-color:#6d1440 !important; box-shadow:0 3px 0 #6d1440 !important; } #wizDots i.dn { cursor:pointer; } #wizNav > button[hidden] { display:none !important; }
+  #wizNav { position:sticky; bottom:-16px; z-index:5; margin:12px -14px -16px; padding:10px 14px 16px; background:linear-gradient(#6b4d3b00, #6b4d3b 26%); } #wizNav > button { flex:1; } #wizNav > #btnBack { flex:none; width:54px; font-size:22px !important; background:linear-gradient(#e0568f, #a82a63) !important; border-color:#6d1440 !important; box-shadow:0 3px 0 #6d1440 !important; } #wizDots i.dn { cursor:pointer; } #wizNav > button[hidden] { display:none !important; }
+  /* bottom action bar: every button the same height and the same chunky 3-D style */
+  body[data-mode=create] #secCreator { display:flex; flex-direction:column; min-height:100%; } body[data-mode=create] #wizNav { display:flex; align-items:stretch; gap:10px; margin-top:auto; }
+  body[data-mode=create] #btnRepick { display:none !important; }
+  body[data-mode=create] #wizNav > button { box-sizing:border-box; height:56px; min-height:56px !important; padding:0 10px !important; border-radius:16px !important; border-width:4px !important; font:800 17px var(--fnt) !important; letter-spacing:.02em; text-transform:uppercase; color:#fff !important; display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; -webkit-text-stroke:4px var(--sk); paint-order:stroke fill; text-shadow:none !important; border-color:var(--sk) !important; box-shadow:0 5px 0 var(--sk), inset 0 2px 0 #ffffff55 !important; transition:transform .08s, box-shadow .08s; }
+  body[data-mode=create] #wizNav > button:active { transform:translateY(3px); box-shadow:0 2px 0 var(--sk), inset 0 2px 0 #ffffff55 !important; }
+  body[data-mode=create] #wizNav > #btnBack { --sk:#6d1440; flex:none; width:56px; font-size:26px !important; background:linear-gradient(#ee6aa0, #b8306e) !important; }
+  body[data-mode=create] #wizNav > #btnRandomHero { --sk:#12356a; flex:1; background:linear-gradient(#6fc0ff, #3487dc) !important; }
+  body[data-mode=create] #wizNav > #btnNext, body[data-mode=create] #wizNav > #btnDone { --sk:#2c5a16; flex:1.35; background:linear-gradient(#93da52, #58a52a) !important; font-size:19px !important; }
   body[data-mode=boot] #panel, body[data-mode=boot] .mode-create { visibility:hidden; }
 </style>
 </head>
@@ -1351,7 +1359,7 @@ function buildAppearanceUI() {
 
     if (manifest.layers.some(l => l.slot === slot.id && l.tint === 'slot')) {
       const sw = document.createElement('div'); sw.className = 'sw'; box.appendChild(sw);
-      if (!slotColors[slot.id]) slotColors[slot.id] = '#ffffff';
+      if (!slotColors[slot.id]) slotColors[slot.id] = { hair: '#4a2c17', eyebrow: '#4a2c17', facialhair: '#4a2c17', eyes: '#3b5bdb' }[slot.id] || '#ffffff';          // sensible starting colours instead of white
       swatches(sw, HAIR_PRESETS, () => slotColors[slot.id], c => { slotColors[slot.id] = c; applyTints(); });
     }
   }
