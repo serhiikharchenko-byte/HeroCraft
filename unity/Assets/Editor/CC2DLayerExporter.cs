@@ -66,7 +66,7 @@ namespace CC2DPixiExport
         }
 
         // To export more slots (Hair, Skirt, ...) just add a line here.
-        internal const string ExporterBuild = "2026-12-12-r7 (quick probe, skinned mesh, tattoo mask)";
+        internal const string ExporterBuild = "2026-12-12-r8 (tattoo skin fix)";
         static readonly SlotDef[] SlotDefs =
         {
             new SlotDef("helmet",   "Helmet",   SlotCategory.Helmet),
@@ -1161,7 +1161,7 @@ namespace CC2DPixiExport
                     }
                 }
 
-                foreach (var j in jobs.Where(j => j.files.Count == 0 && j.slotIndex >= 0))
+                foreach (var j in jobs.Where(j => j.files.Count == 0 && j.slotIndex >= 0 && !jobs.Any(o => o != j && o.slotId == j.slotId && o.itemId == j.itemId && o.files.Count > 0)))
                     warnings.Add("Item '" + j.slotId + "/" + j.itemId + "' rendered NOTHING: candidates seen " + j.dbgCand + ", visible " + j.dbgVisible + ", non-empty captures " + j.dbgAlpha
                                  + (j.dbgVisible == 0 ? " (the renderers are hidden / have no sprite while this part is equipped)" : j.dbgAlpha == 0 ? " (renderers visible but the capture is empty)" : ""));
                 foreach (var d in selSlots.Where(d => d.cat == SlotCategory.Cape || d.cat == SlotCategory.Skirt))
@@ -1249,6 +1249,13 @@ namespace CC2DPixiExport
                 // base state: every ticked slot empty
                 foreach (var d in selSlots) viewer.EquipPart(d.cat, (Part)null);
                 if (job.part) viewer.EquipPart(selSlots[job.slotIndex].cat, job.part);
+                // tattoos / scars are painted ON the skin: the skin must be there, otherwise nothing is visible to capture
+                if (job.slotIndex >= 0 && selSlots[job.slotIndex].cat == SlotCategory.SkinDetails)
+                {
+                    Part skinPart;
+                    if (origParts.TryGetValue(SlotCategory.BodySkin, out skinPart) && skinPart) viewer.EquipPart(SlotCategory.BodySkin, skinPart);
+                    else { var anySkin = (PartList.Static.FindParts(SlotCategory.BodySkin) ?? new List<Part>()).FirstOrDefault(p => p && (p.supportedBody == null || !p.supportedBody.Any() || p.supportedBody.Contains(viewer.bodyType))); if (anySkin) viewer.EquipPart(SlotCategory.BodySkin, anySkin); }
+                }
                 if (job.masked) SetCols(selSlots[job.slotIndex].cat, job.nCol, -1);       // neutral (white) colours: the mask passes start from here
                 else if (job.slotIndex >= 0 && selSlots[job.slotIndex].palettable && s.palettes.Count > 0)
                 {
@@ -1291,7 +1298,7 @@ namespace CC2DPixiExport
                     // alpha = ink coverage, so the player can draw it in any colour on top of the skin
                     for (int i = 0; i < w.Length; i++)
                     {
-                        int lw = Lum(w[i]); float cov = lw > 0 ? Mathf.Clamp01(dk[0][i] / (float)lw) : 0f;
+                        float cov = Mathf.Clamp01(dk[0][i] / 255f);        // white ink vs black ink differ by alpha * 255
                         mask[i] = cov > 0.02f ? new Color32(255, 0, 0, (byte)(cov * w[i].a)) : default(Color32);
                     }
                     return;
