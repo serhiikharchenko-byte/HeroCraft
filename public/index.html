@@ -515,7 +515,8 @@
   body.home .bottomnav button { min-height:48px; font-size:9px; } body.home .bottomnav button .si { width:18px; height:18px; }
   .eq, .eq.lock, .it, .rs, .rr, .lt { border-radius:8px; } .eq::before, .it::before { border-radius:6px; }
   .eq, .eq.lock { box-shadow:inset 0 0 0 1px #05060c, 0 2px 6px #0008; } .eq.full { box-shadow:inset 0 0 0 1px #05060c, 0 0 10px -4px var(--gb); } .hb { border-radius:8px; width:32px; height:32px; box-shadow:none; }
-  .inv-tabs { border-radius:8px; } .inv-tabs button { border-radius:6px; font-size:11px; } .inv-panel { border-radius:12px 12px 0 0; }
+  .inv-tabs { border-radius:8px; flex-wrap:nowrap; gap:3px; padding:3px; } .inv-tabs button { border-radius:6px; font-size:10.5px; flex:1 1 0; min-width:0; padding:7px 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:0; }
+  @media (max-width:360px) { .inv-tabs button { font-size:10px; } } .inv-panel { border-radius:12px 12px 0 0; }
   #invDetail .card, .rankw .card { border-radius:12px 12px 0 0; } .afkw .card, #btResult .card { border-radius:12px; }
   .lt { padding:8px; } .lt span { font-size:9px; } .lt b { font-size:13px; } .lt i { width:20px; font-size:0; } .lt i .si { width:16px; height:16px; } .lt[style] i { color:var(--g); }
   .rk, .rk-me, .rk-x { border-radius:8px; } .lgi.s .si { width:20px; height:20px; }
@@ -1138,7 +1139,7 @@ const FAM_IC = { sword: '⚔️', dagger: '🗡️', greatsword: '🗡️', wara
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STAT_RU = { attack: tr('Атака'), defense: tr('Защита'), hp: tr('Здоровье'), speed: tr('Скорость'), crit: tr('Крит'), dodge: tr('Уклонение') };
 const GRADE_ORDER = ['S', 'A', 'B', 'C', 'D', 'NG'];
-const INV_TABS = [['all', tr('Все')], ['weapon', tr('Оружие')], ['armor', tr('Броня')], ['body', tr('Тату')]];
+const INV_TABS = [['all', tr('Все')], ['weapon', tr('Оружие')], ['armor', tr('Броня')], ['body', tr('Тату')], ['mat', tr('Материалы')]];
 let invTab = 'all', invSlot = null, invTimer = 0;
 const gcol = g => (srv && srv.grades && srv.grades[g] && srv.grades[g].color) || '#999';
 const gname = g => g === 'NG' ? '–' : g;
@@ -1265,10 +1266,10 @@ function renderInv() {
   };
   const tabs = $('invTabs'); tabs.innerHTML = '';
   for (const [id, name] of INV_TABS) { const b = document.createElement('button'); b.textContent = name; b.className = invTab === id && !invSlot ? 'on' : ''; b.onclick = () => { invTab = id; invSlot = null; renderInv(); }; tabs.appendChild(b); }
-  let list = srv.inventory.filter(i => invSlot ? i.slots.includes(invSlot) : invTab === 'all' || tabOf(i) === invTab);
+  let list = srv.inventory.filter(i => invSlot ? i.slots.includes(invSlot) : invTab === 'all' || (invTab !== 'mat' && tabOf(i) === invTab));
   list.sort((a, b) => GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade) || (a.equipped ? -1 : 0) - (b.equipped ? -1 : 0) || b.serial - a.serial);
   const grid = $('invGrid'); grid.innerHTML = '';
-  const stacks = !invSlot && invTab === 'all' ? stackCells() : [];
+  const stacks = !invSlot && (invTab === 'all' || invTab === 'mat') ? stackCells() : [];
   for (const st of stacks) { const d = document.createElement('div'); d.className = 'it stack'; d.title = st.name; d.innerHTML = '<span class="ic">' + st.ic + '</span><span class="cnt">' + st.n + '</span>'; d.onclick = () => showStack(st); grid.appendChild(d); }
   if (!list.length && !stacks.length) grid.innerHTML = '<div class="inv-empty">' + (invSlot ? tr('Нет подходящих предметов') : tr('Пусто — побеждай боссов, чтобы получить предметы')) + '</div>';
   for (const [i, it] of list.entries()) {

@@ -104,7 +104,7 @@
     'Гоблин-разведчик': 'Goblin Scout', 'Лесной волк': 'Forest Wolf', 'Скелет-страж': 'Skeleton Guard', 'Тёмная послушница': 'Dark Acolyte', 'Страж туннеля': 'Tunnel Guardian', 'Король подземелья': 'Dungeon King',
     'Здоровье на исходе — решайте: идти дальше или выйти': 'Health is running low: keep going or leave', 'Впереди: ': 'Ahead: ',
     'Стартовый комплект': 'Starter kit', 'Боевой топор': 'Battle axe', 'Боевой молот': 'War hammer',
-  'Краска': 'Paint', ' частей краски': ' paint parts', 'части': 'parts', 'Создать краску': 'Craft paint', 'Части краски': 'Paint parts', 'Тратится на перекраску предмета; каждая краска на предмете даёт бонус к характеристикам (+3% / +7% / +11%).': 'Spent on recolouring an item; each paint on an item boosts its stats (+3% / +7% / +11%).', 'Падают в АФК-режиме. ': 'They drop in AFK mode. ', ' частей = 1 краска.': ' parts = 1 paint.', 'Создана 1 краска': '1 paint crafted',
+  'Краска': 'Paint', ' частей краски': ' paint parts', 'части': 'parts', 'Материалы': 'Materials', 'Создать краску': 'Craft paint', 'Части краски': 'Paint parts', 'Тратится на перекраску предмета; каждая краска на предмете даёт бонус к характеристикам (+3% / +7% / +11%).': 'Spent on recolouring an item; each paint on an item boosts its stats (+3% / +7% / +11%).', 'Падают в АФК-режиме. ': 'They drop in AFK mode. ', ' частей = 1 краска.': ' parts = 1 paint.', 'Создана 1 краска': '1 paint crafted',
   'Перекраска тратит 1 краску. Цвета остаются на предмете.': 'Recolouring uses 1 paint. Colours stay on the item.',
   'Краски на предмете: ': 'Paints on item: ', 'следующая даёт +': 'the next gives +', 'к характеристикам': 'to stats', 'максимум, бонус +': 'maximum, bonus +',
   'У вас краски: ': 'Paint you have: ',
