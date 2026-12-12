@@ -23,7 +23,7 @@ namespace CC2DPixiExport
 {
     public class CC2DRigExporter : EditorWindow
     {
-        internal const string Build = "2026-12-12-rig1";
+        internal const string Build = "2026-12-12-rig2";
 
         sealed class SlotInfo
         {
@@ -125,6 +125,17 @@ namespace CC2DPixiExport
             finally { RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt); Object.DestroyImmediate(t2); }
         }
 
+        // crop a rect given in the sprite's texture space from a texture of another resolution (nearest sampling), output w*h
+        static Color32[] CropScaled(Color32[] src, int sw, int sh, float sx, float sy, int x, int y, int w, int h)
+        {
+            var o = new Color32[w * h];
+            for (int j = 0; j < h; j++)
+            {
+                int py = Mathf.Clamp((int)((y + j + 0.5f) * sy), 0, sh - 1);
+                for (int i = 0; i < w; i++) { int px = Mathf.Clamp((int)((x + i + 0.5f) * sx), 0, sw - 1); o[j * w + i] = src[py * sw + px]; }
+            }
+            return o;
+        }
         static Color32[] Crop(Color32[] src, int sw, int sh, int x, int y, int w, int h)
         {
             var o = new Color32[w * h];
@@ -239,6 +250,7 @@ namespace CC2DPixiExport
             readonly List<Transform> bones = new List<Transform>();
             readonly Dictionary<SlotCategory, HashSet<Renderer>> tintSet = new Dictionary<SlotCategory, HashSet<Renderer>>();
             readonly List<string> warnings = new List<string>();
+            int resampled;
             Mini snap;
 
             public Body(CC2DRigExporter s, BodyType bt, string dir) { this.s = s; this.bt = bt; this.dir = dir; v = s.viewer; root = v.transform; }
@@ -298,7 +310,7 @@ namespace CC2DPixiExport
                 sb.Append(",\"clips\":[" + string.Join(",", clipsJson.ToArray()) + "]");
                 sb.Append(",\"warnings\":[" + string.Join(",", warnings.Select(Q).ToArray()) + "]}");
                 File.WriteAllText(Path.Combine(dir, "rig.json"), sb.ToString(), new UTF8Encoding(false));
-                log.AppendLine(bt + ": " + rends.Count + " renderers, " + bones.Count + " bones, " + itemsTotal + " items, " + clipsJson.Count + " clips, " + warnings.Count + " warnings -> " + dir);
+                log.AppendLine(bt + ": " + rends.Count + " renderers, " + bones.Count + " bones, " + itemsTotal + " items, " + clipsJson.Count + " clips, " + warnings.Count + " warnings, " + resampled + " masks resampled -> " + dir);
                 foreach (var w in warnings.Take(40)) log.AppendLine("   ! " + w);
                 snap.RestorePose(); snap.RestoreVis();
             }
@@ -422,8 +434,8 @@ namespace CC2DPixiExport
                                 if (!cache.TryGetValue(maskTex, out mfull)) { mfull = ReadTexture(maskTex, true, out mw, out mh); cache[maskTex] = mfull; dims[maskTex] = new[] { mw, mh }; }
                                 mw = dims[maskTex][0]; mh = dims[maskTex][1];
                                 float sx = mw / (float)sw, sy = mh / (float)sh;
-                                c.mpx = Crop(mfull, mw, mh, Mathf.RoundToInt(x * sx), Mathf.RoundToInt(y * sy), cw, ch);       // same size as the sprite crop (mask resolution == texture resolution in CC2D)
-                                if (Mathf.Abs(sx - 1f) > 0.01f || Mathf.Abs(sy - 1f) > 0.01f) { c.mpx = null; warnings.Add("Item " + (sl != null ? sl.id : "") + "/" + id + ": mask resolution differs from the texture - mask skipped."); }
+                                c.mpx = CropScaled(mfull, mw, mh, sx, sy, x, y, cw, ch);       // mask may have another resolution than the texture: resampled to the sprite size
+                                if (Mathf.Abs(sx - 1f) > 0.01f || Mathf.Abs(sy - 1f) > 0.01f) resampled++;
                             }
                         }
                         it.crops.Add(c);
