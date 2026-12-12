@@ -2359,7 +2359,7 @@ async function playLog(B, token) {
   return token === battleToken;
 }
 async function showBattle(B) {
-  const token = ++battleToken; camReset(); timeK = 1; dgWorld = false; corridor = B.kind === 'dungeon'; sceneK = corridor ? 0.58 : 1; corridorTheme = themeOfFloor(B.floor || 1); corridorThemeAt = () => corridorTheme; dgDestroy();
+  const token = ++battleToken; camReset(); timeK = 1; dgWorld = false; corridor = B.kind === 'dungeon'; sceneK = corridor ? 0.74 : 1; corridorTheme = themeOfFloor(B.floor || 1); corridorThemeAt = () => corridorTheme; dgDestroy();
   closeScreens(); document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
   $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
@@ -2524,7 +2524,7 @@ async function dgEnter() {
   try {
     if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
     const run = dgInfo && dgInfo.run; if (!run) return; const w = app.screen.width;
-    camReset(); timeK = 1; replayId = null; dgMode = true; corridor = true; sceneK = 0.58; dgWorld = true; dgPhase = 'run'; dgDestroy();
+    camReset(); timeK = 1; replayId = null; dgMode = true; corridor = true; sceneK = 0.74; dgWorld = true; dgPhase = 'run'; dgDestroy();
     closeScreens(); document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
     $('btResult').hidden = true; $('btLoading').hidden = false; $('btLoading').textContent = tr('Загрузка подземелья…'); $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
     for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); } fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx);
