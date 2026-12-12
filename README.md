@@ -67,3 +67,6 @@ See `docs/ARCHITECTURE.md`.
 
 ### Progression targets (balance)
 Full gear set adds flat power: NG ≈ +64 (≈ 6 levels), D ≈ +129 (≈ 12 levels), C ≈ +232 (≈ 22 levels); a level is ≈ 10 power. Intended path: NG kit for the first minutes (boss 1–2), D by week 1 (skeleton / dark mage), C by weeks 2–3 (fire giant, dungeon boss). Grade multipliers: D ×1.8, C ×3.2; C rolls 2 bonus stats. Bosses and dungeon floors are tuned to that ladder (dungeon: NG ≈ floor 6, D ≈ floor 9, C clears the boss).
+
+### Hero pick screen
+New players first see a cartoon "Choose your hero" screen: three class cards (portrait rendered from the real rig with the class' starter weapon, bar ratings for damage / armor / health from `classes.json` → `rating`, 1–6 segments) and a START button; then the looks editor (gender, skin, face, hair, nickname). "← Change class" returns to the cards.

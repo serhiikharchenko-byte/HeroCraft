@@ -582,6 +582,43 @@
 
   /* finale: the curtain turns transparent and the REAL hero on the home screen plays a rig animation (see heroIntro) */
   #boot.ready { background:transparent; transition:background .6s ease; } #boot.ready > * { opacity:0; transition:opacity .45s ease; }
+
+  /* ===== hero pick screen (cartoon style): wooden plank, three coloured class cards with bar ratings, a big START button ===== */
+  #pick { position:fixed; inset:0; z-index:4000; display:none; flex-direction:column; align-items:center; padding:calc(14px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom)); gap:12px; overflow:hidden;
+    background:linear-gradient(#5fc4cf 0, #8fe0df 22%, #8fe0df 22.5%, #7a5a45 22.5%, #6b4d3a 100%); }
+  body.picking #pick { display:flex; }
+  #pick::before { content:''; position:absolute; left:0; right:0; top:0; height:22.5%; background:
+      radial-gradient(ellipse 120px 70px at 12% 100%, #1f6b4d 0 98%, transparent 100%), radial-gradient(ellipse 150px 90px at 70% 100%, #1f6b4d 0 98%, transparent 100%),
+      repeating-linear-gradient(90deg, transparent 0 46px, #3a9aa733 46px 62px); pointer-events:none; }
+  #pick::after { content:''; position:absolute; left:0; right:0; top:calc(22.5% - 10px); height:12px; background:repeating-linear-gradient(90deg, #3f9a45 0 9px, #53b84f 9px 15px); border-bottom:3px solid #2a6b2f; pointer-events:none; }
+  #pick .earth { position:absolute; left:0; right:0; top:22.5%; bottom:0; pointer-events:none; background:radial-gradient(ellipse 60px 34px at 10% 30%, #5a402f 0 90%, transparent), radial-gradient(ellipse 80px 40px at 88% 55%, #5a402f 0 90%, transparent), radial-gradient(ellipse 70px 36px at 30% 85%, #5a402f 0 90%, transparent); opacity:.7; }
+  #pick .plank { position:relative; z-index:1; margin-top:6px; padding:12px 34px; border-radius:12px; border:4px solid #3b2112; background:linear-gradient(#a8693a, #8a5028 55%, #7a4421); box-shadow:0 5px 0 #2a170c, inset 0 2px 0 #d49a63aa; }
+  #pick .plank::before, #pick .plank::after { content:''; position:absolute; top:50%; width:9px; height:9px; margin-top:-5px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #f0d3a8, #8a5a30 70%); border:1px solid #2a170c; }
+  #pick .plank::before { left:10px; } #pick .plank::after { right:10px; }
+  .cart { font-family:var(--fnt); font-weight:800; color:#fff; -webkit-text-stroke:5px #2a170c; paint-order:stroke fill; text-shadow:0 3px 0 #2a170c; letter-spacing:.02em; }
+  #pick .plank b { font-size:23px; text-transform:uppercase; }
+  #pick .gsw { position:relative; z-index:1; display:flex; gap:6px; } #pick .gsw button { min-width:96px; white-space:nowrap; display:flex; align-items:center; justify-content:center; gap:4px; min-height:0; padding:6px 12px; border-radius:20px; border:3px solid #2a170c; background:#ffffff33; color:#fff; font:800 13px var(--fnt); box-shadow:0 3px 0 #2a170c; } #pick .gsw button.on { background:linear-gradient(#ffe08a,#f2b84b); color:#3a2208; }
+  #pickCards { position:relative; z-index:1; width:100%; max-width:460px; flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px; min-height:0; }
+  .pc { position:relative; flex:1 1 0; max-height:172px; min-height:100px; border-radius:16px; border:4px solid var(--bd); background:linear-gradient(135deg, var(--c1), var(--c2)); box-shadow:0 5px 0 var(--bd), inset 0 0 0 2px #ffffff40; padding:0; cursor:pointer; text-align:left; overflow:visible; transition:transform .15s, filter .15s; color:#fff; -webkit-tap-highlight-color:transparent; }
+  .pc::before { content:''; position:absolute; inset:0; border-radius:12px; background:radial-gradient(circle at 24% 55%, #ffffff55 0, transparent 52%), repeating-conic-gradient(from 0deg at 24% 55%, #ffffff14 0 8deg, transparent 8deg 16deg); pointer-events:none; }
+  .pc .emb { position:absolute; left:8px; top:8px; width:30px; height:30px; border-radius:50%; background:#ffffff30; border:2px solid #ffffff90; display:grid; place-items:center; font-size:15px; z-index:3; }
+  .pc canvas, .pc img.por { position:absolute; left:6px; bottom:2px; width:42%; height:112%; object-fit:contain; object-position:center bottom; z-index:2; pointer-events:none; filter:drop-shadow(0 3px 0 #0005); -webkit-mask-image:linear-gradient(#000 78%, transparent); mask-image:linear-gradient(#000 78%, transparent); }
+  .pc .nm { position:absolute; left:14%; top:-12px; font-size:23px; z-index:4; max-width:70%; white-space:nowrap; } .pc .nm { -webkit-text-stroke:5px var(--bd); text-shadow:0 3px 0 var(--bd); }
+  .pc .rt { position:absolute; right:10px; top:20px; bottom:26px; width:52%; display:flex; flex-direction:column; justify-content:center; gap:8px; z-index:3; }
+  .pc .rw { display:flex; align-items:center; gap:6px; height:24px; padding:0 8px; border-radius:7px; background:#0006; font:800 10px var(--fnt); letter-spacing:.04em; text-transform:uppercase; color:#f4ead8; }
+  .pc .rw svg { width:13px; height:13px; flex:none; } .pc .rw span { flex:1; text-align:left; }
+  .pc .sg { display:flex; gap:3px; } .pc .sg i { width:11px; height:13px; border-radius:2px; background:#00000055; box-shadow:inset 0 0 0 1px #0004; } .pc .rw.a .sg i.on { background:#ef4a3c; } .pc .rw.d .sg i.on { background:#3d8bff; } .pc .rw.h .sg i.on { background:#52d05a; }
+  .pc .rw.a svg { color:#ef4a3c; } .pc .rw.d svg { color:#3d8bff; } .pc .rw.h svg { color:#52d05a; }
+  .pc .ds { position:absolute; right:10px; bottom:6px; width:52%; text-align:center; font:700 10px/1.15 var(--fnt); color:#ffffffe6; text-shadow:0 1px 0 #0009; z-index:3; }
+  .pc.sel { transform:scale(1.03); filter:brightness(1.08) saturate(1.1); box-shadow:0 5px 0 var(--bd), 0 0 0 3px #fff, 0 0 22px 4px #ffe08a99; }
+  .pc .hand { position:absolute; right:2px; bottom:-26px; font-size:34px; z-index:6; display:none; animation:handTap 1s ease-in-out infinite; filter:drop-shadow(0 3px 0 #0006); pointer-events:none; }
+  #pickCards.hint .pc:nth-child(2) .hand { display:block; } @keyframes handTap { 0%,100% { transform:translate(0,0) rotate(-12deg); } 50% { transform:translate(-8px,-8px) rotate(-12deg); } }
+  .pc.duelist { --c1:#e0568f; --c2:#a82a63; --bd:#6d1440; } .pc.guardian { --c1:#4fbf4b; --c2:#2f8a35; --bd:#1c5a22; } .pc.berserker { --c1:#e0493a; --c2:#a52a2a; --bd:#5e1414; }
+  #pickStart { position:relative; z-index:1; flex:none; height:auto; min-height:0; width:min(78%,360px); padding:12px 0 14px; border-radius:16px; border:4px solid #2c5a16; background:linear-gradient(#8bd24a, #5aa82a); box-shadow:0 5px 0 #2c5a16, inset 0 2px 0 #c8f08a99; font-size:26px; text-transform:uppercase; cursor:pointer; transition:filter .2s, transform .1s; }
+  #pickStart:active:not(:disabled) { transform:translateY(3px); box-shadow:0 2px 0 #2c5a16; } #pickStart:disabled { filter:grayscale(.55) brightness(.8); cursor:default; }
+  #pickStart span { -webkit-text-stroke:5px #2c5a16; paint-order:stroke fill; }
+  #pick.leave { animation:pickOut .35s ease-in both; } @keyframes pickOut { to { opacity:0; transform:translateY(-14px) scale(.98); } }
+  body.picking #panel { visibility:hidden; } body.picked #classCards, body.picked #lblClass { display:none; } #btnRepick { margin:0 0 8px; width:100%; }
   body[data-mode=boot] #panel, body[data-mode=boot] .mode-create { visibility:hidden; }
 </style>
 </head>
@@ -623,18 +660,24 @@
 <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8.5h10.5a2.5 2.5 0 1 0-2.5-2.5M3 12.5h15a2.5 2.5 0 1 1-2.5 2.5M3 16.5h7"/></symbol>
 </defs></svg>
 
+<div id="pick"><div class="earth"></div>
+  <div class="plank"><b class="cart">Выбери героя</b></div>
+  <div class="gsw" id="pickGender"></div>
+  <div id="pickCards" class="hint"></div>
+  <button id="pickStart" class="cart" disabled><span>Начать</span></button></div>
 <div id="app">
   <div id="panel">
     <!-- ===== создание персонажа (один раз) ===== -->
     <div class="mode-create" id="secCreator">
       <h3>Создание персонажа</h3>
+      <button id="btnRepick" type="button">← Сменить класс</button>
       <div class="tabs" id="tabs">
-        <button data-t="class" class="on">Класс</button><button data-t="body">Тело</button><button data-t="face">Лицо</button><button data-t="hair">Причёска</button>
+        <button data-t="class" class="on">Герой</button><button data-t="body">Тело</button><button data-t="face">Лицо</button><button data-t="hair">Причёска</button>
       </div>
       <div id="tab-class">
         <div class="lbl">Пол</div><div class="seg" id="segBody"></div>
         <div class="hint" id="bodyHint"></div>
-        <div class="lbl">Класс</div>
+        <div class="lbl" id="lblClass">Класс</div>
         <div id="classCards"></div>
         <div id="classWeapons"></div>
         <div class="hint" id="classHint"></div>
@@ -1064,7 +1107,7 @@ async function startWithBodies() {
   await authReady; Boot.set(.82);
   if (!srv) { status(tr('Нет связи с сервером. Откройте игру через Telegram.'), true); Boot.finish(); return; }
   if (serverHero) { try { await applyHero(serverHero); Boot.set(.95); setMode('game'); Boot.finish(heroIntro); return; } catch (e) { console.warn(e); } }
-  setMode('create'); Boot.finish();
+  setMode('create'); Boot.finish(); openPick();
 }
 
 function buildBodySeg() {
@@ -1083,6 +1126,48 @@ function buildBodySeg() {
   bodies.forEach((b, i) => { if (!defs.some(d => d[0] === b.manifest.bodyType)) { const btn = document.createElement('button'); btn.textContent = b.manifest.bodyType || 'Body'; btn.dataset.i = i; btn.onclick = () => applyBody(i); seg.appendChild(btn); } });
   $('bodyHint').textContent = missing.length ? `${tr('Не экспортирован: ')}{missing.join(', ')}${tr('. В Unity включите «Export BOTH genders» и экспортируйте снова (папки male/ и female/).')}.` : '';
 }
+
+// ------------------------------------------------------------------ hero pick screen: choose a class (cartoon cards with bar ratings), then customise the looks
+const thumbCache = {}; let pickSel = null, pickTok = 0;
+const PICK_ROWS = [['a', 'attack', tr('Урон'), '#i-sword'], ['d', 'defense', tr('Броня'), '#i-shield'], ['h', 'hp', tr('Здоровье'), '#i-heart']];
+const ratingOf = id => { const c = srv && srv.classes && srv.classes[id]; return (c && c.rating) || { attack: 4, defense: 4, hp: 4 }; };
+async function classThumb(id) {          // a bust of the hero holding this class' starter weapon, rendered from the real rig
+  const b = bodies[bodyIdx], key = b.manifest.bodyType + id + skinColor; if (thumbCache[key]) return thumbCache[key];
+  const keep = heroClass; heroClass = id; enforceClass(); const look = rigLook(); heroClass = keep; enforceClass();
+  const h = await Rig.RigHero.create(b.rig, look); await h.load('Idle'); await h.play('Idle'); h.autoBlink = false; h.root.position.set(0, 0); h.setSliders(look.sliders || null);
+  try {
+    const fr = h.faceRect(); if (!fr) return null; const W = 300, H = 300, side = fr.w * 3.8, k = W / side, cx = fr.x + fr.w / 2, cy = fr.y + fr.h * 0.5;
+    const rt = PIXI.RenderTexture.create({ width: W, height: H }), m = new PIXI.Matrix(k, 0, 0, k, W / 2 - cx * k, H * 0.27 - cy * k);
+    app.renderer.render(h.root, { renderTexture: rt, transform: m, clear: true });
+    const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(app.renderer.extract.canvas(rt), 0, 0); rt.destroy(true);
+    return (thumbCache[key] = c.toDataURL('image/png'));
+  } finally { h.destroy(); }
+}
+function renderPick() {
+  const box = $('pickCards'), tok = ++pickTok; box.innerHTML = '';
+  for (const c of CLASSES) {
+    const r = ratingOf(c.id), b = document.createElement('button'); b.type = 'button'; b.className = 'pc ' + c.id + (pickSel === c.id ? ' sel' : ''); b.dataset.id = c.id;
+    b.innerHTML = '<span class="emb">' + c.icon + '</span><img class="por" alt=""><b class="nm cart">' + c.name + '</b><div class="rt">' +
+      PICK_ROWS.map(([cl, k, lab, ic]) => '<div class="rw ' + cl + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><use href="' + ic + '"/></svg><span>' + lab + '</span><div class="sg">' + Array.from({ length: 6 }, (_, i) => '<i' + (i < (r[k] || 0) ? ' class="on"' : '') + '></i>').join('') + '</div></div>').join('') +
+      '</div><div class="ds">' + c.desc + '</div><span class="hand">👆</span>';
+    b.onclick = () => { pickSel = c.id; box.classList.remove('hint'); box.querySelectorAll('.pc').forEach(x => x.classList.toggle('sel', x === b)); $('pickStart').disabled = false; try { Sfx.step(); } catch (e) { } };
+    box.appendChild(b);
+    classThumb(c.id).then(url => { if (url && tok === pickTok) b.querySelector('.por').src = url; }).catch(e => console.warn('[pick]', e));
+  }
+  $('pickStart').disabled = !pickSel;
+  const g = $('pickGender'); g.innerHTML = '';
+  for (const [bt, label] of [['Male', tr('♂ Мужской')], ['Female', tr('♀ Женский')]]) {
+    const i = bodies.findIndex(x => x.manifest.bodyType === bt); if (i < 0) continue;
+    const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = label; btn.className = i === bodyIdx ? 'on' : '';
+    btn.onclick = async () => { if (i === bodyIdx) return; await applyBody(i); renderPick(); }; g.appendChild(btn);
+  }
+}
+function openPick() { document.body.classList.add('picking'); document.body.classList.remove('picked'); renderPick(); }
+$('pickStart').onclick = () => {
+  if (!pickSel) return; setClass(pickSel); const p = $('pick'); p.classList.add('leave');
+  setTimeout(() => { p.classList.remove('leave'); document.body.classList.remove('picking'); document.body.classList.add('picked'); showTab('class'); }, 340);
+};
+$('btnRepick').onclick = () => { pickSel = heroClass; openPick(); };
 
 async function applyBody(i) {
   bodyIdx = i;
