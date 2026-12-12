@@ -174,9 +174,8 @@
   .eq .ic { line-height:1; } .eq small { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .eq .gr { position:absolute; text-align:center; }
   .inv-panel { position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column; padding:10px 10px calc(10px + env(safe-area-inset-bottom)); }
-  #paintBar { display:flex; align-items:center; gap:8px; padding:6px 8px; margin-bottom:6px; border:1px solid var(--line); border-radius:8px; background:var(--panel); font:600 12px var(--fnt); }
-  #paintBar .pb { flex:1; min-width:0; } #paintBar .pbar { height:6px; border-radius:3px; background:#ffffff1a; margin-top:4px; overflow:hidden; } #paintBar .pbar i { display:block; height:100%; background:linear-gradient(90deg,#e0457b,#f2b134,#3fb8af); }
-  #paintBar button { flex:none; padding:6px 10px; font-size:12px; } .it .pn { position:absolute; right:3px; bottom:3px; font:800 9px var(--fnt); color:#7ee0a0; text-shadow:0 1px 0 #000; }
+  .it.stack .ic { font-size:34px; } .it .cnt { position:absolute; right:5px; bottom:4px; font:800 12px var(--fnt); color:#fff; text-shadow:0 1px 0 #000, 0 0 4px #000; }
+  .it .pn { position:absolute; right:3px; bottom:3px; font:800 9px var(--fnt); color:#7ee0a0; text-shadow:0 1px 0 #000; }
   .inv-tabs { display:flex; } .inv-tabs button { flex:1; }
   .inv-tabs button.on { border-color:#7a2e08; }
   .inv-grid { flex:1; overflow:auto; display:grid; align-content:start; }
@@ -611,7 +610,7 @@
       <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg></button><button id="btnRune" class="hb" type="button" title="Руны" aria-label="Руны"><svg class="si" viewBox="0 0 24 24"><use href="#i-rune"/></svg></button><button id="btnBest" class="hb" type="button" title="Надеть лучшее" aria-label="Надеть лучшее"><svg class="si" viewBox="0 0 24 24"><use href="#i-best"/></svg></button></div>
       <div class="ped" aria-hidden="true"></div>
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
-            <div class="inv-panel"><div id="paintBar"></div><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
+            <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
       <div id="invDetail" hidden><div class="card" id="invCard"></div></div>
       <div id="invToast"></div>
     </div>
@@ -1168,18 +1167,30 @@ async function invIconUrl(it, slot, px) {
 function putIcon(host, it, slot, px) {
   invIconUrl(it, slot, px).then(u => { if (!u || !host.isConnected) return; const old = host.querySelector('.ic'); const im = new Image(); im.className = 'icimg'; im.src = u; im.alt = ''; if (old) old.replaceWith(im); });
 }
-function renderPaintBar() {
-  const box = $('paintBar'), P = srv.paint, parts = srv.balances.paintparts || 0, n = srv.balances.paint || 0;
-  box.innerHTML = '<span style="font-size:18px">🎨</span><div class="pb">' + tr('Краска') + ': <b>' + n + '</b> · ' + tr('части') + ' ' + Math.min(parts, P.perPaint) + '/' + P.perPaint + '<div class="pbar"><i style="width:' + Math.min(100, Math.round(100 * parts / P.perPaint)) + '%"></i></div></div><button id="btnCraftPaint"' + (parts >= P.perPaint ? ' class="primary"' : ' disabled') + '>' + tr('Создать') + '</button>';
-  $('btnCraftPaint').onclick = async e => {
-    e.target.disabled = true; const r = await api('POST', '/api/paint/craft'); if (!r.ok) { itoast(r.message || tr('Не удалось')); renderPaintBar(); return; }
-    srv = r.data; srv.__t = Date.now(); renderInv(); itoast(tr('Создана 1 краска'));
+// stackable materials: every kind collapses into ONE inventory slot with a counter
+function stackCells() {
+  const P = srv.paint, parts = srv.balances.paintparts || 0, n = srv.balances.paint || 0, out = [];
+  if (n > 0) out.push({ ic: '🎨', n, name: tr('Краска'), desc: tr('Тратится на перекраску предмета; каждая краска на предмете даёт бонус к характеристикам (+3% / +7% / +11%).') });
+  if (parts > 0) out.push({ ic: '🧪', n: parts, name: tr('Части краски'), desc: tr('Падают в АФК-режиме. ') + P.perPaint + tr(' частей = 1 краска.'), craft: parts >= P.perPaint });
+  return out;
+}
+function showStack(st) {
+  const P = srv.paint, card = $('invCard');
+  card.innerHTML = '<h3>' + st.ic + ' ' + st.name + ' ×' + st.n + '</h3><div class="sub">' + st.desc + '</div>' +
+    (st.craft !== undefined ? '<div class="xpb"><i style="width:' + Math.min(100, Math.round(100 * st.n / P.perPaint)) + '%"></i><span>' + Math.min(st.n, P.perPaint) + ' / ' + P.perPaint + '</span></div>' : '') +
+    '<div class="row">' + (st.craft !== undefined ? '<button class="primary" data-a="cr"' + (st.craft ? '' : ' disabled') + '>' + tr('Создать краску') + '</button>' : '') + '<button data-a="x">' + tr('Закрыть') + '</button></div>';
+  card.onclick = async e => {
+    const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+    if (a === 'x') { $('invDetail').hidden = true; return; }
+    e.target.disabled = true; const r = await api('POST', '/api/paint/craft');
+    if (!r.ok) { itoast(r.message || tr('Не удалось')); e.target.disabled = false; return; }
+    srv = r.data; srv.__t = Date.now(); $('invDetail').hidden = true; renderInv(); itoast(tr('Создана 1 краска'));
   };
+  $('invDetail').hidden = false;
 }
 function renderInv() {
   if (!srv) return;
   $('btnReset').hidden = !srv.canReset;
-  renderPaintBar();
   $('invPow').textContent = srv.player.power;
   { const w = $('invWho'); w.textContent = ''; const nb = document.createElement('b'); nb.textContent = srv.player.name; w.appendChild(nb); if (srv.player.tgName) { const sm = document.createElement('small'); sm.textContent = 'Telegram · ' + srv.player.tgName; w.appendChild(sm); } }
   const mk = (list, box) => { box.innerHTML = ''; for (const [slot, label, ic, locked] of list) {
@@ -1257,7 +1268,9 @@ function renderInv() {
   let list = srv.inventory.filter(i => invSlot ? i.slots.includes(invSlot) : invTab === 'all' || tabOf(i) === invTab);
   list.sort((a, b) => GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade) || (a.equipped ? -1 : 0) - (b.equipped ? -1 : 0) || b.serial - a.serial);
   const grid = $('invGrid'); grid.innerHTML = '';
-  if (!list.length) grid.innerHTML = '<div class="inv-empty">' + (invSlot ? tr('Нет подходящих предметов') : tr('Пусто — побеждай боссов, чтобы получить предметы')) + '</div>';
+  const stacks = !invSlot && invTab === 'all' ? stackCells() : [];
+  for (const st of stacks) { const d = document.createElement('div'); d.className = 'it stack'; d.title = st.name; d.innerHTML = '<span class="ic">' + st.ic + '</span><span class="cnt">' + st.n + '</span>'; d.onclick = () => showStack(st); grid.appendChild(d); }
+  if (!list.length && !stacks.length) grid.innerHTML = '<div class="inv-empty">' + (invSlot ? tr('Нет подходящих предметов') : tr('Пусто — побеждай боссов, чтобы получить предметы')) + '</div>';
   for (const [i, it] of list.entries()) {
     const d = document.createElement('div'); d.className = 'it' + (it.equipped ? ' on' : '') + (['B', 'A', 'S'].includes(it.grade) ? ' hi' : ''); d.style.setProperty('--i', Math.min(i, 19)); gradeVars(d, it.grade);
     const dots = it.colors ? '<span class="dots">' + [it.colors.c1, it.colors.c2, it.colors.c3].filter(Boolean).map(c => '<i style="background:' + c + '"></i>').join('') + '</span>' : '';
