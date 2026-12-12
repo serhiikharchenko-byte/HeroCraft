@@ -479,17 +479,26 @@
   .lt b { flex:1; min-width:0; text-align:right; font:800 14px var(--fnt); color:#fff; overflow:hidden; text-overflow:ellipsis; } .lt[style] b { color:var(--g); }
   #btResult .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #btResult .row button { white-space:nowrap; padding:0 6px; } #btResult .row .primary, #btInv[hidden] + #btHome { grid-column:1 / -1; } #btResult .row .primary { min-height:44px; }
   /* =====================  v5: компактный современный главный экран  ===================== */
-  body.home .topbar { display:flex; gap:6px; padding:calc(8px + env(safe-area-inset-top)) 8px 0; }
-  body.home .topbar > .chip { flex:none; height:34px; min-height:0; padding:0 10px 0 9px; border-radius:17px; flex-direction:row; align-items:center; gap:5px; text-align:left; border:1px solid var(--hair); }
-  body.home .topbar > .chip.who { flex:1; min-width:0; padding:0 10px 0 3px; position:relative; overflow:hidden; }
-  body.home .topbar .av { width:28px; height:28px; flex:none; }
-  body.home .topbar .who > div { min-width:0; line-height:1.1; } body.home .topbar .who b { font:700 13px/1.1 var(--fnt); } body.home .topbar .who small { font:600 9.5px var(--fnt); letter-spacing:.03em; color:var(--gold); text-transform:none; }
-  body.home .topbar .xp { position:absolute; left:0; bottom:0; height:2px; width:0; background:linear-gradient(90deg,#3b82f6,#7dd3fc); transition:width .4s; }
-  body.home .topbar .chip.num b { display:block; font:700 13px/1 var(--fnt); font-variant-numeric:tabular-nums; } body.home .topbar .chip.num small { display:none; } body.home .topbar .chip .si { width:16px; height:16px; flex:none; }
-  body.home .energy { top:calc(50px + env(safe-area-inset-top)); left:8px; width:44%; height:22px; padding:0 8px 0 6px; border-radius:11px; gap:5px; }
+  body.home .topbar { display:flex; align-items:stretch; gap:8px; padding:calc(8px + env(safe-area-inset-top)) 8px 0; background:none; }
+  body.home .topbar .who { flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:6px 12px 6px 6px; border-radius:16px; background:linear-gradient(180deg, rgba(34,38,64,.86), rgba(16,18,32,.86)); border:1px solid var(--hair); box-shadow:0 6px 18px #0008, inset 0 1px 0 #ffffff14; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+  .avw { position:relative; flex:none; width:50px; height:50px; }
+  .avw .av { width:50px; height:50px; border-radius:50%; font-size:20px; background:linear-gradient(#4a5a86,#2b3556) center/cover no-repeat; border:2px solid #f2b84b; box-shadow:0 0 0 2px #0b0e18, 0 0 14px -2px #f2b84b99; overflow:hidden; }
+  .avw .av.pic { background-size:cover; background-position:center; background-color:#1b2136; }
+  .avw .lv { position:absolute; right:-4px; bottom:-3px; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 11px/20px var(--fnt); text-align:center; font-style:normal; border:2px solid #0b0e18; box-sizing:border-box; }
+  .wm { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .wm .l1 { display:flex; align-items:center; gap:8px; min-width:0; } .wm .l1 b { font:800 14px/1.1 var(--fnt); color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.01em; }
+  .wm .bm { display:inline-flex; align-items:center; gap:3px; flex:none; font:800 11px/1 var(--fnt); color:#ffd98a; padding:2px 6px; border-radius:7px; background:#f2b84b1c; border:1px solid #f2b84b44; font-variant-numeric:tabular-nums; } .wm .bm .si { width:11px; height:11px; }
+  .wm .l2 { display:flex; align-items:center; gap:10px; font:700 11px/1 var(--fnt); }
+  .wm .lg { --lg:#c98a54; display:inline-flex; align-items:center; gap:4px; color:var(--lg); } .wm .lg .si { width:17px; height:17px; filter:drop-shadow(0 0 5px var(--lg)); } .wm .lg span { letter-spacing:.06em; text-transform:uppercase; font-size:10px; }
+  .wm .cp { display:inline-flex; align-items:center; gap:3px; color:#e9deb9; font-variant-numeric:tabular-nums; } .wm .cp .si { width:12px; height:12px; color:#ffd98a; }
+  .wm .xpb2 { height:4px; border-radius:2px; background:#05070d; overflow:hidden; } .wm .xpb2 i { display:block; height:100%; width:0; background:linear-gradient(90deg,#3b82f6,#7dd3fc); border-radius:2px; box-shadow:0 0 8px #3b82f6aa; transition:width .4s; }
+  body.home .topbar .cur { flex:none; display:flex; flex-direction:column; gap:6px; justify-content:center; }
+  .cur .pill { display:flex; align-items:center; gap:6px; height:28px; padding:0 12px 0 9px; border-radius:14px; background:linear-gradient(180deg, rgba(34,38,64,.86), rgba(16,18,32,.86)); border:1px solid var(--hair); box-shadow:0 4px 12px #0007, inset 0 1px 0 #ffffff14; min-width:84px; }
+  .cur .pill .si { width:15px; height:15px; flex:none; } .cur .pill b { font:800 13px/1 var(--fnt); color:#fff; font-variant-numeric:tabular-nums; margin-left:auto; }
+  body.home .energy { top:calc(90px + env(safe-area-inset-top)); left:8px; width:44%; height:22px; padding:0 8px 0 6px; border-radius:11px; gap:5px; }
   body.home .energy .ei { font-size:12px; } body.home .energy .eb { height:10px; border:0; background:#05070d; border-radius:5px; } body.home .energy .eb em { font:800 8px/1 var(--fnt); color:#fff; text-shadow:0 0 3px #000, 0 1px 1px #000; }
   body.home .energy small { left:8px; top:100%; font:600 9px var(--fnt); color:#ffffffb0; }
-  body.home .sidemenu { top:calc(86px + env(safe-area-inset-top)); right:8px; width:46px; gap:6px; padding:0; }
+  body.home .sidemenu { top:calc(100px + env(safe-area-inset-top)); right:8px; width:46px; gap:6px; padding:0; }
   body.home .sidemenu button { min-height:0; height:46px; padding:3px 0 2px; border-radius:12px; gap:1px; }
   body.home .sidemenu button span { font-size:0; line-height:0; } body.home .sidemenu button span .si { width:19px; height:19px; color:#d8def2; }
   body.home .sidemenu button em { font:600 8px/1 var(--fnt); color:var(--mut); font-style:normal; letter-spacing:.02em; max-width:44px; overflow:hidden; text-overflow:clip; white-space:nowrap; }
@@ -513,6 +522,7 @@
 <body data-mode="create" class="dev">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-best" viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></symbol>
+<symbol id="i-league" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5v-6z" style="fill:currentColor;fill-opacity:.22"/><path d="M12 7.5l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" style="fill:currentColor;stroke:none"/></symbol>
 <symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/></symbol>
 <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10c0-1 1.1-1.6 2.5-1.6s2.5.6 2.5 1.6-1.1 1.4-2.5 1.8-2.5.8-2.5 1.8 1.1 1.6 2.5 1.6 2.5-.6 2.5-1.6"/></symbol>
 <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4l-2 6 5 11 5-11-2-6"/></symbol>
@@ -606,10 +616,18 @@
     <div id="hist"><div class="top"><button id="histClose">←</button><b>Записи боёв</b></div><div id="histList"></div></div>
     <div id="home">
       <div class="topbar">
-        <div class="chip who"><span class="av" id="hdAv">Г</span><div><b id="hdName">Герой</b><small>БМ <span id="hdPower">0</span> · <span id="hdLv">Ур. 1</span></small></div><i class="xp" id="hdXp"></i></div>
-        <div class="chip num"><svg class="si" style="color:#ffd98a" viewBox="0 0 24 24"><use href="#i-cup"/></svg><b><span id="hdCups">0</span></b></div>
-        <div class="chip num"><svg class="si" style="color:#f2b84b" viewBox="0 0 24 24"><use href="#i-coin"/></svg><b><span id="hdCoins">0</span></b></div>
-        <div class="chip num"><svg class="si" style="color:#7dd3fc" viewBox="0 0 24 24"><use href="#i-gem"/></svg><b><span id="hdBal">0</span></b></div>
+        <div class="who">
+          <div class="avw"><span class="av" id="hdAv">Г</span><em class="lv" id="hdLv">1</em></div>
+          <div class="wm">
+            <div class="l1"><b id="hdName">Герой</b><span class="bm"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span id="hdPower">0</span></span></div>
+            <div class="l2"><span class="lg" id="hdLg"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg><span id="hdLeague">Бронза</span></span><span class="cp"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg><span id="hdCups">0</span></span></div>
+            <div class="xpb2"><i id="hdXp"></i></div>
+          </div>
+        </div>
+        <div class="cur">
+          <div class="pill"><svg class="si" style="color:#f2b84b" viewBox="0 0 24 24"><use href="#i-coin"/></svg><b id="hdCoins">0</b></div>
+          <div class="pill"><svg class="si" style="color:#7dd3fc" viewBox="0 0 24 24"><use href="#i-gem"/></svg><b id="hdBal">0</b></div>
+        </div>
       </div>
       <div class="energy chip" id="energyBox"><span class="ei">⚡</span><div class="eb"><i id="enBar"></i><em id="enTxt">0/0</em></div><small id="enTimer"></small></div>
       <div class="amb" aria-hidden="true"></div>
@@ -768,9 +786,22 @@ async function rigRebuild() {
   rigFace();
   status('');
 }
+let portTimer = 0;
+function updatePortrait() {                                // круглая иконка героя: снимок лица из рига (как превью в Character Creator)
+  clearTimeout(portTimer); portTimer = setTimeout(() => {
+    try {
+      const h = rigView; if (!h || h.destroyed || !manifest || !manifest.portrait) return; const f = manifest.portrait.focus, S = 128;
+      const side = Math.max(f.w, f.h) * 1.35, k = S / side, rt = PIXI.RenderTexture.create({ width: S, height: S });
+      const m = new PIXI.Matrix(k, 0, 0, k, S / 2 - (f.x + f.w / 2) * k, S / 2 - (f.y + f.h / 2) * k);
+      app.renderer.render(character, { renderTexture: rt, transform: m, clear: true });
+      const url = app.renderer.extract.canvas(rt).toDataURL('image/png'); rt.destroy(true);
+      const av = $('hdAv'); av.style.backgroundImage = 'url(' + url + ')'; av.classList.add('pic'); av.textContent = '';
+    } catch (e) { }
+  }, 350);
+}
 function rigFace() {                                     // face-zoom camera follows the head (it changes with the head slider)
   const h = rigView; if (!h || !manifest) return; const fr = h.faceRect(); if (!fr) return;
-  manifest.portrait = { focus: { x: fr.x + h.root.x, y: fr.y + h.root.y, w: fr.w, h: fr.h }, rig: true }; layout();
+  manifest.portrait = { focus: { x: fr.x + h.root.x, y: fr.y + h.root.y, w: fr.w, h: fr.h }, rig: true }; layout(); updatePortrait();
 }
 let slidersRaf = 0;
 function applySliders() { if (!rigView) return; rigView.setSliders(bodySliders); cancelAnimationFrame(slidersRaf); slidersRaf = requestAnimationFrame(() => { rigView && rigView.ground(); rigFace(); }); }
@@ -1102,13 +1133,15 @@ function numTo(el, v) {
   el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
   const tk = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); st.v = Math.round(from + (v - from) * e); el.textContent = st.v; if (p < 1 && numAnim.get(el) === st) requestAnimationFrame(tk); }; requestAnimationFrame(tk);
 }
+const LEAGUES = [['Бронза', '#c98a54', 0], ['Серебро', '#c5ccd8', 1100], ['Золото', '#f2b84b', 1300], ['Платина', '#6fe0d2', 1500], ['Алмаз', '#7dd3fc', 1800]];
+const leagueOf = r => { let l = LEAGUES[0]; for (const x of LEAGUES) if (r >= x[2]) l = x; return { name: l[0], c: l[1] }; };
 function renderHud() {
   renderNavDot();
   const nm = (tgUser && tgUser.name) || 'Герой';
-  $('hdName').textContent = nm; $('hdAv').textContent = nm.trim().charAt(0).toUpperCase() || 'Г';
+  $('hdName').textContent = nm; if (!$('hdAv').classList.contains('pic')) $('hdAv').textContent = nm.trim().charAt(0).toUpperCase() || 'Г';
   if (srv) syncHs(); else hs.power = powerOfItems(manifest, selected);
-  numTo($('hdPower'), hs.power);
-  if (srv && srv.player) { $('hdLv').textContent = 'Ур. ' + srv.player.level; $('hdXp').style.width = Math.min(100, 100 * srv.player.exp / Math.max(1, srv.player.expNeed)) + '%'; }
+  numTo($('hdPower'), hs.power); { const lg = leagueOf(srv && srv.player ? srv.player.rating : hs.cups); $('hdLeague').textContent = lg.name; $('hdLg').style.setProperty('--lg', lg.c); }
+  if (srv && srv.player) { $('hdLv').textContent = srv.player.level; $('hdXp').style.width = Math.min(100, 100 * srv.player.exp / Math.max(1, srv.player.expNeed)) + '%'; }
   const en = energyNow(); $('enBar').style.width = en / ENERGY.max * 100 + '%'; $('enTxt').textContent = en + ' / ' + ENERGY.max;
   $('enTimer').textContent = en >= ENERGY.max ? '' : '+1 через ' + (ENERGY.regenSec - Math.floor((Date.now() - hs.eAt) / 1000) % ENERGY.regenSec) + ' с';
   $('battleCost').textContent = ENERGY.battle + ' ⚡'; $('btnBattle').classList.toggle('low', en < ENERGY.battle);
