@@ -618,7 +618,7 @@
   #pickStart:active:not(:disabled) { transform:translateY(3px); box-shadow:0 2px 0 #2c5a16; } #pickStart:disabled { filter:grayscale(.55) brightness(.8); cursor:default; }
   #pickStart span { -webkit-text-stroke:5px #2c5a16; paint-order:stroke fill; }
   #pick.leave { animation:pickOut .35s ease-in both; } @keyframes pickOut { to { opacity:0; transform:translateY(-14px) scale(.98); } }
-  body.picking #panel { visibility:hidden; } body.picked #classCards, body.picked #lblClass { display:none; } #btnRepick { margin:0 0 8px; width:100%; }
+  body.picking #panel { visibility:hidden; } body.picked #classCards, body.picked #lblClass { display:none; } #secCreator { position:relative; } #btnRepick { position:absolute; right:0; top:-8px; min-height:0 !important; padding:5px 10px !important; font-size:11px !important; border-radius:14px !important; }
   body[data-mode=boot] #panel, body[data-mode=boot] .mode-create { visibility:hidden; }
 </style>
 </head>
@@ -922,6 +922,7 @@ async function rigRebuild() {
   character.addChild(h.root);
   if (old) { try { character.removeChild(old.root); } catch (e) { } old.destroy(); }
   rigFace(); buildPortrait(b, { ...rigLook(), sliders: { ...bodySliders } });
+  if (document.body.dataset.mode === 'create') layout();
   status('');
 }
 // Иконка героя: только лицо. Отдельный экземпляр рига в застывшей позе (кадр 0 «Idle»), без движений тела: меняется лишь мимика (моргание, речь, злость, гримаса).
@@ -1016,6 +1017,12 @@ function layout() {
     const k = Math.min(w * 0.5 / fw, h * 0.375 / fh);
     const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
     viewFull = { sc: k, x: w / 2 - px * k, y: h * 0.44 - py * k };
+  }
+  if (document.body.dataset.mode === 'create' && rigView && !rigView.destroyed && !document.body.classList.contains('battle')) {      // character creator: fit the whole figure (weapon included) into the stage, never cropped
+    try {
+      const bb = rigView.root.getLocalBounds(), r = rigView.root, sx = Math.abs(r.scale.x) || 1, sy = Math.abs(r.scale.y) || 1, bw = bb.width * sx, bh = bb.height * sy;
+      if (bw > 20 && bh > 20) { const k = Math.min(w * 0.84 / bw, h * 0.72 / bh), cx = r.x + (bb.x + bb.width / 2) * sx, cy = r.y + (bb.y + bb.height / 2) * sy; viewFull = { sc: k, x: w / 2 - cx * k, y: h / 2 - cy * k }; }
+    } catch (e) { }
   }
   const f = focusRect();
   if (f) { const k = Math.min(w / f.w, h / f.h) * 0.92; viewFace = { sc: k, x: w / 2 - (f.x + f.w / 2) * k, y: h / 2 - (f.y + f.h / 2) * k }; }
