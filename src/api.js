@@ -31,15 +31,23 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/inventory': (tx, c) => items.inventory(tx, content, c.pid),
     'POST /api/equip': async (tx, c) => { await players.lock(tx, c.pid); await items.equip(tx, content, c.pid, str(c.body.itemId, 'itemId'), str(c.body.slot, 'slot')); await combat.refreshPower(tx, content, c.pid); return me.getMe(tx, content, c.pid, c.now); },
     'POST /api/item/recolor': async (tx, c) => { await players.lock(tx, c.pid); const colors = c.body.colors === null ? null : c.body.colors; if (colors !== null && (typeof colors !== 'object' || Array.isArray(colors))) throw new GameError('bad_color', 'Неверные цвета'); await items.recolor(tx, content, c.pid, str(c.body.itemId, 'itemId'), colors, c.now); return me.getMe(tx, content, c.pid, c.now); },
+    'POST /api/paint/craft': async (tx, c) => {                       // N parts -> 1 paint
+      await players.lock(tx, c.pid); const per = content.economy.paint.perPaint;
+      if (!((await economy.balances(tx, c.pid)).paintparts >= per)) throw new GameError('no_parts', 'Недостаточно частей краски', 402);
+      await economy.debit(tx, c.pid, 'paintparts', per, 'paint_craft', 'craft', c.pid + ':' + c.now, c.now);
+      await economy.credit(tx, c.pid, 'paint', 1, 'paint_craft', 'craft', c.pid + ':' + c.now, c.now);
+      return me.getMe(tx, content, c.pid, c.now);
+    },
     'POST /api/unequip': async (tx, c) => { await players.lock(tx, c.pid); await items.unequip(tx, c.pid, str(c.body.slot, 'slot')); await combat.refreshPower(tx, content, c.pid); return me.getMe(tx, content, c.pid, c.now); },
     'POST /api/perk/set': async (tx, c) => { await perks.setSlot(tx, content, c.pid, int(c.body.idx, 'idx'), c.body.perkId || null, c.now); return me.getMe(tx, content, c.pid, c.now); },
     'POST /api/collect': async (tx, c) => {
       const p = await players.lock(tx, c.pid), a = afk.accrued(content, p, await afk.beaten(tx, c.pid), c.now);
-      if (a.sec < a.minSec || (a.coins <= 0 && a.exp <= 0)) return { amount: 0, exp: 0 };
+      if (a.sec < a.minSec || (a.coins <= 0 && a.exp <= 0)) return { amount: 0, exp: 0, parts: 0 };
       await tx.q('UPDATE players SET collect_at=$1 WHERE id=$2', [c.now, c.pid]);
       if (a.coins > 0) await economy.credit(tx, c.pid, 'coins', a.coins, 'collect', 'collect', c.pid + ':' + c.now, c.now);
       let level = null; if (a.exp > 0) { level = await players.addExp(tx, content, c.pid, a.exp); await combat.refreshPower(tx, content, c.pid); }
-      return { amount: a.coins, exp: a.exp, level, sec: Math.round(a.sec) };
+      const parts = afk.rollParts(a); if (parts > 0) await economy.credit(tx, c.pid, 'paintparts', parts, 'collect_paint', 'collect', c.pid + ':' + c.now, c.now);
+      return { amount: a.coins, exp: a.exp, parts, level, sec: Math.round(a.sec) };
     },
     'GET /api/bosses': (tx, c) => me.bossList(tx, content, c.pid),
     'POST /api/battle/pve': (tx, c) => combat.pve(tx, content, c.pid, str(c.body.bossId, 'bossId'), c.now),

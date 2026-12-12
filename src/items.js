@@ -30,7 +30,7 @@ function pickTemplate(content, grade, filter) {                    // filter: {s
   return all[crypto.randomInt(0, all.length)];
 }
 async function equippedRows(tx, pid) {
-  return tx.q(`SELECT e.slot, i.id, i.serial, i.template_id, i.grade, i.stats, i.colors, i.look FROM equipped e JOIN items i ON i.id = e.item_id WHERE e.player_id=$1`, [pid]);
+  return tx.q(`SELECT e.slot, i.id, i.serial, i.template_id, i.grade, i.stats, i.colors, i.look, i.paints FROM equipped e JOIN items i ON i.id = e.item_id WHERE e.player_id=$1`, [pid]);
 }
 async function equip(tx, content, pid, itemId, slot) {
   const r = await tx.q('SELECT * FROM items WHERE id=$1 FOR UPDATE', [itemId]);
@@ -49,13 +49,15 @@ async function equip(tx, content, pid, itemId, slot) {
 }
 async function unequip(tx, pid, slot) { await tx.q('DELETE FROM equipped WHERE player_id=$1 AND slot=$2', [pid, slot]); }
 async function inventory(tx, content, pid) {
-  const rows = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.colors, i.recolors, i.look, i.locked_until, e.slot AS equipped_slot,
+  const rows = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.colors, i.recolors, i.paints, i.look, i.locked_until, e.slot AS equipped_slot,
       (SELECT l.id FROM market_listings l WHERE l.item_id=i.id AND l.status='active') AS listing_id
     FROM items i LEFT JOIN equipped e ON e.item_id=i.id WHERE i.owner_id=$1 ORDER BY i.serial DESC`, [pid]);
   return rows.map(r => publicItem(content, r));
 }
 const HEX = /^#[0-9a-fA-F]{6}$/;
-const recolorCost = (content, grade) => Math.max(content.economy.recolor.min, Math.round(content.grades[grade].value * content.economy.recolor.costPct / 100));
+// Paint: every recolour burns 1 paint; the paints that ended up on the item (max 3) boost ALL its stats (+3% / +7% / +11%).
+const paintBonus = (content, n) => { const b = content.economy.paint.bonusPct; return b[Math.min(n || 0, b.length - 1)] || 0; };
+const boosted = (content, stats, n) => { const m = 1 + paintBonus(content, n) / 100, o = {}; for (const [k, v] of Object.entries(stats || {})) o[k] = v * m; return o; };      // fractional; the hero's total is rounded once
 // Recolour a unique item (CC2D 3-colour mask: Color1/2/3). Colours live on the item row, so they travel with it through the market.
 async function recolor(tx, content, pid, itemId, colors, now) {
   const economy = require('./economy');
@@ -70,14 +72,15 @@ async function recolor(tx, content, pid, itemId, colors, now) {
     const v = colors && colors['c' + k]; if (!HEX.test(v || '')) throw new GameError('bad_color', 'Неверный цвет c' + k);
     out['c' + k] = v.toLowerCase();
   }
-  const cost = recolorCost(content, it.grade);
-  await economy.debit(tx, pid, 'coins', cost, 'recolor', 'item', itemId + ':' + (it.recolors + 1), now);
-  await tx.q('UPDATE items SET colors=$1, recolors=recolors+1 WHERE id=$2', [JSON.stringify(out), itemId]);
-  return { cost };
+  const cap = content.economy.paint.maxPaints;
+  if (!((await economy.balances(tx, pid)).paint > 0)) throw new GameError('no_paint', 'Нужна краска: собирайте части краски в АФК и создайте её', 402);
+  await economy.debit(tx, pid, 'paint', 1, 'recolor', 'item', itemId + ':' + (it.recolors + 1), now);
+  await tx.q('UPDATE items SET colors=$1, recolors=recolors+1, paints=LEAST($3, paints+1) WHERE id=$2', [JSON.stringify(out), itemId, cap]);
+  return { cost: 1 };
 }
 function publicItem(content, r) {
   const t = content.templates[r.template_id];
-  return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, recolorCost: recolorCost(content, r.grade),
+  return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, paints: r.paints || 0, paintBonus: paintBonus(content, r.paints), eff: r.paints ? Object.fromEntries(Object.entries(boosted(content, r.stats, r.paints)).map(([k, v]) => [k, Math.round(v * 10) / 10])) : r.stats,
     equipped: r.equipped_slot || null, listingId: r.listing_id || null, lockedUntil: Number(r.locked_until || 0) };
 }
-module.exports = { recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem };
+module.exports = { boosted, paintBonus, recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem };

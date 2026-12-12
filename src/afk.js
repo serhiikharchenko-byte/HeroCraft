@@ -11,6 +11,9 @@ function rate(content, p, bosses, now) {
 function accrued(content, p, bosses, now) {
   const r = rate(content, p, bosses, now), c = content.economy.collect;
   const sec = Math.max(0, Math.min(r.capSec, (now - Number(p.collect_at)) / 1000));
-  return { ...r, sec, away: Math.max(0, (now - Number(p.collect_at)) / 1000), coins: Math.floor(sec * r.coinsPerSec), exp: Math.floor(sec * r.expPerSec), minSec: c.minSec };
+  const pc = content.economy.paint, partsPerSec = pc.partsPerSec + pc.partsPerBoss * bosses;
+  return { ...r, partsPerSec, sec, away: Math.max(0, (now - Number(p.collect_at)) / 1000), coins: Math.floor(sec * r.coinsPerSec), exp: Math.floor(sec * r.expPerSec), minSec: c.minSec };
 }
-module.exports = { beaten, rate, accrued };
+// rare paint parts: the expected amount of the elapsed time, the fraction is rolled
+const rollParts = (a) => { const x = a.sec * a.partsPerSec, n = Math.floor(x); return n + (Math.random() < x - n ? 1 : 0); };
+module.exports = { beaten, rate, accrued, rollParts };

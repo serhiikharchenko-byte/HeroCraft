@@ -205,16 +205,16 @@ test('auth: no header -> 401; initData signature checked', async () => {
   assert.equal(validateInitData(p.toString(), 'other:token'), null);
 });
 
-test('recolor: owner only, costs coins, colours live on the item, reset is free, listed items refused', async () => {
-  await funded(6001, 1000); await funded(6002, 1000);
+const givePaint = (id, cur, n) => T.db.tx(tx => economy.credit(tx, id, cur, n, 'test', 'fund', id + ':' + cur + ':' + Math.random(), 1));
+test('recolor: needs paint, owner only, colours live on the item, reset is free, listed items refused', async () => {
+  await funded(6001, 1000); await funded(6002, 1000); await givePaint(6001, 'paint', 5);
   const it = await mintFor(6001, 'armor_c');
-  const before = (await T.call(6001, 'GET', '/api/me')).data.balances.coins;
   const bad = await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: { c1: 'red' } }); assert.equal(bad.error, 'bad_color');
   assert.equal((await T.call(6002, 'POST', '/api/item/recolor', { itemId: it.id, colors: { c1: '#ff0000', c2: '#00ff00', c3: '#0000ff' } })).status, 403);
   const ok = await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: { c1: '#FF0000', c2: '#00ff00', c3: '#0000ff' } }); assert.equal(ok.ok, true, JSON.stringify(ok));
   const inv = ok.data.inventory.find(i => i.id === it.id);
   assert.deepEqual(inv.colors, { c1: '#ff0000', c2: '#00ff00', c3: '#0000ff' }); assert.equal(inv.colorable, 3);
-  assert.equal(ok.data.balances.coins, before - inv.recolorCost);
+  assert.equal(ok.data.balances.paint, 4); assert.equal(inv.paints, 1); assert.equal(inv.paintBonus, 3);
   assert.equal((await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: null })).data.inventory.find(i => i.id === it.id).colors, null);
   await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: { c1: '#ffffff', c2: '#ffffff', c3: '#ffffff' } });
   await T.db.q('UPDATE items SET locked_until=0 WHERE id=$1', [it.id]);
@@ -222,6 +222,29 @@ test('recolor: owner only, costs coins, colours live on the item, reset is free,
   assert.equal((await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: { c1: '#000000', c2: '#000000', c3: '#000000' } })).error, 'listed');
   await T.call(6002, 'POST', '/api/market/buy', { listingId: l.data.listingId });
   assert.equal((await T.call(6002, 'GET', '/api/me')).data.inventory.find(i => i.id === it.id).colors.c1, '#ffffff');   // colours travel with the item
+  assert.equal((await T.call(6002, 'GET', '/api/me')).data.inventory.find(i => i.id === it.id).paints, 2);               // ...and so does the paint boost
+});
+
+test('paint: 100 parts -> 1 paint; no paint, no recolour; 1/2/3 paints = +3/+7/+11% and capped at 3', async () => {
+  await funded(6101, 0); const it = await mintFor(6101, 'armor_c'), C = { c1: '#112233', c2: '#223344', c3: '#334455' };
+  assert.equal((await T.call(6101, 'POST', '/api/item/recolor', { itemId: it.id, colors: C })).error, 'no_paint');
+  assert.equal((await T.call(6101, 'POST', '/api/paint/craft', {})).error, 'no_parts');
+  await givePaint(6101, 'paintparts', 99); assert.equal((await T.call(6101, 'POST', '/api/paint/craft', {})).error, 'no_parts');
+  await givePaint(6101, 'paintparts', 1);
+  const cr = await T.call(6101, 'POST', '/api/paint/craft', {}); assert.equal(cr.ok, true, JSON.stringify(cr));
+  assert.equal(cr.data.balances.paint, 1); assert.equal(cr.data.balances.paintparts || 0, 0);
+  await givePaint(6101, 'paint', 4);
+  const want = [3, 7, 11, 11], base = (await T.call(6101, 'GET', '/api/me')).data.inventory.find(i => i.id === it.id).stats;
+  for (let n = 0; n < 4; n++) {
+    const r = await T.call(6101, 'POST', '/api/item/recolor', { itemId: it.id, colors: { ...C, c1: '#11223' + n } }); assert.equal(r.ok, true, JSON.stringify(r));
+    const x = r.data.inventory.find(i => i.id === it.id); assert.equal(x.paints, Math.min(3, n + 1)); assert.equal(x.paintBonus, want[n]);
+    for (const k of Object.keys(base)) assert.ok(Math.abs(x.eff[k] - base[k] * (1 + want[n] / 100)) < 0.06, k);
+  }
+  await T.db.q('UPDATE items SET stats=$1, paints=0 WHERE id=$2', [JSON.stringify({ hp: 1000 }), it.id]);
+  const eq0 = await T.call(6101, 'POST', '/api/equip', { itemId: it.id, slot: 'armor' }); assert.equal(eq0.ok, true, JSON.stringify(eq0));
+  await T.db.q('UPDATE items SET paints=3 WHERE id=$1', [it.id]);
+  const hp1 = (await T.call(6101, 'POST', '/api/equip', { itemId: it.id, slot: 'armor' })).data.stats.hp; assert.equal(hp1 - eq0.data.stats.hp, 110);      // 1000 hp * 11%
+  assert.equal((await T.call(6101, 'GET', '/api/me')).data.balances.paint, 1);                      // the 4th recolour still burned a paint (no extra boost)
 });
 
 test('Boss win grants its rune once; every boss rune exists', async () => {

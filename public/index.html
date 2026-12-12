@@ -174,6 +174,9 @@
   .eq .ic { line-height:1; } .eq small { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .eq .gr { position:absolute; text-align:center; }
   .inv-panel { position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column; padding:10px 10px calc(10px + env(safe-area-inset-bottom)); }
+  #paintBar { display:flex; align-items:center; gap:8px; padding:6px 8px; margin-bottom:6px; border:1px solid var(--line); border-radius:8px; background:var(--panel); font:600 12px var(--fnt); }
+  #paintBar .pb { flex:1; min-width:0; } #paintBar .pbar { height:6px; border-radius:3px; background:#ffffff1a; margin-top:4px; overflow:hidden; } #paintBar .pbar i { display:block; height:100%; background:linear-gradient(90deg,#e0457b,#f2b134,#3fb8af); }
+  #paintBar button { flex:none; padding:6px 10px; font-size:12px; } .it .pn { position:absolute; right:3px; bottom:3px; font:800 9px var(--fnt); color:#7ee0a0; text-shadow:0 1px 0 #000; }
   .inv-tabs { display:flex; } .inv-tabs button { flex:1; }
   .inv-tabs button.on { border-color:#7a2e08; }
   .inv-grid { flex:1; overflow:auto; display:grid; align-content:start; }
@@ -608,7 +611,7 @@
       <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg></button><button id="btnRune" class="hb" type="button" title="Руны" aria-label="Руны"><svg class="si" viewBox="0 0 24 24"><use href="#i-rune"/></svg></button><button id="btnBest" class="hb" type="button" title="Надеть лучшее" aria-label="Надеть лучшее"><svg class="si" viewBox="0 0 24 24"><use href="#i-best"/></svg></button></div>
       <div class="ped" aria-hidden="true"></div>
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
-            <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
+            <div class="inv-panel"><div id="paintBar"></div><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
       <div id="invDetail" hidden><div class="card" id="invCard"></div></div>
       <div id="invToast"></div>
     </div>
@@ -1119,7 +1122,7 @@ $('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = 
 $('btnCollect').onclick = async () => {
   const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
   const r = await api('POST', '/api/collect'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
-  await srvRefresh(); renderHud(); toast(r.data.amount > 0 ? '+' + r.data.amount + tr(' монет') + (r.data.exp ? ' · +' + r.data.exp + tr(' опыта') : '') : tr('Пока нечего собирать'));
+  await srvRefresh(); renderHud(); toast(r.data.amount > 0 ? '+' + r.data.amount + tr(' монет') + (r.data.exp ? ' · +' + r.data.exp + tr(' опыта') : '') + (r.data.parts ? ' · 🎨 +' + r.data.parts + tr(' частей краски') : '') : tr('Пока нечего собирать'));
 };
 $('dummy').querySelector('svg').onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); };
 $('bottomNav').onclick = e => {
@@ -1165,9 +1168,18 @@ async function invIconUrl(it, slot, px) {
 function putIcon(host, it, slot, px) {
   invIconUrl(it, slot, px).then(u => { if (!u || !host.isConnected) return; const old = host.querySelector('.ic'); const im = new Image(); im.className = 'icimg'; im.src = u; im.alt = ''; if (old) old.replaceWith(im); });
 }
+function renderPaintBar() {
+  const box = $('paintBar'), P = srv.paint, parts = srv.balances.paintparts || 0, n = srv.balances.paint || 0;
+  box.innerHTML = '<span style="font-size:18px">🎨</span><div class="pb">' + tr('Краска') + ': <b>' + n + '</b> · ' + tr('части') + ' ' + Math.min(parts, P.perPaint) + '/' + P.perPaint + '<div class="pbar"><i style="width:' + Math.min(100, Math.round(100 * parts / P.perPaint)) + '%"></i></div></div><button id="btnCraftPaint"' + (parts >= P.perPaint ? ' class="primary"' : ' disabled') + '>' + tr('Создать') + '</button>';
+  $('btnCraftPaint').onclick = async e => {
+    e.target.disabled = true; const r = await api('POST', '/api/paint/craft'); if (!r.ok) { itoast(r.message || tr('Не удалось')); renderPaintBar(); return; }
+    srv = r.data; srv.__t = Date.now(); renderInv(); itoast(tr('Создана 1 краска'));
+  };
+}
 function renderInv() {
   if (!srv) return;
   $('btnReset').hidden = !srv.canReset;
+  renderPaintBar();
   $('invPow').textContent = srv.player.power;
   { const w = $('invWho'); w.textContent = ''; const nb = document.createElement('b'); nb.textContent = srv.player.name; w.appendChild(nb); if (srv.player.tgName) { const sm = document.createElement('small'); sm.textContent = 'Telegram · ' + srv.player.tgName; w.appendChild(sm); } }
   const mk = (list, box) => { box.innerHTML = ''; for (const [slot, label, ic, locked] of list) {
@@ -1216,7 +1228,7 @@ function renderInv() {
   }
   $('btnRune').onclick = showRunes;
   $('btnBest').onclick = async () => {
-    const sc = i => (i.stats.attack || 0) + (i.stats.defense || 0) + (i.stats.speed || 0) + (i.stats.crit || 0) + (i.stats.dodge || 0) + (i.stats.hp || 0) / 10;
+    const sc = i => { const s = i.eff || i.stats; return (s.attack || 0) + (s.defense || 0) + (s.speed || 0) + (s.crit || 0) + (s.dodge || 0) + (s.hp || 0) / 10; };
     const used = new Set(), plan = [];
     for (const [slot, , , locked] of [...EQ_L, ...EQ_R]) {
       if (locked) continue;
@@ -1249,7 +1261,7 @@ function renderInv() {
   for (const [i, it] of list.entries()) {
     const d = document.createElement('div'); d.className = 'it' + (it.equipped ? ' on' : '') + (['B', 'A', 'S'].includes(it.grade) ? ' hi' : ''); d.style.setProperty('--i', Math.min(i, 19)); gradeVars(d, it.grade);
     const dots = it.colors ? '<span class="dots">' + [it.colors.c1, it.colors.c2, it.colors.c3].filter(Boolean).map(c => '<i style="background:' + c + '"></i>').join('') + '</span>' : '';
-    d.title = it.name; d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '');
+    d.title = it.name; d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '') + (it.paints ? '<span class="pn">🎨' + it.paints + '</span>' : '');
     if ((it.serial || 0) > invSeen() && !it.equipped) d.insertAdjacentHTML('beforeend', '<span class="newb">NEW</span>');
     putIcon(d, it, null, 96);
     d.onclick = () => showItem(it, null); grid.appendChild(d);
@@ -1260,8 +1272,8 @@ function showItem(it, fromSlot) {
   const card = $('invCard'), rows = [];
   const cmpSlot = it.equipped || (it.slots.length ? it.slots[0] : null), cur = cmpSlot ? invOf(cmpSlot) : null;
   for (const k of Object.keys(STAT_RU)) {
-    const v = it.stats[k] || 0, c = cur && cur.id !== it.id ? (cur.stats[k] || 0) : 0; if (!v && !c) continue;
-    const d = cur && cur.id !== it.id ? v - c : 0;
+    const v = (it.eff || it.stats)[k] || 0, c = cur && cur.id !== it.id ? ((cur.eff || cur.stats)[k] || 0) : 0; if (!v && !c) continue;
+    const d = cur && cur.id !== it.id ? Math.round((v - c) * 10) / 10 : 0;
     rows.push('<div class="st"><span>' + STAT_RU[k] + '</span><b>' + v + (d ? ' <span class="' + (d > 0 ? 'up' : 'down') + '">(' + (d > 0 ? '+' : '') + d + ')</span>' : '') + '</b></div>');
   }
   let btns = '';
@@ -1269,7 +1281,7 @@ function showItem(it, fromSlot) {
   else if (it.listingId) btns += ('<button disabled>' + tr('На рынке') + '</button>');
   else for (const sl of it.slots) btns += '<button class="primary" data-a="eq" data-s="' + sl + ('">' + tr('Надеть ')) + (SLOT_RU[sl] || sl) + '</button>';
   const recol = it.colorable && !it.listingId ? ('<button data-a="rc">' + tr('🎨 Перекрасить') + '</button>') : '';
-  card.innerHTML = '<h3 style="color:' + gcol(it.grade) + ';-webkit-text-stroke:.5px #0006">' + (FAM_IC[it.family] || '') + ' ' + it.name + ('</h3><div class="sub">' + tr('Грейд ')) + (srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade) + ' · №' + it.serial + (it.equipped ? tr(' · надето') : '') + '</div>' + rows.join('') + '<div class="row">' + btns + recol + ('<button data-a="x">' + tr('Закрыть') + '</button></div>');
+  card.innerHTML = '<h3 style="color:' + gcol(it.grade) + ';-webkit-text-stroke:.5px #0006">' + (FAM_IC[it.family] || '') + ' ' + it.name + ('</h3><div class="sub">' + tr('Грейд ')) + (srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade) + ' · №' + it.serial + (it.equipped ? tr(' · надето') : '') + (it.paints ? ' · 🎨 ' + it.paints + '/' + srv.paint.maxPaints + ' (+' + it.paintBonus + '%)' : '') + '</div>' + rows.join('') + '<div class="row">' + btns + recol + ('<button data-a="x">' + tr('Закрыть') + '</button></div>');
   invIconUrl(it, fromSlot || it.equipped, 128).then(u => { if (!u) return; const h = card.querySelector('h3'); if (!h) return; const im = new Image(); im.className = 'icbig'; im.src = u; h.prepend(im); });
   card.onclick = async e => {
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
@@ -1294,10 +1306,10 @@ function revertPreview() { if (previewSlot) { const c = invOf(previewSlot); if (
 function showRecolor(it) {
   const n = it.colorable, def = (it.equipped && manifestItemOf(it) && manifestItemOf(it).defaultColors) || [];
   const cur = it.colors ? [it.colors.c1, it.colors.c2, it.colors.c3] : [0, 1, 2].map(k => def[k] || '#ffffff');
-  const card = $('invCard'), names = [tr('Основной цвет'), tr('Второй цвет'), tr('Третий цвет')];
-  card.innerHTML = '<h3>🎨 ' + it.name + ('</h3><div class="sub">' + tr('Перекраска стоит ')) + it.recolorCost + (tr(' 🪙. Цвета остаются на предмете.') + '</div>') +
+  const card = $('invCard'), names = [tr('Основной цвет'), tr('Второй цвет'), tr('Третий цвет')], PN = srv.paint;
+  card.innerHTML = '<h3>🎨 ' + it.name + '</h3><div class="sub">' + tr('Перекраска тратит 1 краску. Цвета остаются на предмете.') + '</div><div class="sub">' + tr('Краски на предмете: ') + it.paints + '/' + PN.maxPaints + ' · ' + (it.paints < PN.maxPaints ? tr('следующая даёт +') + PN.bonusPct[it.paints + 1] + '% ' + tr('к характеристикам') : tr('максимум, бонус +') + PN.bonusPct[PN.maxPaints] + '%') + '</div><div class="sub">' + tr('У вас краски: ') + (srv.balances.paint || 0) + '</div>' +
     cur.slice(0, n).map((c, k) => '<div class="st"><span>' + names[k] + '</span><input type="color" data-k="' + k + '" value="' + c + '" style="width:64px;height:34px;border:2px solid var(--edge);border-radius:8px;padding:0;background:none"></div>').join('') +
-    ('<div class="row"><button class="primary" data-a="ok">' + tr('Применить') + '</button><button data-a="rs">' + tr('Исходные цвета') + '</button><button data-a="bk">' + tr('Назад') + '</button></div>');
+    ('<div class="row"><button class="primary" data-a="ok"' + ((srv.balances.paint || 0) < 1 ? ' disabled' : '') + '>' + tr('Применить') + '</button><button data-a="rs">' + tr('Исходные цвета') + '</button><button data-a="bk">' + tr('Назад') + '</button></div>');
   const read = () => { const o = {}; card.querySelectorAll('input[type=color]').forEach(i => { o['c' + (+i.dataset.k + 1)] = i.value; }); return o; };
   const preview = () => { if (!it.equipped) return; previewSlot = it.equipped; itemCol[it.equipped] = read(); applyFrame(); };
   card.querySelectorAll('input[type=color]').forEach(i => { i.oninput = preview; });

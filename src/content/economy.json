@@ -84,8 +84,16 @@
   "perSec": 8,
   "burst": 20
  },
- "recolor": {
-  "costPct": 15,
-  "min": 10
+ "paint": {
+  "partsPerSec": 0.0015,
+  "partsPerBoss": 0.0001,
+  "perPaint": 100,
+  "maxPaints": 3,
+  "bonusPct": [
+   0,
+   3,
+   7,
+   11
+  ]
  }
 }
