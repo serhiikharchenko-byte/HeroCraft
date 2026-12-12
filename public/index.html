@@ -2502,7 +2502,7 @@ async function dgRunTo(x, token, onP) {
   if (rn) { await hero.loadAnim(rn); hero.play(rn); }
   const x0 = hero.baseX, dist = x - x0, w = app.screen.width; let nd = 0;
   const A = .15, D = .2, C = 1 - A - D, V = 1 / (A / 2 + C + D / 2), ease = p => p < A ? V * p * p / (2 * A) : p < A + C ? V * (A / 2 + p - A) : V * (A / 2 + C + (p - A - C) - (p - A - C) * (p - A - C) / (2 * D));      // speed up, cruise, brake
-  if (dist > 2) await tween(dist / (w * 0.95) * 1000, p => {
+  if (dist > 2) await tween(dist / (w * 1.25) * 1000, p => {
     if (token !== battleToken) return; p = ease(p); hero.baseX = x0 + dist * p; hero.root.x = hero.baseX + hero.dx; hero.shadow.x = hero.baseX;
     if (p * dist / (w * 0.14) > nd + 1) { nd++; Sfx.step(); dustFx(hero.baseX, hero.groundY, -1, 2, 1); } if (onP) onP(p);
   });
@@ -2537,20 +2537,21 @@ async function dgLoop(token) {
       const run = dgInfo.run, foe = dgFoes.find(f => f.floor === run.floor); if (!foe) return;
       fighters = [hero]; dgHud(foe); $('btResult').hidden = true;
       let fp = null; const ask = () => { if (!fp) fp = api('POST', '/api/dungeon/fight'); };
-      await dgRunTo(foe.baseX - w() * sceneK * 0.38 * ((hero.size || 1) + (foe.size || 1)) / 2, token, p => { if (p > 0.6) ask(); });
+      await dgRunTo(foe.baseX - w() * sceneK * 0.52 * ((hero.size || 1) + (foe.size || 1)) / 2 * (hero.loadout().main === 'two' ? 1.4 : 1), token, p => { if (p > 0.6) ask(); });
       if (token !== battleToken) return; ask(); const r = await fp; if (token !== battleToken) return;
       if (!r.ok) { toast(r.message || tr('Ошибка боя')); backFromBattle(); return; }
       const D = r.data, B = D.battle; hero.hp = B.fighters[0].hp; hero.maxHp = B.fighters[0].maxHp || hero.maxHp; foe.hp = B.fighters[1].hp; foe.maxHp = B.fighters[1].maxHp || foe.hp;
       dgFightBusy = true; renderDgSlots(); fighters = [hero, foe]; dgPhase = 'fight'; setHp(0); setHp(1); hero.driftK = foe.driftK = 0; hero.off0 = foe.off0 = 0; hero.homeX = hero.baseX; foe.homeX = foe.baseX;
       if (!(await playLog(B, token))) return;
       const win = B.winner === 0; await dieAnim(fighters[win ? 1 : 0]); if (token !== battleToken) return;
-      (win ? Sfx.win : Sfx.lose).call(Sfx); if (win && hero.rh) hero.rh.emote('Talk', 900);
-      dgInfo = D.info; await srvRefresh(); srv.__t = Date.now(); renderHud(); dgFightBusy = false;
+      (win ? Sfx.win : Sfx.lose).call(Sfx);
+      dgInfo = D.info; srvRefresh().then(() => { srv.__t = Date.now(); renderHud(); }); dgFightBusy = false;
       if (!win || D.ended) { dgCard(D, win); return; }
       fighters = [hero]; dgPhase = 'run'; toast('+' + D.loot.coins + ' 🪙 · +' + D.loot.exp + ' XP' + Object.entries(D.loot.cons || {}).map(([k, v]) => ' · ' + CONS[k].ic + '+' + v).join('')); renderDgSlots();
       if (D.event) { await playEvent(D.event, hero, foe.baseX + w() * 0.65); if (token !== battleToken) return; dgIdle(hero); hero.homeX = hero.baseX; }
       const nextF = D.run && D.info.preview[D.run.floor - 1], low = D.run.hp < D.run.maxHp * 0.35;
-      if (low || (nextF && (nextF.boss || nextF.elite))) { dgCard(D, true, low, nextF); return; }
+      if (low) { dgCard(D, true, low, nextF); return; }
+      if (nextF && (nextF.boss || nextF.elite)) toast((nextF.boss ? '👑 ' : '⚠ ') + nextF.name);          // a boss ahead: the hero just keeps running to it
     }
   } finally { if (!wasRunning) dgBusy = false; }
 }
