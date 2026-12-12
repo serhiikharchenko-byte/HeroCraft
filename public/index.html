@@ -280,6 +280,7 @@
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
       <div class="inv-stats" id="invStats"></div>
       <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div></div>
+      <div class="row" style="padding:6px 12px 12px"><button id="btnReset" hidden style="width:100%;min-height:40px;opacity:.85">↺ Создать персонажа заново</button></div>
       <div id="invDetail" hidden><div class="card" id="invCard"></div></div>
       <div id="invToast"></div>
     </div>
@@ -819,7 +820,7 @@ function tabOf(it) { return it.slots.includes('skindetails') ? 'body' : (it.slot
 const invSeen = () => +localStorage.getItem('hc_inv_seen') || 0;                  // highest item serial the player has looked at
 const invMax = () => (srv ? srv.inventory : []).reduce((m, i) => Math.max(m, i.serial || 0), 0);
 const invNew = () => (srv ? srv.inventory : []).filter(i => (i.serial || 0) > invSeen() && !i.equipped);
-function openInv() { invSlot = null; invTab = 'all'; document.body.classList.add('inv'); renderInv(); }
+function openInv() { invSlot = null; invTab = 'all'; document.body.classList.add('inv'); renderInv(); if (rigView && !rigView.destroyed) rigView.play('Idle'); }
 function closeInv() { $('invDetail').hidden = true; document.body.classList.remove('inv'); try { localStorage.setItem('hc_inv_seen', String(invMax())); } catch (e) { } renderNavDot(); }
 function renderNavDot() {
   const b = document.querySelector('#bottomNav [data-nav="hero"]'); if (!b) return; let d = b.querySelector('.dot'); const n = invNew().length;
@@ -827,6 +828,7 @@ function renderNavDot() {
 }
 function renderInv() {
   if (!srv) return;
+  $('btnReset').hidden = !srv.canReset;
   $('invPow').textContent = srv.player.power;
   const mk = (list, box) => { box.innerHTML = ''; for (const [slot, label, ic] of list) {
     const it = invOf(slot), b = document.createElement('button'); b.className = 'eq' + (it ? ' full' : '') + (invSlot === slot ? ' sel' : '');
@@ -904,6 +906,12 @@ function showRecolor(it) {
   };
 }
 $('invClose').onclick = closeInv;
+$('btnReset').onclick = async () => {
+  if (!confirm('Удалить персонажа, предметы и весь прогресс и создать нового? Это нельзя отменить.')) return;
+  const r = await api('POST', '/api/hero/reset'); if (!r.ok) { itoast(r.message || 'Недоступно'); return; }
+  try { localStorage.removeItem('hc_inv_seen'); localStorage.removeItem('cc2d_hero'); localStorage.removeItem('hc_state'); } catch (e) { }
+  location.reload();
+};
 window.__inv = { open: openInv, close: closeInv };
 function syncHome() {
   const b = document.body, home = b.dataset.mode === 'game' && !b.classList.contains('dev') && !b.classList.contains('battle');
@@ -1347,7 +1355,7 @@ async function duelStrike(att, def, dir, attBody, defBody) {
   const a = duelClip(attBody.rig, /^attack main hand 1$/i) || duelClip(attBody.rig, /^attack/i), hit = duelClip(defBody.rig, /^hit$/i), idle = duelClip(attBody.rig, /^idle$/i);
   if (!a) return;
   await att.load(a); if (hit) await def.load(hit);
-  if (!document.body.classList.contains('home')) return;
+  if (!document.body.classList.contains('home') || document.body.classList.contains('inv')) return;
   if (dir && gobApp) gobApp.view.style.transform = 'translateX(' + dir + ') scaleX(-1)';
   await att.play(a, { once: true, onEnd: () => idle && att.play(idle) });
   if (def === gobHero) setTimeout(dropLoot, 320);
@@ -1363,7 +1371,7 @@ function duelLoop() {
   let turn = 0;
   setInterval(async () => {
     try {
-      if (!document.body.classList.contains('home') || battleOn || !rigView || !gobHero || rigView.destroyed || document.hidden) return;
+      const cl = document.body.classList; if (!cl.contains('home') || cl.contains('inv') || cl.contains('sheet') || battleOn || !rigView || !gobHero || rigView.destroyed || document.hidden) return;
       const hb = bodies[bodyIdx], gb = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig);
       if (!hb || !hb.rig || !gb) return;
       if (turn++ % 2 === 0) await duelStrike(gobHero, rigView, '-38%', gb, hb); else await duelStrike(rigView, gobHero, '', hb, gb);

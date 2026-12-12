@@ -27,7 +27,7 @@ async function getMe(tx, content, pid, now) {
     inventory: inv, perks: { owned, slots, slotCount: content.economy.perkSlotsBase + (players.isPremium(p, now) ? content.economy.premium.perkSlots : 0), all: content.perks },
     classes: content.classes, grades: content.grades, order: content.order,
     collect: { perSec: content.economy.collect.perSec, cap: content.economy.collect.cap, ready: Math.min(content.economy.collect.cap, Math.floor((now - Number(p.collect_at)) / 1000 * content.economy.collect.perSec)) },
-    contentVersion: content.version,
+    contentVersion: content.version, canReset: process.env.ALLOW_RESET === '1',
   };
 }
 const expNeed = (content, level) => expNeeded(content, level);

@@ -61,3 +61,18 @@ test('enemy appearance: style must be melee or caster, magic a hex colour', () =
   boss.appearance.style = 'wizard'; fs.writeFileSync(path.join(tmp, 'bosses.json'), JSON.stringify(b));
   assert.notEqual(run().status, 0);
 });
+
+test('reset: disabled by default, wipes the character when ALLOW_RESET=1 and lets it be created again', async () => {
+  const u = 2101;
+  assert.equal((await T.call(u, 'POST', '/api/hero/create', HERO('guardian'))).ok, true);
+  const denied = await T.call(u, 'POST', '/api/hero/reset'); assert.equal(denied.ok, false); assert.equal(denied.status, 403);
+  process.env.ALLOW_RESET = '1';
+  try {
+    const me0 = await T.call(u, 'GET', '/api/me'); assert.equal(me0.data.canReset, true); assert.ok(me0.data.inventory.length > 0);
+    const r = await T.call(u, 'POST', '/api/hero/reset'); assert.equal(r.ok, true, JSON.stringify(r));
+    assert.equal(r.data.player.heroCreated, false); assert.equal(r.data.inventory.length, 0);
+    const again = await T.call(u, 'POST', '/api/hero/create', HERO('berserker', 'Female')); assert.equal(again.ok, true, JSON.stringify(again));
+    assert.equal(again.data.player.cls, 'berserker'); assert.ok(again.data.inventory.length > 0);
+  } finally { delete process.env.ALLOW_RESET; }
+  assert.equal((await T.call(u, 'GET', '/api/me')).data.canReset, false);
+});

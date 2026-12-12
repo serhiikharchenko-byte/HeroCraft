@@ -24,6 +24,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
   const R = {
     'GET /api/me': (tx, c) => me.getMe(tx, content, c.pid, c.now),
     'POST /api/hero/create': async (tx, c) => { await hero.create(tx, content, c.pid, c.body, allowedAppearance, c.now); return me.getMe(tx, content, c.pid, c.now); },
+    'POST /api/hero/reset': async (tx, c) => { if (process.env.ALLOW_RESET !== '1') throw new GameError('forbidden', 'Недоступно', 403); await hero.reset(tx, content, c.pid); return me.getMe(tx, content, c.pid, c.now); },
     'GET /api/inventory': (tx, c) => items.inventory(tx, content, c.pid),
     'POST /api/equip': async (tx, c) => { await players.lock(tx, c.pid); await items.equip(tx, content, c.pid, str(c.body.itemId, 'itemId'), str(c.body.slot, 'slot')); await combat.refreshPower(tx, content, c.pid); return me.getMe(tx, content, c.pid, c.now); },
     'POST /api/item/recolor': async (tx, c) => { await players.lock(tx, c.pid); const colors = c.body.colors === null ? null : c.body.colors; if (colors !== null && (typeof colors !== 'object' || Array.isArray(colors))) throw new GameError('bad_color', 'Неверные цвета'); await items.recolor(tx, content, c.pid, str(c.body.itemId, 'itemId'), colors, c.now); return me.getMe(tx, content, c.pid, c.now); },
