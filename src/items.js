@@ -5,10 +5,17 @@ const { randInt, weighted } = require('./rng');
 function rollStats(tpl) { const s = {}; for (const [k, [a, b]] of Object.entries(tpl.stats)) s[k] = randInt(a, b); return s; }
 
 // Creates a NEW unique item. mintKey is UNIQUE in the DB: the same reward can never mint the same item twice.
-async function mint(tx, content, pid, tpl, mintKey, ts) {
-  const id = crypto.randomUUID(), stats = rollStats(tpl);
+// opts.min: the lowest roll of every stat; opts.plain: the plain "00" look (the first exported variant) - used for the starter kit
+function plainLook(content, tpl) {
+  if (!content.catalogue) return null;
+  const c = require('./catalogue').candidates(content.catalogue, tpl, 'Male', tpl.slots[0]);
+  return (c.find(e => /(^|_)00$/.test(e.key)) || c[0] || {}).key || null;
+}
+const minStats = tpl => { const s = {}; for (const [k, [a]] of Object.entries(tpl.stats)) s[k] = a; return s; };
+async function mint(tx, content, pid, tpl, mintKey, ts, opts = {}) {
+  const id = crypto.randomUUID(), stats = opts.min ? minStats(tpl) : rollStats(tpl), look = opts.plain ? (plainLook(content, tpl) || content.rollLook(tpl)) : content.rollLook(tpl);
   const r = await tx.q(`INSERT INTO items (id,template_id,grade,stats,owner_id,mint_key,minted_at,look) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (mint_key) DO NOTHING RETURNING id, serial`,
-    [id, tpl.id, tpl.grade, JSON.stringify(stats), pid, mintKey, ts, content.rollLook(tpl)]);
+    [id, tpl.id, tpl.grade, JSON.stringify(stats), pid, mintKey, ts, look]);
   if (!r.length) return null;                                      // already minted for this key
   return { id, serial: r[0].serial, template_id: tpl.id, grade: tpl.grade, stats, name: tpl.name };
 }

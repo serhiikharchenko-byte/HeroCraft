@@ -17,7 +17,7 @@ async function grant(tx, content, pid, key, bundle, ts) {
   let n = 0;
   for (const spec of bundle.items || []) {
     const tpl = spec.templateId ? content.templates[spec.templateId] : items.pickTemplate(content, spec.grade, spec);
-    const it = await items.mint(tx, content, pid, tpl, `${key}:${n++}`, ts);
+    const it = await items.mint(tx, content, pid, tpl, `${key}:${n++}`, ts, { min: !!spec.min, plain: !!spec.plain });
     if (it) applied.items.push(it);
   }
   for (const perk of bundle.perks || []) {

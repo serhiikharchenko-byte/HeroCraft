@@ -300,3 +300,14 @@ test('Berserker starts with a battle axe; staves and greatswords no longer drop'
   const { pickTemplate } = require('../src/items');
   for (let i = 0; i < 60; i++) for (const g of ['NG', 'D', 'C', 'B']) assert.ok(!['staff', 'greatsword'].includes(pickTemplate(T.content, g, { slot: 'mainhand' }).family));
 });
+
+test('Starter kit: plain 00 looks and the lowest stat rolls', async () => {
+  const me = await mkHero(4201, 'guardian');
+  const rows = await T.db.q('SELECT template_id, stats, look FROM items WHERE owner_id=4201');
+  assert.equal(rows.length, 5);
+  for (const r of rows) {
+    const tpl = T.content.templates[r.template_id];
+    for (const [k, [a]] of Object.entries(tpl.stats)) assert.equal(r.stats[k], a, r.template_id + ' ' + k);
+    if (r.look) assert.match(r.look, /(^|_)00$/, r.template_id);
+  }
+});
