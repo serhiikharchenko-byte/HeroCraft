@@ -619,6 +619,7 @@
 
   /* ===== character creator, cartoon skin (matches the pick screen) ===== */
   body[data-mode=create] #panel { background:linear-gradient(#7a5a45, #5f4332) !important; border-top:5px solid #3b2112 !important; border-radius:22px 22px 0 0; box-shadow:0 -4px 0 #a8693a inset; padding:14px 14px 16px !important; color:#fff; }
+  body.battle.arena #stage { background:url(assets/bg/forest.png) center bottom / auto 130% no-repeat, #1fbf9f; }
   body.home:not(.inv) #stage { background:url(assets/bg/forest.png) center bottom / auto 130% no-repeat, #1fbf9f; }          /* home: the same flat forest, enlarged so the horizon sits above the heroes' feet */
   body[data-mode=create] #stage { box-shadow:inset 0 -6px 0 #2a170c55; background:url(assets/bg/forest.png) center bottom / cover no-repeat, #1fbf9f; }
   body[data-mode=create] #secCreator h3 { position:relative; display:block; width:fit-content; margin:-2px auto 12px; padding:8px 30px; border-radius:11px; border:3px solid #3b2112; background:linear-gradient(#a8693a, #8a5028 55%, #7a4421); box-shadow:0 4px 0 #2a170c, inset 0 2px 0 #d49a63aa; font:800 17px var(--fnt); letter-spacing:.04em; text-transform:uppercase; color:#fff; -webkit-text-stroke:4px #2a170c; paint-order:stroke fill; text-shadow:0 2px 0 #2a170c; }
@@ -1679,26 +1680,6 @@ function skyStrips(g, w, y0, y1, stops, x0 = 0) {              // вертика
     g.beginFill(mixc(stops[k], stops[k + 1], seg - k)).drawRect(x0, y0 + (y1 - y0) * i / n, w, (y1 - y0) / n + 1).endFill();
   }
 }
-function drawArena(g, w, h) {                            // вечерние руины: небо, арка, каменный пол (шире экрана и выше/ниже него: камера отъезжает)
-  const hor = h * 0.55, top = -h * 0.35, bot = h * 1.35, sw = w, cx = w / 2;
-  g.clear();
-  skyStrips(g, w, top, hor, [0x2a2352, 0x5b3d7a, 0xc9707a, 0xf0a46a]);
-  g.beginFill(0xffd9a0, .35).drawEllipse(cx, hor, w * .4, h * .1).endFill();
-  g.beginFill(0x3b2d5e);                                   // дальние руины: по всей ширине
-  const ruins = [[.02, .30, .10], [.12, .22, .08], [.78, .26, .09], [.90, .33, .10], [.66, .38, .07]];
-  for (let k = 0; k < 3; k++) ruins.forEach(([x, t, ww]) => g.drawRect(w * (k / 3 + x / 3), h * t, w * ww / 3, hor - h * t));
-  g.endFill();
-  const aw = Math.min(w * .3, h * .5), ay = h * .20;       // арка по центру
-  g.beginFill(0x4a3a72).drawRect(cx - aw / 2, ay + aw / 2, aw, hor - ay - aw / 2).drawCircle(cx, ay + aw / 2, aw / 2).endFill();
-  g.beginFill(0x2a1f46).drawRect(cx - aw * .32, ay + aw * .55, aw * .64, hor - ay - aw * .55).drawCircle(cx, ay + aw * .55, aw * .32).endFill();
-  g.beginFill(0xd98a5a, .35).drawRect(cx - aw * .32, hor - h * .05, aw * .64, h * .05).endFill();
-  for (const sx of [.17, .83]) { const x = w * sx; g.beginFill(0x4a3a72).drawRect(x - aw * .2, h * .3, aw * .4, hor - h * .3).drawRect(x - aw * .26, h * .27, aw * .52, h * .03).endFill(); }   // колонны по краям сцены
-  skyStrips(g, w, hor, bot, [0x4a4f86, 0x2c3466, 0x1a2046]);  // пол
-  g.lineStyle(2, 0x10163a, .45);
-  for (let i = 1; i <= 9; i++) { const y = hor + (bot - hor) * Math.pow(i / 9, 1.7); g.moveTo(0, y).lineTo(w, y); }
-  for (let i = -14; i <= 14; i++) g.moveTo(cx + i * sw * .018, hor).lineTo(cx + i * sw * .2, bot);
-  g.lineStyle(0);
-}
 const DG_THEMES = [      // tunnel biomes by floor: stone halls -> crypt -> lava forge -> throne room
   { ceil: [0x07080f, 0x12141f], wall: [0x1f2338, 0x2b3050, 0x23273f], brick: 0x131626, pillar: 0x3a4166, alc: 0x0a0b14, alc2: 0x161a2c, fl: [0x3b4064, 0x232845, 0x12152a], line: 0x0c0e1d, edge: 0x6b739c, fire: 0xffb347, glow: 0xff9a3a },
   { ceil: [0x050a08, 0x0e1a14], wall: [0x16261f, 0x1f3a2e, 0x182b23], brick: 0x0c1712, pillar: 0x34594a, alc: 0x040806, alc2: 0x0d1a14, fl: [0x2f4a3d, 0x1b3027, 0x0d1713], line: 0x07100c, edge: 0x6bb08c, fire: 0x7dffb0, glow: 0x3ae08a },
@@ -1806,10 +1787,11 @@ function dgLayout() {                                 // the run scene: one long
   camSnap();
 }
 function layoutBattle() {
+  document.body.classList.toggle('arena', !corridor && !dgWorld);
   if (dgWorld) return dgLayout();
   const w = app.screen.width, h = app.screen.height;
   const groundY = h * 0.72, st = stageBox();
-  bfar.visible = false; if (corridor) drawCorridor(bsky, st.r - st.l, h, corridorP()); else drawArena(bsky, st.r - st.l, h); bsky.x = st.l;
+  bfar.visible = false; if (corridor) drawCorridor(bsky, st.r - st.l, h, corridorP()); else bsky.clear(); bsky.x = st.l;          // arena: the CSS forest backdrop (body.arena) instead of a drawn sky
   if (!fighters.length) return;
   const A = fighters[0], U = A.m.frame.height / (A.m.pixelsPerUnit || A.m.frame.height);      // высота кадра героя A в мировых единицах
   const pxPerUnit = h * 0.46 * sceneK / U;                                         // bigger fighters: the scene fills the screen
