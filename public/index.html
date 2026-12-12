@@ -712,6 +712,17 @@
   body.home .wm .l2 { font-size:10px; gap:6px; } body.home .wm .lg .si { width:12px; height:12px; } body.home .wm .lg span { font-size:8px; } body.home .wm .cp .si { width:10px; height:10px; }
   body.home .wm .xpb2 { height:2px; } body.home .enrow { margin-top:1px; gap:4px; } body.home .enrow .si { width:11px; height:11px; } body.home .enrow .eb { height:10px; border-radius:5px; } body.home .enrow .eb em { font-size:8px; }
   body.home .topbar .cur { gap:4.5px; padding:0; } body.home .cur .pill { min-height:0; height:21px; padding:0 7px; gap:5px; border-radius:7px; } body.home .cur .pill b { font-size:11px; } body.home .cur .pill .si { width:12px; height:12px; }
+  /* tidy bottom stack: one rhythm (10px side margin, 8px gaps, 12px radius), nav with a soft active pill */
+  body.home .bottomnav { border-top:1px solid #ffffff12; background:linear-gradient(180deg,#121626f5,#0a0c14); }
+  body.home .bottomnav button { min-height:56px; gap:3px; font-size:10px; letter-spacing:.05em; position:relative; }
+  body.home .bottomnav button .si { width:20px; height:20px; position:relative; z-index:1; } body.home .bottomnav button span { position:relative; z-index:1; }
+  body.home .bottomnav button.on { background:none; color:#ffd98a; }
+  body.home .bottomnav button.on::before { top:6px; left:50%; right:auto; width:46px; height:26px; transform:translateX(-50%); border-radius:13px; background:#f2b84b26; box-shadow:none; }
+  body.home .bottomnav .dot { top:4px; right:calc(50% - 26px); }
+  body.home .battlebtn { width:auto; left:10px; right:10px; transform:none; height:48px; min-height:0; bottom:calc(66px + env(safe-area-inset-bottom)); border-radius:12px; }
+  body.home .battlebtn:active { transform:scale(.985); }
+  body.home .goal { left:10px; right:10px; height:38px; bottom:calc(122px + env(safe-area-inset-bottom)); border-radius:12px; overflow:hidden; }
+  body.home .afk { left:10px; right:10px; height:62px; box-sizing:border-box; bottom:calc(168px + env(safe-area-inset-bottom)); border-radius:12px; padding:7px 8px 7px 12px; }
 </style>
 </head>
 <body data-mode="boot">
