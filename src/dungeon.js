@@ -27,7 +27,7 @@ async function getRun(tx, pid, lock) { return (await tx.q('SELECT * FROM dungeon
 async function info(tx, content, pid) {
   const d = content.dungeon, p = (await tx.q('SELECT dungeon_best FROM players WHERE id=$1', [pid]))[0];
   return { floors: d.floors, best: p.dungeon_best, energy: d.energy, healPct: d.healPct, loseKeep: d.loseKeep, run: state(content, await getRun(tx, pid)),
-    preview: Array.from({ length: d.floors }, (_, i) => { const f = floorInfo(content, i + 1); return { floor: f.floor, boss: f.boss, elite: f.elite, name: f.name, power: f.power, hp: f.stats.hp, appearance: f.appearance }; }) };
+    preview: Array.from({ length: d.floors }, (_, i) => { const f = floorInfo(content, i + 1); return { floor: f.floor, boss: f.boss, elite: f.elite, name: f.name, level: f.level, power: f.power, hp: f.stats.hp, stats: f.stats, appearance: f.appearance }; }) };
 }
 async function start(tx, content, pid, now) {
   const p = await players.lock(tx, pid); if (!p.hero_created) throw new GameError('no_hero', 'Сначала создайте героя', 409);

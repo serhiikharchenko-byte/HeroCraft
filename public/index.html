@@ -397,6 +397,12 @@
   .it::after { content:''; position:absolute; left:18%; right:18%; bottom:0; height:3px; border-radius:3px 3px 0 0; background:var(--g); box-shadow:0 0 8px var(--g); opacity:.9; }
   .it .gr { border-radius:5px; box-shadow:0 1px 3px #000a; }
   .it:active { transform:scale(.95); }
+  .pcard { cursor:pointer; }
+  .stcmp { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; background:#05070dcc; -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); animation:fadeIn .15s both; }
+  .stcmp .card { width:min(86vw,340px); background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; box-shadow:0 12px 40px #000a; }
+  .stcmp .sc-h, .stcmp .sc-s, .stcmp .sc-r { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; padding:5px 0; } .stcmp .sc-h { font:800 14px var(--fnt); border-bottom:1px solid var(--hair); } .stcmp .sc-h span:last-child, .stcmp .sc-s span:last-child, .stcmp .sc-r span:last-child { text-align:right; }
+  .stcmp i { font-style:normal; color:var(--mut); font-size:12px; text-align:center; } .stcmp .sc-r { border-bottom:1px solid #ffffff0d; font:600 14px var(--fnt); } .stcmp .sc-r b.up { color:#7ee787; } .stcmp .sc-s { font-size:12px; color:var(--dim); } .stcmp .row { margin-top:12px; } .stcmp .row button { width:100%; }
+  #dgBanner .dgpips { display:flex; gap:3px; justify-content:center; margin-bottom:3px; } #dgBanner .dgpips i { width:14px; height:5px; border-radius:3px; background:#ffffff26; } #dgBanner .dgpips i.done { background:#7ee787; } #dgBanner .dgpips i.cur { background:#f2b84b; box-shadow:0 0 6px #f2b84b; } #dgBanner .dgpips i.elite { outline:1px solid #b06bff; } #dgBanner .dgpips i.boss { outline:1px solid #ff4d4d; }
   .icimg.ghost { opacity:.5; filter:grayscale(1); }
   .it.void { background:none; border:1px dashed #ffffff1c; box-shadow:none; pointer-events:none; animation:none; } .it.void::before, .it.void::after { display:none; }
   .ped { top:44%; width:min(58vw,250px); height:40px; background:radial-gradient(ellipse at center, rgba(242,184,75,.3), rgba(242,184,75,.08) 55%, transparent 72%); }
@@ -673,8 +679,8 @@
     </div>
     <div id="battle">
       <div class="bt-top">
-        <div class="pcard"><span class="av" id="btAv1">В</span><div class="pc-main"><b id="btName1">Вы</b><div class="hp"><i id="btHp1"></i><em id="btHpT1"></em></div></div><div class="pow">🔥 БМ <b id="btPow1">0</b></div></div>
-        <div class="pcard right"><div class="pc-main"><b id="btName2">Противник</b><div class="hp"><i id="btHp2"></i><em id="btHpT2"></em></div></div><span class="av" id="btAv2">П</span><div class="pow">БМ <b id="btPow2">0</b> 🔥</div></div>
+        <div class="pcard" id="btCard1"><span class="av" id="btAv1">В</span><div class="pc-main"><b id="btName1">Вы</b><div class="hp"><i id="btHp1"></i><em id="btHpT1"></em></div></div><div class="pow">🔥 БМ <b id="btPow1">0</b></div></div>
+        <div class="pcard right" id="btCard2"><div class="pc-main"><b id="btName2">Противник</b><div class="hp"><i id="btHp2"></i><em id="btHpT2"></em></div></div><span class="av" id="btAv2">П</span><div class="pow">БМ <b id="btPow2">0</b> 🔥</div></div>
       </div>
       <div class="bt-bottom"><button class="primary" id="btAtk">⚔️ Атака</button><button id="btSpeed" title="скорость боя">×1</button><button id="btMute" title="звук" style="flex:none;width:54px">🔊</button><button id="btFlee">Сбежать</button></div>
       <div id="btResult" hidden><div class="card"><h2 id="btResTitle"></h2><div id="btResText"></div><div class="row"><button class="primary" id="btAgain">Ещё бой</button><button id="btInv" hidden>В инвентарь</button><button id="btHome">Продолжить</button></div></div></div>
@@ -1404,8 +1410,8 @@ new MutationObserver(syncHome).observe(document.body, { attributes: true, attrib
 const homeBg = new PIXI.Graphics(); app.stage.addChildAt(homeBg, 0);
 const bworld = new PIXI.Container(); bworld.visible = false;
 let sceneK = 1, corridor = false, dgWorld = false, dgTotal = 0, dgPhase = 'run', dgHero = null, dgFoes = [];   // dungeon scenes: smaller fighters in a long corridor; dgWorld = the one continuous run scene           // dungeon scenes: smaller fighters in a long corridor
-const bsky = new PIXI.Graphics(), bfx = new PIXI.Container();
-bworld.addChild(bsky, bfx); app.stage.addChild(bworld);
+const bsky = new PIXI.Graphics(), bfar = new PIXI.Graphics(), bfx = new PIXI.Container(); bfar.visible = false; const KFAR = 0.55;      // bfar = the tunnel walls: they scroll slower than the floor (parallax)
+bworld.addChild(bfar, bsky, bfx); app.stage.addChild(bworld);
 let fighters = [], battleToken = 0;
 let battleSpeed = +localStorage.getItem('hc_speed') || 1;      // 1 / 1.5 / 2: how fast fights play
 let timeK = 1;                                                   // temporary slow motion (finishing blow)
@@ -1502,33 +1508,38 @@ const themeOfFloor = f => f >= 10 ? 3 : f >= 7 ? 2 : f >= 4 ? 1 : 0;
 let corridorTheme = 0;
 let corridorThemeAt = () => corridorTheme;       // theme of the tunnel at a world x (a single theme for replays, per floor in the run)
 // dungeon corridor, drawn in chunks of one period P (so every chunk can have its own biome); a doorway marks the change from one biome to the next
-function drawCorridor(g, w, h, P) {
-  g.clear(); const hor = h * 0.56, top = -h * 0.35, bot = h * 1.35; let prev = -1;
-  for (let cx = 0; cx < w; cx += P) {
+function drawCorridor(g, w, h, P, gw, kw) {
+  const far = !!gw && gw !== g; gw = gw || g; kw = far ? (kw || 1) : 1; g.clear(); if (far) gw.clear();
+  const hor = h * 0.56, top = -h * 0.35, bot = h * 1.35, wTot = far ? w * kw + app.screen.width : w, themeW = x => corridorThemeAt(x / kw);      // the wall layer is drawn compressed: local x = world x * kw
+  let prev = -1;
+  for (let cx = 0; cx < wTot; cx += P) {                                                // ---- walls, arches, pillars, torches, doorways
+    const th = themeW(cx + P / 2), T = DG_THEMES[th], cw = Math.min(P, wTot - cx), x = cx, W = gw;
+    skyStrips(W, cw, top, h * 0.26, T.ceil, cx); skyStrips(W, cw, h * 0.26, hor, T.wall, cx);
+    W.lineStyle(1, T.brick, .9);
+    const row = h * 0.045; for (let y = h * 0.26 + row, r = 0; y < hor; y += row, r++) { W.moveTo(cx, y).lineTo(cx + cw, y); for (let xx = cx + (r % 2) * P / 8; xx < cx + cw; xx += P / 4) W.moveTo(xx, y).lineTo(xx, Math.min(hor, y + row)); }
+    W.lineStyle(0);
+    W.beginFill(T.alc).drawRect(x + P * .27, h * 0.34, P * .46, hor - h * 0.34).drawCircle(x + P * .5, h * 0.34, P * .23).endFill();
+    W.beginFill(T.alc2).drawRect(x + P * .31, h * 0.37, P * .38, hor - h * 0.37).endFill();
+    W.beginFill(T.pillar).drawRect(x - P * .05, h * 0.2, P * .1, hor - h * 0.2).drawRect(x - P * .08, h * 0.19, P * .16, h * 0.025).drawRect(x - P * .08, hor - h * 0.03, P * .16, h * 0.03).endFill();
+    const fy = h * 0.42; for (let i = 6; i >= 1; i--) W.beginFill(T.glow, .018 * (7 - i)).drawCircle(x + P * .12, fy, P * .06 * i).endFill();
+    W.beginFill(0x2a2018).drawRect(x + P * .1, fy, P * .04, h * 0.03).endFill(); W.beginFill(T.fire).drawEllipse(x + P * .12, fy - h * 0.008, P * .028, h * 0.02).endFill(); W.beginFill(0xfff1b0).drawEllipse(x + P * .12, fy - h * 0.004, P * .013, h * 0.011).endFill();
+    corridorDeco(W, th, x, P, h, hor, false);
+    if (prev >= 0 && prev !== th) {                                                      // doorway between two tunnels
+      for (let i = 8; i >= 1; i--) W.beginFill(T.glow, .035).drawRect(cx - P * .1 - i * 7, h * 0.16, P * .2 + i * 14, hor - h * 0.16).endFill();
+      W.beginFill(0x04050a).drawRect(cx - P * .1, h * 0.16, P * .2, hor - h * 0.16).endFill();
+      W.beginFill(T.pillar).drawRect(cx - P * .14, h * 0.14, P * .05, hor - h * 0.14 + h * 0.04).drawRect(cx + P * .09, h * 0.14, P * .05, hor - h * 0.14 + h * 0.04).drawRect(cx - P * .14, h * 0.14, P * .28, h * 0.03).endFill();
+      W.beginFill(T.edge, .9).drawRect(cx - P * .14, h * 0.14, P * .28, h * 0.006).endFill();
+    }
+    prev = th;
+  }
+  for (let cx = 0; cx < w; cx += P) {                                                   // ---- the floor (scrolls 1:1 with the camera)
     const th = corridorThemeAt(cx + P / 2), T = DG_THEMES[th], cw = Math.min(P, w - cx), x = cx;
-    skyStrips(g, cw, top, h * 0.26, T.ceil, cx); skyStrips(g, cw, h * 0.26, hor, T.wall, cx);
-    g.lineStyle(1, T.brick, .9);
-    const row = h * 0.045; for (let y = h * 0.26 + row, r = 0; y < hor; y += row, r++) { g.moveTo(cx, y).lineTo(cx + cw, y); for (let xx = cx + (r % 2) * P / 8; xx < cx + cw; xx += P / 4) g.moveTo(xx, y).lineTo(xx, Math.min(hor, y + row)); }
-    g.lineStyle(0);
-    g.beginFill(T.alc).drawRect(x + P * .27, h * 0.34, P * .46, hor - h * 0.34).drawCircle(x + P * .5, h * 0.34, P * .23).endFill();
-    g.beginFill(T.alc2).drawRect(x + P * .31, h * 0.37, P * .38, hor - h * 0.37).endFill();
-    g.beginFill(T.pillar).drawRect(x - P * .05, h * 0.2, P * .1, hor - h * 0.2).drawRect(x - P * .08, h * 0.19, P * .16, h * 0.025).drawRect(x - P * .08, hor - h * 0.03, P * .16, h * 0.03).endFill();
-    const fy = h * 0.42; for (let i = 6; i >= 1; i--) g.beginFill(T.glow, .018 * (7 - i)).drawCircle(x + P * .12, fy, P * .06 * i).endFill();
-    g.beginFill(0x2a2018).drawRect(x + P * .1, fy, P * .04, h * 0.03).endFill(); g.beginFill(T.fire).drawEllipse(x + P * .12, fy - h * 0.008, P * .028, h * 0.02).endFill(); g.beginFill(0xfff1b0).drawEllipse(x + P * .12, fy - h * 0.004, P * .013, h * 0.01).endFill();
-    corridorDeco(g, th, x, P, h, hor, false);
     skyStrips(g, cw, hor, bot, T.fl, cx);
     g.lineStyle(2, T.line, .6); g.moveTo(cx, hor).lineTo(cx + cw, hor); for (let i = 1; i <= 7; i++) { const y = hor + (bot - hor) * Math.pow(i / 7, 1.6); g.moveTo(cx, y).lineTo(cx + cw, y); }
     g.lineStyle(1.5, T.line, .5); for (let xx = cx; xx < cx + cw; xx += P / 2) g.moveTo(xx, hor).lineTo(xx - P * .35, bot);
     g.lineStyle(2, T.edge, .35).moveTo(cx, hor + 1).lineTo(cx + cw, hor + 1); g.lineStyle(0);
     if (th === 3) { g.beginFill(0x7a1830).drawRect(cx, h * 0.66, cw, h * 0.14).endFill(); g.lineStyle(3, 0xf2b84b, .8).moveTo(cx, h * 0.66).lineTo(cx + cw, h * 0.66).moveTo(cx, h * 0.8).lineTo(cx + cw, h * 0.8).lineStyle(0); }
     corridorDeco(g, th, x, P, h, hor, true);
-    if (prev >= 0 && prev !== th) {                                                      // doorway between two tunnels
-      for (let i = 8; i >= 1; i--) g.beginFill(T.glow, .035).drawRect(cx - P * .1 - i * 7, h * 0.16, P * .2 + i * 14, hor - h * 0.16).endFill();
-      g.beginFill(0x04050a).drawRect(cx - P * .1, h * 0.16, P * .2, hor - h * 0.16).endFill();
-      g.beginFill(T.pillar).drawRect(cx - P * .14, h * 0.14, P * .05, hor - h * 0.14 + h * 0.04).drawRect(cx + P * .09, h * 0.14, P * .05, hor - h * 0.14 + h * 0.04).drawRect(cx - P * .14, h * 0.14, P * .28, h * 0.03).endFill();
-      g.beginFill(T.edge, .9).drawRect(cx - P * .14, h * 0.14, P * .28, h * 0.006).endFill();
-    }
-    prev = th;
   }
 }
 // per-biome props (wall = hanging things behind the hero, floor = things underfoot); everything repeats every P px
@@ -1578,12 +1589,12 @@ function drawTown(g, w, h) {                             // главный эк�
   g.lineStyle(0);
 }
 const corridorP = () => app.screen.width * 0.6;
-const dgSpace = () => app.screen.width * 0.95, dgFoeX = f => app.screen.width * 1.4 + (f - 1) * dgSpace();      // enemy f stands at this world x
+const dgSpace = () => app.screen.width * 1.9, dgFoeX = f => app.screen.width * 1.4 + (f - 1) * dgSpace();      // enemy f stands at this world x
 function dgLayout() {                                 // the run scene: one long corridor, all enemies standing in a row
   const w = app.screen.width, h = app.screen.height, hero = dgHero; if (!hero || !hero.m) return;
   dgTotal = dgFoeX(dgInfo.floors) + w * 1.4;
   corridorThemeAt = x => themeOfFloor(Math.max(1, Math.min(dgInfo.floors, Math.round((x - dgFoeX(1)) / dgSpace()) + 1)));
-  drawCorridor(bsky, dgTotal, h, corridorP()); bsky.x = 0;
+  bfar.visible = true; drawCorridor(bsky, dgTotal, h, corridorP(), bfar, KFAR); bsky.x = 0;
   const U = hero.m.frame.height / (hero.m.pixelsPerUnit || hero.m.frame.height), pxPerUnit = h * 0.6 * sceneK / U, groundY = h * 0.72;
   for (const f of [hero, ...dgFoes]) {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U); if (f !== hero) f.baseX = f.homeX = dgFoeX(f.floor);
@@ -1597,7 +1608,7 @@ function layoutBattle() {
   if (dgWorld) return dgLayout();
   const w = app.screen.width, h = app.screen.height;
   const groundY = h * 0.72, st = stageBox();
-  if (corridor) drawCorridor(bsky, st.r - st.l, h, corridorP()); else drawArena(bsky, st.r - st.l, h); bsky.x = st.l;
+  bfar.visible = false; if (corridor) drawCorridor(bsky, st.r - st.l, h, corridorP()); else drawArena(bsky, st.r - st.l, h); bsky.x = st.l;
   if (!fighters.length) return;
   const A = fighters[0], U = A.m.frame.height / (A.m.pixelsPerUnit || A.m.frame.height);      // высота кадра героя A в мировых единицах
   const pxPerUnit = h * 0.6 * sceneK / U;                                         // bigger fighters: the scene fills the screen
@@ -1737,7 +1748,7 @@ function camTarget() {
   const st = stageBox(), z = Math.max(w / (st.r - st.l), Math.min(1, w / (hi - lo + 0.16 * w))), half = w / (2 * z);
   return { x: Math.max(st.l + half, Math.min(st.r - half, (lo + hi) / 2)), z };
 }
-function camApply() { const w = app.screen.width, h = app.screen.height; bworld.pivot.set(cam.x + cam.fx, h * .5); bworld.position.set(w / 2 + cam.sx, h * .5 + cam.sy); bworld.scale.set(cam.z * (1 + cam.pz)); }
+function camApply() { const w = app.screen.width, h = app.screen.height; bfar.x = dgWorld ? cam.x * (1 - KFAR) : 0; bworld.pivot.set(cam.x + cam.fx, h * .5); bworld.position.set(w / 2 + cam.sx, h * .5 + cam.sy); bworld.scale.set(cam.z * (1 + cam.pz)); }
 function camSnap() { const t = camTarget(); cam.x = t.x; cam.z = t.z; cam.pz = cam.fx = cam.sx = cam.sy = 0; camApply(); }
 function camReset() { camSnap(); }
 let camHold = false;                         // the camera stays put while the hero runs in
@@ -1827,8 +1838,9 @@ async function strikeInner(a, d, ev) {
   miss = ev.t !== 'hit'; crit = !!ev.crit; dmg = ev.dmg || 0;
   const gap = app.screen.width * sceneK * (a.rh ? 0.38 * ((a.size || 1) + (d.size || 1)) / 2 : 0.13), goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
   // 1) подбежать
-  if (walk) { await a.loadAnim(walk); a.play(walk); }
-  if (!caster) { let nd = 0; dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 3, 1);
+  const inRange = Math.abs(goal) < 8;                                  // already face to face (dungeon): no running on the spot, straight to the swing
+  if (walk && !inRange) { await a.loadAnim(walk); a.play(walk); }
+  if (!caster && !inRange) { let nd = 0; dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 3, 1);
     await tween(Math.max(260, Math.min(520, Math.abs(goal) * 1.6)), p => { a.dx = goal * easeOut(p); a.root.x = a.baseX + a.dx; if (p * 5 > nd + 1) { nd++; Sfx.step(); dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 1, .8); } });
     dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 4, 1.1); }
   // 2) удар(ы): момент попадания — в середине клипа
@@ -1900,12 +1912,13 @@ async function showBattle(B) {
   document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
   $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
-  fighters = []; bworld.removeChildren(); bworld.addChild(bsky, bfx); layoutBattle();
+  fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx); layoutBattle();
   const me = newFighter(B.fighters[0].appearance, false, B.fighters[0].name), foe = newFighter(B.fighters[1].appearance, true, B.fighters[1].name);
+  me.info = B.fighters[0]; foe.info = B.fighters[1]; btInfo = [me.info, foe.info];
   for (const [f, i] of [[me, 0], [foe, 1]]) { f.hp = B.fighters[i].hp; f.maxHp = B.fighters[i].maxHp || f.hp; f.power = B.fighters[i].power; }
   await Promise.all([me.init(), foe.init()]);
   if (token !== battleToken) return null;
-  fighters = [me, foe]; bworld.removeChildren(); bworld.addChild(bsky, me.shadow, foe.shadow, me.root, foe.root, bfx);
+  fighters = [me, foe]; bworld.removeChildren(); bworld.addChild(bfar, bsky, me.shadow, foe.shadow, me.root, foe.root, bfx);
   $('btAv1').textContent = me.name.trim().charAt(0).toUpperCase(); $('btAv2').textContent = foe.name.trim().charAt(0).toUpperCase();
   $('btName1').textContent = me.name; $('btName2').textContent = foe.name;
   setHp(0); setHp(1); layoutBattle();
@@ -2008,17 +2021,34 @@ const lootBits = w => { const b = []; if (w.coins) b.push(lootRow('coin', tr('М
   for (const it of w.items || []) b.push(lootRow('gift', tr('Предмет'), (it.name || tr('предмет')).replace(/ \[.*\]/, ''), it.grade)); return b; };
 // ---- the run itself: ONE continuous scene. All enemies of the remaining floors wait in a row along a long corridor; the hero runs from one to the next
 const dgIdle = f => f.play(f.idleName());
+// ---- tap a name in a battle: both fighters' stats side by side (the better value is green)
+let btInfo = null;
+function showFighterStats(side) {
+  let me, foe;
+  if (dgWorld && dgHero) { me = { name: srv.player.name, level: srv.player.level, power: srv.player.power, stats: srv.stats, cls: srv.player.cls }; const f = dgFoes.find(x => x.floor === (dgInfo.run && dgInfo.run.floor)) || dgFoes[0]; foe = f && f.info; }
+  else if (btInfo) [me, foe] = btInfo;
+  if (!me || !foe || !me.stats || !foe.stats) return;
+  const rows = ['hp', 'attack', 'defense', 'speed', 'crit', 'dodge', 'vamp', 'critdmg'], pc = { crit: 1, dodge: 1, vamp: 1, critdmg: 1 };
+  const ov = document.createElement('div'); ov.className = 'stcmp';
+  ov.innerHTML = '<div class="card"><div class="sc-h"><span>' + esc(me.name) + '</span><i>' + tr('БМ') + '</i><span>' + esc(foe.name) + '</span></div>'
+    + '<div class="sc-s"><span>' + tr('Ур. ') + me.level + '</span><i>' + (me.power > foe.power ? '▲' : me.power < foe.power ? '▼' : '=') + ' ' + me.power + ' : ' + foe.power + '</i><span>' + tr('Ур. ') + foe.level + '</span></div>'
+    + rows.map(k => { const a = (me.stats[k] || 0), b = (foe.stats[k] || 0); return '<div class="sc-r"><span>' + (a > b ? '<b class="up">' : '<b>') + a + (pc[k] ? '%' : '') + '</b></span><i>' + STAT_RU[k] + '</i><span>' + (b > a ? '<b class="up">' : '<b>') + b + (pc[k] ? '%' : '') + '</b></span></div>'; }).join('')
+    + '<div class="row"><button class="primary">' + tr('Закрыть') + '</button></div></div>';
+  ov.onclick = e => { if (e.target === ov || e.target.tagName === 'BUTTON') ov.remove(); }; document.body.appendChild(ov);
+}
+$('btCard1').onclick = $('btCard2').onclick = () => showFighterStats();
 function dgHud(foe) {
   $('btAv2').textContent = foe.name.trim().charAt(0).toUpperCase(); $('btName2').textContent = foe.name; $('btPow2').textContent = foe.power;
   $('btHp2').style.width = Math.max(0, foe.hp / foe.maxHp * 100) + '%'; $('btHpT2').textContent = Math.max(0, Math.ceil(foe.hp)) + ' / ' + foe.maxHp;
-  const b = $('dgBanner'); b.hidden = false; b.textContent = tr('Этаж ') + foe.floor + ' / ' + dgInfo.floors + ' · ' + foe.name;
+  const b = $('dgBanner'); b.hidden = false; b.innerHTML = '<div class="dgpips">' + dgInfo.preview.map(pv => '<i class="' + (pv.floor < foe.floor ? 'done' : pv.floor === foe.floor ? 'cur' : '') + (pv.boss ? ' boss' : pv.elite ? ' elite' : '') + '"></i>').join('') + '</div><span></span>'; b.lastChild.textContent = tr('Этаж ') + foe.floor + ' / ' + dgInfo.floors + ' · ' + foe.name;
 }
 async function dgRunTo(x, token, onP) {
   const hero = dgHero, rn = hero.walkName(); hero.lock = (hero.lock || 0) + 1; dgPhase = 'run';
   if (rn) { await hero.loadAnim(rn); hero.play(rn); }
   const x0 = hero.baseX, dist = x - x0, w = app.screen.width; let nd = 0;
-  if (dist > 2) await tween(dist / (w * 0.8) * 1000, p => {
-    if (token !== battleToken) return; hero.baseX = x0 + dist * p; hero.root.x = hero.baseX + hero.dx; hero.shadow.x = hero.baseX;
+  const A = .15, D = .2, C = 1 - A - D, V = 1 / (A / 2 + C + D / 2), ease = p => p < A ? V * p * p / (2 * A) : p < A + C ? V * (A / 2 + p - A) : V * (A / 2 + C + (p - A - C) - (p - A - C) * (p - A - C) / (2 * D));      // speed up, cruise, brake
+  if (dist > 2) await tween(dist / (w * 0.95) * 1000, p => {
+    if (token !== battleToken) return; p = ease(p); hero.baseX = x0 + dist * p; hero.root.x = hero.baseX + hero.dx; hero.shadow.x = hero.baseX;
     if (p * dist / (w * 0.14) > nd + 1) { nd++; Sfx.step(); dustFx(hero.baseX, hero.groundY, -1, 2, 1); } if (onP) onP(p);
   });
   dgIdle(hero); hero.homeX = hero.baseX; hero.lock--;
@@ -2031,9 +2061,9 @@ async function dgEnter() {
     camReset(); timeK = 1; replayId = null; dgMode = true; corridor = true; sceneK = 0.58; dgWorld = true; dgPhase = 'run'; dgDestroy();
     document.body.classList.remove('dg'); document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
     $('btResult').hidden = true; $('btLoading').hidden = false; $('btLoading').textContent = tr('Загрузка подземелья…'); $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
-    for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); } fighters = []; bworld.removeChildren(); bworld.addChild(bsky, bfx);
+    for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); } fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx);
     const hero = newFighter(srv.hero, false, srv.player.name); hero.hp = run.hp; hero.maxHp = run.maxHp; hero.power = srv.player.power;
-    const foes = dgInfo.preview.slice(run.floor - 1).map(pv => { const f = newFighter(pv.appearance, true, pv.name); f.hp = f.maxHp = pv.hp; f.power = pv.power; f.floor = pv.floor; return f; });
+    const foes = dgInfo.preview.slice(run.floor - 1).map(pv => { const f = newFighter(pv.appearance, true, pv.name); f.hp = f.maxHp = pv.hp; f.power = pv.power; f.floor = pv.floor; f.info = { name: pv.name, level: pv.level, power: pv.power, stats: pv.stats, hp: pv.hp, maxHp: pv.hp }; return f; });
     await Promise.all([hero.init(), ...foes.map(f => f.init())]);
     if (token !== battleToken) { hero.destroyBake(); foes.forEach(f => f.destroyBake()); return; }
     dgHero = hero; dgFoes = foes; fighters = [hero]; hero.baseX = hero.homeX = dgFoeX(run.floor) - w * 1.15;
