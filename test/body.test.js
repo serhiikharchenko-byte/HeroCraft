@@ -41,3 +41,11 @@ test('boss content with a bad slider or size fails fast at load time', () => {
   fs.writeFileSync(path.join(dir, 'bosses.json'), JSON.stringify(b));
   assert.throws(() => content.load(dir), /Неизвестная часть тела/);
 });
+
+test('committed bosses use items that exist in the committed export and valid colours', () => {
+  const fs = require('fs'), path = require('path');
+  const { toManifest } = require('../public/rigmanifest'), { bossProblems } = require('../src/bossCheck');
+  const man = {};
+  for (const [bt, dir] of [['Male', 'male'], ['Female', 'female']]) { try { man[bt] = toManifest(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'assets', dir, 'rig', 'rig.json'), 'utf8'))); } catch (e) { } }
+  assert.deepEqual(bossProblems(T.content, man), []);
+});

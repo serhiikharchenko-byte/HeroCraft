@@ -28,11 +28,22 @@ function loadManifests(root) {
 
 function createApp({ db, content, botToken, publicDir, onBotUpdate, webhookSecret }) {
   const manifests = loadManifests(publicDir);
-  if (Object.keys(manifests).length) content.setCatalogue(manifests);
+  if (Object.keys(manifests).length) {
+    content.setCatalogue(manifests);
+    for (const p of require('./bossCheck').bossProblems(content, manifests)) console.warn('[content]', p);
+  }
   const api = createApi({ db, content, allowedAppearance: Object.keys(manifests).length ? hero.appearanceFromManifests(manifests) : null, botToken });
   return async function handler(req, res) {
     try {
       const url = new URL(req.url, 'http://x'), pathname = url.pathname;
+      if (pathname === '/admin/content') {                                  // read-only game design data for the enemy editor; disabled unless ADMIN_TOKEN is set
+        const tok = process.env.ADMIN_TOKEN, got = String(req.headers['x-admin-token'] || '');
+        const ok = tok && tok.length >= 16 && got.length === tok.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(tok));
+        if (!ok) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('not found'); }
+        const raw = f => JSON.parse(fs.readFileSync(path.join(__dirname, 'content', f), 'utf8'));
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify({ bosses: raw('bosses.json'), body: raw('body.json'), grades: raw('grades.json') }));
+      }
       if (pathname === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
       if (pathname.startsWith('/api/')) return await api(req, res, url, readBody);
       if (webhookSecret && pathname === '/tg/' + webhookSecret && req.method === 'POST') {
