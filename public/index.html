@@ -1937,13 +1937,12 @@ async function showBattle(B) {
   (win ? Sfx.win : Sfx.lose).call(Sfx); const w = fighters[win ? 0 : 1]; if (w && w.rh) w.rh.emote('Talk', 1400);
   return win;
 }
-// something lies on the path between two floors: a spike trap, a chest or a spring (the server already rolled and applied it; this only plays it)
+// something lies on the path between two floors: a chest or a spring (the server already rolled and applied it; this only plays it)
 async function playEvent(ev, hero, atX) {
   const w = app.screen.width, token = battleToken, px = atX || hero.baseX + hero.dx + w * 0.26, k = app.screen.height / 780;
   const prop = new PIXI.Container(), g = new PIXI.Graphics(); prop.addChild(g); prop.position.set(px, hero.groundY + 6); bfx.addChild(prop);
-  const lid = new PIXI.Graphics(); let spikes = null;
-  if (ev.type === 'trap') { g.beginFill(0x2a2d3f).drawRect(-34 * k, -4 * k, 68 * k, 8 * k).endFill(); spikes = new PIXI.Graphics(); for (let i = -2; i <= 2; i++) spikes.beginFill(0xc9cfe0).drawPolygon([i * 13 * k - 6 * k, 0, i * 13 * k + 6 * k, 0, i * 13 * k, -34 * k]).endFill(); spikes.scale.y = 0.12; prop.addChild(spikes); }
-  else if (ev.type === 'chest') { g.beginFill(0x6b4423).drawRoundedRect(-30 * k, -30 * k, 60 * k, 30 * k, 4 * k).endFill().beginFill(0xd9a441).drawRect(-30 * k, -18 * k, 60 * k, 4 * k).drawRect(-4 * k, -22 * k, 8 * k, 10 * k).endFill();
+  const lid = new PIXI.Graphics(); 
+  if (ev.type === 'chest') { g.beginFill(0x6b4423).drawRoundedRect(-30 * k, -30 * k, 60 * k, 30 * k, 4 * k).endFill().beginFill(0xd9a441).drawRect(-30 * k, -18 * k, 60 * k, 4 * k).drawRect(-4 * k, -22 * k, 8 * k, 10 * k).endFill();
     lid.beginFill(0x7d5230).drawRoundedRect(0, -16 * k, 60 * k, 16 * k, 6 * k).endFill().beginFill(0xd9a441).drawRect(0, -8 * k, 60 * k, 3 * k).endFill(); lid.position.set(-30 * k, -30 * k); prop.addChild(lid); }
   else { g.beginFill(0x3aa0ff, .35).drawEllipse(0, 0, 44 * k, 10 * k).endFill().beginFill(0x8fd0ff, .55).drawEllipse(0, 0, 28 * k, 6 * k).endFill().beginFill(0x4a4f66).drawRoundedRect(-8 * k, -46 * k, 16 * k, 40 * k, 4 * k).endFill(); }
   hero.lock = (hero.lock || 0) + 1; if (!dgWorld) camHold = true;
@@ -1953,12 +1952,7 @@ async function playEvent(ev, hero, atX) {
     await tween(Math.max(650, Math.abs(goal - x0) * 1.4), p => { hero.dx = x0 + (goal - x0) * easeOut(p); hero.root.x = hero.baseX + hero.dx; hero.shadow.x = hero.baseX + hero.dx; if (p * 6 > nd + 1) { nd++; Sfx.step(); } });
     if (token !== battleToken) return; hero.play(hero.idleName());
     hero.hp = ev.hpBefore; setHp(0);
-    if (ev.type === 'trap') {
-      await tween(160, p => { spikes.scale.y = 0.12 + 0.88 * p; });
-      if (ev.dodged) { Sfx.miss(); floatText(hero, tr('Мимо')); }
-      else { Sfx.hit(1); hero.flash(260); const hn = hero.hitName(); if (hn) { await hero.loadAnim(hn); hero.play(hn, true); } floatText(hero, '-' + ev.dmg); shakeWorld(8, 260); hero.hp = ev.hpAfter; setHp(0); }
-      await sleep(550); await tween(200, p => { spikes.scale.y = 1 - 0.88 * p; });
-    } else if (ev.type === 'chest') {
+    if (ev.type === 'chest') {
       await tween(260, p => { lid.rotation = -1.15 * p; }); Sfx.win();
       const gl = new PIXI.Graphics().beginFill(0xffd86a, .5).drawEllipse(0, -34 * k, 40 * k, 26 * k).endFill(); prop.addChild(gl); floatText(hero, '+' + ev.coins);
       if (ev.grade) { await sleep(450); floatText(hero, '🎁'); } await sleep(450); gl.destroy();

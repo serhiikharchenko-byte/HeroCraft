@@ -1,5 +1,5 @@
 {
- "_doc": "Tunnel run: the hero runs through floors, one enemy per floor, HP carries over (no full heal). Stats of floor f: base * growth^(f-1); every `eliteEvery`-th floor is an elite (x eliteMult); the last floor is the boss. Add enemies / floors here, no code change. events: after each cleared floor (not the boss) an event may roll on the way to the next one: trap (damage % of max HP, dodge stat can avoid it, never kills), chest (bonus coins, sometimes an item), spring (heal).",
+ "_doc": "Tunnel run: the hero runs through floors, one enemy per floor, HP carries over (no full heal). Stats of floor f: base * growth^(f-1); every `eliteEvery`-th floor is an elite (x eliteMult); the last floor is the boss. Add enemies / floors here, no code change. events: after each cleared floor (not the boss) an event may roll on the way to the next one: chest (bonus coins, sometimes an item), spring (heal).",
  "floors": 10,
  "energy": 20,
  "healPct": 0.12,
@@ -144,17 +144,10 @@
   }
  },
  "events": {
-  "chance": 0.6,
+  "chance": 0.5,
   "weights": {
-   "trap": 4,
    "chest": 3,
    "spring": 2
-  },
-  "trap": {
-   "hpPct": [
-    0.08,
-    0.16
-   ]
   },
   "chest": {
    "coinsMult": 2.5,

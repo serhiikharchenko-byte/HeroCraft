@@ -94,8 +94,7 @@ async function fight(tx, content, pid, now) {
   const next = { ...run, cons, buffs, coins: run.coins + fr.coins, exp: run.exp + fr.exp, items, perks, hp: Math.min(maxHp, res.hp[0] + Math.round(maxHp * d.healPct)) };
   if (!fi.boss && Math.random() < d.events.chance) {                       // something on the way to the next floor
     const E = d.events, type = weighted(E.weights), hpBefore = next.hp; let ev = { type, hpBefore };
-    if (type === 'trap') { const dodged = Math.random() * 100 < me0.stats.dodge, dmg = dodged ? 0 : Math.max(1, Math.round(maxHp * rnd(E.trap.hpPct[0], E.trap.hpPct[1]))); next.hp = Math.max(1, next.hp - dmg); ev = { ...ev, dodged, dmg: hpBefore - next.hp }; }
-    else if (type === 'chest') { const coins = Math.round(fr.coins * E.chest.coinsMult); next.coins += coins; ev = { ...ev, coins }; if (Math.random() < E.chest.itemChance) { const g = weighted(E.chest.grades); next.items = [...items, { grade: g, cls: p.cls }]; ev.grade = g; } }
+    if (type === 'chest') { const coins = Math.round(fr.coins * E.chest.coinsMult); next.coins += coins; ev = { ...ev, coins }; if (Math.random() < E.chest.itemChance) { const g = weighted(E.chest.grades); next.items = [...items, { grade: g, cls: p.cls }]; ev.grade = g; } }
     else { const heal = Math.round(maxHp * E.spring.healPct); next.hp = Math.min(maxHp, next.hp + heal); ev = { ...ev, heal: next.hp - hpBefore }; }
     if (type === 'chest' && Math.random() < d.consumables.chestChance) { const id = weighted(d.consumables.drops.weights); gain(id); ev.cons = id; next.cons = cons; }
     ev.hpAfter = next.hp; out.event = ev;

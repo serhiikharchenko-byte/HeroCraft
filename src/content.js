@@ -39,7 +39,7 @@ function load(dir = path.join(__dirname, 'content')) {
   }
   for (const k of ['hp', 'attack', 'defense', 'speed', 'crit', 'dodge']) if (!(dungeon.base[k] > 0) || !(dungeon.growth[k] >= 1)) throw new Error(`dungeon: base/growth.${k} missing`);
   if (!(dungeon.floors >= 2) || !dungeon.enemies.length) throw new Error('dungeon: floors >= 2 and at least one enemy required');
-  const ev = dungeon.events; if (!(ev.chance >= 0 && ev.chance <= 1) || !Object.keys(ev.weights).every(k => ['trap', 'chest', 'spring'].includes(k))) throw new Error('dungeon: bad events');
+  const ev = dungeon.events; if (!(ev.chance >= 0 && ev.chance <= 1) || !Object.keys(ev.weights).every(k => ['chest', 'spring'].includes(k))) throw new Error('dungeon: bad events');
   for (const g of Object.keys(ev.chest.grades)) if (!grades[g]) throw new Error(`dungeon chest: unknown grade ${g}`);
   if (dungeon.boss.perk && !perks[dungeon.boss.perk]) throw new Error(`dungeon boss: unknown perk ${dungeon.boss.perk}`);
   for (const g of Object.keys(dungeon.boss.drop.grades)) if (!grades[g]) throw new Error(`dungeon boss: unknown grade ${g}`);
