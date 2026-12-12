@@ -567,8 +567,8 @@
   #boot { position:fixed; inset:0; z-index:5000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; background:radial-gradient(ellipse 70% 50% at 50% 42%, #2a2f55 0%, #141729 55%, #0b0d18 100%); transition:opacity .55s ease, visibility .55s; --p:0; }
   #boot.out { opacity:0; visibility:hidden; pointer-events:none; }
   #boot.nofig .fig { display:none; }
-  #boot .bt { font:800 26px var(--fnt); letter-spacing:.14em; text-transform:uppercase; color:#f6e3b0; text-shadow:0 0 18px #f2b84b66; }
-  #boot .bt small { display:block; margin-top:4px; font:600 11px var(--fnt); letter-spacing:.3em; color:#8f97b8; text-shadow:none; }
+  #boot .bt { text-align:center; font:800 26px var(--fnt); letter-spacing:.14em; padding-left:.14em; text-transform:uppercase; color:#f6e3b0; text-shadow:0 0 18px #f2b84b66; }
+  #boot .bt small { display:block; margin-top:4px; text-align:center; padding-left:.3em; font:600 11px var(--fnt); letter-spacing:.3em; color:#8f97b8; text-shadow:none; }
   #boot .fig { position:relative; width:min(46vw,190px); height:min(58vh,340px); }
   #boot .fig > * { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; }
   #boot .ghost { opacity:.2; filter:brightness(0) invert(.75) drop-shadow(0 0 6px #f2b84b88); }
