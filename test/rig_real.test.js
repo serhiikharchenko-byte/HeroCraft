@@ -35,7 +35,7 @@ for (const bt of ['male', 'female']) {
     const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
     for (const clip of ['Run', 'Attack Two Handed 1', 'Die']) {
       const c = M.clips.find(x => x.name === clip); if (!c) continue;
-      const t = JSON.parse(fs.readFileSync(path.join(dir, c.file), 'utf8')); t.mf = Float32Array.from(t.m); t.bmf = Float32Array.from(t.bm); t.lnf = Float32Array.from(t.ln);
+      const t = require('../tools/trackfile').readTrack(dir, c.file); t.mf = Float32Array.from(t.m); t.bmf = Float32Array.from(t.bm); t.lnf = Float32Array.from(t.ln);
       repairLocals(M, t);
       const N = M.nodes.length, B = M.bones.length, R = M.renderers.length; let worst = 0;
       for (let f = 0; f < t.frames; f++) {

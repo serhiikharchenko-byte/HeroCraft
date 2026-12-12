@@ -36,7 +36,7 @@ function validateRig(dir) {
   for (const [n, re] of [['Attack Main Hand', /attack main hand/i], ['Attack Off Hand', /attack off hand/i], ['Attack Two Handed', /attack two handed/i], ['Attack Punch', /attack punch/i], ['Run Back/Walk Back', /(run|walk) back/i], ['Shield Block', /shield block/i]]) if (!clipNames.some(c => re.test(c))) warnings.push('no "' + n + '" clips (the player falls back to simpler animations)');
   let frames = 0;
   for (const c of rig.clips || []) {
-    const f = path.join(dir, c.file || ''); let t; try { t = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { errors.push(`clip ${c.name}: cannot read ${c.file}`); continue; }
+    const f = path.join(dir, c.file || ''); let t; try { t = require('./trackfile').readTrack(dir, c.file || ''); } catch (e) { errors.push(`clip ${c.name}: cannot read ${c.file}`); continue; }
     frames += t.frames;
     if (t.m.length !== t.frames * R.length * 6) errors.push(`clip ${c.name}: m has ${t.m.length} numbers, expected ${t.frames * R.length * 6}`);
     if ((t.bm || []).length !== t.frames * B * 6) errors.push(`clip ${c.name}: bm has ${(t.bm || []).length} numbers, expected ${t.frames * B * 6}`);

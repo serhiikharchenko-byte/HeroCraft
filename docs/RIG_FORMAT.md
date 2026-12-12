@@ -45,3 +45,6 @@ Everything is baked once on the CPU into small textures; no runtime filters. Fra
 ## Status
 Verified: validator + player against a synthetic rig (`tools/make-synthetic-rig.js`, `test/rig.test.js`) and in a real browser battle.
 Not yet verified against a real Unity export (mask model, tattoo crops) — send `rig.json` and the `[CC2D-RIG]` console log.
+
+## Packed tracks (`tracks/<clip>.bin`)
+After exporting, run `node tools/pack-tracks.js public/assets --rm`. It converts every `tracks/<clip>.json` to a binary file (u32 header length, JSON header, then float32 arrays `m`, `bm`, `ln`, `fx…`) that the player reads straight into typed arrays (no JSON.parse of ~400 KB per clip). The player prefers `.bin` and falls back to `.json`; `tools/validate-rig.js` and the tests read both (`tools/trackfile.js`).

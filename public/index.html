@@ -940,8 +940,10 @@ const bsky = new PIXI.Graphics(), bfx = new PIXI.Container();
 bworld.addChild(bsky, bfx); app.stage.addChild(bworld);
 let fighters = [], busy = false, battleToken = 0;
 let battleSpeed = +localStorage.getItem('hc_speed') || 1;      // 1 / 1.5 / 2: how fast fights play
-const sleep = ms => new Promise(r => setTimeout(r, ms / battleSpeed));
-const tween = (ms, fn) => new Promise(res => { ms /= battleSpeed; const t0 = performance.now(); const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms); fn(p); if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
+let timeK = 1;                                                   // temporary slow motion (finishing blow)
+const spd = () => battleSpeed * timeK;
+const sleep = ms => new Promise(r => setTimeout(r, ms / spd()));
+const tween = (ms, fn) => new Promise(res => { ms /= spd(); const t0 = performance.now(); const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms); fn(p); if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
 
 // ---- skeletal fighter, built from the rig export (sprites + per-clip tracks)
 class RigFighter {
@@ -989,7 +991,7 @@ class RigFighter {
   }
   loadAnim(name) { return name ? this.rh.load(name) : Promise.resolve(false); }
   play(name, once, hold) { if (!name) return; this.rh.play(name, { once: !!once, hold: !!hold, onEnd: once && !hold ? () => this.play(this.idleName()) : null }); }
-  tick(dt) { if (performance.now() < hitStopUntil) return; this.rh.tick(dt * battleSpeed); }
+  tick(dt) { if (performance.now() < hitStopUntil) return; this.rh.tick(dt * spd()); }
   flash(ms) { this.flt.matrix = [1, 0, 0, 0, .55, 0, .35, 0, 0, 0, 0, 0, .35, 0, 0, 0, 0, 0, 1, 0]; this.root.filters = [this.flt]; setTimeout(() => { this.root.filters = null; }, ms); }
   destroyBake() { try { this.rh.destroy(); } catch (e) { } }
 }
@@ -1085,7 +1087,36 @@ function floatText(f, txt, crit) {                 // синяя «звезда�
 // ---- боевая хореография: подбежал -> удар(ы) по экипировке -> реакция защитника (отброс по силе удара) -> отскок назад
 let hitStopUntil = 0;
 const easeOut = p => 1 - (1 - p) * (1 - p);
-function shakeWorld(px, ms) { tween(ms, p => { const k = px * (1 - p); bworld.position.set((Math.random() - .5) * k, (Math.random() - .5) * k); }).then(() => bworld.position.set(0, 0)); }
+// ---- camera: shake + punch-in zoom around a point (applied to bworld through pivot/position/scale; identity when idle)
+const cam = { sx: 0, sy: 0, z: 1, px: 0, py: 0 };
+function camApply() { bworld.pivot.set(cam.px, cam.py); bworld.position.set(cam.px + cam.sx, cam.py + cam.sy); bworld.scale.set(cam.z); }
+function camReset() { cam.sx = cam.sy = 0; cam.z = 1; camApply(); }
+function shakeWorld(px, ms) { tween(ms, p => { const k = px * (1 - p) * (1 - p); cam.sx = (Math.random() - .5) * k * 2; cam.sy = (Math.random() - .5) * k * 1.4; camApply(); }).then(() => { cam.sx = cam.sy = 0; camApply(); }); }
+let punchId = 0;
+function camPunch(z, ms, x, y) {              // quick zoom in on (x, y) and ease back out
+  const id = ++punchId; cam.px = x; cam.py = y;
+  tween(ms, p => { if (id !== punchId) return; const e = p < .25 ? p / .25 : 1 - (p - .25) / .75; cam.z = 1 + z * e * e * (3 - 2 * e); camApply(); }).then(() => { if (id === punchId) { cam.z = 1; camApply(); } });
+}
+function slowMo(k, realMs) { timeK = k; setTimeout(() => { timeK = 1; }, realMs); }
+// sparks flying off the impact point, mostly in the direction of the blow
+function sparksFx(x, y, dir, n, col, power) {
+  for (let i = 0; i < n; i++) {
+    const g = new PIXI.Graphics(), a = (Math.random() - .5) * 2.2 + (dir > 0 ? 0 : Math.PI), v = (60 + Math.random() * 120) * power, len = 6 + Math.random() * 10 * power;
+    g.lineStyle(2.2, col, 1).moveTo(0, 0).lineTo(len, 0); g.position.set(x, y); g.rotation = a; bfx.addChild(g);
+    const vx = Math.cos(a) * v, vy = Math.sin(a) * v - 30, t = 220 + Math.random() * 200;
+    tween(t, p => { g.x = x + vx * p * .5; g.y = y + vy * p * .5 + 60 * p * p; g.alpha = 1 - p; g.scale.x = 1 - p * .6; }).then(() => { bfx.removeChild(g); g.destroy(); });
+  }
+  const r = new PIXI.Graphics(); r.lineStyle(3, col, .9).drawCircle(0, 0, 10); r.position.set(x, y); bfx.addChild(r);   // shock ring
+  tween(200, p => { r.scale.set(1 + p * 2.6 * power); r.alpha = (1 - p) * .9; }).then(() => { bfx.removeChild(r); r.destroy(); });
+}
+// dust at the feet (run-up start, landing, knock-back)
+function dustFx(x, y, dir, n, size) {
+  for (let i = 0; i < n; i++) {
+    const g = new PIXI.Graphics(), r = (3 + Math.random() * 4) * (size || 1); g.beginFill(0xcdbd9a, .55).drawCircle(0, 0, r).endFill();
+    const ox = (Math.random() - .5) * 14, vx = -dir * (10 + Math.random() * 40), t = 380 + Math.random() * 260; g.position.set(x + ox, y); bfx.addChild(g);
+    tween(t, p => { g.x = x + ox + vx * p; g.y = y - 16 * p - 8 * Math.sin(p * Math.PI); g.scale.set(1 + p * 1.8); g.alpha = .55 * (1 - p); }).then(() => { bfx.removeChild(g); g.destroy(); });
+  }
+}
 function slashFx(d, dir, crit, kind) {            // белая дуга удара на защитнике (двуручное — крупнее и шире)
   const g = new PIXI.Graphics(), R = (kind === 'two' ? 78 : 56) * (crit ? 1.25 : 1), col = crit ? 0xffb347 : 0xffffff;
   g.lineStyle(kind === 'two' ? 9 : 6, col, .95).arc(0, 0, R, -2.3, -0.4); g.lineStyle(3, col, .8).arc(0, 0, R * .8, -2.2, -0.6);
@@ -1098,7 +1129,12 @@ async function reactHit(a, d, dir, o) {
   floatText(d, '-' + dmg, crit); d.flash(crit ? 220 : 160); if (!(a.rh && a.rh.fx && a.rh.fx.length)) slashFx(d, dir, crit, kind);       // с экспортом рига дугу рисует сам клип
   if (d.rh) d.rh.emote('Hurt', kill ? 1500 : 520);
   hitStopUntil = performance.now() + (crit ? 120 : kind === 'two' ? 90 : 55);
-  if (crit || kind === 'two') shakeWorld(crit ? 14 : 8, 260);
+  const hx = d.baseX + d.dx, hy = d.groundY - app.screen.height * (d.rh ? 0.2 : 0.17), big = crit || kill || kind === 'two';
+  sparksFx(hx, hy, dir, big ? 14 : 7, crit ? 0xffb347 : 0xfff2c4, big ? 1.4 : 1);
+  dustFx(d.baseX + d.dx, d.groundY, dir, big ? 6 : 3, 1);
+  shakeWorld(crit ? 16 : kill ? 18 : kind === 'two' ? 9 : 4, crit || kill ? 300 : 220);
+  if (crit || kill) camPunch(kill ? 0.09 : 0.055, kill ? 520 : 340, hx, hy);
+  if (kill) slowMo(0.3, 650);
   const hn = d.hitName(); if (hn && !kill) d.loadAnim(hn).then(() => { if (d.hp > 0) d.play(hn, true); });
   const ratio = Math.min(.45, dmg / d.maxHp);
   const dist = part ? 10 : (16 + ratio * 150) * (crit ? 1.5 : 1) * (kill ? 1.7 : 1) * (kind === 'two' ? 1.25 : 1);
@@ -1131,7 +1167,9 @@ async function strike(a, d, ev) {                      // a подбегает, 
   const gap = app.screen.width * (a.rh ? 0.38 * ((a.size || 1) + (d.size || 1)) / 2 : 0.13), goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
   // 1) подбежать
   if (walk) { await a.loadAnim(walk); a.play(walk); }
-  if (!caster) await tween(Math.max(260, Math.min(520, Math.abs(goal) * 1.6)), p => { a.dx = goal * easeOut(p); a.root.x = a.baseX + a.dx; });
+  if (!caster) { let nd = 0; dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 3, 1);
+    await tween(Math.max(260, Math.min(520, Math.abs(goal) * 1.6)), p => { a.dx = goal * easeOut(p); a.root.x = a.baseX + a.dx; if (p * 5 > nd + 1) { nd++; dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 1, .8); } });
+    dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 4, 1.1); }
   // 2) удар(ы): момент попадания — в середине клипа
   const hits = combo ? 2 : 1, reacts = [];
   const killing = !ev ? d.hp - dmg <= 0 : ev.hp[fighters.indexOf(d)] <= 0;
@@ -1166,6 +1204,7 @@ async function strike(a, d, ev) {                      // a подбегает, 
   const dx0 = a.dx, lunge = a.root.x - (a.baseX + a.dx);
   await tween(back ? 420 : 360, p => { const e = easeOut(p); a.dx = dx0 * (1 - e); a.root.x = a.baseX + a.dx + lunge * (1 - e); a.root.y = y0 - (back ? 0 : Math.sin(p * Math.PI) * 16); });
   a.dx = 0; a.root.x = a.baseX; a.root.y = y0; a.play(a.idleName());
+  if (!caster) dustFx(a.baseX, a.groundY, -dir, 3, .9);
 }
 async function dieAnim(f) {
   const dn = f.deathName();
@@ -1207,7 +1246,7 @@ async function startBattle() {
 }
 // plays one battle log (live or saved): sets the stage, strikes in order, the loser falls; resolves true when the player won, null when the fight was abandoned
 async function showBattle(B) {
-  const token = ++battleToken;
+  const token = ++battleToken; camReset(); timeK = 1;
   document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
   $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = 'Идёт бой…'; busy = true;
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
@@ -1262,7 +1301,7 @@ async function replayBattle(id) {
   $('btResText').innerHTML = '<div>Запись боя · ' + fmtTs(r.data.ts) + '</div>'; $('btInv').hidden = true; $('btAgain').textContent = '▶ Ещё раз';
   $('btResult').hidden = false; $('btAtk').textContent = '⚔️ Атака';
 }
-function leaveBattle() { battleToken++; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
+function leaveBattle() { battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btAtk').onclick = attackTurn;
 $('btInv').onclick = () => { leaveBattle(); openInv(); };
 $('btFlee').onclick = () => { const was = replayId; leaveBattle(); if (was) { replayId = null; openHist(); } };

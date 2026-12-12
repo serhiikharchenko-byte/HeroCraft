@@ -3,6 +3,22 @@
 // Recolouring (CC2D colour masks, skin / hair tint, tattoos) is baked ONCE per sprite on the CPU, so there are no filters at runtime.
 (function (g) {
   'use strict';
+  // clip tracks: compact binary (<clip>.bin, see tools/pack-tracks.js) when present, else the exporter's .json
+  async function loadTrackFile(u) {
+    if (/\.json$/.test(u)) {
+      try {
+        const r = await fetch(u.replace(/\.json$/, '.bin'));
+        if (r.ok) {
+          const buf = await r.arrayBuffer(), hl = new DataView(buf).getUint32(0, true), t = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
+          let o = 4 + hl; const take = n => { const a = new Float32Array(buf, o, n); o += n * 4; return a; };
+          for (const k of ['m', 'bm', 'ln']) if (typeof t[k] === 'number') t[k] = take(t[k]);
+          for (const lo of Object.keys(t.fx || {})) t.fx[lo] = take(t.fx[lo]);
+          return t;
+        }
+      } catch (e) { /* fall back to json */ }
+    }
+    return jget(u);
+  }
   const jget = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' -> ' + r.status); return r.json(); };
   const loadImg = u => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('image ' + u)); i.src = u; });
   const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); const n = m ? parseInt(m[1], 16) : 0xffffff; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -67,7 +83,7 @@
     track(name) {
       if (this.tracks.has(name)) return this.tracks.get(name);
       const c = this.clipByName.get(name); if (!c) return Promise.resolve(null);
-      const p = (this.opts.loadTrack ? this.opts.loadTrack(c) : jget(this.dir + c.file)).then(t => { t.mf = Float32Array.from(t.m); t.bmf = Float32Array.from(t.bm || []); t.lnf = t.ln && t.ln.length ? Float32Array.from(t.ln) : null; if (t.lnf) repairLocals(this.meta, t); t.fxf = {}; for (const [lo, a] of Object.entries(t.fx || {})) t.fxf[lo] = Float32Array.from(a); this.ready.set(name, t); return t; });
+      const p = (this.opts.loadTrack ? this.opts.loadTrack(c) : loadTrackFile(this.dir + c.file)).then(t => { const F = a => a instanceof Float32Array ? a : Float32Array.from(a); t.mf = F(t.m); t.bmf = F(t.bm || []); t.lnf = t.ln && t.ln.length ? F(t.ln) : null; if (t.lnf) repairLocals(this.meta, t); t.fxf = {}; for (const [lo, a] of Object.entries(t.fx || {})) t.fxf[lo] = F(a); this.ready.set(name, t); return t; });
       this.tracks.set(name, p); return p;
     }
     // loadout of a set of equipped items: none | one | two | oneshield | dual
@@ -176,7 +192,7 @@
         } else {
           obj = new PIXI.Sprite(bk.tex); obj.anchor.set(bk.ax, bk.ay); obj.__sc = bk.sc;
         }
-        obj.__rest = bk; obj.visible = false; obj.__rid = rid; this.objs.push(obj); this.root.addChild(obj);        // renderers are already sorted back-to-front
+        obj.__cloth = M.renderers[rid] && M.renderers[rid].slot === 'cape'; obj.__rest = bk; obj.visible = false; obj.__rid = rid; this.objs.push(obj); this.root.addChild(obj);        // renderers are already sorted back-to-front
       }
       // weapon FX (slash arcs): sprite swaps recorded in the tracks; plain sprites (no tint) drawn on top of the hero
       this.fx = [];
@@ -229,6 +245,7 @@
     }
     tick(dt) {
       const T = this.track; if (!T || this.ended || this.destroyed) return;
+      this._spring(dt);
       if (this.autoBlink && this.emotes && this.emotes.Blink && Date.now() > (this._emoUntil || 0) && ((this._blinkT = (this._blinkT === undefined ? 1.5 : this._blinkT) - dt) < 0)) { this.emote('Blink', 110); this._blinkT = 2 + Math.random() * 3; }
       if (this._fade > 0) { this._blendT += dt; if (this._blendT >= this._fade) { this._fade = 0; this._from = this._fromB = null; } }
       this.t += dt * this.speed; const len = T.length || 0;
@@ -238,6 +255,16 @@
         this.t %= len;
       }
       this.pose(this.t);
+    }
+    // secondary motion: cape (and any hanging cloth) trails behind the hero's movement on screen and settles with a damped spring; a faint breathing sway keeps it alive at rest
+    _spring(dt) {
+      if (!(dt > 0)) return; dt = Math.min(dt, 0.05);
+      const wt = this.root.worldTransform; if (!wt) return; const x = wt.tx, flip = wt.a < 0 ? -1 : 1;
+      let vx = this._px === undefined ? 0 : (x - this._px) / dt; this._px = x; if (Math.abs(vx) > 6000) vx = 0;        // a jump (re-layout), not movement
+      this._vs = (this._vs || 0) + (vx - (this._vs || 0)) * Math.min(1, dt * 14);                   // smoothed screen velocity (px/s)
+      const target = -Math.max(-1, Math.min(1, this._vs / 900)) * flip * 34, calm = 3 * Math.sin(Date.now() / 700);
+      const sw = this._sw || 0, sv = this._swv || 0, acc = 90 * (target + calm - sw) - 11 * sv;
+      this._swv = sv + acc * dt; this._sw = Math.max(-45, Math.min(45, sw + this._swv * dt));
     }
     // apply the pose of clip time t (linear interpolation between exported frames; short cross-fade from the previous clip's last pose)
     pose(t) {
@@ -259,6 +286,7 @@
         const p = rid * 6, sc = obj.__sc;
         // Unity is y-up, Pixi y-down:  S*M*S  (+ sprite pixel -> unit scale)
         obj.transform.setFromMatrix((this._mx || (this._mx = new PIXI.Matrix())).set(cur[p] * sc, -cur[p + 1] * sc, -cur[p + 2] * sc, cur[p + 3] * sc, cur[p + 4] * k, -cur[p + 5] * k));
+        if (obj.__cloth && this._sw) obj.skew.x += this._sw * 0.004;
       }
       this.skin(curB);
       const fxA = this.fx.length && T.fxf && T.fxf[this.loadout];
@@ -297,6 +325,11 @@
           for (let j = 0; j < 4; j++) { const b = W[i * 8 + j * 2], w = W[i * 8 + j * 2 + 1]; if (b < 0 || !w) continue; const c = comp[b]; if (!c) continue; X += w * (c[0] * x + c[2] * y + c[4]); Y += w * (c[1] * x + c[3] * y + c[5]); ws += w; }
           if (ws === 0) { X = x; Y = y; } else if (Math.abs(ws - 1) > 0.001) { X /= ws; Y /= ws; }
           out[i * 2] = X * k; out[i * 2 + 1] = -Y * k;
+        }
+        if (obj.__cloth && this._sw) {          // hang factor: 0 at the top (shoulders) -> 1 at the hem; the hem swings further than the neckline
+          let y0 = Infinity, y1 = -Infinity; for (let i = 0; i < n; i++) { const y = out[i * 2 + 1]; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+          const hgt = y1 - y0 || 1, amp = this._sw * 1.1;
+          for (let i = 0; i < n; i++) { const t = (out[i * 2 + 1] - y0) / hgt; out[i * 2] += amp * t * t; }
         }
         obj.geometry.getBuffer('aVertexPosition').update();
       }
