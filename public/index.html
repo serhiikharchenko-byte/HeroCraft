@@ -348,7 +348,7 @@
   /* ===== MMO paper doll: slots in two tidy columns around the hero, square framed cells, stat tiles, vignette ===== */
   #inv { --slot:min(15.4vw, 7.1vh, 64px); --gap:calc(var(--slot) * .14); }
   #inv::before { content:''; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse 46% 34% at 50% 40%, rgba(10,12,22,0) 0 55%, rgba(8,10,20,.7) 100%), linear-gradient(rgba(9,11,20,.55), rgba(9,11,20,.35) 45%, rgba(9,11,20,.6)); }
-  #inv > * { position:absolute; } #inv > .inv-top, #inv > .eqcol, #inv > .stbtn, #inv > .inv-stats, #inv > .inv-panel, #inv > #invDetail, #inv > #invToast, #inv > #invWho { z-index:1; }
+  #inv > * { position:absolute; } #inv > .inv-top, #inv > .eqcol, #inv > .hbar, #inv > .inv-stats, #inv > .inv-panel, #inv > #invDetail, #inv > #invToast, #inv > #invWho { z-index:1; }
   .eqcol { top:calc(58px + env(safe-area-inset-top)); gap:var(--gap); } .eqcol.left { left:8px; } .eqcol.right { right:8px; }
   .eq, .eq.lock { width:var(--slot); height:var(--slot); padding:0; border-radius:10px; border:1px solid #3d4764; background:linear-gradient(150deg,#262d42,#141824); box-shadow:inset 0 0 0 1px #0009, inset 0 1px 0 #ffffff16, 0 3px 8px #0007; display:flex; align-items:center; justify-content:center; overflow:visible; }
   .eq::before { content:''; position:absolute; inset:3px; border-radius:7px; border:1px solid #ffffff0d; pointer-events:none; }
@@ -453,8 +453,9 @@
   .ped::before { border:1px dashed rgba(255,214,130,.6); inset:0 2%; }
   .ped::after { border:1px solid rgba(255,214,130,.35); inset:6px 16%; }
   /* characteristics button + sheet */
-  .stbtn { left:50%; top:calc(88px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:2; padding:5px 14px; border-radius:999px; font:700 11px var(--fnt); letter-spacing:.04em; color:#ffd98a; background:linear-gradient(180deg,#3a2f14e6,#1f1a0de6); border:1px solid #f2b84b88; box-shadow:0 0 12px -3px #f2b84baa, 0 3px 8px #0009; }
-  .stbtn:active { transform:translateX(-50%) scale(.96) !important; }
+  .hbar { left:calc(var(--slot) + 30px); top:calc(88px + env(safe-area-inset-top)); display:flex; gap:6px; z-index:2; }
+  .hb { width:34px; height:34px; padding:0; border-radius:10px; display:flex; align-items:center; justify-content:center; color:#ffd98a; background:linear-gradient(155deg,#2c3450,#111522 70%); border:1px solid #f2b84b77; box-shadow:inset 0 1px 0 #ffffff1c, 0 3px 8px #000a; }
+  .hb .si { width:18px; height:18px; } .hb:active { transform:scale(.93); }
   #invCard .xpb { position:relative; height:16px; border-radius:8px; background:#05070d; border:1px solid #2f3856; overflow:hidden; margin:2px 0 12px; } #invCard .xpb i { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#3b82f6,#7dd3fc); } #invCard .xpb span { position:relative; display:block; text-align:center; font:700 10px/16px var(--fnt); color:#fff; text-shadow:0 1px 2px #000; }
   #invCard .sr { display:flex; gap:10px; align-items:flex-start; padding:7px 0; border-bottom:1px solid #ffffff10; }
   #invCard .sr > i { width:30px; height:30px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:9px; background:#ffffff0d; border:1px solid var(--c); } #invCard .sr > i .si { width:18px; height:18px; }
@@ -468,6 +469,7 @@
 </head>
 <body data-mode="create" class="dev">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
 <symbol id="i-helmet" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3l-2.2 4H15v-3.5H9V19H6.2z"/><path d="M12 4v5"/></symbol>
 <symbol id="i-armor" viewBox="0 0 24 24"><path d="M8.5 3.5L3 6.5l2 5 3-1V21h8V10.5l3 1 2-5-5.5-3L14 5.5h-4z"/></symbol>
 <symbol id="i-gloves" viewBox="0 0 24 24"><path d="M7 21v-5L4.5 10a1.5 1.5 0 0 1 2.8-1L9 11.5V5a1.5 1.5 0 0 1 3 0v5.5V4a1.5 1.5 0 0 1 3 0v6.5V6a1.5 1.5 0 0 1 3 0v8.5L16.5 21z"/></symbol>
@@ -542,7 +544,7 @@
     <div id="inv">
       <div class="inv-top"><button id="invClose">←</button><b>Персонаж</b><span class="pw">БМ 🔥 <i id="invPow" style="font-style:normal">0</i></span></div>
       <div id="invWho" style="text-align:center;font-size:13px;opacity:.8;margin-top:-4px"></div>
-      <button id="btnStats" class="stbtn" type="button">📊 Характеристики</button>
+      <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg></button></div>
       <div class="ped" aria-hidden="true"></div>
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
             <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
