@@ -153,6 +153,9 @@
   .dummy { width:min(30vw,150px); } .dummy button { font-size:17px; letter-spacing:.04em; white-space:nowrap; padding:0 4px; } .dummy button.ready { background:linear-gradient(var(--gold1),var(--gold2)); color:#4a2a00; text-shadow:0 1px 0 #fff8; border-color:#8a5a00; box-shadow:0 3px 0 #8a5a00, inset 0 2px 0 #fff6; }
   .dummy .acc { color:#fff9; text-shadow:0 1px 2px #000; }
   .bottomnav { background:linear-gradient(#5a3d1c,var(--wood)); border-top:3px solid #1c1208; }
+  .bottomnav button { position:relative; }
+  .bottomnav .dot, .it .newb { position:absolute; background:#e5322d; color:#fff; font:700 11px/1 sans-serif; border-radius:9px; padding:3px 6px; box-shadow:0 1px 0 #0006; pointer-events:none; }
+  .bottomnav .dot { top:6px; right:14px; } .it { position:relative; } .it .newb { top:-6px; left:-4px; }
   .bottomnav button { color:var(--parch2); font-size:16px; border-right:2px solid #1c1208; }
   .bottomnav button.on { background:linear-gradient(var(--gold1),var(--gold2)); color:#4a2a00; box-shadow:none; text-shadow:0 1px 0 #fff8; }
   #toast { bottom:215px !important; background:var(--wood); border:2px solid var(--edge); color:var(--parch); font-family:var(--fnt); }
@@ -318,7 +321,7 @@
         <div class="acc" id="accInfo"></div>
       </div>
       <div class="bottomnav" id="bottomNav">
-        <button data-nav="hero" class="on">Персонаж</button><button data-nav="battle">Бой</button><button data-nav="clan">КЛАН</button>
+        <button data-nav="hero" class="on">🎒 Инвентарь</button><button data-nav="battle">Бой</button><button data-nav="clan">КЛАН</button>
       </div>
       <div id="toast"></div>
     </div>
@@ -328,7 +331,7 @@
         <div class="pcard right"><div class="pc-main"><b id="btName2">Противник</b><div class="hp"><i id="btHp2"></i><em id="btHpT2"></em></div></div><span class="av" id="btAv2">П</span><div class="pow">БМ <b id="btPow2">0</b> 🔥</div></div>
       </div>
       <div class="bt-bottom"><button class="primary" id="btAtk">⚔️ Атака</button><button id="btFlee">Сбежать</button></div>
-      <div id="btResult" hidden><div class="card"><h2 id="btResTitle"></h2><div id="btResText"></div><div class="row"><button class="primary" id="btAgain">Ещё бой</button><button id="btHome">Продолжить</button></div></div></div>
+      <div id="btResult" hidden><div class="card"><h2 id="btResTitle"></h2><div id="btResText"></div><div class="row"><button class="primary" id="btAgain">Ещё бой</button><button id="btInv" hidden>🎒 В инвентарь</button><button id="btHome">Продолжить</button></div></div></div>
       <div id="btLoading">Ищем соперника…</div>
     </div>
     <div id="sheetBar"><button id="btnSheetClose">← Назад</button></div>
@@ -767,6 +770,7 @@ function spendEnergy(n) {
 }
 function enterBattle() { if (srv) return startBattleSrv(); if (spendEnergy(ENERGY.battle)) startBattle(); }
 function renderHud() {
+  renderNavDot();
   const nm = (tgUser && tgUser.name) || 'Герой';
   $('hdName').textContent = nm; $('hdAv').textContent = nm.trim().charAt(0).toUpperCase() || 'Г';
   if (srv) syncHs(); else hs.power = powerOfItems(manifest, selected);
@@ -812,8 +816,15 @@ const gname = g => g === 'NG' ? '–' : g;
 function itoast(m) { const t = $('invToast'); t.textContent = m; t.classList.add('on'); clearTimeout(invTimer); invTimer = setTimeout(() => t.classList.remove('on'), 1800); }
 const invOf = slot => srv.inventory.find(i => i.equipped === slot);
 function tabOf(it) { return it.slots.includes('skindetails') ? 'body' : (it.slots.includes('mainhand') || it.slots.includes('offhand')) ? 'weapon' : 'armor'; }
+const invSeen = () => +localStorage.getItem('hc_inv_seen') || 0;                  // highest item serial the player has looked at
+const invMax = () => (srv ? srv.inventory : []).reduce((m, i) => Math.max(m, i.serial || 0), 0);
+const invNew = () => (srv ? srv.inventory : []).filter(i => (i.serial || 0) > invSeen() && !i.equipped);
 function openInv() { invSlot = null; invTab = 'all'; document.body.classList.add('inv'); renderInv(); }
-function closeInv() { $('invDetail').hidden = true; document.body.classList.remove('inv'); }
+function closeInv() { $('invDetail').hidden = true; document.body.classList.remove('inv'); try { localStorage.setItem('hc_inv_seen', String(invMax())); } catch (e) { } renderNavDot(); }
+function renderNavDot() {
+  const b = document.querySelector('#bottomNav [data-nav="hero"]'); if (!b) return; let d = b.querySelector('.dot'); const n = invNew().length;
+  if (!n) { if (d) d.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'dot'; b.appendChild(d); } d.textContent = n;
+}
 function renderInv() {
   if (!srv) return;
   $('invPow').textContent = srv.player.power;
@@ -834,6 +845,7 @@ function renderInv() {
   for (const it of list) {
     const d = document.createElement('div'); d.className = 'it'; d.style.borderColor = gcol(it.grade);
     d.innerHTML = '<span class="gr" style="background:' + gcol(it.grade) + '">' + gname(it.grade) + '</span><span class="ic">' + (FAM_IC[it.family] || '📦') + '</span><small>' + it.name.replace(/ \[.*\]/, '') + '</small>' + (it.equipped ? '<span class="mk">✅</span>' : it.listingId ? '<span class="mk">🏷️</span>' : '');
+    if ((it.serial || 0) > invSeen() && !it.equipped) d.insertAdjacentHTML('beforeend', '<span class="newb">NEW</span>');
     d.onclick = () => showItem(it, null); grid.appendChild(d);
   }
 }
@@ -1186,11 +1198,12 @@ async function startBattleSrv() {
   if (rw) { if (rw.coins) bits.push('🪙 +' + rw.coins); if (rw.exp) bits.push('⭐ +' + rw.exp + ' опыта'); for (const it of rw.items || []) bits.push('🎁 ' + (it.name || 'предмет') + (it.grade ? ' [' + it.grade + ']' : '')); }
   $('btResTitle').textContent = win ? 'Победа!' : 'Поражение'; $('btResTitle').className = win ? 'win' : 'lose';
   $('btResText').innerHTML = win ? '<div>Награда: ' + boss.name + '</div>' + bits.map(b => '<span class="rw">' + b + '</span> ').join('') : '<div>Попробуйте ещё раз</div>';
-  $('btResult').hidden = false; $('btAtk').textContent = '⚔️ Атака';
+  $('btInv').hidden = !(win && rw && (rw.items || []).length); $('btResult').hidden = false; $('btAtk').textContent = '⚔️ Атака';
   await srvRefresh(); srv.__t = Date.now(); renderHud();
 }
 function leaveBattle() { battleToken++; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btAtk').onclick = attackTurn;
+$('btInv').onclick = () => { leaveBattle(); openInv(); };
 $('btFlee').onclick = leaveBattle; $('btHome').onclick = leaveBattle; $('btAgain').onclick = enterBattle;
 $('btnBattle').onclick = enterBattle;
 window.__battle = { start: startBattle, fighters: () => fighters, strike };
