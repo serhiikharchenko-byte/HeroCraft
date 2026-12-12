@@ -1342,7 +1342,7 @@ function slashFx(d, dir, crit, kind) {            // белая дуга уда�
 // реакция защитника на попадание: вспышка, число, клип Hit, отброс назад тем сильнее, чем больше урон (крит и добивание — ещё сильнее)
 async function reactHit(a, d, dir, o) {
   const { dmg, crit, kill, part, last, kind } = o;
-  floatText(d, '-' + dmg, crit); d.flash(crit ? 220 : 160); slashFx(d, dir, crit, kind);
+  floatText(d, '-' + dmg, crit); d.flash(crit ? 220 : 160); if (!(a.rh && a.rh.fx && a.rh.fx.length)) slashFx(d, dir, crit, kind);       // с экспортом рига дугу рисует сам клип
   if (d.rh) d.rh.emote('Hurt', kill ? 1500 : 520);
   hitStopUntil = performance.now() + (crit ? 120 : kind === 'two' ? 90 : 55);
   if (crit || kind === 'two') shakeWorld(crit ? 14 : 8, 260);
