@@ -17,7 +17,7 @@ function load(dir = path.join(__dirname, 'content')) {
       const m = grades[g].statMult, stats = {};
       for (const [k, [a, b]] of Object.entries(fam.stats)) stats[k] = [Math.max(1, Math.round(a * m)), Math.max(1, Math.round(b * m))];
       const id = fam.id + '_' + g.toLowerCase();
-      templates[id] = { id, family: fam.id, name: fam.name + (g === 'NG' ? '' : ' [' + g + ']'), slots: fam.slots, colorable: fam.colorable || 0, weapon: fam.weapon || null, grade: g, gradeIdx: gi,
+      templates[id] = { id, family: fam.id, name: fam.name + (g === 'NG' ? '' : ' [' + g + ']'), slots: fam.slots, colorable: fam.colorable || 0, match: fam.match || null, weapon: fam.weapon || null, grade: g, gradeIdx: gi,
         stats, value: grades[g].value, visual: fam.visual };
     });
   }
@@ -35,6 +35,14 @@ function load(dir = path.join(__dirname, 'content')) {
 
   const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perks, stages, achievements])).digest('hex').slice(0, 10);
   return { economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
-    visualFor(tpl, bodyType) { const l = (tpl.visual[bodyType] || tpl.visual.Male || []); return l.length ? l[tpl.gradeIdx % l.length] : null; } };
+    catalogueHas(tpl) { return !this.catalogue || require('./catalogue').has(this.catalogue, tpl); },
+    catalogue: null,                                  // set by setCatalogue(): real exported variants per body / slot
+    setCatalogue(manifests) { this.catalogue = require('./catalogue').build(manifests); },
+    rollLook(tpl, slot) { return this.catalogue ? require('./catalogue').rollLook(this.catalogue, tpl, slot || tpl.slots[0], Math.random) : null; },
+    // sprite id of an item for a body type: the exported variant chosen by its `look`, else the placeholder list of the family
+    visualFor(tpl, bodyType, slot, look) {
+      if (this.catalogue) { const v = require('./catalogue').resolve(this.catalogue, tpl, bodyType, slot || tpl.slots[0], look); if (v) return v; }
+      const l = (tpl.visual[bodyType] || tpl.visual.Male || []); return l.length ? l[tpl.gradeIdx % l.length] : null;
+    } };
 }
 module.exports = { load };

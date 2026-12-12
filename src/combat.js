@@ -11,7 +11,7 @@ const players = require('./players');
 function visualOf(content, hero, rows) {
   hero = hero || {}; const out = { ...(hero.items || {}) };
   const itemColors = {};
-  for (const r of rows) { const v = content.visualFor(content.templates[r.template_id], hero.body); if (v) out[r.slot] = v; if (r.colors) itemColors[r.slot] = r.colors; }
+  for (const r of rows) { const v = content.visualFor(content.templates[r.template_id], hero.body, r.slot, r.look); if (v) out[r.slot] = v; if (r.colors) itemColors[r.slot] = r.colors; }
   return { v: 2, cls: hero.cls, body: hero.body, skin: hero.skin, colors: hero.colors || {}, items: out, itemColors };
 }
 async function loadCombatant(tx, content, pid) {

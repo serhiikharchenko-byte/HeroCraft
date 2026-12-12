@@ -417,7 +417,7 @@ namespace CC2DPixiExport
                     if (r) owner[r] = d.label;
                     else if (d.cat == SlotCategory.Cape) { /* reported below */ }
                 }
-            var rs = root.GetComponentsInChildren<Renderer>(true).Where(r => r is SpriteRenderer || r is MeshRenderer)
+            var rs = root.GetComponentsInChildren<Renderer>(true).Where(r => IsDrawable(r))
                          .OrderBy(Depth).ToList();
             var sb = new StringBuilder("[CC2D->Pixi] sorting depth table (back -> front)  character=" + characterViewer.name + "  body=" + characterViewer.bodyType + "\n");
             foreach (var r in rs)
@@ -448,8 +448,12 @@ namespace CC2DPixiExport
             return string.Join("/", parts);
         }
 
+        /// <summary>Everything that draws the character: sprites, meshes AND skinned meshes (CC2D cape / skirt are deforming meshes).</summary>
+        static bool IsDrawable(Renderer r) { return r is SpriteRenderer || r is MeshRenderer || r is SkinnedMeshRenderer; }
+
         static bool HasContent(Renderer r)
         {
+            if (r is SkinnedMeshRenderer smr) return smr.sharedMesh != null;
             if (r is SpriteRenderer sr) return sr.sprite != null;
             if (r is MeshRenderer)
             {
@@ -718,7 +722,7 @@ namespace CC2DPixiExport
 
                 for (int i = 0; i < SlotDefs.Length; i++) if (s.slotOn[i]) { selSlots.Add(SlotDefs[i]); selDefIndex.Add(i); }
                 foreach (var d in selSlots) { var sl = viewer.slots[d.cat]; origAllColors[d.cat] = new[] { sl.color1, sl.color2, sl.color3 }; }
-                allRenderers = root.GetComponentsInChildren<Renderer>(true).Where(r => r is SpriteRenderer || r is MeshRenderer).ToList();
+                allRenderers = root.GetComponentsInChildren<Renderer>(true).Where(r => IsDrawable(r)).ToList();
                 BuildOwnership();
                 ResolveSkin();
                 ParseCuts();
@@ -765,13 +769,13 @@ namespace CC2DPixiExport
                         // (These renderers stay owned by Base / Body skin as well.)
                         var src = viewer.skins != null && viewer.skins.Count > 0 ? viewer.skins.Where(r => r).ToList()
                                 : SetupData.partLinks.ContainsKey(SlotCategory.BodySkin) ? SetupData.partLinks[SlotCategory.BodySkin].Values.Select(RendererAt).Where(r => r).ToList() : new List<Renderer>();
-                        foreach (var r in src) if (r is SpriteRenderer || r is MeshRenderer) list.Add(r);
+                        foreach (var r in src) if (IsDrawable(r)) list.Add(r);
                     }
                     else
                     foreach (var p in LinkPaths(selSlots[i].cat))
                     {
                         var r = RendererAt(p);
-                        if (r && (r is SpriteRenderer || r is MeshRenderer) && owned.Add(r)) list.Add(r);
+                        if (r && (IsDrawable(r)) && owned.Add(r)) list.Add(r);
                     }
                     if (list.Count == 0 && (selSlots[i].cat == SlotCategory.Cape || selSlots[i].cat == SlotCategory.Skirt))
                     {
@@ -782,7 +786,7 @@ namespace CC2DPixiExport
                             try
                             {
                                 viewer.EquipPart(selSlots[i].cat, any);
-                                foreach (var p in LinkPaths(selSlots[i].cat)) { var r = RendererAt(p); if (r && (r is SpriteRenderer || r is MeshRenderer) && owned.Add(r)) list.Add(r); }
+                                foreach (var p in LinkPaths(selSlots[i].cat)) { var r = RendererAt(p); if (r && (IsDrawable(r)) && owned.Add(r)) list.Add(r); }
                             }
                             finally { viewer.EquipPart(selSlots[i].cat, (Part)null); }
                             Debug.Log("[CC2D->Pixi] slot " + selSlots[i].label + ": renderers found only after equipping a part: " + list.Count);
@@ -1003,7 +1007,7 @@ namespace CC2DPixiExport
                                     ownerId = OwnerId(selSlots[i].id, g.Key), tint = g.Key, fileTag = FileTag(g.Key), rank = selSlots[i].rank,
                                     candidates = g.Value, relDir = "items/" + selSlots[i].id + "/" + rec2.id
                                 };
-                                if (s.recolorMasks && selSlots[i].palettable && pal == null && g.Key == "") { job.masked = true; job.nCol = selSlots[i].cat == SlotCategory.SkinDetails ? 1 : 3; }
+                                if (s.recolorMasks && selSlots[i].palettable && pal == null && (g.Key == "" || (selSlots[i].cat == SlotCategory.SkinDetails && g.Key == "skin"))) { job.masked = true; job.nCol = selSlots[i].cat == SlotCategory.SkinDetails ? 1 : 3; }
                                 rec2.jobs.Add(job); jobs.Add(job);
                             }
                             if (rec2.jobs.Count > 0) items.Add(rec2);
@@ -1188,6 +1192,17 @@ namespace CC2DPixiExport
                 }
                 SetCols(cat, job.nCol, -1);
                 rest = new Color32[w.Length]; mask = new Color32[w.Length];
+                if (cat == SlotCategory.SkinDetails)
+                {
+                    // tattoo / scar = ink painted on the skin: no 'rest' layer (the skin is exported by Body skin); the mask keeps ONLY the ink,
+                    // alpha = ink coverage, so the player can draw it in any colour on top of the skin
+                    for (int i = 0; i < w.Length; i++)
+                    {
+                        int lw = Lum(w[i]); float cov = lw > 0 ? Mathf.Clamp01(dk[0][i] / (float)lw) : 0f;
+                        mask[i] = cov > 0.02f ? new Color32(255, 0, 0, (byte)(cov * w[i].a)) : default(Color32);
+                    }
+                    return;
+                }
                 for (int i = 0; i < w.Length; i++)
                 {
                     int sum = 0; for (int k = 0; k < job.nCol; k++) sum += dk[k][i];

@@ -7,8 +7,8 @@ function rollStats(tpl) { const s = {}; for (const [k, [a, b]] of Object.entries
 // Creates a NEW unique item. mintKey is UNIQUE in the DB: the same reward can never mint the same item twice.
 async function mint(tx, content, pid, tpl, mintKey, ts) {
   const id = crypto.randomUUID(), stats = rollStats(tpl);
-  const r = await tx.q(`INSERT INTO items (id,template_id,grade,stats,owner_id,mint_key,minted_at) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (mint_key) DO NOTHING RETURNING id, serial`,
-    [id, tpl.id, tpl.grade, JSON.stringify(stats), pid, mintKey, ts]);
+  const r = await tx.q(`INSERT INTO items (id,template_id,grade,stats,owner_id,mint_key,minted_at,look) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (mint_key) DO NOTHING RETURNING id, serial`,
+    [id, tpl.id, tpl.grade, JSON.stringify(stats), pid, mintKey, ts, content.rollLook(tpl)]);
   if (!r.length) return null;                                      // already minted for this key
   return { id, serial: r[0].serial, template_id: tpl.id, grade: tpl.grade, stats, name: tpl.name };
 }
@@ -17,11 +17,13 @@ function pickTemplate(content, grade, filter) {                    // filter: {s
   const all = Object.values(content.templates).filter(t => t.grade === grade
     && (!filter || ((!filter.slot || t.slots.includes(filter.slot)) && (!filter.family || t.family === filter.family)))
     && (!c || !t.weapon || t.weapon === c.mainhand || t.weapon === c.offhand));        // drops fit the player's class
+  const real = content.catalogue ? all.filter(t => content.catalogueHas(t)) : all;     // prefer items that really exist in the Unity export
+  if (real.length) all.splice(0, all.length, ...real);
   if (!all.length) throw new GameError('no_template', 'Нет шаблона предмета для грейда ' + grade, 500);
   return all[crypto.randomInt(0, all.length)];
 }
 async function equippedRows(tx, pid) {
-  return tx.q(`SELECT e.slot, i.id, i.serial, i.template_id, i.grade, i.stats, i.colors FROM equipped e JOIN items i ON i.id = e.item_id WHERE e.player_id=$1`, [pid]);
+  return tx.q(`SELECT e.slot, i.id, i.serial, i.template_id, i.grade, i.stats, i.colors, i.look FROM equipped e JOIN items i ON i.id = e.item_id WHERE e.player_id=$1`, [pid]);
 }
 async function equip(tx, content, pid, itemId, slot) {
   const r = await tx.q('SELECT * FROM items WHERE id=$1 FOR UPDATE', [itemId]);
@@ -40,7 +42,7 @@ async function equip(tx, content, pid, itemId, slot) {
 }
 async function unequip(tx, pid, slot) { await tx.q('DELETE FROM equipped WHERE player_id=$1 AND slot=$2', [pid, slot]); }
 async function inventory(tx, content, pid) {
-  const rows = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.colors, i.recolors, i.locked_until, e.slot AS equipped_slot,
+  const rows = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.colors, i.recolors, i.look, i.locked_until, e.slot AS equipped_slot,
       (SELECT l.id FROM market_listings l WHERE l.item_id=i.id AND l.status='active') AS listing_id
     FROM items i LEFT JOIN equipped e ON e.item_id=i.id WHERE i.owner_id=$1 ORDER BY i.serial DESC`, [pid]);
   return rows.map(r => publicItem(content, r));
@@ -68,7 +70,7 @@ async function recolor(tx, content, pid, itemId, colors, now) {
 }
 function publicItem(content, r) {
   const t = content.templates[r.template_id];
-  return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, recolors: r.recolors || 0, recolorCost: recolorCost(content, r.grade),
+  return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, recolorCost: recolorCost(content, r.grade),
     equipped: r.equipped_slot || null, listingId: r.listing_id || null, lockedUntil: Number(r.locked_until || 0) };
 }
 module.exports = { recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem, rollStats };

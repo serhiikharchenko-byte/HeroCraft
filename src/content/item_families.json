@@ -25,7 +25,8 @@
      "Sword_01"
     ]
    },
-   "colorable": 3
+   "colorable": 3,
+   "match": "Sword|Blade|Saber|Scimitar"
   },
   {
    "id": "dagger",
@@ -55,7 +56,35 @@
      "Dagger_01"
     ]
    },
-   "colorable": 3
+   "colorable": 3,
+   "match": "Dagger|Knife"
+  },
+  {
+   "id": "axe",
+   "name": "Топор",
+   "slots": [
+    "mainhand",
+    "offhand"
+   ],
+   "weapon": "one",
+   "match": "Axe|Hatchet",
+   "colorable": 3,
+   "stats": {
+    "attack": [
+     5,
+     8
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Axe_00",
+     "Axe_01"
+    ],
+    "Female": [
+     "Axe_00",
+     "Axe_01"
+    ]
+   }
   },
   {
    "id": "greatsword",
@@ -80,7 +109,8 @@
      "TwoHanded_01"
     ]
    },
-   "colorable": 3
+   "colorable": 3,
+   "match": "Great|Two|Claymore|Blade"
   },
   {
    "id": "shield",
@@ -110,6 +140,36 @@
     ]
    },
    "colorable": 3
+  },
+  {
+   "id": "staff",
+   "name": "Посох",
+   "slots": [
+    "mainhand"
+   ],
+   "weapon": "two",
+   "match": "Staff|Spear|Hammer",
+   "colorable": 3,
+   "stats": {
+    "attack": [
+     9,
+     12
+    ],
+    "crit": [
+     0,
+     1
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Staff_00",
+     "Staff_01"
+    ],
+    "Female": [
+     "Staff_00",
+     "Staff_01"
+    ]
+   }
   },
   {
    "id": "helmet",
@@ -282,7 +342,8 @@
      "Tattoo_04"
     ]
    },
-   "colorable": 1
+   "colorable": 1,
+   "match": "Tattoo"
   },
   {
    "id": "scar",
@@ -310,7 +371,8 @@
      "Scars_01"
     ]
    },
-   "colorable": 1
+   "colorable": 1,
+   "match": "Scar"
   },
   {
    "id": "dirt",
@@ -338,7 +400,8 @@
      "Dirt_01"
     ]
    },
-   "colorable": 1
+   "colorable": 1,
+   "match": "Dirt"
   },
   {
    "id": "cape",
@@ -371,6 +434,32 @@
     ]
    },
    "colorable": 3
+  },
+  {
+   "id": "skirt",
+   "name": "Юбка",
+   "slots": [
+    "skirt"
+   ],
+   "colorable": 3,
+   "stats": {
+    "defense": [
+     1,
+     1
+    ],
+    "dodge": [
+     1,
+     1
+    ]
+   },
+   "visual": {
+    "Male": [
+     "Skirt_00"
+    ],
+    "Female": [
+     "Skirt_00"
+    ]
+   }
   }
  ]
 }

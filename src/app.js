@@ -22,6 +22,7 @@ function loadManifests(root) {
 
 function createApp({ db, content, botToken, publicDir, onBotUpdate, webhookSecret }) {
   const manifests = loadManifests(publicDir);
+  if (Object.keys(manifests).length) content.setCatalogue(manifests);
   const api = createApi({ db, content, allowedAppearance: Object.keys(manifests).length ? hero.appearanceFromManifests(manifests) : null, botToken });
   return async function handler(req, res) {
     try {
