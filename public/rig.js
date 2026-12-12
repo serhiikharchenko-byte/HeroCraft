@@ -7,6 +7,41 @@
   const loadImg = u => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('image ' + u)); i.src = u; });
   const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); const n = m ? parseInt(m[1], 16) : 0xffffff; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const mulAff = (A, B) => [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3], A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];
+  // Locals recorded from 3D transforms are not exact for bones that rotate out of the plane (the spring bones of the cape): their parents can even collapse to a line.
+  // Re-derive such locals from the baked worlds, relative to the nearest ancestor that is still a proper 2D transform (node.fk), so that composing the locals always
+  // reproduces the baked pose and the node still follows its ancestors when body sliders move them
+  function repairLocals(M, t) {
+    const nodes = M.nodes, N = nodes ? nodes.length : 0; if (!N || !t.lnf) return;
+    const baked = new Array(N).fill(null);
+    (M.renderers || []).forEach((r, i) => { if (r.node >= 0) baked[r.node] = [t.mf, i]; });
+    (M.bones || []).forEach((b, i) => { if (b.node >= 0 && t.bmf.length) baked[b.node] = [t.bmf, i]; });
+    const F = t.frames || Math.round(t.lnf.length / (N * 6)), R = (M.renderers || []).length, B = (M.bones || []).length, W = new Array(N);
+    const sound = P => { const det = P[0] * P[3] - P[1] * P[2], m = Math.abs(P[0]) + Math.abs(P[1]) + Math.abs(P[2]) + Math.abs(P[3]); return Math.abs(det) > 1e-3 * m * m && Math.abs(det) > 1e-9; };
+    for (let f = 0; f < F; f++) {
+      for (let n = 0; n < N; n++) {
+        const q = (f * N + n) * 6, loc = [t.lnf[q], t.lnf[q + 1], t.lnf[q + 2], t.lnf[q + 3], t.lnf[q + 4], t.lnf[q + 5]];
+        let par = nodes[n].fk !== undefined ? nodes[n].fk : nodes[n].parent;
+        let w = par < 0 ? loc : mulAff(W[par], loc);
+        const bk = baked[n];
+        if (bk) {
+          const per = bk[0] === t.mf ? R : B, o = (f * per + bk[1]) * 6, tw = [bk[0][o], bk[0][o + 1], bk[0][o + 2], bk[0][o + 3], bk[0][o + 4], bk[0][o + 5]];
+          let err = 0; for (let k = 0; k < 6; k++) err = Math.max(err, Math.abs(tw[k] - w[k]));
+          if (err > 0.01) {
+            if (nodes[n].fk === undefined) { let a = nodes[n].parent; while (a >= 0 && !sound(W[a])) a = nodes[a].fk !== undefined ? nodes[a].fk : nodes[a].parent; nodes[n].fk = a; par = a; }
+            if (par < 0) { for (let k = 0; k < 6; k++) t.lnf[q + k] = tw[k]; }
+            else {
+              const P = W[par]; if (sound(P)) {
+                const det = P[0] * P[3] - P[1] * P[2], ia = P[3] / det, ib = -P[1] / det, ic = -P[2] / det, id = P[0] / det, inv = [ia, ib, ic, id, -(ia * P[4] + ic * P[5]), -(ib * P[4] + id * P[5])], l2 = mulAff(inv, tw);
+                for (let k = 0; k < 6; k++) t.lnf[q + k] = l2[k];
+              }
+            }
+            w = tw;
+          }
+        }
+        W[n] = w;
+      }
+    }
+  }
 
   class RigAssets {
     constructor(meta, dir, opts) {
@@ -32,7 +67,7 @@
     track(name) {
       if (this.tracks.has(name)) return this.tracks.get(name);
       const c = this.clipByName.get(name); if (!c) return Promise.resolve(null);
-      const p = (this.opts.loadTrack ? this.opts.loadTrack(c) : jget(this.dir + c.file)).then(t => { t.mf = Float32Array.from(t.m); t.bmf = Float32Array.from(t.bm || []); t.lnf = t.ln && t.ln.length ? Float32Array.from(t.ln) : null; t.fxf = {}; for (const [lo, a] of Object.entries(t.fx || {})) t.fxf[lo] = Float32Array.from(a); this.ready.set(name, t); return t; });
+      const p = (this.opts.loadTrack ? this.opts.loadTrack(c) : jget(this.dir + c.file)).then(t => { t.mf = Float32Array.from(t.m); t.bmf = Float32Array.from(t.bm || []); t.lnf = t.ln && t.ln.length ? Float32Array.from(t.ln) : null; if (t.lnf) repairLocals(this.meta, t); t.fxf = {}; for (const [lo, a] of Object.entries(t.fx || {})) t.fxf[lo] = Float32Array.from(a); this.ready.set(name, t); return t; });
       this.tracks.set(name, p); return p;
     }
     // loadout of a set of equipped items: none | one | two | oneshield | dual
@@ -243,7 +278,7 @@
       for (let n = 0; n < N; n++) {
         const q = n * 6; let A0 = lerp(L[o0 + q], L[o1 + q], a), B0 = lerp(L[o0 + q + 1], L[o1 + q + 1], a), C0 = lerp(L[o0 + q + 2], L[o1 + q + 2], a), D0 = lerp(L[o0 + q + 3], L[o1 + q + 3], a), X0 = lerp(L[o0 + q + 4], L[o1 + q + 4], a), Y0 = lerp(L[o0 + q + 5], L[o1 + q + 5], a);
         const m = mods[n]; if (m) { A0 *= m[0]; B0 *= m[0]; C0 *= m[1]; D0 *= m[1]; X0 += m[2]; Y0 += m[3]; }
-        const par = nodes[n].parent;
+        const par = nodes[n].fk !== undefined ? nodes[n].fk : nodes[n].parent;
         if (par < 0) { W[q] = A0; W[q + 1] = B0; W[q + 2] = C0; W[q + 3] = D0; W[q + 4] = X0; W[q + 5] = Y0; }
         else { const p = par * 6, pa = W[p], pb = W[p + 1], pc = W[p + 2], pd = W[p + 3]; W[q] = pa * A0 + pc * B0; W[q + 1] = pb * A0 + pd * B0; W[q + 2] = pa * C0 + pc * D0; W[q + 3] = pb * C0 + pd * D0; W[q + 4] = pa * X0 + pc * Y0 + W[p + 4]; W[q + 5] = pb * X0 + pd * Y0 + W[p + 5]; }
       }
@@ -289,5 +324,5 @@
     }
     destroy() { this.destroyed = true; clearTimeout(this._emoT); for (const t of this.textures) { try { t.destroy(true); } catch (e) { } } this.textures = []; this.objs = []; try { this.root.destroy({ children: true }); } catch (e) { } }
   }
-  g.Rig = { RigAssets, RigHero, hexRgb, sliderMods, SLIDER_DEFAULT };
+  g.Rig = { RigAssets, RigHero, hexRgb, sliderMods, SLIDER_DEFAULT, repairLocals };
 })(typeof window !== 'undefined' ? window : globalThis);
