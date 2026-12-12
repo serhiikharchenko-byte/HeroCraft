@@ -531,6 +531,17 @@
   .afkw { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; background:#05070dcc; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); animation:fadeIn .25s both; }
   .afkw .card { width:min(86vw,320px); padding:20px 16px 14px; border-radius:18px; background:var(--glass2); border:1px solid var(--hair); box-shadow:0 20px 50px #000a; text-align:center; color:var(--txt); animation:pop .45s cubic-bezier(.2,.8,.3,1) both; }
   .afkw h3 { margin:0 0 4px; font:800 20px var(--fnt); color:#ffd98a; } .afkw .sub { font:600 12px var(--fnt); color:var(--mut); margin-bottom:12px; } .afkw .row { margin-top:12px; } .afkw .row button { width:100%; min-height:44px; border-radius:12px; font:800 14px var(--fnt); background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; border:0; }
+  #hdRank { cursor:pointer; } .rankw { position:fixed; inset:0; z-index:50; display:flex; align-items:flex-end; background:#05070dcc; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); animation:fadeIn .2s both; }
+  .rankw .card { width:100%; height:78vh; display:flex; flex-direction:column; background:var(--glass2); border-top:1px solid #f2b84b55; border-radius:20px 20px 0 0; padding:14px 12px calc(12px + env(safe-area-inset-bottom)); animation:slideUp .3s cubic-bezier(.2,.8,.3,1) both; color:var(--txt); }
+  .rk-h { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; } .rk-h b { font:800 16px var(--fnt); letter-spacing:.02em; } .rk-x { flex:none; width:32px; min-width:0; height:32px; border-radius:10px; background:#ffffff10; border:1px solid var(--hair); color:#fff; padding:0; }
+  .rk-me { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:14px; margin-bottom:10px; background:linear-gradient(90deg, rgba(242,184,75,.14), rgba(14,17,26,.8)); border:1px solid #f2b84b44; }
+  .lgi { --lg:#c98a54; color:var(--lg); display:flex; flex:none; } .lgi .si { width:40px; height:40px; filter:drop-shadow(0 0 8px var(--lg)); } .lgi.s .si { width:22px; height:22px; filter:none; }
+  .rk-me .rm { flex:1; min-width:0; } .rk-me b { font:800 15px var(--fnt); color:var(--lg,#fff); text-transform:uppercase; letter-spacing:.06em; } .rk-me small { display:block; font:600 11px var(--fnt); color:var(--mut); margin:2px 0 6px; } .rk-me .xpb2 { height:5px; border-radius:3px; background:#05070d; overflow:hidden; } .rk-me .xpb2 i { display:block; height:100%; background:linear-gradient(90deg,#f59e0b,#fde68a); }
+  .rk-l { position:relative; min-height:0; flex:1; overflow:auto; display:flex; flex-direction:column; gap:5px; }
+  .rk { display:flex; align-items:center; gap:10px; padding:7px 10px; border-radius:11px; background:#ffffff08; border:1px solid transparent; } .rk.me { background:#f2b84b1a; border-color:#f2b84b66; }
+  .rk .n { width:24px; text-align:center; font:800 13px var(--fnt); color:var(--mut); font-variant-numeric:tabular-nums; } .rk .n.t1 { color:#ffd54a; } .rk .n.t2 { color:#d5dbe6; } .rk .n.t3 { color:#d9915c; }
+  .rk .nm { flex:1; min-width:0; } .rk .nm b { display:block; font:700 13px var(--fnt); color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .rk .nm small { font:500 10px var(--fnt); color:var(--mut); }
+  .rk .cp { display:inline-flex; align-items:center; gap:4px; font:800 13px var(--fnt); color:#ffd98a; font-variant-numeric:tabular-nums; } .rk .cp .si { width:13px; height:13px; }
   .icimg { width:68%; height:68%; object-fit:contain; display:block; filter:drop-shadow(0 2px 3px #0008); pointer-events:none; } .eq .icimg { width:62%; height:62%; } .eq.full .icimg { opacity:1; }
   .icbig { width:44px; height:44px; object-fit:contain; vertical-align:middle; margin-right:8px; filter:drop-shadow(0 2px 3px #0008); }
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:#ffffff22; border-radius:3px; }
@@ -637,7 +648,7 @@
           <div class="avw"><span class="av" id="hdAv">Г</span><em class="lv" id="hdLv">1</em></div>
           <div class="wm">
             <div class="l1"><b id="hdName">Герой</b><span class="bm"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span id="hdPower">0</span></span></div>
-            <div class="l2"><span class="lg" id="hdLg"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg><span id="hdLeague">Бронза</span></span><span class="cp"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg><span id="hdCups">0</span></span></div>
+            <div class="l2" id="hdRank" role="button" title="Рейтинг"><span class="lg" id="hdLg"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg><span id="hdLeague">Бронза</span></span><span class="cp"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg><span id="hdCups">0</span></span></div>
             <div class="xpb2"><i id="hdXp"></i></div>
           </div>
         </div>
@@ -1172,6 +1183,17 @@ function paintGoal() {
   $('goalT').textContent = (b.wins ? 'Повторить · ' : 'Цель · ') + b.name; $('goalBar').style.width = Math.min(100, 100 * mine / need) + '%'; $('goalBar').parentNode.classList.toggle('ok', mine >= need);
   $('goalS').textContent = 'Ур. ' + b.level + ' · БМ ' + mine + ' / ' + need + (pk ? ' · ✨ ' + pk.name : '');
 }
+async function openRank() {
+  if (document.querySelector('.rankw')) return; const w = document.createElement('div'); w.className = 'rankw';
+  w.innerHTML = '<div class="card"><div class="rk-h"><b>Рейтинг арены</b><button class="rk-x" aria-label="Закрыть">✕</button></div><div class="rk-me" id="rkMe"></div><div class="rk-l" id="rkL"><div class="empty">Загрузка…</div></div></div>';
+  document.body.appendChild(w); const close = () => w.remove(); w.querySelector('.rk-x').onclick = close; w.onclick = e => { if (e.target === w) close(); };
+  const my = srv ? srv.player.rating : hs.cups, lg = leagueOf(my), i = LEAGUES.findIndex(l => l[0] === lg.name), nx = LEAGUES[i + 1];
+  $('rkMe').innerHTML = '<div class="lgi" style="--lg:' + lg.c + '"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg></div><div class="rm"><b>' + lg.name + '</b><small>' + my + ' кубков' + (nx ? ' · до «' + nx[0] + '» ещё ' + (nx[2] - my) : ' · высшая лига') + '</small>' + (nx ? '<div class="xpb2"><i style="width:' + Math.max(0, Math.min(100, 100 * (my - LEAGUES[i][2]) / (nx[2] - LEAGUES[i][2]))) + '%"></i></div>' : '') + '</div>';
+  const r = await api('GET', '/api/leaderboard'); if (!r.ok) { $('rkL').innerHTML = '<div class="empty">' + esc(r.message || 'Ошибка') + '</div>'; return; }
+  $('rkL').innerHTML = r.data.map(x => { const l = leagueOf(x.rating), me = srv && x.id === srv.player.id; return '<div class="rk' + (me ? ' me' : '') + '"><span class="n' + (x.rank <= 3 ? ' t' + x.rank : '') + '">' + x.rank + '</span><span class="lgi s" style="--lg:' + l.c + '"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg></span><span class="nm"><b>' + esc(x.name) + '</b><small>Ур. ' + x.level + ' · БМ ' + x.power + '</small></span><span class="cp"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg>' + x.rating + '</span></div>'; }).join('') || '<div class="empty">Пока пусто</div>';
+  const mine = $('rkL').querySelector('.me'); if (mine) $('rkL').scrollTop = Math.max(0, mine.offsetTop - $('rkL').clientHeight / 2);
+}
+$('hdRank').onclick = openRank;
 let welcomed = false;
 function maybeWelcome() {
   if (welcomed || !srv || !srv.player.heroCreated || !document.body.classList.contains('home')) return; welcomed = true;
