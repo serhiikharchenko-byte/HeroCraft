@@ -268,7 +268,15 @@
     }
     // put the feet at (0,0) and the hero horizontally centred (call after a first pose); returns height in rig pixels
     ground() {
-      const b = this.root.getLocalBounds(); this.root.pivot.set(b.x + b.width / 2, b.y + b.height); this.height = b.height; this.width = b.width; return b.height;
+      // the body (skin, trousers, boots) decides where the floor is: a weapon, shield, cape or skirt hanging below the feet must not lift the hero off the ground
+      const M = this.A.meta, BODY = { bodyskin: 1, pants: 1, boots: 1 }; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const o of this.objs) {
+        const rd = M.renderers[o.__rid]; if (!rd || !BODY[rd.slot] || !o.visible || !o.getLocalBounds) continue;
+        const lb = o.getLocalBounds(); if (!(lb.width > 0 && lb.height > 0)) continue; o.transform.updateLocalTransform(); const L = o.transform.localTransform;
+        for (const [px, py] of [[lb.x, lb.y], [lb.x + lb.width, lb.y], [lb.x, lb.y + lb.height], [lb.x + lb.width, lb.y + lb.height]]) { const p = L.apply({ x: px, y: py }); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+      }
+      const b = x1 > x0 && y1 > y0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : this.root.getLocalBounds();
+      this.root.pivot.set(b.x + b.width / 2, b.y + b.height); this.height = b.height; this.width = b.width; return b.height;
     }
     // face rectangle in root-local px (for the creator zoom), from the Head sprite
     faceRect() {
