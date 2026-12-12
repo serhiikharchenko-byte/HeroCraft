@@ -1,0 +1,1 @@
+ALTER TABLE items ADD COLUMN IF NOT EXISTS bonus jsonb NOT NULL DEFAULT '{}'::jsonb;

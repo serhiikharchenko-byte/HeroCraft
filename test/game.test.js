@@ -334,3 +334,36 @@ test('Starter kit: plain 00 looks and the lowest stat rolls', async () => {
     if (r.look) assert.match(r.look, /(^|_)00$/, r.template_id);
   }
 });
+
+test('bonus stats: the grade sets how many (and their % ranges); every item rolls its own main stats and bonuses', async () => {
+  await funded(6201, 0);
+  const G = T.content.grades, seen = new Set();
+  for (const g of ['NG', 'D', 'C', 'B', 'A', 'S']) {
+    for (let n = 0; n < 12; n++) {
+      const it = await mintFor(6201, 'armor_' + g.toLowerCase()), row = (await T.db.q('SELECT stats, bonus FROM items WHERE id=$1', [it.id]))[0];
+      assert.equal(Object.keys(row.bonus).length, G[g].bonus.count, g);
+      for (const [k, v] of Object.entries(row.bonus)) { assert.ok(T.content.bonusPool.includes(k)); assert.ok(v >= G[g].bonus.ranges[k][0] && v <= G[g].bonus.ranges[k][1], g + k + v); }
+      const tpl = T.content.templates['armor_' + g.toLowerCase()];
+      for (const [k, [a, b]] of Object.entries(tpl.stats)) assert.ok(row.stats[k] >= a && row.stats[k] <= b);
+      seen.add(g + JSON.stringify(row.stats) + JSON.stringify(row.bonus));
+    }
+  }
+  assert.ok(seen.size > 40, 'items of the same template roll differently');
+});
+
+test('bonus stats: vampirism heals, crit damage hits harder, items expose БМ, bonuses count for the hero', async () => {
+  const { simulate } = require('../src/battle');
+  const st = (o = {}) => ({ hp: 100, attack: 20, defense: 0, speed: 10, crit: 0, dodge: 0, vamp: 0, critdmg: 0, ...o });
+  const A = { stats: st({ vamp: 50 }) }, B = { stats: st({ speed: 5, attack: 10 }) };
+  const r = simulate(T.content, A, B, 7), h = r.log.find(e => e.a === 0 && e.t === 'hit' && e.heal);
+  assert.ok(h && h.heal === Math.round(h.dmg * .5), 'vamp 50% of the damage comes back');
+  const c = simulate(T.content, { stats: st({ crit: 100, critdmg: 100 }) }, { stats: st({ speed: 1 }) }, 3).log[0];
+  assert.ok(c.crit && c.dmg >= 45 && c.dmg <= 55, 'crit +100% -> x2.5, got ' + c.dmg);
+  await funded(6202, 0); const it = await mintFor(6202, 'helmet_s');
+  await T.db.q(`UPDATE items SET stats='{"hp":100,"defense":30}', bonus='{"vamp":3,"crit":2}' WHERE id=$1`, [it.id]);
+  const base = (await T.call(6202, 'GET', '/api/me')).data;
+  const inv = base.inventory.find(i => i.id === it.id); assert.ok(inv.power > 0); assert.deepEqual(inv.bonus, { vamp: 3, crit: 2 });
+  assert.equal(inv.power, Math.round(100 * .2 + 30 * 2 + 3 * 4 + 2 * 2));
+  const eq = await T.call(6202, 'POST', '/api/equip', { itemId: it.id, slot: 'helmet' }); assert.equal(eq.ok, true, JSON.stringify(eq));
+  assert.equal(eq.data.stats.vamp, 3); assert.equal(eq.data.stats.crit - base.stats.crit, 2); assert.equal(eq.data.stats.hp - base.stats.hp, 100);
+});

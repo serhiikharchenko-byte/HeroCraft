@@ -64,7 +64,7 @@ async function search(tx, content, q, pid) {
   if (q.maxPrice) add('l.price <= ?', parseInt(q.maxPrice, 10));
   const sort = { price_asc: 'l.price ASC', price_desc: 'l.price DESC', new: 'l.id DESC' }[q.sort] || 'l.price ASC';
   par.push(Math.min(100, parseInt(q.limit || '50', 10) || 50)); par.push(parseInt(q.offset || '0', 10) || 0);
-  const rows = await tx.q(`SELECT l.id AS listing_id, l.price, l.currency, l.seller_id, l.created_at, i.id, i.serial, i.template_id, i.grade, i.stats, i.paints
+  const rows = await tx.q(`SELECT l.id AS listing_id, l.price, l.currency, l.seller_id, l.created_at, i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.paints
     FROM market_listings l JOIN items i ON i.id = l.item_id WHERE ${cond.join(' AND ')} ORDER BY ${sort} LIMIT $${par.length - 1} OFFSET $${par.length}`, par);
   return rows.map(r => ({ listingId: r.listing_id, price: r.price, currency: r.currency, mine: r.seller_id === pid, item: items.publicItem(content, r) }));
 }

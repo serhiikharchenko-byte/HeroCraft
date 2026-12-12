@@ -43,11 +43,15 @@ function load(dir = path.join(__dirname, 'content')) {
   for (const g of Object.keys(ev.chest.grades)) if (!grades[g]) throw new Error(`dungeon chest: unknown grade ${g}`);
   if (dungeon.boss.perk && !perks[dungeon.boss.perk]) throw new Error(`dungeon boss: unknown perk ${dungeon.boss.perk}`);
   for (const g of Object.keys(dungeon.boss.drop.grades)) if (!grades[g]) throw new Error(`dungeon boss: unknown grade ${g}`);
+  const pool = gradesJson.bonusPool || [];
+  for (const g of order) { const b = grades[g].bonus || { count: 0, ranges: {} }; grades[g].bonus = b;
+    if (!(b.count >= 0 && b.count <= pool.length)) throw new Error(`grade ${g}: bonus.count must be 0..${pool.length}`);
+    if (b.count) for (const k of pool) { const r = b.ranges[k]; if (!r || !(r[0] >= 0 && r[1] >= r[0])) throw new Error(`grade ${g}: bonus range for ${k}`); } }
   const stat = new Set(['hp', 'attack', 'defense', 'speed', 'crit', 'dodge']);
   for (const t of Object.values(templates)) for (const k of Object.keys(t.stats)) if (!stat.has(k)) throw new Error(`item ${t.id}: unknown stat ${k}`);
 
   const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perks, stages, achievements, body, dungeon])).digest('hex').slice(0, 10);
-  return { dungeon, body, economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
+  return { bonusPool: pool, dungeon, body, economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
     catalogueHas(tpl) { return !this.catalogue || require('./catalogue').has(this.catalogue, tpl); },
     catalogue: null,                                  // set by setCatalogue(): real exported variants per body / slot
     setCatalogue(manifests) { this.catalogue = require('./catalogue').build(manifests); },

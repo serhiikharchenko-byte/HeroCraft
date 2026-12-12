@@ -1,11 +1,163 @@
 {
-  "order": ["NG", "D", "C", "B", "A", "S"],
+  "order": [
+    "NG",
+    "D",
+    "C",
+    "B",
+    "A",
+    "S"
+  ],
   "grades": {
-    "NG": { "name": "Без грейда", "statMult": 1.0, "value": 20,    "color": "#9aa0a6" },
-    "D":  { "name": "D",          "statMult": 1.6, "value": 60,    "color": "#7bc96f" },
-    "C":  { "name": "C",          "statMult": 2.5, "value": 200,   "color": "#4aa3ff" },
-    "B":  { "name": "B",          "statMult": 4.0, "value": 700,   "color": "#b06bff" },
-    "A":  { "name": "A",          "statMult": 6.5, "value": 2500,  "color": "#ff9a2e" },
-    "S":  { "name": "S",          "statMult": 10,  "value": 10000, "color": "#ff4d4d" }
-  }
+    "NG": {
+      "name": "Без грейда",
+      "statMult": 1.0,
+      "value": 20,
+      "color": "#9aa0a6",
+      "bonus": {
+        "count": 0,
+        "ranges": {}
+      }
+    },
+    "D": {
+      "name": "D",
+      "statMult": 1.6,
+      "value": 60,
+      "color": "#7bc96f",
+      "bonus": {
+        "count": 1,
+        "ranges": {
+          "crit": [
+            1,
+            2
+          ],
+          "dodge": [
+            1,
+            2
+          ],
+          "vamp": [
+            1,
+            2
+          ],
+          "critdmg": [
+            2,
+            4
+          ]
+        }
+      }
+    },
+    "C": {
+      "name": "C",
+      "statMult": 2.5,
+      "value": 200,
+      "color": "#4aa3ff",
+      "bonus": {
+        "count": 1,
+        "ranges": {
+          "crit": [
+            1,
+            3
+          ],
+          "dodge": [
+            1,
+            3
+          ],
+          "vamp": [
+            1,
+            3
+          ],
+          "critdmg": [
+            3,
+            6
+          ]
+        }
+      }
+    },
+    "B": {
+      "name": "B",
+      "statMult": 4.0,
+      "value": 700,
+      "color": "#b06bff",
+      "bonus": {
+        "count": 2,
+        "ranges": {
+          "crit": [
+            2,
+            4
+          ],
+          "dodge": [
+            2,
+            4
+          ],
+          "vamp": [
+            2,
+            4
+          ],
+          "critdmg": [
+            4,
+            8
+          ]
+        }
+      }
+    },
+    "A": {
+      "name": "A",
+      "statMult": 6.5,
+      "value": 2500,
+      "color": "#ff9a2e",
+      "bonus": {
+        "count": 3,
+        "ranges": {
+          "crit": [
+            2,
+            5
+          ],
+          "dodge": [
+            2,
+            5
+          ],
+          "vamp": [
+            2,
+            5
+          ],
+          "critdmg": [
+            5,
+            10
+          ]
+        }
+      }
+    },
+    "S": {
+      "name": "S",
+      "statMult": 10,
+      "value": 10000,
+      "color": "#ff4d4d",
+      "bonus": {
+        "count": 4,
+        "ranges": {
+          "crit": [
+            3,
+            7
+          ],
+          "dodge": [
+            3,
+            7
+          ],
+          "vamp": [
+            3,
+            7
+          ],
+          "critdmg": [
+            6,
+            14
+          ]
+        }
+      }
+    }
+  },
+  "bonusPool": [
+    "crit",
+    "dodge",
+    "vamp",
+    "critdmg"
+  ]
 }

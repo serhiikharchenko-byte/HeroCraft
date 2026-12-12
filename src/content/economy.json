@@ -34,7 +34,9 @@
   "defense": 2,
   "speed": 1,
   "crit": 2,
-  "dodge": 2
+  "dodge": 2,
+  "vamp": 4,
+  "critdmg": 1
  },
  "battle": {
   "maxRounds": 40,

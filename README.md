@@ -25,6 +25,8 @@ Game modes: boss fights, arena (PvP), AFK income, and the **tunnel dungeon** (`s
 
 **Paint:** rare *paint parts* drop while collecting AFK income; 100 parts craft 1 paint (`POST /api/paint/craft`). Recolouring an item burns 1 paint, and the paints on the item (max 3) boost all its stats by +3% / +7% / +11% (`economy.json` → `paint`).
 
+**Item stats:** main stats roll randomly inside the range of the item family × grade; the grade also sets how many *bonus stats* an item gets (`grades.json` → `bonus.count`, ranges per stat in `bonus.ranges`; pool: crit, dodge, vamp, critdmg). Every item shows its own БМ and a green ▲ when it beats what you wear.
+
 Language: the RU|EN chip on the home screen switches the UI (the choice is stored in the browser). To add a string, write it in Russian
 in the code and add its English text to `EN` in `public/i18n.js`; unknown strings fall back to Russian and are listed in `I18n.missing`.
 

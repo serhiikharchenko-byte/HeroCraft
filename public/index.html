@@ -175,7 +175,9 @@
   .eq .gr { position:absolute; text-align:center; }
   .inv-panel { position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column; padding:10px 10px calc(10px + env(safe-area-inset-bottom)); }
   .it.stack .ic { font-size:34px; } .it .cnt { position:absolute; right:5px; bottom:4px; font:800 12px var(--fnt); color:#fff; text-shadow:0 1px 0 #000, 0 0 4px #000; }
-  .it .pn { position:absolute; right:3px; bottom:3px; font:800 9px var(--fnt); color:#7ee0a0; text-shadow:0 1px 0 #000; }
+  .it .pn { position:absolute; left:3px; bottom:13px; font:800 9px var(--fnt); color:#7ee0a0; text-shadow:0 1px 0 #000; }
+  .it .pw { position:absolute; right:4px; bottom:4px; font:800 10px/1 var(--fnt); color:#d6dbe8; text-shadow:0 1px 0 #000, 0 0 3px #000; } .it .pw.up { color:#7ee787; } .it .pw.up::before { content:'▲'; font-size:7px; margin-right:2px; vertical-align:1px; }
+  #invDetail .st.bonus span { color:#c9a4ff; } #invDetail .st.bonus b { color:#c9a4ff; } #invDetail .st.pwr b .up { font-size:12px; }
   .inv-tabs { display:flex; } .inv-tabs button { flex:1; }
   .inv-tabs button.on { border-color:#7a2e08; }
   .inv-grid { flex:1; overflow:auto; display:grid; align-content:start; }
@@ -1141,7 +1143,7 @@ const ico = (n, c) => '<svg class="si" viewBox="0 0 24 24"' + (c ? ' style="colo
 const SLOT_SVG = { helmet: 'helmet', armor: 'armor', gloves: 'gloves', pants: 'pants', boots: 'boots', mainhand: 'sword', offhand: 'shield', cape: 'cape', skindetails: 'rune', amulet: 'amulet' };
 const FAM_IC = { sword: '⚔️', dagger: '🗡️', greatsword: '🗡️', waraxe: '🪓', warhammer: '🔨', shield: '🛡️', helmet: '⛑️', armor: '🥋', pants: '👖', boots: '🥾', gloves: '🧤', tattoo: '🌀', cape: '🧣', scar: '🩹', dirt: '🎨' };
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const STAT_RU = { attack: tr('Атака'), defense: tr('Защита'), hp: tr('Здоровье'), speed: tr('Скорость'), crit: tr('Крит'), dodge: tr('Уклонение') };
+const STAT_RU = { attack: tr('Атака'), defense: tr('Защита'), hp: tr('Здоровье'), speed: tr('Скорость'), crit: tr('Крит'), dodge: tr('Уклонение'), vamp: tr('Вампиризм'), critdmg: tr('Крит. урон') };
 const GRADE_ORDER = ['S', 'A', 'B', 'C', 'D', 'NG'];
 const INV_TABS = [['all', tr('Все')], ['weapon', tr('Оружие')], ['armor', tr('Броня')], ['body', tr('Тату')], ['mat', tr('Материалы')]];
 let invTab = 'all', invSlot = null, invTimer = 0;
@@ -1152,6 +1154,14 @@ const gradeVars = (el, g) => { const c = gcol(g); el.style.setProperty('--g', c)
 const gradeStyle = g => { const c = gcol(g); return '--g:' + c + ';--ga:' + rgba(c, .3) + ';--gb:' + rgba(c, .75); };
 function itoast(m) { const t = $('invToast'); t.textContent = m; t.classList.add('on'); clearTimeout(invTimer); invTimer = setTimeout(() => t.classList.remove('on'), 1800); }
 const invOf = slot => srv.inventory.find(i => i.equipped === slot);
+// БМ of the piece currently worn in the slot(s) this item could go to; the item is an upgrade if its БМ is higher
+function powerUp(it) {
+  if (it.equipped || it.power == null) return 0;
+  const cls = srv.classes[srv.player.cls] || {}, ok = it.slots.filter(sl => !it.weapon || (sl === 'mainhand' ? cls.mainhand : sl === 'offhand' ? cls.offhand : null) === it.weapon);
+  if (!ok.length) return 0;
+  const ref = Math.min(...ok.map(sl => { const w = invOf(sl); return w ? w.power || 0 : 0; }));
+  return it.power > ref ? it.power - ref : 0;
+}
 function tabOf(it) { return it.slots.includes('skindetails') ? 'body' : (it.slots.includes('mainhand') || it.slots.includes('offhand')) ? 'weapon' : 'armor'; }
 const invSeen = () => +localStorage.getItem('hc_inv_seen') || 0;                  // highest item serial the player has looked at
 const invMax = () => (srv ? srv.inventory : []).reduce((m, i) => Math.max(m, i.serial || 0), 0);
@@ -1215,9 +1225,9 @@ function renderInv() {
     box.appendChild(b); } };
   mk(EQ_L, $('eqL')); mk(EQ_R, $('eqR'));
   const STAT_C = { attack: '#ff8a6b', defense: '#6bb6ff', hp: '#ff6b81', speed: '#ffd166', crit: '#ff9f43', dodge: '#7ee0c3' };
-  const STAT_IC = { attack: ico('sword', '#ff8a6b'), defense: ico('shield', '#6bb6ff'), hp: ico('heart', '#ff6b81'), speed: ico('bolt', '#ffd166'), crit: ico('target', '#ff9f43'), dodge: ico('wind', '#7ee0c3') };
-  const STAT_D = { attack: tr('Сила удара: чем выше, тем больше урон.'), defense: tr('Снижает урон от каждого удара врага.'), hp: tr('Запас жизней: бой идёт, пока он не кончится.'), speed: tr('У кого выше — тот бьёт первым в раунде.'), crit: tr('Шанс критического удара (максимум 75%).'), dodge: tr('Шанс полностью избежать удара (максимум 60%).') };
-  const PCT = { crit: 1, dodge: 1 }, MAXV = { attack: 120, defense: 80, hp: 600, speed: 60, crit: 75, dodge: 60 };
+  const STAT_IC = { attack: ico('sword', '#ff8a6b'), defense: ico('shield', '#6bb6ff'), hp: ico('heart', '#ff6b81'), speed: ico('bolt', '#ffd166'), crit: ico('target', '#ff9f43'), dodge: ico('wind', '#7ee0c3'), vamp: ico('heart', '#e0457b'), critdmg: ico('target', '#ffb347') };
+  const STAT_D = { attack: tr('Сила удара: чем выше, тем больше урон.'), defense: tr('Снижает урон от каждого удара врага.'), hp: tr('Запас жизней: бой идёт, пока он не кончится.'), speed: tr('У кого выше — тот бьёт первым в раунде.'), crit: tr('Шанс критического удара (максимум 75%).'), vamp: tr('Доля нанесённого урона, которая возвращается вам как здоровье.'), critdmg: tr('Дополнительный урон критического удара.'), dodge: tr('Шанс полностью избежать удара (максимум 60%).') };
+  const PCT = { crit: 1, dodge: 1, vamp: 1, critdmg: 1 }, MAXV = { attack: 120, defense: 80, hp: 600, speed: 60, crit: 75, dodge: 60, vamp: 20, critdmg: 100 };
   const modTxt = m => Object.entries(m).map(([k, v]) => (v.add ? '+' + v.add : '') + (v.mul ? '+' + Math.round(v.mul * 100) + '%' : '') + ' ' + STAT_RU[k]).join(', ');
   let runeSel = null;
   function showRunes() {
@@ -1286,7 +1296,7 @@ function renderInv() {
   for (const [i, it] of list.entries()) {
     const d = document.createElement('div'); d.className = 'it' + (it.equipped ? ' on' : '') + (['B', 'A', 'S'].includes(it.grade) ? ' hi' : ''); d.style.setProperty('--i', Math.min(i, 19)); gradeVars(d, it.grade);
     const dots = it.colors ? '<span class="dots">' + [it.colors.c1, it.colors.c2, it.colors.c3].filter(Boolean).map(c => '<i style="background:' + c + '"></i>').join('') + '</span>' : '';
-    d.title = it.name; d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '') + (it.paints ? '<span class="pn">🎨' + it.paints + '</span>' : '');
+    d.title = it.name; d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '') + (it.paints ? '<span class="pn">🎨' + it.paints + '</span>' : '') + '<span class="pw' + (powerUp(it) ? ' up' : '') + '">' + it.power + '</span>';
     if ((it.serial || 0) > invSeen() && !it.equipped) d.insertAdjacentHTML('beforeend', '<span class="newb">NEW</span>');
     putIcon(d, it, null, 96);
     d.onclick = () => showItem(it, null); grid.appendChild(d);
@@ -1302,6 +1312,8 @@ function showItem(it, fromSlot) {
     const d = cur && cur.id !== it.id ? Math.round((v - c) * 10) / 10 : 0;
     rows.push('<div class="st"><span>' + STAT_RU[k] + '</span><b>' + v + (d ? ' <span class="' + (d > 0 ? 'up' : 'down') + '">(' + (d > 0 ? '+' : '') + d + ')</span>' : '') + '</b></div>');
   }
+  for (const [k, v] of Object.entries(it.beff || it.bonus || {})) rows.push('<div class="st bonus"><span>✦ ' + STAT_RU[k] + '</span><b>+' + v + '%</b></div>');
+  { const up = powerUp(it); rows.push('<div class="st pwr"><span>' + tr('БМ предмета') + '</span><b>' + it.power + (up ? ' <span class="up">▲ +' + up + '</span>' : '') + '</b></div>'); }
   let btns = '';
   if (it.equipped) btns += ('<button class="primary" data-a="un">' + tr('Снять') + '</button>');
   else if (it.listingId) btns += ('<button disabled>' + tr('На рынке') + '</button>');
@@ -1594,10 +1606,10 @@ function setHp(i) {
   $('btPow' + (i + 1)).textContent = f.power;
 }
 function starPoly(r1, r2, n, rot) { const pts = []; for (let i = 0; i < n * 2; i++) { const r = i % 2 ? r2 : r1, a = rot + Math.PI * i / n; pts.push(Math.cos(a) * r, Math.sin(a) * r); } return pts; }
-function floatText(f, txt, crit) {                 // синяя «звезда» с уроном; при критическом ударе — оранжевая со словом КРИТ!
+function floatText(f, txt, crit, heal) {                 // синяя «звезда» с уроном; при критическом ударе — оранжевая со словом КРИТ!
   const c = new PIXI.Container();
-  const star = new PIXI.Graphics().lineStyle(3, 0xffffff, .9).beginFill(crit ? 0xff9a1a : 0x3d6bff).drawPolygon(starPoly(crit ? 54 : 40, crit ? 30 : 24, 9, -Math.PI / 2)).endFill();
-  const t = new PIXI.Text(txt, { fontFamily: 'Inter, system-ui, sans-serif', fontWeight: '800', fontSize: crit ? 30 : 24, fill: 0xffffff, stroke: crit ? 0x7a2e08 : 0x14246a, strokeThickness: 5 }); t.anchor.set(0.5);
+  const star = new PIXI.Graphics().lineStyle(3, 0xffffff, .9).beginFill(heal ? 0x2fbf6b : crit ? 0xff9a1a : 0x3d6bff).drawPolygon(starPoly(crit ? 54 : 40, crit ? 30 : 24, 9, -Math.PI / 2)).endFill();
+  const t = new PIXI.Text(txt, { fontFamily: 'Inter, system-ui, sans-serif', fontWeight: '800', fontSize: crit ? 30 : 24, fill: 0xffffff, stroke: heal ? 0x0d4a26 : crit ? 0x7a2e08 : 0x14246a, strokeThickness: 5 }); t.anchor.set(0.5);
   c.addChild(star, t);
   if (crit) { const k = new PIXI.Text(tr('КРИТ!'), { fontFamily: 'Inter, system-ui, sans-serif', fontWeight: '800', fontSize: 18, fill: 0xffe14a, stroke: 0x7a2e08, strokeThickness: 5 }); k.anchor.set(0.5); k.y = -46; k.rotation = -.2; c.addChild(k); }
   // above the head (never over the face: expressions must stay readable); the head line is measured from the idle pose in layoutBattle
@@ -1819,7 +1831,7 @@ async function strikeInner(a, d, ev) {
         const land = () => {
         if (miss) return dodge(d, dir);
         else {
-          if (last) { if (ev) { fighters[0].hp = ev.hp[0]; fighters[1].hp = ev.hp[1]; } else d.hp -= dmg; setHp(0); setHp(1); }
+          if (last) { if (ev) { fighters[0].hp = ev.hp[0]; fighters[1].hp = ev.hp[1]; } else d.hp -= dmg; setHp(0); setHp(1); if (ev && ev.heal) floatText(a, '+' + ev.heal, false, true); }
           return reactHit(a, d, dir, { dmg: part, crit: crit && last, kill: killing && last, part: combo && !last, last, kind });
         }
         };
