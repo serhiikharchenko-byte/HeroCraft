@@ -135,7 +135,7 @@
   .dummy .acc { text-shadow:0 1px 2px #000; }
   .bottomnav .dot, .it .newb { position:absolute; color:#fff; border-radius:9px; pointer-events:none; }
   .bottomnav .dot { top:6px; right:14px; }
-  #toast { bottom:215px !important; font-family:var(--fnt); }
+  #toast { top:44% !important; bottom:auto !important; z-index:9999; max-width:92%; white-space:normal !important; text-align:center; font-family:var(--fnt); }       /* above every panel: the old bottom:215px spot hid behind the idle/goal cards */
   /* создание персонажа / экипировка: пергамент */ body[data-mode] #classCards button small { color:#7a5c2e; }
   body[data-mode] #panel button.primary { border-color:#7a2e08; font-family:var(--fnt); }
   /* бой */
@@ -1094,7 +1094,7 @@ const accrued = () => Math.floor(afkSec() * srv.collect.perSec);
 const fmtDur = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
 const fmtAway = t => { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60); return h ? h + tr(' ч ') + m + tr(' мин') : Math.max(1, m) + tr(' мин'); };
 let toastT = 0;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1600); }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
 const energyAt = () => srv.__t - (srv.energy.regenSec - (srv.energy.nextIn || srv.energy.regenSec)) * 1000;      // moment the current regen tick started
 const energyNow = () => Math.min(srv.energy.max, srv.energy.cur + Math.floor((Date.now() - energyAt()) / 1000 / srv.energy.regenSec));
 let goalT = 0;
