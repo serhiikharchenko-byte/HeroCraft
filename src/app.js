@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
-const GZIP_EXT = new Set(['.json', '.js', '.html', '.css', '.svg']), gzCache = new Map();
+const GZIP_EXT = new Set(['.json', '.js', '.html', '.css', '.svg', '.bin']), gzCache = new Map();
 const { createApi } = require('./api');
 const hero = require('./hero');
 
@@ -55,7 +55,9 @@ function createApp({ db, content, botToken, publicDir, onBotUpdate, webhookSecre
       fs.stat(file, (err, st) => {
         if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('not found'); }
         const ext = path.extname(file).toLowerCase();
-        const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': (ext === '.png' || ext === '.webp') ? 'public, max-age=86400' : 'no-cache' };
+        const etag = '"' + st.size.toString(16) + '-' + Math.floor(st.mtimeMs).toString(16) + '"';
+        const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': (ext === '.png' || ext === '.webp') ? 'public, max-age=86400' : 'no-cache', 'ETag': etag };
+        if (req.headers['if-none-match'] === etag) { res.writeHead(304, { 'ETag': etag, 'Cache-Control': headers['Cache-Control'] }); return res.end(); }       // revalidation: unchanged files are not sent again
         if (GZIP_EXT.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {        // json (rig tracks), js, html compress ~7x: gzip once per file version and cache
           const key = file + ':' + st.mtimeMs;
           let gz = gzCache.get(key);
