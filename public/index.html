@@ -2817,12 +2817,27 @@ window.addEventListener('resize', () => setTimeout(layoutGoblin, 60));
 setInterval(() => { layoutGoblin(); if (gobApp) { const on = document.body.classList.contains('home') && !document.body.classList.contains('inv') && !battleOn; if (on && !gobApp.ticker.started) gobApp.start(); else if (!on && gobApp.ticker.started) gobApp.stop(); } }, 500);
 // the goblin and the hero on the home screen trade blows: one attacks (lunge + swing), the other flinches
 const duelClip = (A, re) => { const c = A.meta.clips.find(x => re.test(x.name)); return c ? c.name : null; };
+// the goblin is a separate canvas above the hero's: while the hero swings, tuck it *behind* the hero's canvas so the weapon is drawn in front of the target
+let gobBack = null;
+function gobBehind(on) {
+  if (!gobApp) return; const v = gobApp.view;
+  if (on && !gobBack) {
+    const r = v.getBoundingClientRect(), st = $('stage').getBoundingClientRect();
+    gobBack = { par: v.parentNode, next: v.nextSibling, left: v.style.left, top: v.style.top, pe: v.style.pointerEvents };
+    app.view.style.position = 'relative'; app.view.style.zIndex = '1';
+    $('stage').insertBefore(v, app.view); Object.assign(v.style, { position: 'absolute', zIndex: '0', left: (r.left - st.left) + 'px', top: (r.top - st.top) + 'px', bottom: 'auto', transformOrigin: '50% 100%', pointerEvents: 'none' });
+  } else if (!on && gobBack) {
+    const b = gobBack; gobBack = null; b.par.insertBefore(v, b.next);
+    Object.assign(v.style, { position: '', zIndex: '', left: b.left, top: b.top, bottom: '', transformOrigin: '', pointerEvents: b.pe });
+  }
+}
 async function duelStrike(att, def, dir, attBody, defBody) {
   const a = duelClip(attBody.rig, /^attack main hand 1$/i) || duelClip(attBody.rig, /^attack/i), hit = duelClip(defBody.rig, /^hit$/i), idle = duelClip(attBody.rig, /^idle$/i);
   if (!a) return;
   await att.load(a); if (hit) await def.load(hit);
   if (!document.body.classList.contains('home') || document.body.classList.contains('inv')) return;
   if (dir && gobApp) gobApp.view.style.transform = 'translateX(' + dir + ') scaleX(-1)';
+  if (def === gobHero) { gobBehind(true); setTimeout(() => gobBehind(false), 1100); }
   await att.play(a, { once: true, onEnd: () => idle && att.play(idle) });
   if (def === gobHero) { setTimeout(dropLoot, 320); setTimeout(() => goblinHurt(), 300); } else { setTimeout(heroHurt, 300); if (Math.random() < .3) hSay('gob', goblinHead(), sayFrom(TAUNT)); }
   setTimeout(() => { if (hit && !def.destroyed) def.play(hit, { once: true, onEnd: () => def.play(duelClip(defBody.rig, /^idle$/i) || 'Idle') }); }, 260);
