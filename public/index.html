@@ -478,6 +478,33 @@
   .lt i { font-style:normal; font-size:17px; width:22px; text-align:center; flex:none; } .lt span { font:600 11px var(--fnt); color:var(--mut); text-transform:uppercase; letter-spacing:.05em; flex:none; }
   .lt b { flex:1; min-width:0; text-align:right; font:800 14px var(--fnt); color:#fff; overflow:hidden; text-overflow:ellipsis; } .lt[style] b { color:var(--g); }
   #btResult .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #btResult .row button { white-space:nowrap; padding:0 6px; } #btResult .row .primary, #btInv[hidden] + #btHome { grid-column:1 / -1; } #btResult .row .primary { min-height:44px; }
+  /* =====================  v5: компактный современный главный экран  ===================== */
+  body.home .topbar { display:flex; gap:6px; padding:calc(8px + env(safe-area-inset-top)) 8px 0; }
+  body.home .topbar > .chip { flex:none; height:34px; min-height:0; padding:0 10px 0 9px; border-radius:17px; flex-direction:row; align-items:center; gap:5px; text-align:left; border:1px solid var(--hair); }
+  body.home .topbar > .chip.who { flex:1; min-width:0; padding:0 10px 0 3px; position:relative; overflow:hidden; }
+  body.home .topbar .av { width:28px; height:28px; flex:none; }
+  body.home .topbar .who > div { min-width:0; line-height:1.1; } body.home .topbar .who b { font:700 13px/1.1 var(--fnt); } body.home .topbar .who small { font:600 9.5px var(--fnt); letter-spacing:.03em; color:var(--gold); text-transform:none; }
+  body.home .topbar .xp { position:absolute; left:0; bottom:0; height:2px; width:0; background:linear-gradient(90deg,#3b82f6,#7dd3fc); transition:width .4s; }
+  body.home .topbar .chip.num b { display:block; font:700 13px/1 var(--fnt); font-variant-numeric:tabular-nums; } body.home .topbar .chip.num small { display:none; } body.home .topbar .chip .si { width:16px; height:16px; flex:none; }
+  body.home .energy { top:calc(50px + env(safe-area-inset-top)); left:8px; width:44%; height:22px; padding:0 8px 0 6px; border-radius:11px; gap:5px; }
+  body.home .energy .ei { font-size:12px; } body.home .energy .eb { height:10px; border:0; background:#05070d; border-radius:5px; } body.home .energy .eb em { font:800 8px/1 var(--fnt); color:#fff; text-shadow:0 0 3px #000, 0 1px 1px #000; }
+  body.home .energy small { left:8px; top:100%; font:600 9px var(--fnt); color:#ffffffb0; }
+  body.home .sidemenu { top:calc(86px + env(safe-area-inset-top)); right:8px; width:46px; gap:6px; padding:0; }
+  body.home .sidemenu button { min-height:0; height:46px; padding:3px 0 2px; border-radius:12px; gap:1px; }
+  body.home .sidemenu button span { font-size:0; line-height:0; } body.home .sidemenu button span .si { width:19px; height:19px; color:#d8def2; }
+  body.home .sidemenu button em { font:600 8px/1 var(--fnt); color:var(--mut); font-style:normal; letter-spacing:.02em; max-width:44px; overflow:hidden; text-overflow:clip; white-space:nowrap; }
+  body.home .bottomnav { background:linear-gradient(180deg,#141829f2,#0b0d16); border-top:1px solid var(--hair); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); padding-bottom:env(safe-area-inset-bottom); }
+  body.home .bottomnav button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:52px; border:0; background:none; color:#7d86a8; font:700 10px var(--fnt); letter-spacing:.06em; text-transform:uppercase; text-shadow:none; box-shadow:none; position:relative; }
+  body.home .bottomnav button .si { width:20px; height:20px; }
+  body.home .bottomnav button.on { background:linear-gradient(180deg, rgba(242,184,75,.16), rgba(242,184,75,0) 80%); color:#ffd98a; box-shadow:none; text-shadow:none; }
+  body.home .bottomnav button.on::before { content:''; position:absolute; top:0; left:28%; right:28%; height:2px; border-radius:0 0 2px 2px; background:var(--gold); box-shadow:0 0 10px var(--gold); }
+  body.home .bottomnav .dot { top:5px; right:calc(50% - 22px); font-size:9px; padding:2px 5px; }
+  body.home .battlebtn { bottom:calc(64px + env(safe-area-inset-bottom)); width:min(62%,230px); min-height:44px; flex-direction:row; gap:8px; border-radius:12px; padding:0 14px; }
+  body.home .battlebtn span { font:800 15px var(--fnt); letter-spacing:.12em; } body.home .battlebtn small { font:700 11px var(--fnt); color:#5a3a00; background:#00000014; border-radius:8px; padding:3px 7px; }
+  body.home .stats { bottom:calc(118px + env(safe-area-inset-bottom)); left:8px; right:8px; gap:6px; }
+  body.home .stat { flex-direction:row; align-items:baseline; justify-content:center; gap:6px; padding:6px 8px; border-radius:10px; }
+  body.home .stat small { font-size:9px; } body.home .stat b { font:800 14px/1 var(--fnt); font-variant-numeric:tabular-nums; }
+  body.home .dummy button#btnCollect { height:30px; min-height:0; padding:0 14px; font:800 11px var(--fnt); letter-spacing:.08em; border-radius:15px; width:auto; left:50%; right:auto; transform:translateX(-50%); }
   .icimg { width:68%; height:68%; object-fit:contain; display:block; filter:drop-shadow(0 2px 3px #0008); pointer-events:none; } .eq .icimg { width:62%; height:62%; } .eq.full .icimg { opacity:1; }
   .icbig { width:44px; height:44px; object-fit:contain; vertical-align:middle; margin-right:8px; filter:drop-shadow(0 2px 3px #0008); }
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:#ffffff22; border-radius:3px; }
@@ -486,6 +513,14 @@
 <body data-mode="create" class="dev">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-best" viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></symbol>
+<symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10c0-1 1.1-1.6 2.5-1.6s2.5.6 2.5 1.6-1.1 1.4-2.5 1.8-2.5.8-2.5 1.8 1.1 1.6 2.5 1.6 2.5-.6 2.5-1.6"/></symbol>
+<symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4l-2 6 5 11 5-11-2-6"/></symbol>
+<symbol id="i-door" viewBox="0 0 24 24"><path d="M5 21V10a7 7 0 0114 0v11zM3 21h18M12 21v-7"/></symbol>
+<symbol id="i-scroll" viewBox="0 0 24 24"><path d="M7 4h11a2 2 0 012 2v1H9M7 4a2 2 0 00-2 2v11a3 3 0 003 3h9a3 3 0 003-3V7M9 10h7M9 14h6"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h3l2 11h10l2-8H7M9 20a1 1 0 100-.01M17 20a1 1 0 100-.01"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></symbol>
 <symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
 <symbol id="i-helmet" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3l-2.2 4H15v-3.5H9V19H6.2z"/><path d="M12 4v5"/></symbol>
 <symbol id="i-armor" viewBox="0 0 24 24"><path d="M8.5 3.5L3 6.5l2 5 3-1V21h8V10.5l3 1 2-5-5.5-3L14 5.5h-4z"/></symbol>
@@ -571,10 +606,10 @@
     <div id="hist"><div class="top"><button id="histClose">←</button><b>Записи боёв</b></div><div id="histList"></div></div>
     <div id="home">
       <div class="topbar">
-        <div class="chip who"><span class="av" id="hdAv">Г</span><div><b id="hdName">Герой</b><small>БМ 🔥 <span id="hdPower">0</span></small></div></div>
-        <div class="chip num"><b>🏆 <span id="hdCups">0</span></b><small>Кубки арены</small></div>
-        <div class="chip num"><b>🪙 <span id="hdCoins">0</span></b><small>Монеты</small></div>
-        <div class="chip num"><b>💎 <span id="hdBal">0</span></b><small>Баланс</small></div>
+        <div class="chip who"><span class="av" id="hdAv">Г</span><div><b id="hdName">Герой</b><small>БМ <span id="hdPower">0</span> · <span id="hdLv">Ур. 1</span></small></div><i class="xp" id="hdXp"></i></div>
+        <div class="chip num"><svg class="si" style="color:#ffd98a" viewBox="0 0 24 24"><use href="#i-cup"/></svg><b><span id="hdCups">0</span></b></div>
+        <div class="chip num"><svg class="si" style="color:#f2b84b" viewBox="0 0 24 24"><use href="#i-coin"/></svg><b><span id="hdCoins">0</span></b></div>
+        <div class="chip num"><svg class="si" style="color:#7dd3fc" viewBox="0 0 24 24"><use href="#i-gem"/></svg><b><span id="hdBal">0</span></b></div>
       </div>
       <div class="energy chip" id="energyBox"><span class="ei">⚡</span><div class="eb"><i id="enBar"></i><em id="enTxt">0/0</em></div><small id="enTimer"></small></div>
       <div class="amb" aria-hidden="true"></div>
@@ -608,7 +643,7 @@
         <div class="acc" id="accInfo"></div>
       </div>
       <div class="bottomnav" id="bottomNav">
-        <button data-nav="hero" class="on">🎒 Инвентарь</button><button data-nav="battle">Бой</button><button data-nav="clan">КЛАН</button>
+        <button data-nav="hero" class="on"><svg class="si" viewBox="0 0 24 24"><use href="#i-helmet"/></svg><span>Герой</span></button><button data-nav="battle"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span>Бой</span></button><button data-nav="clan"><svg class="si" viewBox="0 0 24 24"><use href="#i-shield"/></svg><span>Клан</span></button>
       </div>
       <div id="toast"></div>
     </div>
@@ -1032,10 +1067,10 @@ document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => showT
 
 // ------------------------------------------------------------------ главный экран
 const HOME = {
-  icons: ['🏰', '📜', '🛒', '⭐', '▶️'],
+  icons: ['door', 'scroll', 'cart', 'star', 'replay'],
   rate: 0.5,            // монет в секунду, копит чучело (ЗАГЛУШКА: потом считает сервер)
   cap: 600,             // максимум накопления до «СБОР»
-  menu: [['Под…', 'Подземелья'], ['События', 'События'], ['Рынок', 'Рынок'], ['АТП', 'АТП'], ['Бои', 'Записи боёв']],   // подписи с эскиза, поправьте
+  menu: [['Данжи', 'Подземелья'], ['События', 'События'], ['Рынок', 'Рынок'], ['АТП', 'АТП'], ['Бои', 'Записи боёв']],   // подписи с эскиза, поправьте
 };
 const ENERGY = { max: 250, battle: 25, regenSec: 20 };      // 1 энергия / 20 с (ЗАГЛУШКА: потом считает сервер)
 let hs = { coins: 0, cups: 0, balance: 0, power: 0, last: Date.now(), energy: 100, eAt: Date.now() };
@@ -1073,6 +1108,7 @@ function renderHud() {
   $('hdName').textContent = nm; $('hdAv').textContent = nm.trim().charAt(0).toUpperCase() || 'Г';
   if (srv) syncHs(); else hs.power = powerOfItems(manifest, selected);
   numTo($('hdPower'), hs.power);
+  if (srv && srv.player) { $('hdLv').textContent = 'Ур. ' + srv.player.level; $('hdXp').style.width = Math.min(100, 100 * srv.player.exp / Math.max(1, srv.player.expNeed)) + '%'; }
   const en = energyNow(); $('enBar').style.width = en / ENERGY.max * 100 + '%'; $('enTxt').textContent = en + ' / ' + ENERGY.max;
   $('enTimer').textContent = en >= ENERGY.max ? '' : '+1 через ' + (ENERGY.regenSec - Math.floor((Date.now() - hs.eAt) / 1000) % ENERGY.regenSec) + ' с';
   $('battleCost').textContent = ENERGY.battle + ' ⚡'; $('btnBattle').classList.toggle('low', en < ENERGY.battle);
@@ -1082,7 +1118,7 @@ function renderHud() {
   $('accInfo').textContent = a >= HOME.cap ? 'Чучело полное' : 'копится…';
 }
 setInterval(() => { if (document.body.classList.contains('home')) renderHud(); }, 500);
-$('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span>' + HOME.icons[i] + '</span>' + txt; b.onclick = () => name === 'Записи боёв' ? openHist() : toast(name + ' — скоро'); $('sideMenu').appendChild(b); });
+$('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.onclick = () => name === 'Записи боёв' ? openHist() : toast(name + ' — скоро'); $('sideMenu').appendChild(b); });
 $('btnCollect').onclick = async () => {
   if (srv) {
     const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
@@ -1096,7 +1132,7 @@ $('btnCollect').onclick = async () => {
 };
 $('dummy').querySelector('svg').onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); };
 $('bottomNav').onclick = e => {
-  const n = e.target.dataset && e.target.dataset.nav; if (!n) return;
+  const bt = e.target.closest('button'), n = bt && bt.dataset.nav; if (!n) return;
   if (n === 'hero') { if (srv) openInv(); else document.body.classList.add('sheet'); } else if (n === 'battle') enterBattle(); else toast('Клан — скоро');
 };
 $('btnSheetClose').onclick = () => document.body.classList.remove('sheet');
