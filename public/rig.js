@@ -75,7 +75,7 @@
       const A = this.A, M = A.meta, L = this.look, items = L.items || {}, k = A.k, R = M.renderers;
       const src = new Array(R.length).fill(null), overlay = new Array(R.length).fill(null);
       const used = [{ slotId: 'base', item: M.base }];
-      for (const s of M.slots) { const it = A.item(s.id, items[s.id]); if (it) used.push({ slotId: s.id, item: it }); }
+      for (const s of M.slots) { const it = A.item(s.id, items[s.id]) || (s.required && s.items[0]) || null; if (it) used.push({ slotId: s.id, item: it }); }
       await Promise.all(used.map(async u => { u.atlas = await A.atlasData(u.item.atlas); u.mask = u.item.mask ? await A.atlasData(u.item.mask) : null; }));
       for (const u of used) {
         if (!u.atlas) continue;

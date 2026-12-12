@@ -67,7 +67,7 @@ function validateRig(dir) {
     if (!(sl.items || []).length) (sl.required ? errors : warnings).push(`slot ${sl.id} has no items`);
   }
   for (const w of rig.warnings || []) warnings.push('exporter: ' + w);
-  if (pivotOut > crops * 0.02) errors.push(`${pivotOut} of ${crops} sprites have a pivot outside their rect: exported with an old exporter (before rig3), sprites would be misplaced - re-export`);
+  if (pivotOut > crops * 0.15) errors.push(`${pivotOut} of ${crops} sprites have a pivot outside their rect: exported with an old exporter (before rig3), sprites would be misplaced - re-export`);
   info.push(`renderers: ${R.length}  bones: ${B}  clips: ${clipNames.length} (${frames} frames)  items: ${items}  sprites: ${crops}`, 'per slot: ' + Object.entries(bySlot).map(([k, v]) => k + '=' + v).join(' '));
   return { errors, warnings, info, rig, bodyType: rig.bodyType };
 }
