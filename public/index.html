@@ -343,6 +343,8 @@
   .eq .ic { position:absolute; left:0; right:0; top:3px; bottom:15px; display:flex; align-items:center; justify-content:center; font-size:19px; opacity:.4; } .eq.full .ic { opacity:1; } .eq .icimg { width:auto; height:100%; max-width:80%; }
   .eq small { position:relative; z-index:1; font:600 8.5px/1 var(--fnt); color:var(--mut); max-width:52px; } .eq.full small { color:#d6dbe8; }
   .eq .gr { right:-3px; top:-5px; min-width:0; height:auto; padding:2px 4px; border:0; border-radius:6px; background:var(--g); color:#10131a; font:800 8px/1 var(--fnt); line-height:1; }
+  #btnReset { flex:none; width:100%; min-height:34px; margin-top:8px; background:none !important; border:1px dashed #ff8b8b66 !important; color:#ff9a9a !important; font:600 12px var(--fnt) !important; border-radius:10px; box-shadow:none !important; }
+  #btnReset[hidden] { display:none; }
   .icimg { width:68%; height:68%; object-fit:contain; display:block; filter:drop-shadow(0 2px 3px #0008); pointer-events:none; } .eq .icimg { width:62%; height:62%; } .eq.full .icimg { opacity:1; }
   .icbig { width:44px; height:44px; object-fit:contain; vertical-align:middle; margin-right:8px; filter:drop-shadow(0 2px 3px #0008); }
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:#ffffff22; border-radius:3px; }
@@ -408,8 +410,7 @@
       <div id="invWho" style="text-align:center;font-size:13px;opacity:.8;margin-top:-4px"></div>
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
       <div class="inv-stats" id="invStats"></div>
-      <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div></div>
-      <div class="row" style="padding:6px 12px 12px"><button id="btnReset" hidden style="width:100%;min-height:40px;opacity:.85">↺ Создать персонажа заново</button></div>
+      <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
       <div id="invDetail" hidden><div class="card" id="invCard"></div></div>
       <div id="invToast"></div>
     </div>
