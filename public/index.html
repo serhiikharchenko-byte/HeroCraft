@@ -1258,7 +1258,7 @@ function layoutBattle() {
   const pxPerUnit = h * 0.5 / U;
   fighters.forEach((f, i) => {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
-    f.baseX = w * (i === 0 ? 0.3 : 0.7); f.groundY = groundY;
+    f.baseX = w * (f.rh ? (i === 0 ? 0.2 : 0.8) : (i === 0 ? 0.3 : 0.7));    // риг-бойцы стоят шире: между ударами есть дистанция f.groundY = groundY;
     f.root.scale.set(f.mirror ? -sc : sc, sc); f.root.position.set(f.baseX + f.dx, groundY);
     f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
   });
@@ -1326,13 +1326,14 @@ async function dodge(d, dir) {                    // промах: защитн�
 }
 async function strike(a, d, ev) {                      // a подбегает, бьёт (анимация и число ударов зависят от экипировки), возвращается
   const dir = a.mirror ? -1 : 1, walk = a.walkName(), lo = a.loadout();
+  bworld.sortableChildren = true; bfx.zIndex = 10; a.root.zIndex = 3; d.root.zIndex = 2;            // бьющий всегда перед получающим удар
   const combo = lo.main === 'one' && lo.off === 'one';                  // два одноручных: серия из 2 ударов (правая -> левая)
   const kind = lo.main === 'two' ? 'two' : combo ? 'dual' : 'one';
   const clipMs = n => { const an = a.m.animations.find(x => x.name === n); return an ? Math.max(300, Math.min(900, an.frames / (an.fps || 12) * 1000)) : 450; };
   let miss = false, crit = false, dmg = 0;
   if (ev) { miss = ev.t !== 'hit'; crit = !!ev.crit; dmg = ev.dmg || 0; }
   else { crit = Math.random() < .2; dmg = Math.round((BATTLE.dmg[0] + Math.floor(Math.random() * (BATTLE.dmg[1] - BATTLE.dmg[0] + 1))) * (.75 + a.power / 400) * (crit ? 1.7 : 1)); }
-  const gap = app.screen.width * 0.13, goal = (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
+  const gap = app.screen.width * (a.rh ? 0.38 : 0.13), goal = (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
   // 1) подбежать
   if (walk) { await a.loadAnim(walk); a.play(walk); }
   await tween(Math.max(260, Math.min(520, Math.abs(goal) * 1.6)), p => { a.dx = goal * easeOut(p); a.root.x = a.baseX + a.dx; });
