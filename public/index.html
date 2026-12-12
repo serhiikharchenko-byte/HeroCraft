@@ -1950,9 +1950,10 @@ class RigFighter {
   // clip by what is held: two-hander / right hand / left hand alternating for dual wield / punch when unarmed
   attackName() {
     if (this.caster) { const n = (this.sw = (this.sw || 0) + 1); return this.clip(n % 2 ? /^cast 1$/i : /^cast 2$/i) || this.clip(/^cast/i) || this.clip(/^attack/i); }
-    const { main, off } = this.loadout(), n = (this.sw = (this.sw || 0) + 1), v = ((n - 1) % 3) + 1, has = re => this.clip(re);
+    const { main, off } = this.loadout(), n = (this.sw = (this.sw || 0) + 1), has = re => this.clip(re);
+    let v = 1 + Math.floor(Math.random() * 3); if (v === this.lastV) v = (v % 3) + 1; this.lastV = v;          // three swings per weapon, never the same one twice in a row
     if (main === 'two') return has(new RegExp('^attack two handed ' + v + '$', 'i')) || has(/^attack two handed/i) || has(/^attack both hand/i);
-    if (main === 'one' && off === 'one') { const side = n % 2 ? 'main' : 'off', w = ((Math.ceil(n / 2) - 1) % 3) + 1; return has(new RegExp('^attack ' + side + ' hand ' + w + '$', 'i')) || has(/^attack main hand/i); }
+    if (main === 'one' && off === 'one') { const w = (n % 2 ? 'main' : 'off'); return has(new RegExp('^attack both hand ' + v + '$', 'i')) || has(new RegExp('^attack ' + w + ' hand ' + v + '$', 'i')) || has(/^attack main hand/i); }          // two blades: the both-hands swing
     if (main === 'one') return has(new RegExp('^attack main hand ' + v + '$', 'i')) || has(/^attack main hand/i);
     return has(new RegExp('^attack punch ' + v + '$', 'i')) || has(/^attack punch/i) || has(/^attack/i);
   }
@@ -2333,16 +2334,17 @@ async function strikeInner(a, d, ev) {
     a.root.y = ys;
     dustFx(a.baseX + a.dx, a.groundY, sgn, 4, 1.1); }
   // 2) удар(ы): момент попадания — в середине клипа
-  const hits = combo ? 2 : 1, reacts = [], tryDodge = !caster && !miss && Math.random() < 0.3;          // sometimes the target tries to slip away and is hit anyway
+  const pre = caster ? null : a.attackName(), both = combo && /both hand/i.test(pre || ''), hits = combo && !both ? 2 : 1, reacts = [], tryDodge = !caster && !miss && Math.random() < 0.3;          // sometimes the target tries to slip away and is hit anyway
   const killing = !ev ? d.hp - dmg <= 0 : ev.hp[fighters.indexOf(d)] <= 0;
   for (let i = 0; i < hits; i++) {
-    const atk = a.attackName(), last = i === hits - 1;
+    const atk = i === 0 ? pre : a.attackName(), last = i === hits - 1;
     let ms = atk ? clipMs(atk) : 450; if (kind === 'two') ms *= 1.25;           // двуручное: долгий замах
     if (atk) { await a.loadAnim(atk); a.play(atk, true); }
     if (a.rh) a.rh.emote('Attack', 600);
     Sfx.whoosh(kind === 'two'); trailStart(a, crit ? 0xffb347 : 0xdfeaff);
-    const impactAt = kind === 'two' ? .62 : .5; let done = false, feinted = false;
-    const part = combo ? (ev && ev.parts && ev.parts.length === 2 ? ev.parts[i] : last ? dmg - Math.floor(dmg * .45) : Math.floor(dmg * .45)) : dmg;
+    const impactAt = kind === 'two' ? .62 : .5; let feinted = false;
+    const partOf = k => combo ? (ev && ev.parts && ev.parts.length === 2 ? ev.parts[k] : k === 1 ? dmg - Math.floor(dmg * .45) : Math.floor(dmg * .45)) : dmg;
+    const imps = both ? [{ t: .36, k: 0, last: false }, { t: .6, k: 1, last: true }] : [{ t: impactAt, k: i, last }], doneI = imps.map(() => false);
     await tween(ms, p => {
       if (!atk) a.root.rotation = dir * (a.mirror ? -1 : 1) * 0.28 * Math.sin(Math.min(1, p * 1.6) * Math.PI);
       if (!caster) {                                                   // pull back (anticipation) -> lunge through the impact -> settle (follow-through)
@@ -2352,18 +2354,16 @@ async function strikeInner(a, d, ev) {
         squash(a, p < p1 ? -.5 * p / p1 : p < impactAt ? -.5 + 1.8 * easeIn((p - p1) / (impactAt - p1)) : 1.3 * (1 - easeOut((p - impactAt) / (1 - impactAt))));
       }
       if (tryDodge && !feinted && p >= impactAt * 0.45) { feinted = true; feint(d, dir, ms * impactAt * 0.5); }
-      if (!done && p >= impactAt) {
-        done = true; d.root.x = d.baseX + d.dx;
-        const land = () => {
-        if (miss) return dodge(d, dir);
-        else {
+      imps.forEach((im, j) => {                                         // two blades in one both-hands swing land two separate blows
+        if (doneI[j] || p < im.t) return; doneI[j] = true; d.root.x = d.baseX + d.dx;
+        const part = partOf(im.k), last = im.last, land = () => {
+          if (miss) return last ? dodge(d, dir) : null;
           if (last) { if (ev) { fighters[0].hp = ev.hp[0]; fighters[1].hp = ev.hp[1]; } else d.hp -= dmg; setHp(0); setHp(1); if (ev && ev.heal) floatText(a, '+' + ev.heal, false, true); }
-          if (ev && ev.blocked && last) floatText(d, '🛡 ' + tr('Блок'), false, false); if (ev && ev.counter) floatText(a, '↩ ' + tr('Контрудар'), false, false);
+          if (ev && ev.blocked && last) floatText(d, '🛡 ' + tr('Блок'), false, false); if (ev && ev.counter && last) floatText(a, '↩ ' + tr('Контрудар'), false, false);
           return reactHit(a, d, dir, { dmg: part, crit: crit && last, kill: killing && last, part: combo && !last, last, kind });
-        }
         };
         reacts.push(caster ? bolt(a, d, dir).then(land) : land());
-      }
+      });
     });
   }
   a.root.rotation = 0; squash(a, 0); trailStop(a);
@@ -2831,12 +2831,13 @@ function gobBehind(on) {
     Object.assign(v.style, { position: '', zIndex: '', left: b.left, top: b.top, bottom: '', transformOrigin: '', pointerEvents: b.pe });
   }
 }
-let duelN = 0;
+const homeLast = new Map();
 function homeAttack(A, items) {                       // the swing that matches what is held: two-hander / one-hander / dual wield / fists (same rules as in fights)
   const kind = slot => { const it = A.item(slot, (items || {})[slot]), c = it && it.weaponCategory; return c === 'TwoHanded' ? 'two' : c === 'OneHanded' ? 'one' : c === 'Shield' ? 'shield' : null; };
-  const main = kind('mainhand'), off = kind('offhand'), n = ++duelN, v = ((n - 1) % 3) + 1, has = re => duelClip(A, re);
+  const main = kind('mainhand'), off = kind('offhand'), has = re => duelClip(A, re), st = homeLast.get(A) || (homeLast.set(A, { v: 0 }), homeLast.get(A));
+  let v = 1 + Math.floor(Math.random() * 3); if (v === st.v) v = (v % 3) + 1; st.v = v;
   if (main === 'two') return has(new RegExp('^attack two handed ' + v + '$', 'i')) || has(/^attack two handed/i) || has(/^attack both hand/i);
-  if (main === 'one' && off === 'one') return has(new RegExp('^attack ' + (n % 2 ? 'main' : 'off') + ' hand ' + v + '$', 'i')) || has(/^attack main hand/i);
+  if (main === 'one' && off === 'one') return has(new RegExp('^attack both hand ' + v + '$', 'i')) || has(new RegExp('^attack main hand ' + v + '$', 'i')) || has(/^attack main hand/i);
   if (main === 'one') return has(new RegExp('^attack main hand ' + v + '$', 'i')) || has(/^attack main hand/i);
   return has(new RegExp('^attack punch ' + v + '$', 'i')) || has(/^attack punch/i) || has(/^attack/i);
 }
