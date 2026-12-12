@@ -1166,7 +1166,8 @@ function renderNavDot() {
 async function invIconUrl(it, slot, px) {
   const A = rigView && rigView.A; if (!A || !A.itemIcon || !it || !it.look) return null;
   const tries = slot ? [slot, ...it.slots.filter(x => x !== slot)] : it.slots;
-  for (const sl of tries) { const u = await A.itemIcon(sl, it.look, it.colors, px || 96); if (u) return u; }
+  const bt = (rigView && rigView.hero && rigView.hero.body) || (srv && srv.bodyType) || 'Male', ids = [it.look + '_' + bt, it.look, it.look + '_Male'];     // looks are gender-neutral; the rig ids of armour / pants carry the _Male / _Female suffix
+  for (const sl of tries) for (const id of ids) { if (!A.item(sl, id)) continue; const u = await A.itemIcon(sl, id, it.colors, px || 96); if (u) return u; }
   return null;
 }
 // empty equipment slot: the same rendered icon as a real item (a typical piece for that slot), dimmed, instead of a flat SVG glyph
