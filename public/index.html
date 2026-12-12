@@ -953,7 +953,7 @@ class RigFighter {
     this.caster = this.hero.style === 'caster'; this.magic = /^#[0-9a-f]{6}$/i.test(this.hero.magic || '') ? parseInt(this.hero.magic.slice(1), 16) : 0x8a5cff;   // enemy mages cast from range
     this.size = this.hero.scale > 0 ? this.hero.scale : 1;           // enemies / bosses may be bigger or smaller than a hero
     this.rh = await Rig.RigHero.create(this.A, { items: this.hero.items || {}, skin: this.hero.skin, colors: this.hero.colors, itemColors: this.hero.itemColors, sliders: this.hero.sliders, scale: this.size });
-    const idle = this.idleName(); await this.rh.load(idle); await this.rh.play(idle); this.rh.ground();
+    const idle = this.idleName(); await this.rh.load(idle); await this.rh.play(idle); this.rh.ground(); this.rh.t = Math.random() * (this.rh.track.length || 1);        // fighters do not breathe in sync
     await Promise.all(this.combatClips().map(n => this.rh.load(n)));            // fetch + parse every clip the fight will use now, not in the middle of a swing
     this.root = new PIXI.Container(); this.view = this.rh.root; this.root.addChild(this.view);
     this.m = { frame: { height: this.rh.height * 1.25 }, pixelsPerUnit: 1, bodyType: this.body.manifest.bodyType, animations: this.A.meta.clips.map(c => ({ name: c.name, frames: c.frames, fps: c.frames / Math.max(c.length, 0.05) })) };
@@ -1049,7 +1049,7 @@ function layoutBattle() {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
     f.baseX = w * (f.rh ? (i === 0 ? 0.2 : 0.8) : (i === 0 ? 0.3 : 0.7));    // риг-бойцы стоят шире: между ударами есть дистанция
     f.groundY = groundY;
-    f.root.scale.set(f.mirror ? -sc : sc, sc); f.root.position.set(f.baseX + f.dx, groundY);
+    f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, groundY);
     if (f.rh) { try { const bb = f.root.getBounds(); f.headTop = bb.y; } catch (e) { f.headTop = 0; } }
     f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
   });
@@ -1127,6 +1127,8 @@ function slashFx(d, dir, crit, kind) {            // белая дуга уда�
   tween(220, p => { g.alpha = 1 - p; g.scale.set(dir * (1 + p * .25), 1 + p * .25); }).then(() => { bfx.removeChild(g); g.destroy(); });
 }
 // реакция защитника на попадание: вспышка, число, клип Hit, отброс назад тем сильнее, чем больше урон (крит и добивание — ещё сильнее)
+const squash = (f, k) => { if (f.sx) f.root.scale.set(f.sx * (1 + .07 * k), f.sy * (1 - .06 * k)); };       // k>0 stretches along the blow (feet stay put)
+const easeIn = p => p * p;
 async function reactHit(a, d, dir, o) {
   const { dmg, crit, kill, part, last, kind } = o;
   floatText(d, '-' + dmg, crit); d.flash(crit ? 220 : 160); if (!(a.rh && a.rh.fx && a.rh.fx.length)) slashFx(d, dir, crit, kind);       // с экспортом рига дугу рисует сам клип
@@ -1138,6 +1140,7 @@ async function reactHit(a, d, dir, o) {
   shakeWorld(crit ? 16 : kill ? 18 : kind === 'two' ? 9 : 4, crit || kill ? 300 : 220);
   if (crit || kill) camPunch(kill ? 0.09 : 0.055, kill ? 520 : 340, hx, hy);
   if (kill) slowMo(0.3, 650);
+  tween(170, p => squash(d, -Math.sin(p * Math.PI) * (big ? 1.4 : .8))).then(() => squash(d, 0));      // the defender is squashed by the blow
   if (kill) startDeath(d);                       // the loser starts falling at the moment of the blow, not after the winner has walked back
   const hn = d.hitName(); if (hn && !kill) d.loadAnim(hn).then(() => { if (d.hp > 0) d.play(hn, true); });
   const ratio = Math.min(.45, dmg / d.maxHp);
@@ -1186,7 +1189,12 @@ async function strike(a, d, ev) {                      // a подбегает, 
     const part = combo ? (last ? dmg - Math.floor(dmg * .45) : Math.floor(dmg * .45)) : dmg;
     await tween(ms, p => {
       if (!atk) a.root.rotation = dir * (a.mirror ? -1 : 1) * 0.28 * Math.sin(Math.min(1, p * 1.6) * Math.PI);
-      if (!caster) a.root.x = a.baseX + a.dx + dir * (kind === 'two' ? 22 : 12) * Math.sin(Math.min(1, p / impactAt) * Math.PI / 2);   // выпад вперёд
+      if (!caster) {                                                   // pull back (anticipation) -> lunge through the impact -> settle (follow-through)
+        const L = kind === 'two' ? 22 : 12, B = kind === 'two' ? 9 : 5, p1 = impactAt * .5;
+        const off = p < p1 ? -B * Math.sin(p / p1 * Math.PI / 2) : p < impactAt ? -B + (L + B) * easeIn((p - p1) / (impactAt - p1)) : L * (1 - .35 * easeOut((p - impactAt) / (1 - impactAt)));
+        a.root.x = a.baseX + a.dx + dir * off;
+        squash(a, p < p1 ? -.5 * p / p1 : p < impactAt ? -.5 + 1.8 * easeIn((p - p1) / (impactAt - p1)) : 1.3 * (1 - easeOut((p - impactAt) / (1 - impactAt))));
+      }
       if (!done && p >= impactAt) {
         done = true;
         const land = () => {
@@ -1200,7 +1208,7 @@ async function strike(a, d, ev) {                      // a подбегает, 
       }
     });
   }
-  a.root.rotation = 0;
+  a.root.rotation = 0; squash(a, 0);
   await Promise.all(reacts);
   // 3) отскок назад к своему месту (прыжок дугой)
   const back = !caster && a.backName && a.backName(); a.play(a.idleName()); await sleep(90);

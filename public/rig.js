@@ -119,6 +119,17 @@
   function tint(px, col, k) { k = k || 1; const r = col[0] / 255 * k, gg = col[1] / 255 * k, b = col[2] / 255 * k; for (let i = 0; i < px.length; i += 4) { px[i] = Math.min(255, px[i] * r); px[i + 1] = Math.min(255, px[i + 1] * gg); px[i + 2] = Math.min(255, px[i + 2] * b); } }
 
   // ---- body sliders (CC2D BodySegmentScaler): each segment (0..1 per axis, 0.5 = default) rescales / moves skeleton nodes; poses are then rebuilt by forward kinematics from the local matrices of the track
+  // clip-to-clip blend length (s): snappy into strikes and hits, softer when settling back to a stance
+  const kindOf = n => /^(Attack|Cast|Punch|Kick)/.test(n || '') ? 'atk' : /^(Hit|Hurt)/.test(n || '') ? 'hit' : /^Die/.test(n || '') ? 'die' : /^(Run|Sprint|Walk)/.test(n || '') ? 'move' : /^Shield/.test(n || '') ? 'block' : 'idle';
+  function fadeBetween(from, to, def) {
+    const a = kindOf(from), b = kindOf(to), d = def === undefined ? 0.12 : def;
+    if (!from) return 0;
+    if (b === 'die') return 0.05; if (b === 'hit') return 0.04; if (b === 'atk') return a === 'move' ? 0.07 : 0.06; if (b === 'block') return 0.05;
+    if (a === 'atk') return 0.2; if (a === 'hit') return 0.16; if (a === 'move' && b === 'idle') return 0.16;
+    return d;
+  }
+  // time warp of a strike (0..1 -> 0..1, endpoints and the midpoint fixed): starts slowly (anticipation), races through the impact at the middle, eases out
+  const warpTime = u => u <= 0 ? 0 : u >= 1 ? 1 : u - 0.55 * Math.sin(2 * Math.PI * u) / (2 * Math.PI);
   const SLIDER_DEFAULT = 0.5;
   const lerp = (a, b, t) => a + (b - a) * t;
   const seg = (v, def, mn, mx) => v > 0.5 ? lerp(def, mx, (v - 0.5) * 2) : v < 0.5 ? lerp(mn, def, v * 2) : def;
@@ -238,7 +249,8 @@
     clipInfo(name) { return this.A.clipByName.get(name) || null; }
     async play(name, opts) {
       opts = opts || {}; const t = this.A.ready.get(name) || await this.A.track(name); if (!t || this.destroyed) return false;      // synchronous when the clip is already loaded
-      const fade = opts.fade === undefined ? this.defaultFade : opts.fade;
+      const fade = opts.fade === undefined ? fadeBetween(this.clip, name, this.defaultFade) : opts.fade;
+      this.warp = !opts.once ? false : /^(Attack|Cast|Punch|Kick)/.test(name);       // strikes: slow wind-up, snap through the impact, slower recovery
       if (this._cur && fade > 0 && this.track) { this._from = this._cur.slice(); this._fromB = this._curB.slice(); this._fade = fade; this._blendT = 0; } else { this._fade = 0; }
       this.track = t; this.clip = name; this.t = 0; this.once = !!opts.once; this.hold = !!opts.hold; this.speed = opts.speed || 1; this.onEnd = opts.onEnd || null; this.ended = false; this.pose(0);
       return true;
@@ -270,7 +282,8 @@
     pose(t) {
       const T = this.track, A = this.A, M = A.meta, R = M.renderers.length, B = M.bones.length, n = T.frames;
       // a looping clip played once (Die, Hit...) must not blend its last frame back into the first: the loser would stand up again
-      const len = T.length || 1, lp = T.loop && !this.once, f = n <= 1 ? 0 : (lp ? ((t / len * n) % n) : T.loop ? Math.min(n - 1, t / len * n) : Math.min(n - 1, t / len * (n - 1)));
+      const len = T.length || 1, lp = T.loop && !this.once; if (this.warp) t = warpTime(t / len) * len;
+      const f = n <= 1 ? 0 : (lp ? ((t / len * n) % n) : T.loop ? Math.min(n - 1, t / len * n) : Math.min(n - 1, t / len * (n - 1)));
       const i0 = Math.floor(f), i1 = n <= 1 ? 0 : (lp ? (i0 + 1) % n : Math.min(n - 1, i0 + 1)), a = f - i0;
       const vis = (T.vis[this.loadout] || T.vis.none || [])[i0] || '';
       const cur = this._cur || (this._cur = new Float32Array(R * 6)), curB = this._curB || (this._curB = new Float32Array(B * 6));
