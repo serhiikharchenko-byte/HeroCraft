@@ -1041,21 +1041,31 @@ function drawTown(g, w, h) {                             // главный эк�
 }
 function layoutBattle() {
   const w = app.screen.width, h = app.screen.height;
-  const groundY = h * 0.66;
+  const groundY = h * 0.72;
   drawArena(bsky, w, h);
   if (!fighters.length) return;
   const A = fighters[0], U = A.m.frame.height / (A.m.pixelsPerUnit || A.m.frame.height);      // высота кадра героя A в мировых единицах
-  const pxPerUnit = h * 0.5 / U;
+  const pxPerUnit = h * 0.6 / U;                                         // bigger fighters: the scene fills the screen
   fighters.forEach((f, i) => {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
-    f.baseX = w * (f.rh ? (i === 0 ? 0.2 : 0.8) : (i === 0 ? 0.3 : 0.7));    // риг-бойцы стоят шире: между ударами есть дистанция
+    f.homeX = f.baseX = w * (f.rh ? (i === 0 ? 0.22 : 0.78) : (i === 0 ? 0.3 : 0.7));    // риг-бойцы стоят шире: между ударами есть дистанция
     f.groundY = groundY;
     f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, groundY);
     if (f.rh) { try { const bb = f.root.getBounds(); f.headTop = bb.y; } catch (e) { f.headTop = 0; } }
     f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
   });
 }
-app.ticker.add(() => { if (!battleOn) return; const dt = app.ticker.deltaMS / 1000; fighters.forEach(f => f.tick(dt)); });
+app.ticker.add(() => {
+  if (!battleOn) return; const dt = app.ticker.deltaMS / 1000; fighters.forEach(f => f.tick(dt));
+  // footwork between blows: the fighters shift their weight back and forth (small, out of phase), eased in after every exchange
+  const T = performance.now() / 1000;
+  fighters.forEach((f, i) => {
+    if (!f.rh || !(f.homeX > 0) || f.lock || f.hp <= 0 || f.dying) return;
+    f.driftK = Math.min(1, (f.driftK || 0) + dt * 1.6);
+    const toward = i === 0 ? 1 : -1, amp = app.screen.width * 0.022;
+    f.baseX = f.homeX + (f.off0 || 0) * (1 - f.driftK) + toward * amp * f.driftK * Math.sin(T * 1.7 + i * 2.1); f.root.x = f.baseX + f.dx; f.shadow.x = f.baseX;
+  });
+});
 
 function randomHeroFor() {
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -1230,7 +1240,7 @@ async function reactHit(a, d, dir, o) {
   const dist = part ? 10 : (16 + ratio * 150) * (crit ? 1.5 : 1) * (kill ? 1.7 : 1) * (kind === 'two' ? 1.25 : 1);
   const x0 = d.dx, tilt = part || kill ? 0 : Math.min(.3, dist / 220) * dir * (d.mirror ? -1 : 1);       // the finishing blow does not tilt: the Die clip does the falling
   await tween(part ? 90 : 150, p => { const e = easeOut(p); d.dx = x0 + dir * dist * e; d.root.x = d.baseX + d.dx; d.root.rotation = tilt * e; });
-  if (kill) return;
+  if (kill) { await fitLoser(d); return; }
   if (last) { await sleep(150); await tween(380, p => { const e = easeOut(p); d.dx = (x0 + dir * dist) * (1 - e); d.root.x = d.baseX + d.dx; d.root.rotation = tilt * (1 - e); }); d.dx = 0; d.root.x = d.baseX; d.root.rotation = 0; }
 }
 async function dodge(d, dir) {                    // промах: защитник отскакивает/уклоняется (со щитом — блок)
@@ -1247,6 +1257,10 @@ function bolt(a, d, dir) {                        // magic orb flies from the ca
   return tween(300, p => { g.x = x0 + (x1 - x0) * p; g.y = y - Math.sin(p * Math.PI) * 14; g.scale.set(0.8 + p * .5); }).then(() => { bfx.removeChild(g); g.destroy(); });
 }
 async function strike(a, d, ev) {                      // a подбегает, бьёт (анимация и число ударов зависят от экипировки), возвращается
+  a.lock = (a.lock || 0) + 1; d.lock = (d.lock || 0) + 1;
+  try { await strikeInner(a, d, ev); } finally { a.lock--; d.lock--; for (const f of [a, d]) { f.driftK = 0; f.off0 = f.baseX - (f.homeX || f.baseX); } }
+}
+async function strikeInner(a, d, ev) {
   const dir = a.mirror ? -1 : 1, caster = !!a.caster, walk = caster ? null : a.walkName(), lo = a.loadout();
   bworld.sortableChildren = true; bfx.zIndex = 10; a.root.zIndex = 3; d.root.zIndex = 2;            // бьющий всегда перед получающим удар
   const combo = lo.main === 'one' && lo.off === 'one';                  // два одноручных: серия из 2 ударов (правая -> левая)
@@ -1304,6 +1318,16 @@ async function strike(a, d, ev) {                      // a подбегает, 
   if (!caster) dustFx(a.baseX, a.groundY, -dir, 3, .9);
 }
 const deathMs = (f, dn) => { const an = f.m.animations.find(x => x.name === dn); return an ? an.frames / (an.fps || 12) * 1000 : 600; };
+// the finished fall must stay on the stage: measure the loser's final lying pose (in stage coordinates) and slide him inward by the overshoot
+async function fitLoser(d) {
+  if (!d.rh || !d.dyingP) return; await d.dyingP;
+  const rh = d.rh, keep = rh.t; rh.pose((rh.track.length || 1) * 0.999);
+  const bb = d.root.getBounds(), p0 = bworld.toLocal(new PIXI.Point(bb.x, 0)), p1 = bworld.toLocal(new PIXI.Point(bb.x + bb.width, 0));
+  rh.pose(keep);
+  const W = app.screen.width, m = Math.max(14, W * 0.04);
+  const shift = p0.x < m ? m - p0.x : p1.x > W - m ? (W - m) - p1.x : 0; if (!shift) return;
+  const x0 = d.dx; await tween(420, p => { d.dx = x0 + shift * easeOut(p); d.root.x = d.baseX + d.dx; });
+}
 function startDeath(f) {
   const dn = f.deathName(); if (!dn || f.dying) return; Sfx.die();
   f.dying = performance.now(); f.dyingP = f.loadAnim(dn).then(() => f.play(dn, true, true));
