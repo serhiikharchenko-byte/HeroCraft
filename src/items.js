@@ -14,7 +14,7 @@ async function mint(tx, content, pid, tpl, mintKey, ts) {
 }
 function pickTemplate(content, grade, filter) {                    // filter: {slot?, family?, weaponKinds?}
   const c = filter && filter.cls ? content.classes[filter.cls] : null;
-  const all = Object.values(content.templates).filter(t => t.grade === grade
+  const all = Object.values(content.templates).filter(t => t.grade === grade && (!t.noDrop || (filter && filter.family === t.family))
     && (!filter || ((!filter.slot || t.slots.includes(filter.slot)) && (!filter.family || t.family === filter.family)))
     && (!c || !t.weapon || t.weapon === c.mainhand || t.weapon === c.offhand));        // drops fit the player's class
   const real = content.catalogue ? all.filter(t => content.catalogueHas(t)) : all;     // prefer items that really exist in the Unity export

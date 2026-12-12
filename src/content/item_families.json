@@ -1,465 +1,496 @@
 {
- "_doc": "One family x every grade => item templates (id = <family>_<grade>). Stats are [min,max] ranges at NG and are multiplied by the grade's statMult. Add a family or a grade here, no code change.",
- "families": [
-  {
-   "id": "sword",
-   "name": "Меч",
-   "slots": [
-    "mainhand",
-    "offhand"
-   ],
-   "weapon": "one",
-   "stats": {
-    "attack": [
-     5,
-     7
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Sword_00",
-     "Sword_01"
-    ],
-    "Female": [
-     "Sword_00",
-     "Sword_01"
-    ]
-   },
-   "colorable": 3,
-   "match": "Sword|Blade|Saber|Scimitar"
-  },
-  {
-   "id": "dagger",
-   "name": "Кинжал",
-   "slots": [
-    "mainhand",
-    "offhand"
-   ],
-   "weapon": "one",
-   "stats": {
-    "attack": [
-     3,
-     5
-    ],
-    "crit": [
-     1,
-     3
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Dagger_00",
-     "Dagger_01"
-    ],
-    "Female": [
-     "Dagger_00",
-     "Dagger_01"
-    ]
-   },
-   "colorable": 3,
-   "match": "Dagger|Knife"
-  },
-  {
-   "id": "axe",
-   "name": "Топор",
-   "slots": [
-    "mainhand",
-    "offhand"
-   ],
-   "weapon": "one",
-   "match": "Axe|Hatchet",
-   "colorable": 3,
-   "stats": {
-    "attack": [
-     5,
-     8
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Axe_00",
-     "Axe_01"
-    ],
-    "Female": [
-     "Axe_00",
-     "Axe_01"
-    ]
-   }
-  },
-  {
-   "id": "greatsword",
-   "name": "Двуручный меч",
-   "slots": [
-    "mainhand"
-   ],
-   "weapon": "two",
-   "stats": {
-    "attack": [
-     9,
-     12
-    ]
-   },
-   "visual": {
-    "Male": [
-     "TwoHanded_00",
-     "TwoHanded_01"
-    ],
-    "Female": [
-     "TwoHanded_00",
-     "TwoHanded_01"
-    ]
-   },
-   "colorable": 3,
-   "match": "Great|Two|Claymore|Blade"
-  },
-  {
-   "id": "shield",
-   "name": "Щит",
-   "slots": [
-    "offhand"
-   ],
-   "weapon": "shield",
-   "stats": {
-    "defense": [
-     3,
-     4
-    ],
-    "hp": [
-     15,
-     25
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Shield_00",
-     "Shield_01"
-    ],
-    "Female": [
-     "Shield_00",
-     "Shield_01"
-    ]
-   },
-   "colorable": 3
-  },
-  {
-   "id": "staff",
-   "name": "Посох",
-   "slots": [
-    "mainhand"
-   ],
-   "weapon": "two",
-   "match": "Staff|Spear|Hammer",
-   "colorable": 3,
-   "stats": {
-    "attack": [
-     9,
-     12
-    ],
-    "crit": [
-     0,
-     1
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Staff_00",
-     "Staff_01"
-    ],
-    "Female": [
-     "Staff_00",
-     "Staff_01"
-    ]
-   }
-  },
-  {
-   "id": "helmet",
-   "name": "Шлем",
-   "slots": [
-    "helmet"
-   ],
-   "stats": {
-    "defense": [
-     1,
-     2
-    ],
-    "hp": [
-     8,
-     12
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Fantasy_00",
-     "Fantasy_01"
-    ],
-    "Female": [
-     "Fantasy_00",
-     "Fantasy_01"
-    ]
-   },
-   "colorable": 3
-  },
-  {
-   "id": "armor",
-   "name": "Броня",
-   "slots": [
-    "armor"
-   ],
-   "stats": {
-    "defense": [
-     2,
-     4
-    ],
-    "hp": [
-     20,
-     30
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Fantasy_00_Male",
-     "Fantasy_01_Male"
-    ],
-    "Female": [
-     "Base_00_Female",
-     "Fantasy_00_Female"
-    ]
-   },
-   "colorable": 3
-  },
-  {
-   "id": "pants",
-   "name": "Штаны",
-   "slots": [
-    "pants"
-   ],
-   "stats": {
-    "defense": [
-     1,
-     2
-    ],
-    "hp": [
-     10,
-     15
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Base_00_Male",
-     "Base_01_Male"
-    ],
-    "Female": [
-     "Base_00_Female",
-     "Base_01_Female"
-    ]
-   },
-   "colorable": 3
-  },
-  {
-   "id": "boots",
-   "name": "Сапоги",
-   "slots": [
-    "boots"
-   ],
-   "stats": {
-    "speed": [
-     1,
-     2
-    ],
-    "defense": [
-     1,
-     1
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Fantasy_00",
-     "Fantasy_01"
-    ],
-    "Female": [
-     "Fantasy_00",
-     "Fantasy_01"
-    ]
-   },
-   "colorable": 3
-  },
-  {
-   "id": "gloves",
-   "name": "Перчатки",
-   "slots": [
-    "gloves"
-   ],
-   "stats": {
-    "attack": [
-     1,
-     2
-    ],
-    "crit": [
-     1,
-     1
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Fantasy_00",
-     "Fantasy_01"
-    ],
-    "Female": [
-     "Fantasy_00",
-     "Fantasy_01"
-    ]
-   },
-   "colorable": 3
-  },
-  {
-   "id": "tattoo",
-   "name": "Татуировка",
-   "slots": [
-    "skindetails"
-   ],
-   "stats": {
-    "hp": [
-     5,
-     10
-    ],
-    "crit": [
-     1,
-     2
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Tattoo_00",
-     "Tattoo_01",
-     "Tattoo_02",
-     "Tattoo_03_Male",
-     "Tattoo_04"
-    ],
-    "Female": [
-     "Tattoo_00",
-     "Tattoo_01",
-     "Tattoo_02",
-     "Tattoo_04"
-    ]
-   },
-   "colorable": 1,
-   "match": "Tattoo"
-  },
-  {
-   "id": "scar",
-   "name": "Шрамы",
-   "slots": [
-    "skindetails"
-   ],
-   "stats": {
-    "attack": [
-     1,
-     2
-    ],
-    "hp": [
-     3,
-     6
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Scars_00",
-     "Scars_01"
-    ],
-    "Female": [
-     "Scars_00",
-     "Scars_01"
-    ]
-   },
-   "colorable": 1,
-   "match": "Scar"
-  },
-  {
-   "id": "dirt",
-   "name": "Грязь и боевая краска",
-   "slots": [
-    "skindetails"
-   ],
-   "stats": {
-    "speed": [
-     1,
-     1
-    ],
-    "dodge": [
-     1,
-     2
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Dirt_00",
-     "Dirt_01"
-    ],
-    "Female": [
-     "Dirt_00",
-     "Dirt_01"
-    ]
-   },
-   "colorable": 1,
-   "match": "Dirt"
-  },
-  {
-   "id": "cape",
-   "name": "Плащ",
-   "slots": [
-    "cape"
-   ],
-   "stats": {
-    "defense": [
-     1,
-     1
-    ],
-    "speed": [
-     1,
-     2
-    ],
-    "dodge": [
-     1,
-     1
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Cape_00",
-     "Cape_01"
-    ],
-    "Female": [
-     "Cape_00",
-     "Cape_01"
-    ]
-   },
-   "colorable": 3
-  },
-  {
-   "id": "skirt",
-   "name": "Юбка",
-   "slots": [
-    "skirt"
-   ],
-   "colorable": 3,
-   "stats": {
-    "defense": [
-     1,
-     1
-    ],
-    "dodge": [
-     1,
-     1
-    ]
-   },
-   "visual": {
-    "Male": [
-     "Skirt_00"
-    ],
-    "Female": [
-     "Skirt_00"
-    ]
-   }
-  }
- ]
+  "_doc": "One family x every grade => item templates (id = <family>_<grade>). Stats are [min,max] ranges at NG and are multiplied by the grade's statMult. Add a family or a grade here, no code change.",
+  "families": [
+    {
+      "id": "sword",
+      "name": "Меч",
+      "slots": [
+        "mainhand",
+        "offhand"
+      ],
+      "weapon": "one",
+      "stats": {
+        "attack": [
+          5,
+          7
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Sword_00",
+          "Sword_01"
+        ],
+        "Female": [
+          "Sword_00",
+          "Sword_01"
+        ]
+      },
+      "colorable": 3,
+      "match": "Sword|Blade|Saber|Scimitar"
+    },
+    {
+      "id": "dagger",
+      "name": "Кинжал",
+      "slots": [
+        "mainhand",
+        "offhand"
+      ],
+      "weapon": "one",
+      "stats": {
+        "attack": [
+          3,
+          5
+        ],
+        "crit": [
+          1,
+          3
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Dagger_00",
+          "Dagger_01"
+        ],
+        "Female": [
+          "Dagger_00",
+          "Dagger_01"
+        ]
+      },
+      "colorable": 3,
+      "match": "Dagger|Knife"
+    },
+    {
+      "id": "axe",
+      "name": "Топор",
+      "slots": [
+        "mainhand",
+        "offhand"
+      ],
+      "weapon": "one",
+      "match": "Axe|Hatchet",
+      "colorable": 3,
+      "stats": {
+        "attack": [
+          5,
+          8
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Axe_00",
+          "Axe_01"
+        ],
+        "Female": [
+          "Axe_00",
+          "Axe_01"
+        ]
+      }
+    },
+    {
+      "id": "waraxe",
+      "name": "Боевой топор",
+      "slots": [
+        "mainhand"
+      ],
+      "weapon": "two",
+      "rigWeapon": "one",
+      "match": "Axe|Hatchet",
+      "colorable": 3,
+      "stats": {
+        "attack": [
+          9,
+          12
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Axe_00",
+          "Axe_01",
+          "Axe_02"
+        ],
+        "Female": [
+          "Axe_00",
+          "Axe_01",
+          "Axe_02"
+        ]
+      }
+    },
+    {
+      "id": "greatsword",
+      "name": "Двуручный меч",
+      "slots": [
+        "mainhand"
+      ],
+      "weapon": "two",
+      "stats": {
+        "attack": [
+          9,
+          12
+        ]
+      },
+      "visual": {
+        "Male": [
+          "TwoHanded_00",
+          "TwoHanded_01"
+        ],
+        "Female": [
+          "TwoHanded_00",
+          "TwoHanded_01"
+        ]
+      },
+      "colorable": 3,
+      "match": "Great|Two|Claymore|Blade",
+      "noDrop": true
+    },
+    {
+      "id": "shield",
+      "name": "Щит",
+      "slots": [
+        "offhand"
+      ],
+      "weapon": "shield",
+      "stats": {
+        "defense": [
+          3,
+          4
+        ],
+        "hp": [
+          15,
+          25
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Shield_00",
+          "Shield_01"
+        ],
+        "Female": [
+          "Shield_00",
+          "Shield_01"
+        ]
+      },
+      "colorable": 3
+    },
+    {
+      "id": "staff",
+      "name": "Посох",
+      "slots": [
+        "mainhand"
+      ],
+      "weapon": "two",
+      "match": "Staff|Spear|Hammer",
+      "colorable": 3,
+      "stats": {
+        "attack": [
+          9,
+          12
+        ],
+        "crit": [
+          0,
+          1
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Staff_00",
+          "Staff_01"
+        ],
+        "Female": [
+          "Staff_00",
+          "Staff_01"
+        ]
+      },
+      "noDrop": true
+    },
+    {
+      "id": "helmet",
+      "name": "Шлем",
+      "slots": [
+        "helmet"
+      ],
+      "stats": {
+        "defense": [
+          1,
+          2
+        ],
+        "hp": [
+          8,
+          12
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Fantasy_00",
+          "Fantasy_01"
+        ],
+        "Female": [
+          "Fantasy_00",
+          "Fantasy_01"
+        ]
+      },
+      "colorable": 3
+    },
+    {
+      "id": "armor",
+      "name": "Броня",
+      "slots": [
+        "armor"
+      ],
+      "stats": {
+        "defense": [
+          2,
+          4
+        ],
+        "hp": [
+          20,
+          30
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Fantasy_00_Male",
+          "Fantasy_01_Male"
+        ],
+        "Female": [
+          "Base_00_Female",
+          "Fantasy_00_Female"
+        ]
+      },
+      "colorable": 3
+    },
+    {
+      "id": "pants",
+      "name": "Штаны",
+      "slots": [
+        "pants"
+      ],
+      "stats": {
+        "defense": [
+          1,
+          2
+        ],
+        "hp": [
+          10,
+          15
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Base_00_Male",
+          "Base_01_Male"
+        ],
+        "Female": [
+          "Base_00_Female",
+          "Base_01_Female"
+        ]
+      },
+      "colorable": 3
+    },
+    {
+      "id": "boots",
+      "name": "Сапоги",
+      "slots": [
+        "boots"
+      ],
+      "stats": {
+        "speed": [
+          1,
+          2
+        ],
+        "defense": [
+          1,
+          1
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Fantasy_00",
+          "Fantasy_01"
+        ],
+        "Female": [
+          "Fantasy_00",
+          "Fantasy_01"
+        ]
+      },
+      "colorable": 3
+    },
+    {
+      "id": "gloves",
+      "name": "Перчатки",
+      "slots": [
+        "gloves"
+      ],
+      "stats": {
+        "attack": [
+          1,
+          2
+        ],
+        "crit": [
+          1,
+          1
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Fantasy_00",
+          "Fantasy_01"
+        ],
+        "Female": [
+          "Fantasy_00",
+          "Fantasy_01"
+        ]
+      },
+      "colorable": 3
+    },
+    {
+      "id": "tattoo",
+      "name": "Татуировка",
+      "slots": [
+        "skindetails"
+      ],
+      "stats": {
+        "hp": [
+          5,
+          10
+        ],
+        "crit": [
+          1,
+          2
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Tattoo_00",
+          "Tattoo_01",
+          "Tattoo_02",
+          "Tattoo_03_Male",
+          "Tattoo_04"
+        ],
+        "Female": [
+          "Tattoo_00",
+          "Tattoo_01",
+          "Tattoo_02",
+          "Tattoo_04"
+        ]
+      },
+      "colorable": 1,
+      "match": "Tattoo"
+    },
+    {
+      "id": "scar",
+      "name": "Шрамы",
+      "slots": [
+        "skindetails"
+      ],
+      "stats": {
+        "attack": [
+          1,
+          2
+        ],
+        "hp": [
+          3,
+          6
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Scars_00",
+          "Scars_01"
+        ],
+        "Female": [
+          "Scars_00",
+          "Scars_01"
+        ]
+      },
+      "colorable": 1,
+      "match": "Scar"
+    },
+    {
+      "id": "dirt",
+      "name": "Грязь и боевая краска",
+      "slots": [
+        "skindetails"
+      ],
+      "stats": {
+        "speed": [
+          1,
+          1
+        ],
+        "dodge": [
+          1,
+          2
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Dirt_00",
+          "Dirt_01"
+        ],
+        "Female": [
+          "Dirt_00",
+          "Dirt_01"
+        ]
+      },
+      "colorable": 1,
+      "match": "Dirt"
+    },
+    {
+      "id": "cape",
+      "name": "Плащ",
+      "slots": [
+        "cape"
+      ],
+      "stats": {
+        "defense": [
+          1,
+          1
+        ],
+        "speed": [
+          1,
+          2
+        ],
+        "dodge": [
+          1,
+          1
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Cape_00",
+          "Cape_01"
+        ],
+        "Female": [
+          "Cape_00",
+          "Cape_01"
+        ]
+      },
+      "colorable": 3
+    },
+    {
+      "id": "skirt",
+      "name": "Юбка",
+      "slots": [
+        "skirt"
+      ],
+      "colorable": 3,
+      "stats": {
+        "defense": [
+          1,
+          1
+        ],
+        "dodge": [
+          1,
+          1
+        ]
+      },
+      "visual": {
+        "Male": [
+          "Skirt_00"
+        ],
+        "Female": [
+          "Skirt_00"
+        ]
+      }
+    }
+  ]
 }

@@ -293,3 +293,10 @@ test('Dungeon: leaving pays the banked loot once', async () => {
   const lv = await T.call(4101, 'POST', '/api/dungeon/leave'); assert.equal(lv.ok, true, JSON.stringify(lv)); assert.equal(lv.data.run, null);
   assert.equal((await T.call(4101, 'POST', '/api/dungeon/leave')).status, 409);
 });
+
+test('Berserker starts with a battle axe; staves and greatswords no longer drop', async () => {
+  const me = await mkHero(4200, 'berserker');
+  const main = me.inventory.find(i => i.equipped === 'mainhand'); assert.equal(main.family, 'waraxe');
+  const { pickTemplate } = require('../src/items');
+  for (let i = 0; i < 60; i++) for (const g of ['NG', 'D', 'C', 'B']) assert.ok(!['staff', 'greatsword'].includes(pickTemplate(T.content, g, { slot: 'mainhand' }).family));
+});

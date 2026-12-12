@@ -20,7 +20,8 @@ function build(manifests) {
   return out;
 }
 function matches(tpl, slot, e) {
-  if (tpl.weapon && e.kind !== tpl.weapon) return false;
+  const want = tpl.rigWeapon || tpl.weapon;             // rigWeapon: the export has no two-handed axe, so the battle axe is drawn from the one-handed axes
+  if (want && e.kind !== want) return false;
   if (tpl.match && !new RegExp(tpl.match, 'i').test(e.id)) return false;
   return true;
 }

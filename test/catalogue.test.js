@@ -40,5 +40,5 @@ test('drops prefer items that really exist in the export', () => {
     const t = pickTemplate(content, 'C', { slot: 'mainhand', cls: 'guardian' });
     assert.equal(t.family, 'axe');                                   // guardian = one-handed + shield; only axes exist
   }
-  for (let i = 0; i < 20; i++) assert.equal(pickTemplate(content, 'C', { slot: 'mainhand', cls: 'berserker' }).family, 'staff');
+  for (let i = 0; i < 20; i++) assert.equal(pickTemplate(content, 'C', { slot: 'mainhand', cls: 'berserker' }).family, 'waraxe');
 });
