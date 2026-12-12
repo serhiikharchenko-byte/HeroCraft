@@ -1651,7 +1651,13 @@ setInterval(async () => {                                   // unread counter on
 $('btnCollect').onclick = async () => {
   const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
   const r = await api('POST', '/api/collect'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
-  await srvRefresh(); renderHud(); toast(r.data.amount > 0 ? '+' + r.data.amount + tr(' монет') + (r.data.exp ? ' · +' + r.data.exp + tr(' опыта') : '') + (r.data.parts ? ' · 🎨 +' + r.data.parts + tr(' частей краски') : '') : tr('Пока нечего собирать'));
+  await srvRefresh(); renderHud(); const D = r.data; if (!(D.amount > 0)) { toast(tr('Пока нечего собирать')); return; }
+  const have = srv.balances.paintparts || 0, per = (srv.paint && srv.paint.perPaint) || 100;          // the take is shown as a card, so a drop of paint parts can't be missed
+  const w = document.createElement('div'); w.className = 'afkw';
+  w.innerHTML = '<div class="card"><h3>' + tr('Добыча собрана') + '</h3><div class="lootl">' + lootRow('coin', tr('Монеты'), '+' + D.amount) + (D.exp ? lootRow('star', tr('Опыт'), '+' + D.exp) : '')
+    + (D.parts ? '<div class="lt" style="border-color:#7dd3fc88;background:#7dd3fc1c"><i>🎨</i><span>' + tr('Выпала краска!') + '</span><b>+' + D.parts + '</b></div>' : '') + '</div>'
+    + '<div class="sub" style="margin:8px 0 0">' + (D.parts ? tr('Частей краски: ') + have + ' / ' + per : tr('Краска в этот раз не выпала')) + '</div><div class="row"><button class="primary" id="afkOk">OK</button></div></div>';
+  document.body.appendChild(w); if (D.parts) Sfx.win && Sfx.win(); $('afkOk').onclick = () => w.remove();
 };
 $('dummy').querySelector('svg').onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); };
 $('bottomNav').onclick = e => {
