@@ -19,13 +19,16 @@ async function setupBot() {
   if (!BOT_TOKEN) return console.log('[bot] BOT_TOKEN is not set: Telegram login disabled.');
   if (!PUBLIC_URL) return console.log('[bot] PUBLIC_URL / RAILWAY_PUBLIC_DOMAIN not set: webhook not configured.');
   await tg('setWebhook', { url: PUBLIC_URL + '/tg/' + WEBHOOK_SECRET, allowed_updates: ['message'], drop_pending_updates: true });
-  await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Играть', web_app: { url: PUBLIC_URL } } });
-  await tg('setMyCommands', { commands: [{ command: 'start', description: 'Начать игру' }] });
+  await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Play', web_app: { url: PUBLIC_URL } } });
+  await tg('setMyCommands', { commands: [{ command: 'start', description: 'Start the game' }] });
+  await tg('setMyCommands', { language_code: 'ru', commands: [{ command: 'start', description: 'Начать игру' }] });
   console.log('[bot] webhook + menu button set for ' + PUBLIC_URL);
 }
 async function onBotUpdate(u) {
   const m = u && u.message; if (!m || !m.chat || m.chat.type !== 'private') return;
-  await tg('sendMessage', { chat_id: m.chat.id, text: 'Добро пожаловать в Hero Craft! Создай героя и отправляйся в бой.', reply_markup: { inline_keyboard: [[{ text: '⚔️ Играть', web_app: { url: PUBLIC_URL } }]] } });
+  const ru = /^(ru|uk|be)/i.test((m.from && m.from.language_code) || '');       // same rule as the client (public/i18n.js)
+  const text = ru ? 'Добро пожаловать в Hero Craft! Создай героя и отправляйся в бой.' : 'Welcome to Hero Craft! Create your hero and head into battle.';
+  await tg('sendMessage', { chat_id: m.chat.id, text, reply_markup: { inline_keyboard: [[{ text: ru ? '⚔️ Играть' : '⚔️ Play', web_app: { url: PUBLIC_URL } }]] } });
 }
 
 (async () => {

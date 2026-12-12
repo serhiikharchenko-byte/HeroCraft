@@ -1,25 +1,28 @@
 # Hero Craft — Telegram Mini App on Railway
 
 ```
-herocraft-server/
-  server.js            static server (no deps), /healthz
-  package.json
-  public/
-    index.html         the PixiJS player (pixi_layered_player.html)
-    assets/
-      male/            Unity export, body type Male   (manifest.json, base/, items/)
-      female/          Unity export, body type Female
+server.js              HTTP server, Telegram webhook, /healthz
+src/                   game logic (api, combat, afk, items, perks, market...), content/*.json = bosses, items, economy
+public/
+  index.html           the whole client (PixiJS v7) - Russian/English UI
+  i18n.js              RU/EN dictionary: Russian string = key; language from localStorage `hc_lang` or the Telegram/browser locale
+  rig.js, rigmanifest.js   skeleton (cc2d-rig) player
+  assets/male|female/rig/  Unity export (rig.json, atlas, packed tracks)
+unity/Assets/Editor/CC2DRigExporter.cs   the exporter
+tools/                 rig validation / packing helpers (used by tests)
 ```
 
 ## 1. Put the export in place
-Unity: `Tools/CC2D/Export Layers for PixiJS`, leave **Export BOTH genders** ticked, output folder `PixiExport`.
-Copy `<project>/PixiExport/male` and `.../female` into `public/assets/`.
+Unity: run the **CC2D rig exporter** (`CC2DRigExporter.cs`, see `docs/RIG_FORMAT.md`) for both genders and copy the
+`.../male/rig` and `.../female/rig` folders into `public/assets/<gender>/`. Check: `node tools/validate-rig.js public/assets/male/rig`.
 
-Check locally:
+Run locally:
 ```bash
-node server.js          # http://localhost:3000
+npm install && DEV_AUTH=1 npm start      # http://localhost:3000/?du=1  (any numeric id; DEV_AUTH is for local tests only)
+npm test
 ```
-Developer panel: `http://localhost:3000/?dev=1`
+Language: the RU|EN chip on the home screen switches the UI (the choice is stored in the browser). To add a string, write it in Russian
+in the code and add its English text to `EN` in `public/i18n.js`; unknown strings fall back to Russian and are listed in `I18n.missing`.
 
 ## 2. Deploy to Railway
 1. Push this folder to a GitHub repo.
@@ -39,6 +42,5 @@ Local: `npm install && DEV_AUTH=1 npm start`, open `http://localhost:3000/?du=1`
 See `docs/ARCHITECTURE.md`.
 
 ## Size tips (mobile WebView)
-* frame 256x256 is plenty on phones; 512x512 only if you need big close-ups
-* limit "Items per slot" to what the game really has
-* sheets are cached 24 h; if you re-export, rename `assets` -> `assets2` and use `?src=assets2`
+* rigs are small (bones + packed tracks); keep atlas textures at the exporter's default size
+* static files are cached; after re-exporting a rig, bump the query string used to load it or hard-reload

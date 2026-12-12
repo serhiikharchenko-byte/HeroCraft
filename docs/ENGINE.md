@@ -13,4 +13,4 @@ Tests: `npm test` (PGlite, no external DB): game rules, catalogue, rig player, v
 
 ## Skeletal rig pipeline
 See `docs/RIG_FORMAT.md`. Export with `Tools/CC2D/Export Rig (skeletal)` (Items per slot = 0), copy to `public/assets/<body>/rig/`,
-check with `node tools/validate-rig.js public/assets/male/rig`. Battles use `RigFighter` when a rig exists; the old layered path is the fallback.
+check with `node tools/validate-rig.js public/assets/male/rig`. Battles use `RigFighter`; a rig is required (no fallback renderer).
