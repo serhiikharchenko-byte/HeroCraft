@@ -538,7 +538,6 @@
   .dgn .tag.el { background:#f59e0b33; color:#fcd34d; } .dgn .tag.bs { background:#ef444433; color:#ff8a9c; }
   .dgb { display:flex; flex-direction:column; gap:8px; } .dgb button { min-height:44px; border-radius:8px; font:800 14px var(--fnt); border:1px solid var(--hair); background:#ffffff10; color:var(--txt); } .dgb button.primary { background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; border:0; }
   .dgb button:disabled { opacity:.5; } .dgt { font:500 11px/1.45 var(--fnt); color:var(--mut); }
-  #dgFade { position:absolute; inset:0; z-index:4; background:#000; opacity:0; pointer-events:none; transition:opacity .4s; } #dgFade.on { opacity:1; }
   #dgBanner { position:absolute; left:50%; top:calc(92px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:3; font:800 12px var(--fnt); letter-spacing:.06em; text-transform:uppercase; color:#ffd98a; background:#0b0e18cc; border:1px solid #f2b84b55; border-radius:8px; padding:6px 12px; white-space:nowrap; pointer-events:none; } #dgBanner[hidden] { display:none; }
 </style>
 </head>
@@ -669,7 +668,7 @@
       </div>
       <div class="bt-bottom"><button class="primary" id="btAtk">⚔️ Атака</button><button id="btSpeed" title="скорость боя">×1</button><button id="btMute" title="звук" style="flex:none;width:54px">🔊</button><button id="btFlee">Сбежать</button></div>
       <div id="btResult" hidden><div class="card"><h2 id="btResTitle"></h2><div id="btResText"></div><div class="row"><button class="primary" id="btAgain">Ещё бой</button><button id="btInv" hidden>В инвентарь</button><button id="btHome">Продолжить</button></div></div></div>
-      <div id="dgBanner" hidden></div><div id="dgFade"></div>
+      <div id="dgBanner" hidden></div>
       <div id="btLoading">Ищем соперника…</div>
     </div>
     <div id="fpsBox" hidden style="position:fixed;left:4px;top:4px;z-index:99;font:11px/1.25 monospace;color:#9f9;background:#000a;padding:3px 6px;border-radius:6px;pointer-events:none;white-space:pre"></div>
@@ -1343,8 +1342,7 @@ new MutationObserver(syncHome).observe(document.body, { attributes: true, attrib
 // ------------------------------------------------------------------ экран боя: два героя лицом друг к другу (противник отражён)
 const homeBg = new PIXI.Graphics(); app.stage.addChildAt(homeBg, 0);
 const bworld = new PIXI.Container(); bworld.visible = false;
-const gateG = new PIXI.Graphics();
-let sceneK = 1, corridor = false;           // dungeon scenes: smaller fighters in a long corridor
+let sceneK = 1, corridor = false, dgWorld = false, dgTotal = 0, dgPhase = 'run', dgHero = null, dgFoes = [];   // dungeon scenes: smaller fighters in a long corridor; dgWorld = the one continuous run scene           // dungeon scenes: smaller fighters in a long corridor
 const bsky = new PIXI.Graphics(), bfx = new PIXI.Container();
 bworld.addChild(bsky, bfx); app.stage.addChild(bworld);
 let fighters = [], battleToken = 0;
@@ -1406,11 +1404,11 @@ class RigFighter {
 const newFighter = (hero, mirror, name) => new RigFighter(hero, mirror, name);
 
 const mixc = (a, b, t) => { const ch = s => [(a >> s) & 255, (b >> s) & 255]; return [16, 8, 0].reduce((o, s) => { const [x, y] = ch(s); return (o << 8) | Math.round(x + (y - x) * t); }, 0); };
-function skyStrips(g, w, y0, y1, stops) {              // вертикальный градиент полосами
+function skyStrips(g, w, y0, y1, stops, x0 = 0) {              // вертикальный градиент полосами
   const n = 28;
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1), seg = t * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(seg));
-    g.beginFill(mixc(stops[k], stops[k + 1], seg - k)).drawRect(0, y0 + (y1 - y0) * i / n, w, (y1 - y0) / n + 1).endFill();
+    g.beginFill(mixc(stops[k], stops[k + 1], seg - k)).drawRect(x0, y0 + (y1 - y0) * i / n, w, (y1 - y0) / n + 1).endFill();
   }
 }
 function drawArena(g, w, h) {                            // вечерние руины: небо, арка, каменный пол (шире экрана и выше/ниже него: камера отъезжает)
@@ -1433,7 +1431,6 @@ function drawArena(g, w, h) {                            // вечерние р�
   for (let i = -14; i <= 14; i++) g.moveTo(cx + i * sw * .018, hor).lineTo(cx + i * sw * .2, bot);
   g.lineStyle(0);
 }
-// dungeon corridor: the pattern repeats every P px, so shifting the layer by a whole number of periods looks seamless (the run-in scrolls it)
 const DG_THEMES = [      // tunnel biomes by floor: stone halls -> crypt -> lava forge -> throne room
   { ceil: [0x07080f, 0x12141f], wall: [0x1f2338, 0x2b3050, 0x23273f], brick: 0x131626, pillar: 0x3a4166, alc: 0x0a0b14, alc2: 0x161a2c, fl: [0x3b4064, 0x232845, 0x12152a], line: 0x0c0e1d, edge: 0x6b739c, fire: 0xffb347, glow: 0xff9a3a },
   { ceil: [0x050a08, 0x0e1a14], wall: [0x16261f, 0x1f3a2e, 0x182b23], brick: 0x0c1712, pillar: 0x34594a, alc: 0x040806, alc2: 0x0d1a14, fl: [0x2f4a3d, 0x1b3027, 0x0d1713], line: 0x07100c, edge: 0x6bb08c, fire: 0x7dffb0, glow: 0x3ae08a },
@@ -1442,28 +1439,36 @@ const DG_THEMES = [      // tunnel biomes by floor: stone halls -> crypt -> lava
 ];
 const themeOfFloor = f => f >= 10 ? 3 : f >= 7 ? 2 : f >= 4 ? 1 : 0;
 let corridorTheme = 0;
-// dungeon corridor: the pattern repeats every P px, so shifting the layer by a whole number of periods looks seamless (the run-in scrolls it)
+let corridorThemeAt = () => corridorTheme;       // theme of the tunnel at a world x (a single theme for replays, per floor in the run)
+// dungeon corridor, drawn in chunks of one period P (so every chunk can have its own biome); a doorway marks the change from one biome to the next
 function drawCorridor(g, w, h, P) {
-  const T = DG_THEMES[corridorTheme]; g.clear(); const hor = h * 0.56, top = -h * 0.35, bot = h * 1.35;
-  skyStrips(g, w, top, h * 0.26, T.ceil);
-  skyStrips(g, w, h * 0.26, hor, T.wall);
-  g.lineStyle(1, T.brick, .9);
-  const row = h * 0.045; for (let y = h * 0.26 + row, r = 0; y < hor; y += row, r++) { g.moveTo(0, y).lineTo(w, y); for (let x = (r % 2) * P / 8; x < w; x += P / 4) g.moveTo(x, y).lineTo(x, Math.min(hor, y + row)); }
-  g.lineStyle(0);
-  for (let x = 0; x < w; x += P) {
+  g.clear(); const hor = h * 0.56, top = -h * 0.35, bot = h * 1.35; let prev = -1;
+  for (let cx = 0; cx < w; cx += P) {
+    const th = corridorThemeAt(cx + P / 2), T = DG_THEMES[th], cw = Math.min(P, w - cx), x = cx;
+    skyStrips(g, cw, top, h * 0.26, T.ceil, cx); skyStrips(g, cw, h * 0.26, hor, T.wall, cx);
+    g.lineStyle(1, T.brick, .9);
+    const row = h * 0.045; for (let y = h * 0.26 + row, r = 0; y < hor; y += row, r++) { g.moveTo(cx, y).lineTo(cx + cw, y); for (let xx = cx + (r % 2) * P / 8; xx < cx + cw; xx += P / 4) g.moveTo(xx, y).lineTo(xx, Math.min(hor, y + row)); }
+    g.lineStyle(0);
     g.beginFill(T.alc).drawRect(x + P * .27, h * 0.34, P * .46, hor - h * 0.34).drawCircle(x + P * .5, h * 0.34, P * .23).endFill();
     g.beginFill(T.alc2).drawRect(x + P * .31, h * 0.37, P * .38, hor - h * 0.37).endFill();
     g.beginFill(T.pillar).drawRect(x - P * .05, h * 0.2, P * .1, hor - h * 0.2).drawRect(x - P * .08, h * 0.19, P * .16, h * 0.025).drawRect(x - P * .08, hor - h * 0.03, P * .16, h * 0.03).endFill();
     const fy = h * 0.42; for (let i = 6; i >= 1; i--) g.beginFill(T.glow, .018 * (7 - i)).drawCircle(x + P * .12, fy, P * .06 * i).endFill();
     g.beginFill(0x2a2018).drawRect(x + P * .1, fy, P * .04, h * 0.03).endFill(); g.beginFill(T.fire).drawEllipse(x + P * .12, fy - h * 0.008, P * .028, h * 0.02).endFill(); g.beginFill(0xfff1b0).drawEllipse(x + P * .12, fy - h * 0.004, P * .013, h * 0.01).endFill();
+    corridorDeco(g, th, x, P, h, hor, false);
+    skyStrips(g, cw, hor, bot, T.fl, cx);
+    g.lineStyle(2, T.line, .6); g.moveTo(cx, hor).lineTo(cx + cw, hor); for (let i = 1; i <= 7; i++) { const y = hor + (bot - hor) * Math.pow(i / 7, 1.6); g.moveTo(cx, y).lineTo(cx + cw, y); }
+    g.lineStyle(1.5, T.line, .5); for (let xx = cx; xx < cx + cw; xx += P / 2) g.moveTo(xx, hor).lineTo(xx - P * .35, bot);
+    g.lineStyle(2, T.edge, .35).moveTo(cx, hor + 1).lineTo(cx + cw, hor + 1); g.lineStyle(0);
+    if (th === 3) { g.beginFill(0x7a1830).drawRect(cx, h * 0.66, cw, h * 0.14).endFill(); g.lineStyle(3, 0xf2b84b, .8).moveTo(cx, h * 0.66).lineTo(cx + cw, h * 0.66).moveTo(cx, h * 0.8).lineTo(cx + cw, h * 0.8).lineStyle(0); }
+    corridorDeco(g, th, x, P, h, hor, true);
+    if (prev >= 0 && prev !== th) {                                                      // doorway between two tunnels
+      for (let i = 8; i >= 1; i--) g.beginFill(T.glow, .035).drawRect(cx - P * .1 - i * 7, h * 0.16, P * .2 + i * 14, hor - h * 0.16).endFill();
+      g.beginFill(0x04050a).drawRect(cx - P * .1, h * 0.16, P * .2, hor - h * 0.16).endFill();
+      g.beginFill(T.pillar).drawRect(cx - P * .14, h * 0.14, P * .05, hor - h * 0.14 + h * 0.04).drawRect(cx + P * .09, h * 0.14, P * .05, hor - h * 0.14 + h * 0.04).drawRect(cx - P * .14, h * 0.14, P * .28, h * 0.03).endFill();
+      g.beginFill(T.edge, .9).drawRect(cx - P * .14, h * 0.14, P * .28, h * 0.006).endFill();
+    }
+    prev = th;
   }
-  for (let x = 0; x < w; x += P) corridorDeco(g, corridorTheme, x, P, h, hor, false);
-  skyStrips(g, w, hor, bot, T.fl);
-  g.lineStyle(2, T.line, .6); g.moveTo(0, hor).lineTo(w, hor); for (let i = 1; i <= 7; i++) { const y = hor + (bot - hor) * Math.pow(i / 7, 1.6); g.moveTo(0, y).lineTo(w, y); }
-  g.lineStyle(1.5, T.line, .5); for (let x = 0; x < w; x += P / 2) g.moveTo(x, hor).lineTo(x - P * .35, bot);
-  g.lineStyle(2, T.edge, .35).moveTo(0, hor + 1).lineTo(w, hor + 1); g.lineStyle(0);
-  if (corridorTheme === 3) { g.beginFill(0x7a1830).drawRect(0, h * 0.66, w, h * 0.14).endFill(); g.lineStyle(3, 0xf2b84b, .8).moveTo(0, h * 0.66).lineTo(w, h * 0.66).moveTo(0, h * 0.8).lineTo(w, h * 0.8).lineStyle(0); }
-  for (let x = 0; x < w; x += P) corridorDeco(g, corridorTheme, x, P, h, hor, true);
 }
 // per-biome props (wall = hanging things behind the hero, floor = things underfoot); everything repeats every P px
 function corridorDeco(g, th, x, P, h, hor, floor) {
@@ -1481,13 +1486,6 @@ function corridorDeco(g, th, x, P, h, hor, floor) {
       for (let i = 0; i < 4; i++) g.beginFill(0xffb347, .6).drawCircle(x + P * (.1 + i * .22), h * (.5 + (i % 2) * .08), 2).endFill(); }
     else { g.beginFill(0xf2b84b, .9).drawCircle(x + P * .5, h * .73, h * .012).endFill(); g.lineStyle(1.5, 0xf2b84b, .6).moveTo(x, h * .73).lineTo(x + P * .45, h * .73).moveTo(x + P * .55, h * .73).lineTo(x + P, h * .73).lineStyle(0); }
   }
-}
-// the gate between two tunnels: everything behind it is dark, it slides off to the left while the hero runs out of it
-function drawGate(g, h) {
-  const T = DG_THEMES[corridorTheme], hor = h * 0.56; g.clear();
-  g.beginFill(0x04050a).drawRect(-4000, -h, 4000, h * 3).endFill();
-  g.beginFill(T.pillar).drawRect(-6, h * 0.14, 30, hor - h * 0.14 + h * 0.05).endFill(); g.beginFill(T.edge, .85).drawRect(-6, h * 0.14, 5, hor - h * 0.14 + h * 0.05).endFill();
-  for (let i = 8; i >= 1; i--) g.beginFill(T.glow, .03).drawRect(-6 - i * 6, h * 0.16, i * 6, hor - h * 0.16).endFill();
 }
 function drawSanctum(g, w, h) {                           // экран персонажа: тёмный зал с тёплым световым пятном и постаментом
   g.clear();
@@ -1519,10 +1517,26 @@ function drawTown(g, w, h) {                             // главный эк�
   g.lineStyle(0);
 }
 const corridorP = () => app.screen.width * 0.6;
+const dgSpace = () => app.screen.width * 0.95, dgFoeX = f => app.screen.width * 1.4 + (f - 1) * dgSpace();      // enemy f stands at this world x
+function dgLayout() {                                 // the run scene: one long corridor, all enemies standing in a row
+  const w = app.screen.width, h = app.screen.height, hero = dgHero; if (!hero || !hero.m) return;
+  dgTotal = dgFoeX(dgInfo.floors) + w * 1.4;
+  corridorThemeAt = x => themeOfFloor(Math.max(1, Math.min(dgInfo.floors, Math.round((x - dgFoeX(1)) / dgSpace()) + 1)));
+  drawCorridor(bsky, dgTotal, h, corridorP()); bsky.x = 0;
+  const U = hero.m.frame.height / (hero.m.pixelsPerUnit || hero.m.frame.height), pxPerUnit = h * 0.6 * sceneK / U, groundY = h * 0.72;
+  for (const f of [hero, ...dgFoes]) {
+    const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U); if (f !== hero) f.baseX = f.homeX = dgFoeX(f.floor);
+    f.groundY = groundY; f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, groundY);
+    f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
+    if (f.rh) { try { f.headTop = groundY + f.root.getLocalBounds().y * f.sy; } catch (e) { f.headTop = 0; } }
+  }
+  camSnap();
+}
 function layoutBattle() {
+  if (dgWorld) return dgLayout();
   const w = app.screen.width, h = app.screen.height;
   const groundY = h * 0.72, st = stageBox();
-  if (corridor) drawCorridor(bsky, st.r - st.l + corridorP() * 4, h, corridorP()); if (corridor) drawGate(gateG, h); else drawArena(bsky, st.r - st.l, h); bsky.x = st.l;
+  if (corridor) drawCorridor(bsky, st.r - st.l, h, corridorP()); else drawArena(bsky, st.r - st.l, h); bsky.x = st.l;
   if (!fighters.length) return;
   const A = fighters[0], U = A.m.frame.height / (A.m.pixelsPerUnit || A.m.frame.height);      // высота кадра героя A в мировых единицах
   const pxPerUnit = h * 0.6 * sceneK / U;                                         // bigger fighters: the scene fills the screen
@@ -1538,6 +1552,7 @@ function layoutBattle() {
 }
 app.ticker.add(() => {
   if (!battleOn) return; const dt = app.ticker.deltaMS / 1000; fighters.forEach(f => f.tick(dt)); camTick(dt);
+  if (dgWorld) dgFoes.forEach(f => { const near = Math.abs(f.baseX - cam.x) < app.screen.width * 1.1; f.root.visible = f.shadow.visible = near; if (near && !fighters.includes(f)) f.tick(dt); });
   // footwork between blows: the fighters shift their weight back and forth (small, out of phase), eased in after every exchange
   const T = performance.now() / 1000;
   fighters.forEach((f, i) => {
@@ -1652,8 +1667,9 @@ const easeOut = p => 1 - (1 - p) * (1 - p);
 // shakes on hits and punches in on crits / the finishing blow. World coordinates stay the same; only bworld's pivot / position / scale move.
 const STAGE = 1.5;                                                    // stage width in screen widths
 const cam = { x: 0, z: 1, pz: 0, fx: 0, sx: 0, sy: 0, init: false };
-const stageBox = () => { const w = app.screen.width; return { l: -(STAGE - 1) / 2 * w, r: (1 + (STAGE - 1) / 2) * w }; };
+const stageBox = () => { const w = app.screen.width; if (dgWorld) return { l: 0, r: dgTotal }; return { l: -(STAGE - 1) / 2 * w, r: (1 + (STAGE - 1) / 2) * w }; };
 function camTarget() {
+  if (dgWorld && dgPhase === 'run' && dgHero) { const w = app.screen.width, st = stageBox(); return { x: Math.max(st.l + w / 2, Math.min(st.r - w / 2, dgHero.baseX + dgHero.dx + w * 0.2)), z: 1 }; }       // the camera runs a bit ahead of the hero
   const w = app.screen.width, fs = fighters.filter(f => f && f.root); if (!fs.length) return { x: w / 2, z: 1 };
   let lo = Infinity, hi = -Infinity;
   for (const f of fs) { const [a, b] = f.extX || [f.root.x - 0.19 * w, f.root.x + 0.19 * w]; if (a < lo) lo = a; if (b > hi) hi = b; }     // extents: a standing fighter, or the lying body of the loser
@@ -1818,8 +1834,8 @@ async function dieAnim(f) {
   const s = f.mirror ? 1 : -1; await tween(500, p => { f.root.rotation = s * 1.45 * p; f.root.alpha = 1 - .45 * p; });
 }
 // plays one battle log (live or saved): sets the stage, strikes in order, the loser falls; resolves true when the player won, null when the fight was abandoned
-async function showBattle(B, opts) {
-  const token = ++battleToken; camReset(); timeK = 1; corridor = !!((opts && opts.dungeon) || B.kind === 'dungeon'); sceneK = corridor ? 0.58 : 1; corridorTheme = themeOfFloor((opts && opts.floor) || B.floor || 1); gateG.visible = false;
+async function showBattle(B) {
+  const token = ++battleToken; camReset(); timeK = 1; dgWorld = false; corridor = B.kind === 'dungeon'; sceneK = corridor ? 0.58 : 1; corridorTheme = themeOfFloor(B.floor || 1); corridorThemeAt = () => corridorTheme; dgDestroy();
   document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
   $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
@@ -1828,31 +1844,30 @@ async function showBattle(B, opts) {
   for (const [f, i] of [[me, 0], [foe, 1]]) { f.hp = B.fighters[i].hp; f.maxHp = B.fighters[i].maxHp || f.hp; f.power = B.fighters[i].power; }
   await Promise.all([me.init(), foe.init()]);
   if (token !== battleToken) return null;
-  fighters = [me, foe]; bworld.removeChildren(); bworld.addChild(bsky, gateG, me.shadow, foe.shadow, me.root, foe.root, bfx);
+  fighters = [me, foe]; bworld.removeChildren(); bworld.addChild(bsky, me.shadow, foe.shadow, me.root, foe.root, bfx);
   $('btAv1').textContent = me.name.trim().charAt(0).toUpperCase(); $('btAv2').textContent = foe.name.trim().charAt(0).toUpperCase();
   $('btName1').textContent = me.name; $('btName2').textContent = foe.name;
   setHp(0); setHp(1); layoutBattle();
-  const banner = $('dgBanner'); banner.hidden = !(opts && opts.banner); banner.textContent = (opts && opts.banner) || '';
-  const intro = opts && opts.run ? runIn(me, foe) : null; $('btLoading').hidden = true; $('dgFade').classList.remove('on'); if (intro) await intro; if (token !== battleToken) return null;
+  $('btLoading').hidden = true;
   for (const ev of B.log) { if (token !== battleToken) return null; await strike(fighters[ev.a], fighters[1 - ev.a], ev); await sleep(350); }
   const win = B.winner === 0; await dieAnim(fighters[win ? 1 : 0]);
   (win ? Sfx.win : Sfx.lose).call(Sfx); const w = fighters[win ? 0 : 1]; if (w && w.rh) w.rh.emote('Talk', 1400);
   return win;
 }
 // something lies on the path between two floors: a spike trap, a chest or a spring (the server already rolled and applied it; this only plays it)
-async function playEvent(ev, hero) {
-  const w = app.screen.width, token = battleToken, px = hero.baseX + hero.dx + w * 0.26, k = app.screen.height / 780;
+async function playEvent(ev, hero, atX) {
+  const w = app.screen.width, token = battleToken, px = atX || hero.baseX + hero.dx + w * 0.26, k = app.screen.height / 780;
   const prop = new PIXI.Container(), g = new PIXI.Graphics(); prop.addChild(g); prop.position.set(px, hero.groundY + 6); bfx.addChild(prop);
   const lid = new PIXI.Graphics(); let spikes = null;
   if (ev.type === 'trap') { g.beginFill(0x2a2d3f).drawRect(-34 * k, -4 * k, 68 * k, 8 * k).endFill(); spikes = new PIXI.Graphics(); for (let i = -2; i <= 2; i++) spikes.beginFill(0xc9cfe0).drawPolygon([i * 13 * k - 6 * k, 0, i * 13 * k + 6 * k, 0, i * 13 * k, -34 * k]).endFill(); spikes.scale.y = 0.12; prop.addChild(spikes); }
   else if (ev.type === 'chest') { g.beginFill(0x6b4423).drawRoundedRect(-30 * k, -30 * k, 60 * k, 30 * k, 4 * k).endFill().beginFill(0xd9a441).drawRect(-30 * k, -18 * k, 60 * k, 4 * k).drawRect(-4 * k, -22 * k, 8 * k, 10 * k).endFill();
     lid.beginFill(0x7d5230).drawRoundedRect(0, -16 * k, 60 * k, 16 * k, 6 * k).endFill().beginFill(0xd9a441).drawRect(0, -8 * k, 60 * k, 3 * k).endFill(); lid.position.set(-30 * k, -30 * k); prop.addChild(lid); }
   else { g.beginFill(0x3aa0ff, .35).drawEllipse(0, 0, 44 * k, 10 * k).endFill().beginFill(0x8fd0ff, .55).drawEllipse(0, 0, 28 * k, 6 * k).endFill().beginFill(0x4a4f66).drawRoundedRect(-8 * k, -46 * k, 16 * k, 40 * k, 4 * k).endFill(); }
-  hero.lock = (hero.lock || 0) + 1; camHold = true;
+  hero.lock = (hero.lock || 0) + 1; if (!dgWorld) camHold = true;
   try {
     const wn = hero.walkName(); if (wn) { await hero.loadAnim(wn); hero.play(wn); }
     const x0 = hero.dx, goal = px - w * 0.1 - hero.baseX; let nd = 0;
-    await tween(650, p => { hero.dx = x0 + (goal - x0) * easeOut(p); hero.root.x = hero.baseX + hero.dx; if (p * 4 > nd + 1) { nd++; Sfx.step(); } });
+    await tween(Math.max(650, Math.abs(goal - x0) * 1.4), p => { hero.dx = x0 + (goal - x0) * easeOut(p); hero.root.x = hero.baseX + hero.dx; hero.shadow.x = hero.baseX + hero.dx; if (p * 6 > nd + 1) { nd++; Sfx.step(); } });
     if (token !== battleToken) return; hero.play(hero.idleName());
     hero.hp = ev.hpBefore; setHp(0);
     if (ev.type === 'trap') {
@@ -1868,21 +1883,7 @@ async function playEvent(ev, hero) {
       Sfx.click(); const gl = new PIXI.Graphics().beginFill(0x7dffb0, .4).drawEllipse(0, -30 * k, 52 * k, 40 * k).endFill(); prop.addChild(gl); floatText(hero, '+' + ev.heal);
       hero.hp = ev.hpAfter; setHp(0); await tween(700, p => { gl.alpha = 1 - p; gl.y = -40 * k * p; });
     }
-  } finally { bfx.removeChild(prop); prop.destroy({ children: true }); camHold = false; hero.lock--; }
-}
-// tunnel run: the hero runs in place while the floor scrolls and the next enemy comes running in from the right
-async function runIn(me, foe) {
-  const w = app.screen.width, rn = me.walkName(), fw = foe.walkName(), far = w * 0.85, token = battleToken;
-  for (const f of [me, foe]) f.lock = (f.lock || 0) + 1; camHold = true;
-  foe.root.x = foe.baseX + far; foe.shadow.x = foe.root.x;
-  let clean = () => { };
-  try {
-    const streaks = corridor ? [] : Array.from({ length: 12 }, () => { const g = new PIXI.Graphics(), L = 60 + Math.random() * 120; g.lineStyle(2, 0xffffff, .22 + Math.random() * .2).moveTo(0, 0).lineTo(L, 0); g.y = me.groundY + 12 + Math.random() * (app.screen.height - me.groundY - 40); bfx.addChild(g); return { g, x0: Math.random() * (w + 240), k: .6 + Math.random() * .8 }; });
-    streaks.forEach(l => { l.g.x = l.x0 - 120; }); clean = () => streaks.forEach(l => { bfx.removeChild(l.g); l.g.destroy(); });
-    await Promise.all([me.loadAnim(rn), foe.loadAnim(fw)]); me.play(rn); foe.play(fw); let nd = 0;
-    const P = corridorP(), st = stageBox(), gx0 = me.baseX + 0.04 * w; if (corridor) { gateG.visible = true; gateG.x = gx0; }
-    await tween(corridor ? 2200 : 1300, p => { if (token !== battleToken) return; const e = easeOut(p); if (corridor) { const q = p * p * (3 - 2 * p); bsky.x = st.l - 3 * P * q; gateG.x = gx0 - 3 * P * q; } foe.root.x = foe.baseX + far * (1 - e); foe.shadow.x = foe.root.x; streaks.forEach(l => { l.g.x = ((l.x0 - 900 * (1 - (1 - p) * (1 - p) * (1 - p)) * l.k) % (w + 240) + (w + 240)) % (w + 240) - 120; }); if (p * 7 > nd + 1) { nd++; Sfx.step(); dustFx(me.baseX, me.groundY, -1, 2, 1); } });
-  } finally { foe.root.x = foe.baseX; foe.shadow.x = foe.baseX; if (corridor) { bsky.x = stageBox().l; gateG.visible = false; } me.play(me.idleName()); foe.play(foe.idleName()); clean(); camHold = false; for (const f of [me, foe]) f.lock--; }
+  } finally { bfx.removeChild(prop); prop.destroy({ children: true }); camHold = false; hero.lock--; if (dgWorld) { hero.baseX += hero.dx; hero.dx = 0; hero.root.x = hero.baseX; hero.shadow.x = hero.baseX; } }
 }
 let replayId = null;                                   // set while a saved battle is being replayed
 async function startBattleSrv() {
@@ -1927,13 +1928,14 @@ function dgRender() {
     ? '<button class="primary" id="dgGo">' + tr('⚔️ Вперёд') + '</button><button id="dgLeave">' + tr('Забрать добычу и выйти') + '</button>'
     : '<button class="primary" id="dgGo">' + tr('Войти в подземелье') + ' · ' + I.energy + ' ⚡</button>') + '</div>';
   h += '<div class="dgt" style="margin-top:10px">' + tr('Здоровье не восстанавливается полностью между этажами. Погибнете — потеряете половину монет и опыта, предметы и руну. Выйти можно в любой момент: добыча достанется целиком.') + '</div>';
-  $('dgBody').innerHTML = h; $('dgGo').onclick = () => run ? dgFight() : dgStart(); if (run) $('dgLeave').onclick = dgLeave;
+  $('dgBody').innerHTML = h; $('dgGo').onclick = () => run ? dgEnter() : dgStart(); if (run) $('dgLeave').onclick = dgLeave;
 }
 async function dgStart() {
   if (dgBusy) return; dgBusy = true; try {
     const r = await api('POST', '/api/dungeon/start'); if (!r.ok) { toast(r.error === 'no_energy' ? tr('Не хватает энергии') : (r.message || tr('Ошибка'))); await dgLoad(); return; }
-    dgInfo = r.data; await srvRefresh(); renderHud(); dgBusy = false; await dgFight();
+    dgInfo = r.data; await srvRefresh(); renderHud();
   } finally { dgBusy = false; }
+  await dgEnter();
 }
 async function dgLeave() {
   const r = await api('POST', '/api/dungeon/leave'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
@@ -1943,33 +1945,82 @@ async function dgLeave() {
 const lootBits = w => { const b = []; if (w.coins) b.push(lootRow('coin', tr('Монеты'), '+' + w.coins)); if (w.exp) b.push(lootRow('star', tr('Опыт'), '+' + w.exp));
   for (const pid of w.perks || []) { const pk = srv && srv.perks.all[pid]; b.push(lootRow('rune', tr('Руна'), pk ? pk.name : pid, pk && pk.grade)); }
   for (const it of w.items || []) b.push(lootRow('gift', tr('Предмет'), (it.name || tr('предмет')).replace(/ \[.*\]/, ''), it.grade)); return b; };
-async function dgFight() {
-  if (dgBusy) return; dgBusy = true; let again = false; try {
-    if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
-    const r = await api('POST', '/api/dungeon/fight'); if (!r.ok) { toast(r.message || tr('Ошибка боя')); await dgLoad(); return; }
-    const D = r.data, B = D.battle, token0 = battleToken + 1; dgMode = true; replayId = null; document.body.classList.remove('dg');
-    const win = await showBattle(B, { run: true, dungeon: true, floor: D.floor, banner: tr('Этаж ') + D.floor + ' / ' + dgInfo.floors + ' · ' + B.fighters[1].name }); if (win === null) return;
-    dgInfo = D.info; const bits = [];
-    if (D.ended === 'died') { $('btResTitle').textContent = tr('Вы погибли на этаже ') + D.floor; $('btResTitle').className = 'lose'; bits.push(...lootBits(D.rewards || {})); }
-    else if (D.ended === 'cleared') { $('btResTitle').textContent = tr('Подземелье пройдено!'); $('btResTitle').className = 'win'; bits.push(...lootBits(D.rewards || {})); }
-    else { $('btResTitle').textContent = tr('Этаж ') + D.floor + tr(' пройден'); $('btResTitle').className = 'win'; const L = D.loot; bits.push(lootRow('coin', tr('Монеты'), '+' + L.coins + (L.chest ? ' 🎁' : ''))); bits.push(lootRow('star', tr('Опыт'), '+' + L.exp)); }
-    $('btResText').innerHTML = '<div class="rwt">' + (D.ended ? (D.ended === 'died' ? tr('Сохранена половина монет и опыта') : tr('Вся добыча получена')) : tr('Здоровье ') + D.run.hp + ' / ' + D.run.maxHp) + '</div><div class="lootl">' + bits.join('') + '</div>';
-    if (D.event && token0 === battleToken) await playEvent(D.event, fighters[0]);
-    const nextF = D.run ? D.info.preview[D.run.floor - 1] : null, low = D.run && D.run.hp < D.run.maxHp * 0.35, risky = nextF && (nextF.boss || nextF.elite);
-    if (D.run && !low && !risky) {                      // keep running: flash the loot, the hero dashes out and the next tunnel fades in
-      toast('+' + D.loot.coins + ' 🪙 · +' + D.loot.exp + ' XP' + (D.loot.chest ? ' 🎁' : '')); await srvRefresh(); renderHud();
-      const hero = fighters[0], w = app.screen.width; $('dgFade').classList.add('on'); const wn = hero.walkName(); if (wn) { await hero.loadAnim(wn); hero.play(wn); }
-      const x0 = hero.dx; await tween(450, p => { hero.dx = x0 + w * 0.35 * p; hero.root.x = hero.baseX + hero.dx; }); again = true;
-    } else {
-    if (D.run) { $('btResText').innerHTML += '<div class="rwt" style="margin-top:8px">' + (low ? tr('Здоровье на исходе — решайте: идти дальше или выйти') : tr('Впереди: ') + nextF.name) + '</div>'; }
-    const more = !D.ended; dgAgain = more ? () => dgFight() : () => { leaveBattle(); dgMode = false; openDungeon().then(() => $('dgGo') && $('dgGo').click()); };
-    $('btAgain').textContent = more ? tr('Дальше →') : tr('Ещё забег'); $('btHome').textContent = more ? tr('К подземелью') : tr('Продолжить');
-    $('btInv').hidden = !(D.ended && (D.rewards.items || []).length); $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
-    await srvRefresh(); srv.__t = Date.now(); renderHud();
-    }
-  } finally { dgBusy = false; }
-  if (again) await dgFight();
+// ---- the run itself: ONE continuous scene. All enemies of the remaining floors wait in a row along a long corridor; the hero runs from one to the next
+const dgIdle = f => f.play(f.idleName());
+function dgHud(foe) {
+  $('btAv2').textContent = foe.name.trim().charAt(0).toUpperCase(); $('btName2').textContent = foe.name; $('btPow2').textContent = foe.power;
+  $('btHp2').style.width = Math.max(0, foe.hp / foe.maxHp * 100) + '%'; $('btHpT2').textContent = Math.max(0, Math.ceil(foe.hp)) + ' / ' + foe.maxHp;
+  const b = $('dgBanner'); b.hidden = false; b.textContent = tr('Этаж ') + foe.floor + ' / ' + dgInfo.floors + ' · ' + foe.name;
 }
+async function dgRunTo(x, token, onP) {
+  const hero = dgHero, rn = hero.walkName(); hero.lock = (hero.lock || 0) + 1; dgPhase = 'run';
+  if (rn) { await hero.loadAnim(rn); hero.play(rn); }
+  const x0 = hero.baseX, dist = x - x0, w = app.screen.width; let nd = 0;
+  if (dist > 2) await tween(dist / (w * 0.8) * 1000, p => {
+    if (token !== battleToken) return; hero.baseX = x0 + dist * p; hero.root.x = hero.baseX + hero.dx; hero.shadow.x = hero.baseX;
+    if (p * dist / (w * 0.14) > nd + 1) { nd++; Sfx.step(); dustFx(hero.baseX, hero.groundY, -1, 2, 1); } if (onP) onP(p);
+  });
+  dgIdle(hero); hero.homeX = hero.baseX; hero.lock--;
+}
+async function dgEnter() {
+  if (dgBusy) return; dgBusy = true; const token = ++battleToken;
+  try {
+    if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
+    const run = dgInfo && dgInfo.run; if (!run) return; const w = app.screen.width;
+    camReset(); timeK = 1; replayId = null; dgMode = true; corridor = true; sceneK = 0.58; dgWorld = true; dgPhase = 'run'; dgDestroy();
+    document.body.classList.remove('dg'); document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
+    $('btResult').hidden = true; $('btLoading').hidden = false; $('btLoading').textContent = tr('Загрузка подземелья…'); $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
+    for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); } fighters = []; bworld.removeChildren(); bworld.addChild(bsky, bfx);
+    const hero = newFighter(srv.hero, false, srv.player.name); hero.hp = run.hp; hero.maxHp = run.maxHp; hero.power = srv.player.power;
+    const foes = dgInfo.preview.slice(run.floor - 1).map(pv => { const f = newFighter(pv.appearance, true, pv.name); f.hp = f.maxHp = pv.hp; f.power = pv.power; f.floor = pv.floor; return f; });
+    await Promise.all([hero.init(), ...foes.map(f => f.init())]);
+    if (token !== battleToken) { hero.destroyBake(); foes.forEach(f => f.destroyBake()); return; }
+    dgHero = hero; dgFoes = foes; fighters = [hero]; hero.baseX = hero.homeX = dgFoeX(run.floor) - w * 1.15;
+    bworld.sortableChildren = true; bfx.zIndex = 10;
+    for (const f of foes) { bworld.addChild(f.shadow, f.root); f.root.zIndex = 2; } bworld.addChild(hero.shadow, hero.root); hero.root.zIndex = 3;
+    bworld.removeChild(bfx); bworld.addChild(bfx); layoutBattle();
+    $('btAv1').textContent = hero.name.trim().charAt(0).toUpperCase(); $('btName1').textContent = hero.name; setHp(0);
+    $('btLoading').hidden = true;
+  } finally { dgBusy = false; }
+  if (token === battleToken) await dgLoop(token);
+}
+async function dgLoop(token) {
+  const hero = dgHero, w = () => app.screen.width, wasRunning = dgBusy; dgBusy = true;
+  try {
+    while (token === battleToken && dgInfo.run) {
+      const run = dgInfo.run, foe = dgFoes.find(f => f.floor === run.floor); if (!foe) return;
+      fighters = [hero]; dgHud(foe); $('btResult').hidden = true;
+      let fp = null; const ask = () => { if (!fp) fp = api('POST', '/api/dungeon/fight'); };
+      await dgRunTo(foe.baseX - w() * sceneK * 0.38 * ((hero.size || 1) + (foe.size || 1)) / 2, token, p => { if (p > 0.6) ask(); });
+      if (token !== battleToken) return; ask(); const r = await fp; if (token !== battleToken) return;
+      if (!r.ok) { toast(r.message || tr('Ошибка боя')); backFromBattle(); return; }
+      const D = r.data, B = D.battle; hero.hp = B.fighters[0].hp; hero.maxHp = B.fighters[0].maxHp || hero.maxHp; foe.hp = B.fighters[1].hp; foe.maxHp = B.fighters[1].maxHp || foe.hp;
+      fighters = [hero, foe]; dgPhase = 'fight'; setHp(0); setHp(1); hero.driftK = foe.driftK = 0; hero.off0 = foe.off0 = 0; hero.homeX = hero.baseX; foe.homeX = foe.baseX;
+      for (const ev of B.log) { if (token !== battleToken) return; await strike(fighters[ev.a], fighters[1 - ev.a], ev); await sleep(350); }
+      const win = B.winner === 0; await dieAnim(fighters[win ? 1 : 0]); if (token !== battleToken) return;
+      (win ? Sfx.win : Sfx.lose).call(Sfx); if (win && hero.rh) hero.rh.emote('Talk', 900);
+      dgInfo = D.info; await srvRefresh(); srv.__t = Date.now(); renderHud();
+      if (!win || D.ended) { dgCard(D, win); return; }
+      fighters = [hero]; dgPhase = 'run'; toast('+' + D.loot.coins + ' 🪙 · +' + D.loot.exp + ' XP');
+      if (D.event) { await playEvent(D.event, hero, foe.baseX + w() * 0.65); if (token !== battleToken) return; dgIdle(hero); hero.homeX = hero.baseX; }
+      const nextF = D.run && D.info.preview[D.run.floor - 1], low = D.run.hp < D.run.maxHp * 0.35;
+      if (low || (nextF && (nextF.boss || nextF.elite))) { dgCard(D, true, low, nextF); return; }
+    }
+  } finally { if (!wasRunning) dgBusy = false; }
+}
+function dgCard(D, win, low, nextF) {
+  const bits = []; let title, sub;
+  if (D.ended === 'died') { title = tr('Вы погибли на этаже ') + D.floor; sub = tr('Сохранена половина монет и опыта'); bits.push(...lootBits(D.rewards || {})); }
+  else if (D.ended === 'cleared') { title = tr('Подземелье пройдено!'); sub = tr('Вся добыча получена'); bits.push(...lootBits(D.rewards || {})); }
+  else { title = tr('Этаж ') + D.floor + tr(' пройден'); sub = tr('Здоровье ') + D.run.hp + ' / ' + D.run.maxHp; bits.push(lootRow('coin', tr('Монеты'), '+' + D.loot.coins), lootRow('star', tr('Опыт'), '+' + D.loot.exp)); }
+  $('btResTitle').textContent = title; $('btResTitle').className = win ? 'win' : 'lose';
+  $('btResText').innerHTML = '<div class="rwt">' + sub + '</div><div class="lootl">' + bits.join('') + '</div>' + (D.run ? '<div class="rwt" style="margin-top:8px">' + (low ? tr('Здоровье на исходе — решайте: идти дальше или выйти') : tr('Впереди: ') + nextF.name) + '</div>' : '');
+  const more = !D.ended; const token = battleToken;
+  dgAgain = more ? () => { $('btResult').hidden = true; dgLoop(token); } : () => { leaveBattle(); dgMode = false; openDungeon().then(() => $('dgGo') && $('dgGo').click()); };
+  $('btAgain').textContent = more ? tr('Дальше →') : tr('Ещё забег'); $('btHome').textContent = more ? tr('К подземелью') : tr('Продолжить');
+  $('btInv').hidden = !(D.ended && D.rewards && (D.rewards.items || []).length); $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
+}
+function dgDestroy() { for (const f of dgFoes) { try { f.destroyBake(); f.root.destroy({ children: true }); f.shadow.destroy(); } catch (e) { } } dgFoes = []; dgHero = null; }
 $('dgClose').onclick = () => document.body.classList.remove('dg');
 const lootRow = (ic, label, val, grade) => '<div class="lt"' + (grade ? ' style="' + gradeStyle(grade) + '"' : '') + '><i>' + ico(ic) + '</i><span>' + label + '</span><b>' + esc(val) + '</b></div>';
 const fmtTs = ts => { const d = new Date(ts); return d.toLocaleDateString(I18n.locale(), { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' }); };
@@ -1994,7 +2045,7 @@ async function replayBattle(id) {
   $('btResText').innerHTML = ('<div>' + tr('Запись боя · ')) + fmtTs(r.data.ts) + '</div>'; $('btInv').hidden = true; $('btAgain').textContent = tr('▶ Ещё раз');
   $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
 }
-function leaveBattle() { $('dgFade').classList.remove('on'); gateG.visible = false; corridor = false; sceneK = 1; $('dgBanner').hidden = true; battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
+function leaveBattle() { dgWorld = false; corridor = false; sceneK = 1; $('dgBanner').hidden = true; battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btInv').onclick = () => { leaveBattle(); openInv(); };
 const backFromBattle = () => { const was = replayId; leaveBattle(); if (dgMode) { dgMode = false; openDungeon(); } else if (was) { replayId = null; openHist(); } };
 $('btFlee').onclick = backFromBattle; $('btHome').onclick = backFromBattle;
@@ -2002,7 +2053,7 @@ $('btAgain').onclick = () => dgMode ? dgAgain() : replayId ? replayBattle(replay
 $('btSpeed').textContent = '×' + battleSpeed;
 $('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
 $('btnBattle').onclick = enterBattle;
-window.__battle = { setTheme: t => { corridorTheme = t; layoutBattle(); }, playEvent, fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
+window.__battle = { setTheme: t => { corridorTheme = t; layoutBattle(); }, playEvent, dg: () => [dgHero, dgFoes, dgPhase], fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
 function setMode(m) { $('nickBox').hidden = !(srv && !srv.player.heroCreated); document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }
