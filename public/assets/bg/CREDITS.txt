@@ -1,2 +1,2 @@
-forest.png - "Game Background: Forest" by Segel, CC0 1.0 (public domain)
-https://opengameart.org/content/game-background-forest
+forest.png - "Background Elements Redux" (backgroundColorForest) by Kenney, CC0 1.0 (public domain)
+https://opengameart.org/content/background-elements-redux  (https://kenney.nl)
