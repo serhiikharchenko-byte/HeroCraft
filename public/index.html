@@ -469,6 +469,15 @@
   .rlist { max-height:36vh; overflow:auto; } .rr { display:flex; align-items:center; gap:10px; padding:8px; margin-bottom:6px; border-radius:11px; border:1px solid var(--gb); background:radial-gradient(120% 140% at 0% 0%, var(--ga), #0b0e18f0 70%); }
   .rr > i .si { width:24px; height:24px; color:var(--g); } .rr > div { flex:1; min-width:0; } .rr b { display:block; font:700 13px var(--fnt); } .rr small { font:500 10.5px var(--fnt); color:var(--mut); }
   .rr button { flex:none; padding:7px 12px; border-radius:9px; font:700 11px var(--fnt); background:#ffffff12; color:#fff; border:1px solid #ffffff22; } .rr button.primary { background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; border:0; }
+  /* drop window: one tidy row per reward, never wraps */
+  #btResult .card { width:min(86vw,330px); padding:18px 16px 14px; }
+  #btResText { margin:4px 0 12px; } #btResText .rwt { font:600 12px var(--fnt); color:var(--mut); letter-spacing:.06em; text-transform:uppercase; margin-bottom:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lootl { display:flex; flex-direction:column; gap:6px; text-align:left; }
+  .lt { --g:#8b93a7; --ga:rgba(139,147,167,.16); --gb:rgba(139,147,167,.4); display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:11px; border:1px solid var(--gb); border-left:3px solid var(--g); background:linear-gradient(90deg, var(--ga), #0b0e18e0 70%); white-space:nowrap; animation:inRight .35s both; }
+  .lt:nth-child(2) { animation-delay:.07s; } .lt:nth-child(3) { animation-delay:.14s; } .lt:nth-child(4) { animation-delay:.21s; } .lt:nth-child(5) { animation-delay:.28s; }
+  .lt i { font-style:normal; font-size:17px; width:22px; text-align:center; flex:none; } .lt span { font:600 11px var(--fnt); color:var(--mut); text-transform:uppercase; letter-spacing:.05em; flex:none; }
+  .lt b { flex:1; min-width:0; text-align:right; font:800 14px var(--fnt); color:#fff; overflow:hidden; text-overflow:ellipsis; } .lt[style] b { color:var(--g); }
+  #btResult .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #btResult .row button { white-space:nowrap; padding:0 6px; } #btResult .row .primary, #btInv[hidden] + #btHome { grid-column:1 / -1; } #btResult .row .primary { min-height:44px; }
   .icimg { width:68%; height:68%; object-fit:contain; display:block; filter:drop-shadow(0 2px 3px #0008); pointer-events:none; } .eq .icimg { width:62%; height:62%; } .eq.full .icimg { opacity:1; }
   .icbig { width:44px; height:44px; object-fit:contain; vertical-align:middle; margin-right:8px; filter:drop-shadow(0 2px 3px #0008); }
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:#ffffff22; border-radius:3px; }
@@ -609,7 +618,7 @@
         <div class="pcard right"><div class="pc-main"><b id="btName2">Противник</b><div class="hp"><i id="btHp2"></i><em id="btHpT2"></em></div></div><span class="av" id="btAv2">П</span><div class="pow">БМ <b id="btPow2">0</b> 🔥</div></div>
       </div>
       <div class="bt-bottom"><button class="primary" id="btAtk">⚔️ Атака</button><button id="btSpeed" title="скорость боя">×1</button><button id="btMute" title="звук" style="flex:none;width:54px">🔊</button><button id="btFlee">Сбежать</button></div>
-      <div id="btResult" hidden><div class="card"><h2 id="btResTitle"></h2><div id="btResText"></div><div class="row"><button class="primary" id="btAgain">Ещё бой</button><button id="btInv" hidden>🎒 В инвентарь</button><button id="btHome">Продолжить</button></div></div></div>
+      <div id="btResult" hidden><div class="card"><h2 id="btResTitle"></h2><div id="btResText"></div><div class="row"><button class="primary" id="btAgain">Ещё бой</button><button id="btInv" hidden>В инвентарь</button><button id="btHome">Продолжить</button></div></div></div>
       <div id="btLoading">Ищем соперника…</div>
     </div>
     <div id="sheetBar"><button id="btnSheetClose">← Назад</button></div>
@@ -1738,7 +1747,7 @@ function endBattle(win) {
   busy = true; (win ? Sfx.win : Sfx.lose).call(Sfx);
   if (win) { hs.cups += BATTLE.rewardCups; saveHs(); }
   $('btResTitle').textContent = win ? 'Победа!' : 'Поражение'; $('btResTitle').className = win ? 'win' : 'lose';
-  $('btResText').innerHTML = win ? '<div>Ваша награда</div><span class="rw">🏆 +' + BATTLE.rewardCups + '</span>' : '<div>Попробуйте ещё раз</div>';
+  $('btResText').innerHTML = win ? '<div class="rwt">Ваша награда</div><div class="lootl">' + lootRow('🏆', 'Кубки', '+' + BATTLE.rewardCups) + '</div>' : '<div>Попробуйте ещё раз</div>';
   $('btResult').hidden = false;
 }
 async function startBattle() {
@@ -1788,12 +1797,15 @@ async function startBattleSrv() {
   if (!r.ok) { toast(r.error === 'no_energy' ? 'Не хватает энергии' : (r.message || 'Ошибка боя')); return; }
   const B = r.data.battle, win = await showBattle(B); if (win === null) return;
   const rw = r.data.rewards, bits = [];
-  if (rw) { if (rw.coins) bits.push('🪙 +' + rw.coins); if (rw.exp) bits.push('⭐ +' + rw.exp + ' опыта'); for (const pid of rw.perks || []) { const pk = srv && srv.perks.all[pid]; bits.push('✨ Руна: ' + (pk ? pk.name : pid)); } for (const it of rw.items || []) bits.push('🎁 ' + (it.name || 'предмет') + (it.grade ? ' [' + it.grade + ']' : '')); }
+  if (rw) { if (rw.coins) bits.push(lootRow('🪙', 'Монеты', '+' + rw.coins)); if (rw.exp) bits.push(lootRow('⭐', 'Опыт', '+' + rw.exp));
+    for (const pid of rw.perks || []) { const pk = srv && srv.perks.all[pid]; bits.push(lootRow('✨', 'Руна', pk ? pk.name : pid, pk && pk.grade)); }
+    for (const it of rw.items || []) bits.push(lootRow('🎁', 'Предмет', (it.name || 'предмет').replace(/ \[.*\]/, ''), it.grade)); }
   $('btResTitle').textContent = win ? 'Победа!' : 'Поражение'; $('btResTitle').className = win ? 'win' : 'lose';
-  $('btResText').innerHTML = win ? '<div>Награда: ' + boss.name + '</div>' + bits.map(b => '<span class="rw">' + b + '</span> ').join('') : '<div>Попробуйте ещё раз</div>';
+  $('btResText').innerHTML = win ? '<div class="rwt">' + esc(boss.name) + '</div><div class="lootl">' + bits.join('') + '</div>' : '<div>Попробуйте ещё раз</div>';
   $('btInv').hidden = !(win && rw && (rw.items || []).length); $('btResult').hidden = false; $('btAtk').textContent = '⚔️ Атака';
   await srvRefresh(); srv.__t = Date.now(); renderHud();
 }
+const lootRow = (ic, label, val, grade) => '<div class="lt"' + (grade ? ' style="' + gradeStyle(grade) + '"' : '') + '><i>' + ic + '</i><span>' + label + '</span><b>' + esc(val) + '</b></div>';
 const fmtTs = ts => { const d = new Date(ts); return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); };
 async function openHist() {
   document.body.classList.add('hist'); const box = $('histList'); box.innerHTML = '<div class="empty">Загрузка…</div>';
