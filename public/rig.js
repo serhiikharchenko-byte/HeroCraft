@@ -91,6 +91,7 @@
     async itemIcon(slotId, itemId, colors, px) {
       px = px || 96; const key = [slotId, itemId, colors ? [colors.c1, colors.c2, colors.c3].join() : '', px].join('|');
       this.icons = this.icons || new Map(); if (this.icons.has(key)) return this.icons.get(key);
+      const iconM = (T, o, sc, weapon) => { const k = this.k; return [T.mf[o] * sc, -T.mf[o + 1] * sc, -T.mf[o + 2] * sc, T.mf[o + 3] * sc, T.mf[o + 4] * k, -T.mf[o + 5] * k]; };
       const p = (async () => {
         const item = this.item(slotId, itemId); if (!item || !item.parts) return null;
         const atlas = await this.atlasData(item.atlas); if (!atlas) return null; const mask = item.mask ? await this.atlasData(item.mask) : null;
@@ -101,6 +102,11 @@
         for (const [ridS, e] of Object.entries(item.parts).sort((a, b) => a[0] - b[0])) {
           const rid = +ridS, rd = R[rid]; if (!rd) continue;
           const [, , w, h] = e, pxl = crop(atlas, e); if (mask && item.colorable && cols.length) recolor(pxl, crop(mask, e), cols);
+          if (slotId === 'skindetails') {             // tattoo / scar: ink in its colour over the bare skin of the same limb, so it reads as a mark on a body
+            tint(pxl, colors && colors.c1 ? hexRgb(colors.c1) : [40, 30, 50]);
+            const bs = (this.meta.slots.find(x => x.id === 'bodyskin') || { items: [] }).items[0], be = bs && bs.parts && bs.parts[rid], batl = be && rd.kind !== 'skinned' ? await this.atlasData(bs.atlas) : null;
+            if (batl) { const bp = crop(batl, be); tint(bp, [222, 178, 148], SKIN_GAIN); const o2 = rid * 6, s0 = k / be[6]; parts.push({ cv: toCanvas(bp, be[2], be[3]), w: be[2], h: be[3], ax: be[4] / be[2], ay: 1 - be[5] / be[3], m: iconM(T, o2, s0, false) }); }
+          }
           if (rd.kind === 'skinned') {              // mesh: skin the vertices with the Idle frame-0 bones (as the player does), then draw the textured triangles
             const mesh = this.meta.meshes[rid], B = this.meta.bones.length; if (!mesh || !T.bmf || !B) return null;
             const comp = {}; for (const [bid, bind] of Object.entries(mesh.bind)) { const q = bid * 6; comp[bid] = mulAff([T.bmf[q], T.bmf[q + 1], T.bmf[q + 2], T.bmf[q + 3], T.bmf[q + 4], T.bmf[q + 5]], bind); }
@@ -121,15 +127,18 @@
           parts.push({ cv: toCanvas(pxl, w, h), w, h, ax: e[4] / w, ay: 1 - e[5] / h, m: [A, B, C, D, X, Y] });
         }
         if (!parts.length) return null;
+        const draw = flat => {
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-        for (const q of parts) if (q.mesh) { for (let i = 0; i < q.mesh.vx.length; i++) { const X = q.mesh.vx[i], Y = q.mesh.vy[i]; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; } }
+        for (const q of parts) if (q.mesh && !flat) { for (let i = 0; i < q.mesh.vx.length; i++) { const X = q.mesh.vx[i], Y = q.mesh.vy[i]; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; } }
         else for (const [u, v] of [[0, 0], [q.w, 0], [0, q.h], [q.w, q.h]]) {
+          if (q.mesh) { if (u < x0) x0 = u; if (u > x1) x1 = u; if (v < y0) y0 = v; if (v > y1) y1 = v; continue; }            // flat fallback: the texture as it is
           const lx = u - q.ax * q.w, ly = v - q.ay * q.h, X = q.m[0] * lx + q.m[2] * ly + q.m[4], Y = q.m[1] * lx + q.m[3] * ly + q.m[5];
           if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
         }
         const pad = px * 0.08, f = (px - 2 * pad) / Math.max(x1 - x0, y1 - y0, 1), ox = (px - (x1 - x0) * f) / 2, oy = (px - (y1 - y0) * f) / 2;
         const cv = document.createElement('canvas'); cv.width = cv.height = px; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
         for (const q of parts) {
+          if (q.mesh && flat) { g.setTransform(f, 0, 0, f, -x0 * f + ox, -y0 * f + oy); g.drawImage(q.cv, 0, 0); continue; }
           if (q.mesh) {
             const { vx, vy, uv, tris } = q.mesh;
             for (let t = 0; t < tris.length; t += 3) {
@@ -148,8 +157,9 @@
           g.drawImage(q.cv, -q.ax * q.w, -q.ay * q.h);
         }
         g.setTransform(1, 0, 0, 1, 0, 0); const dat = g.getImageData(0, 0, px, px).data; let solid = 0; for (let i = 3; i < dat.length; i += 4) if (dat[i] > 40) solid++;
-        if (solid < px * px * 0.02) return null;              // nothing recognisable was drawn (degenerate cloth bones...): the caller falls back to its emoji
-        return cv.toDataURL('image/png');
+        return solid < px * px * (slotId === 'skindetails' ? 0.0005 : 0.004) ? null : cv.toDataURL('image/png');          // nothing recognisable drawn (degenerate cloth bones...)
+        };
+        return draw(false) || (parts.some(q => q.mesh) ? draw(true) : null);
       })().catch(() => null);
       this.icons.set(key, p); return p;
     }
