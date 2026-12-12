@@ -348,7 +348,7 @@
   /* ===== MMO paper doll: slots in two tidy columns around the hero, square framed cells, stat tiles, vignette ===== */
   #inv { --slot:min(15.4vw, 7.1vh, 64px); --gap:calc(var(--slot) * .14); }
   #inv::before { content:''; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse 46% 34% at 50% 40%, rgba(10,12,22,0) 0 55%, rgba(8,10,20,.7) 100%), linear-gradient(rgba(9,11,20,.55), rgba(9,11,20,.35) 45%, rgba(9,11,20,.6)); }
-  #inv > * { position:absolute; } #inv > .inv-top, #inv > .eqcol, #inv > .inv-stats, #inv > .inv-panel, #inv > #invDetail, #inv > #invToast, #inv > #invWho { z-index:1; }
+  #inv > * { position:absolute; } #inv > .inv-top, #inv > .eqcol, #inv > .stbtn, #inv > .inv-stats, #inv > .inv-panel, #inv > #invDetail, #inv > #invToast, #inv > #invWho { z-index:1; }
   .eqcol { top:calc(58px + env(safe-area-inset-top)); gap:var(--gap); } .eqcol.left { left:8px; } .eqcol.right { right:8px; }
   .eq, .eq.lock { width:var(--slot); height:var(--slot); padding:0; border-radius:10px; border:1px solid #3d4764; background:linear-gradient(150deg,#262d42,#141824); box-shadow:inset 0 0 0 1px #0009, inset 0 1px 0 #ffffff16, 0 3px 8px #0007; display:flex; align-items:center; justify-content:center; overflow:visible; }
   .eq::before { content:''; position:absolute; inset:3px; border-radius:7px; border:1px solid #ffffff0d; pointer-events:none; }
@@ -449,9 +449,18 @@
   .it::after { content:''; position:absolute; left:18%; right:18%; bottom:0; height:3px; border-radius:3px 3px 0 0; background:var(--g); box-shadow:0 0 8px var(--g); opacity:.9; }
   .it .gr { border-radius:5px; box-shadow:0 1px 3px #000a; }
   .it:active { transform:scale(.95); }
-  .ped { top:35.5%; width:min(58vw,250px); height:40px; background:radial-gradient(ellipse at center, rgba(242,184,75,.3), rgba(242,184,75,.08) 55%, transparent 72%); }
+  .ped { top:44%; width:min(58vw,250px); height:40px; background:radial-gradient(ellipse at center, rgba(242,184,75,.3), rgba(242,184,75,.08) 55%, transparent 72%); }
   .ped::before { border:1px dashed rgba(255,214,130,.6); inset:0 2%; }
   .ped::after { border:1px solid rgba(255,214,130,.35); inset:6px 16%; }
+  /* characteristics button + sheet */
+  .stbtn { left:50%; top:calc(88px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:2; padding:5px 14px; border-radius:999px; font:700 11px var(--fnt); letter-spacing:.04em; color:#ffd98a; background:linear-gradient(180deg,#3a2f14e6,#1f1a0de6); border:1px solid #f2b84b88; box-shadow:0 0 12px -3px #f2b84baa, 0 3px 8px #0009; }
+  .stbtn:active { transform:translateX(-50%) scale(.96) !important; }
+  #invCard .xpb { position:relative; height:16px; border-radius:8px; background:#05070d; border:1px solid #2f3856; overflow:hidden; margin:2px 0 12px; } #invCard .xpb i { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#3b82f6,#7dd3fc); } #invCard .xpb span { position:relative; display:block; text-align:center; font:700 10px/16px var(--fnt); color:#fff; text-shadow:0 1px 2px #000; }
+  #invCard .sr { display:flex; gap:10px; align-items:flex-start; padding:7px 0; border-bottom:1px solid #ffffff10; }
+  #invCard .sr > i { width:30px; height:30px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:9px; background:#ffffff0d; border:1px solid var(--c); } #invCard .sr > i .si { width:18px; height:18px; }
+  #invCard .sr > div { flex:1; min-width:0; } #invCard .sh { display:flex; justify-content:space-between; font:700 13px var(--fnt); } #invCard .sh b { color:var(--c); font-size:15px; }
+  #invCard .sbar { height:5px; border-radius:3px; background:#05070d; margin:4px 0 3px; overflow:hidden; } #invCard .sbar i { display:block; height:100%; background:var(--c); border-radius:3px; box-shadow:0 0 8px var(--c); }
+  #invCard .sr small { font:500 10.5px var(--fnt); color:var(--mut); }
   .icimg { width:68%; height:68%; object-fit:contain; display:block; filter:drop-shadow(0 2px 3px #0008); pointer-events:none; } .eq .icimg { width:62%; height:62%; } .eq.full .icimg { opacity:1; }
   .icbig { width:44px; height:44px; object-fit:contain; vertical-align:middle; margin-right:8px; filter:drop-shadow(0 2px 3px #0008); }
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:#ffffff22; border-radius:3px; }
@@ -533,10 +542,10 @@
     <div id="inv">
       <div class="inv-top"><button id="invClose">←</button><b>Персонаж</b><span class="pw">БМ 🔥 <i id="invPow" style="font-style:normal">0</i></span></div>
       <div id="invWho" style="text-align:center;font-size:13px;opacity:.8;margin-top:-4px"></div>
+      <button id="btnStats" class="stbtn" type="button">📊 Характеристики</button>
       <div class="ped" aria-hidden="true"></div>
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
-      <div class="inv-stats" id="invStats"></div>
-      <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
+            <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
       <div id="invDetail" hidden><div class="card" id="invCard"></div></div>
       <div id="invToast"></div>
     </div>
@@ -753,9 +762,9 @@ function layout() {
     viewFull = { sc: k, x: w * 0.27 - px * k, y: h * 0.6 - py * k };       // ноги героя и основание чучела на одной линии (60% высоты)
   }
   if (document.body.classList.contains('inv')) {            // экран персонажа: герой по центру между колонками слотов
-    const k = Math.min(w * 0.46 / fw, h * 0.33 / fh) * parseFloat(el.scale.value);
+    const k = Math.min(w * 0.5 / fw, h * 0.375 / fh) * parseFloat(el.scale.value);
     const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
-    viewFull = { sc: k, x: w / 2 - px * k, y: h * 0.355 - py * k };
+    viewFull = { sc: k, x: w / 2 - px * k, y: h * 0.44 - py * k };
   }
   const f = focusRect();
   if (f) { const k = Math.min(w / f.w, h / f.h) * 0.92; viewFace = { sc: k, x: w / 2 - (f.x + f.w / 2) * k, y: h / 2 - (f.y + f.h / 2) * k }; }
@@ -1079,6 +1088,7 @@ const EQ_R = [['mainhand', 'Правая рука', '🗡️'], ['offhand', 'Л�
 const ico = (n, c) => '<svg class="si" viewBox="0 0 24 24"' + (c ? ' style="color:' + c + '"' : '') + '><use href="#i-' + n + '"/></svg>';
 const SLOT_SVG = { helmet: 'helmet', armor: 'armor', gloves: 'gloves', pants: 'pants', boots: 'boots', mainhand: 'sword', offhand: 'shield', cape: 'cape', skindetails: 'rune', amulet: 'amulet' };
 const FAM_IC = { sword: '⚔️', dagger: '🗡️', greatsword: '🗡️', shield: '🛡️', helmet: '⛑️', armor: '🥋', pants: '👖', boots: '🥾', gloves: '🧤', tattoo: '🌀', cape: '🧣', scar: '🩹', dirt: '🎨' };
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STAT_RU = { attack: 'Атака', defense: 'Защита', hp: 'Здоровье', speed: 'Скорость', crit: 'Крит', dodge: 'Уклонение' };
 const GRADE_ORDER = ['S', 'A', 'B', 'C', 'D', 'NG'];
 const INV_TABS = [['all', 'Все'], ['weapon', 'Оружие'], ['armor', 'Броня'], ['body', 'Тату']];
@@ -1125,7 +1135,17 @@ function renderInv() {
   mk(EQ_L, $('eqL')); mk(EQ_R, $('eqR'));
   const STAT_C = { attack: '#ff8a6b', defense: '#6bb6ff', hp: '#ff6b81', speed: '#ffd166', crit: '#ff9f43', dodge: '#7ee0c3' };
   const STAT_IC = { attack: ico('sword', '#ff8a6b'), defense: ico('shield', '#6bb6ff'), hp: ico('heart', '#ff6b81'), speed: ico('bolt', '#ffd166'), crit: ico('target', '#ff9f43'), dodge: ico('wind', '#7ee0c3') };
-  $('invStats').innerHTML = Object.keys(STAT_RU).map(k => '<div class="sp" style="--c:' + (STAT_C[k] || '#8b93a7') + '"><i>' + (STAT_IC[k] || '') + '</i><span>' + STAT_RU[k] + '</span><b>' + (srv.stats[k] || 0) + '</b></div>').join('');
+  const STAT_D = { attack: 'Сила удара: чем выше, тем больше урон.', defense: 'Снижает урон от каждого удара врага.', hp: 'Запас жизней: бой идёт, пока он не кончится.', speed: 'У кого выше — тот бьёт первым в раунде.', crit: 'Шанс критического удара (максимум 75%).', dodge: 'Шанс полностью избежать удара (максимум 60%).' };
+  const PCT = { crit: 1, dodge: 1 }, MAXV = { attack: 120, defense: 80, hp: 600, speed: 60, crit: 75, dodge: 60 };
+  $('btnStats').onclick = () => {
+    const P = srv.player, card = $('invCard'), pc = Math.min(100, Math.round(100 * P.exp / Math.max(1, P.expNeed)));
+    card.innerHTML = '<h3>' + esc(P.name) + '</h3><div class="sub">Уровень ' + P.level + ' · БМ ' + P.power + ' · Кубки ' + P.rating + '</div>'
+      + '<div class="xpb"><i style="width:' + pc + '%"></i><span>Опыт ' + P.exp + ' / ' + P.expNeed + '</span></div>'
+      + Object.keys(STAT_RU).map(k => { const v = srv.stats[k] || 0, w = Math.max(3, Math.min(100, Math.round(100 * v / MAXV[k])));
+        return '<div class="sr" style="--c:' + STAT_C[k] + '"><i>' + STAT_IC[k] + '</i><div><div class="sh"><span>' + STAT_RU[k] + '</span><b>' + v + (PCT[k] ? '%' : '') + '</b></div><div class="sbar"><i style="width:' + w + '%"></i></div><small>' + STAT_D[k] + '</small></div></div>'; }).join('')
+      + '<div class="row"><button id="stClose" class="primary">Закрыть</button></div>';
+    $('invDetail').hidden = false; $('stClose').onclick = () => { $('invDetail').hidden = true; };
+  };
   const tabs = $('invTabs'); tabs.innerHTML = '';
   for (const [id, name] of INV_TABS) { const b = document.createElement('button'); b.textContent = name; b.className = invTab === id && !invSlot ? 'on' : ''; b.onclick = () => { invTab = id; invSlot = null; renderInv(); }; tabs.appendChild(b); }
   let list = srv.inventory.filter(i => invSlot ? i.slots.includes(invSlot) : invTab === 'all' || tabOf(i) === invTab);
@@ -1314,7 +1334,7 @@ function drawSanctum(g, w, h) {                           // экран перс
   g.lineStyle(1, 0xffffff, 0.035);
   for (let x = -h; x < w + h; x += 26) { g.moveTo(x, 0).lineTo(x + h * 0.6, h * 0.6); }                                  // faint diagonal weave
   g.lineStyle(0);
-  const fy = h * 0.355;
+  const fy = h * 0.44;
   g.beginFill(0x000000, .35).drawEllipse(cx, fy + 4, w * 0.30, h * 0.036).endFill();
   g.beginFill(0x1a2036).drawEllipse(cx, fy, w * 0.27, h * 0.03).endFill();
   g.lineStyle(1.5, 0xf2b84b, .5).drawEllipse(cx, fy, w * 0.27, h * 0.03).lineStyle(1, 0xf2b84b, .25).drawEllipse(cx, fy, w * 0.2, h * 0.021).lineStyle(0);
