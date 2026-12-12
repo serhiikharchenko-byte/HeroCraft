@@ -40,7 +40,7 @@ async function start(tx, content, pid, now) {
 async function payout(tx, content, pid, run, keep, now) {
   const { grant } = require('./grants'); const k = keep === 1 ? 1 : keep;
   const bundle = { ...(k === 1 ? run.cons : {}), coins: Math.floor(run.coins * k), exp: Math.floor(run.exp * k), items: k === 1 ? run.items.map(i => ({ ...i })) : [], perks: k === 1 ? run.perks : [] };
-  await tx.q('DELETE FROM dungeon_runs WHERE player_id=$1', [pid]);
+  pending.delete(pid); await tx.q('DELETE FROM dungeon_runs WHERE player_id=$1', [pid]);
   const g = await grant(tx, content, pid, 'dungeon:' + pid + ':' + run.started, bundle, now);
   return g.applied;
 }
@@ -54,6 +54,7 @@ async function use(tx, content, pid, item, now) {
   const C = content.dungeon.consumables, def = C.items[item], economy = require('./economy');
   if (!def) throw new GameError('bad_item', 'Неизвестный предмет');
   await players.lock(tx, pid); const run = await getRun(tx, pid, true); if (!run) throw new GameError('no_run', 'Забег не начат', 409);
+  if (pending.has(pid)) throw new GameError('in_fight', 'Идёт бой: зелье можно выпить прямо в бою', 409);
   if (run.uses >= C.useLimit) throw new GameError('use_limit', 'Лимит предметов на забег исчерпан', 409);
   if (!((await economy.balances(tx, pid))[item] > 0)) throw new GameError('no_item', 'Нет такого предмета', 402);
   let hp = run.hp; const buffs = { ...run.buffs };
@@ -63,15 +64,47 @@ async function use(tx, content, pid, item, now) {
   await tx.q('UPDATE dungeon_runs SET hp=$1, buffs=$2, uses=uses+1 WHERE player_id=$3', [hp, JSON.stringify(buffs), pid]);
   return { used: item, healed: hp - run.hp, balances: await economy.balances(tx, pid), info: await info(tx, content, pid) };
 }
-async function fight(tx, content, pid, now) {
-  const { rollBossDrop } = require('./grants'), ach = require('./achievements'), d = content.dungeon;
-  const p = await players.lock(tx, pid); const run = await getRun(tx, pid, true); if (!run) throw new GameError('no_run', 'Забег не начат', 409);
+const pending = new Map();          // live fights not yet committed: pid -> { started, floor, id, me, foe, fi, seed, heals, res }  (in memory: a lost one is simply fought again, with the same seed while the server stays up)
+async function prepare(tx, content, pid, run) {
   const me0 = await combat.loadCombatant(tx, content, pid);
-  const maxHp = me0.stats.hp, hp = Math.max(1, Math.min(run.hp, maxHp));                          // gear may have changed since: current HP never exceeds the new max
-  const stats = { ...me0.stats, hp }; for (const [k, b] of Object.entries(run.buffs)) stats[k] = Math.round(stats[k] * (1 + b.pct / 100));          // active boosts (rage / ward)
+  const maxHp = me0.stats.hp, hp = Math.max(1, Math.min(run.hp, maxHp));
+  const stats = { ...me0.stats, hp }; for (const [k, b] of Object.entries(run.buffs)) stats[k] = Math.round(stats[k] * (1 + b.pct / 100));
   const me = { ...me0, stats, maxHp };
   const fi = floorInfo(content, run.floor), foe = { id: 'dungeon:' + fi.floor, name: fi.name, lines: fi.lines, level: fi.level, cls: null, stats: fi.stats, power: fi.power, appearance: fi.appearance, maxHp: fi.stats.hp };
-  const seed = newSeed(), res = simulate(content, me, foe, seed), id = crypto.randomUUID(), win = res.winner === 0;
+  const seed = newSeed(); return { started: run.started, floor: run.floor, id: crypto.randomUUID(), me, foe, fi, seed, heals: [], res: simulate(content, me, foe, seed) };
+}
+const liveView = (content, P) => { const snap = [P.me, P.foe].map(c => ({ id: c.id, name: c.name, lines: c.lines || null, level: c.level, cls: c.cls, stats: c.stats, power: c.power, appearance: c.appearance, maxHp: c.maxHp })); return { battle: { ...combat.publicBattle(P.id, 'dungeon', P.seed, P.res, snap), floor: P.fi.floor }, floor: P.fi.floor, live: true }; };
+async function fight(tx, content, pid, now, live) {
+  const p0 = await players.lock(tx, pid); const run0 = await getRun(tx, pid, true); if (!run0) throw new GameError('no_run', 'Забег не начат', 409);
+  let P = pending.get(pid); if (P && (P.started !== run0.started || P.floor !== run0.floor)) { pending.delete(pid); P = null; }
+  if (live) { if (!P) { P = await prepare(tx, content, pid, run0); pending.set(pid, P); } return liveView(content, P); }
+  return commit(tx, content, pid, now, P || await prepare(tx, content, pid, run0));
+}
+async function finish(tx, content, pid, now) {
+  await players.lock(tx, pid); const run = await getRun(tx, pid, true); if (!run) throw new GameError('no_run', 'Забег не начат', 409);
+  const P = pending.get(pid); if (!P || P.started !== run.started || P.floor !== run.floor) throw new GameError('no_fight', 'Бой не начат', 409);
+  pending.delete(pid); return commit(tx, content, pid, now, P);
+}
+// a potion in the middle of a live fight: re-simulate the same fight (same seed) with a heal inserted at log index `at`
+async function potion(tx, content, pid, at, now) {
+  const C = content.dungeon.consumables, economy = require('./economy');
+  await players.lock(tx, pid); const run = await getRun(tx, pid, true); if (!run) throw new GameError('no_run', 'Забег не начат', 409);
+  const P = pending.get(pid); if (!P || P.started !== run.started || P.floor !== run.floor) throw new GameError('no_fight', 'Бой не начат', 409);
+  if (!Number.isInteger(at) || at < 0 || at > P.res.log.length) throw new GameError('bad_at', 'Неверный момент', 400);
+  if (run.uses >= C.useLimit) throw new GameError('use_limit', 'Лимит предметов на забег исчерпан', 409);
+  if (!((await economy.balances(tx, pid)).potion > 0)) throw new GameError('no_item', 'Нет такого предмета', 402);
+  const heals = [...P.heals, at], res = simulate(content, P.me, P.foe, P.seed, heals), n = x => x.log.filter(e => e.t === 'heal').length;
+  if (n(res) <= n(P.res)) throw new GameError('too_late', 'Поздно или здоровье уже полное', 409);
+  await economy.debit(tx, pid, 'potion', 1, 'dungeon_use', 'run', pid + ':' + run.started + ':' + (run.uses + 1), now);
+  await tx.q('UPDATE dungeon_runs SET uses=uses+1 WHERE player_id=$1', [pid]);
+  P.heals = heals; P.res = res;
+  return { ...liveView(content, P), balances: await economy.balances(tx, pid), info: await info(tx, content, pid) };
+}
+async function commit(tx, content, pid, now, P) {
+  const { rollBossDrop } = require('./grants'), ach = require('./achievements'), d = content.dungeon;
+  const p = await players.lock(tx, pid); const run = await getRun(tx, pid, true);
+  const { me, foe, fi, seed, res } = P, maxHp = me.maxHp;
+  const id = P.id, win = res.winner === 0;
   const snap = [me, foe].map(c => ({ id: c.id, name: c.name, lines: c.lines || null, level: c.level, cls: c.cls, stats: c.stats, power: c.power, appearance: c.appearance, maxHp: c.maxHp }));
   const { saveBattle, publicBattle } = combat;
   await saveBattle(tx, content, { id, kind: 'dungeon', pid, opponent: 'dungeon:' + fi.floor, seed, snap, winner: res.winner, rounds: res.rounds, log: res.log, ts: now });
@@ -108,4 +141,4 @@ async function fight(tx, content, pid, now) {
   }
   out.info = await info(tx, content, pid); return out;
 }
-module.exports = { info, start, fight, leave, use, floorInfo };
+module.exports = { info, start, fight, finish, potion, leave, use, floorInfo };

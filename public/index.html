@@ -2345,15 +2345,35 @@ function bark(f, kind) {
   const half = e.offsetWidth / 2 + 8, x = Math.max(half, Math.min(hr.width - half, vr.left - hr.left + g.x));
   e.style.left = x + 'px'; e.style.top = Math.max(70, vr.top - hr.top + g.y - 6) + 'px'; setTimeout(() => e.remove(), 2300);
 }
+let liveB = null, liveI = 0, livePotionP = null;           // the dungeon fight being replayed (potions can still change its tail)
+function healFx(f, ev) {
+  f.hp = ev.hp[0]; setHp(0); floatText(f, '+' + ev.heal, false, true); f.flash && f.flash(260); Sfx.win && Sfx.win(); if (dgWorld) renderDgSlots();
+  sparksFx(f.baseX + f.dx, f.groundY - app.screen.height * 0.2, 1, 10, 0x7dff9a, 1);
+}
+async function livePotion() {
+  if (!liveB || livePotionP) return; const B = liveB, at = liveI + 1;
+  livePotionP = (async () => {
+    const r = await api('POST', '/api/dungeon/potion', { at }); if (!r.ok) { toast(r.message || tr('Не удалось')); return; }
+    srv.balances = r.data.balances; dgInfo = r.data.info; const nl = r.data.battle.log;
+    B.log.splice(0, B.log.length, ...nl);
+    if (liveB === B && liveI >= at) { const ev = nl[at]; if (ev && ev.t === 'heal') { healFx(fighters[0], ev); liveI++; } }          // the loop had already moved past that spot: drink right now
+  })().finally(() => { livePotionP = null; if (dgWorld) renderDgSlots(); });
+  renderDgSlots(); await livePotionP;
+}
 async function playLog(B, token) {
   const foe = fighters[1]; let low = false;
   if (foe && foe.lines) { bark(foe, 'intro'); await sleep(900); }
-  for (const ev of B.log) {
-    if (token !== battleToken) return false;
+  liveB = B; liveI = 0;
+  while (liveI < B.log.length) {
+    const ev = B.log[liveI]; if (token !== battleToken) return false;
+    if (ev.t === 'heal') { healFx(fighters[0], ev); liveI++; await sleep(380); continue; }
+    if (dgWorld) renderDgSlots();
     await strike(fighters[ev.a], fighters[1 - ev.a], ev);
     if (foe && ev.t === 'hit' && fighters[ev.a] !== foe) { const left = ev.hp[1], mx = foe.maxHp || B.fighters[1].maxHp || 1; if (left > 0 && !low && left / mx < 0.3) { low = true; bark(foe, 'low'); } else if (left > 0 && Math.random() < 0.3) bark(foe, 'hit'); }
     await sleep(260 + Math.random() * 260);                              // people do not strike on a metronome
+    liveI++;
   }
+  liveB = null;
   for (const f of fighters) if (f && f.dx && f.hp > 0 && !f.dying) { const x0 = f.dx; await tween(260, p => { f.dx = x0 * (1 - easeOut(p)); f.root.x = f.baseX + f.dx; }); f.dx = 0; }
   if (foe && foe.lines) { bark(foe, B.winner === 0 ? 'die' : 'win'); await sleep(700); }
   return token === battleToken;
@@ -2490,9 +2510,10 @@ function renderDgSlots() {
   box.hidden = false; box.innerHTML = '';
   for (const id of Object.keys(CONS)) {
     const n = srv.balances[id] || 0, b = document.createElement('button'), def = C.items[id], st = def.stat && R.buffs[def.stat];
-    b.className = st ? 'act' : ''; b.disabled = !calm || n < 1 || free < 1 || (id === 'potion' && R.hp >= R.maxHp);
+    const inFight = dgFightBusy && !!liveB && id === 'potion', hpNow = inFight && fighters[0] ? fighters[0].hp : R.hp;
+    b.className = st ? 'act' : ''; b.disabled = !(calm || inFight) || n < 1 || free < 1 || (id === 'potion' && hpNow >= R.maxHp) || (inFight && !!livePotionP);
     b.title = CONS[id].name + ' — ' + consDesc(id); b.innerHTML = '<span class="e">' + CONS[id].ic + '</span><span class="n">' + n + '</span>' + (st ? '<small>' + st.left + '×</small>' : '');
-    b.onclick = () => useCons(id); box.appendChild(b);
+    b.onclick = () => (dgFightBusy && liveB ? livePotion() : useCons(id)); box.appendChild(b);
   }
   const l = document.createElement('div'); l.className = 'lim'; l.textContent = free + '/' + R.useLimit; l.title = tr('Использований за забег'); box.appendChild(l);
 }
@@ -2547,14 +2568,17 @@ async function dgLoop(token) {
     while (token === battleToken && dgInfo.run) {
       const run = dgInfo.run, foe = dgFoes.find(f => f.floor === run.floor); if (!foe) return;
       fighters = [hero]; dgHud(foe); $('btResult').hidden = true;
-      let fp = null; const ask = () => { if (!fp) fp = api('POST', '/api/dungeon/fight'); };
+      let fp = null; const ask = () => { if (!fp) fp = api('POST', '/api/dungeon/fight', { live: true }); };
       await dgRunTo(foe.baseX - w() * sceneK * 0.52 * ((hero.size || 1) + (foe.size || 1)) / 2 * (hero.loadout().main === 'two' ? 1.4 : 1), token, p => { if (p > 0.6) ask(); });
       if (token !== battleToken) return; ask(); const r = await fp; if (token !== battleToken) return;
       if (!r.ok) { toast(r.message || tr('Ошибка боя')); backFromBattle(); return; }
-      const D = r.data, B = D.battle; hero.hp = B.fighters[0].hp; hero.maxHp = B.fighters[0].maxHp || hero.maxHp; foe.hp = B.fighters[1].hp; foe.maxHp = B.fighters[1].maxHp || foe.hp;
+      const B = r.data.battle; hero.hp = B.fighters[0].hp; hero.maxHp = B.fighters[0].maxHp || hero.maxHp; foe.hp = B.fighters[1].hp; foe.maxHp = B.fighters[1].maxHp || foe.hp;
       dgFightBusy = true; renderDgSlots(); fighters = [hero, foe]; dgPhase = 'fight'; setHp(0); setHp(1); hero.driftK = foe.driftK = 0; hero.off0 = foe.off0 = 0; hero.homeX = hero.baseX; foe.homeX = foe.baseX;
       if (!(await playLog(B, token))) return;
-      const win = B.winner === 0; await dieAnim(fighters[win ? 1 : 0]); if (token !== battleToken) return;
+      if (livePotionP) await livePotionP;
+      const fin = await api('POST', '/api/dungeon/finish'); if (token !== battleToken) return;
+      if (!fin.ok) { toast(fin.message || tr('Ошибка боя')); backFromBattle(); return; }
+      const D = fin.data, win = D.battle.winner === 0; await dieAnim(fighters[win ? 1 : 0]); if (token !== battleToken) return;
       (win ? Sfx.win : Sfx.lose).call(Sfx);
       dgInfo = D.info; srvRefresh().then(() => { srv.__t = Date.now(); renderHud(); }); dgFightBusy = false;
       if (!win || D.ended) { dgCard(D, win); return; }

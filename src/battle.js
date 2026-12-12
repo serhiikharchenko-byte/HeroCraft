@@ -1,17 +1,19 @@
 // Deterministic auto-battle. Input: two stat snapshots + seed. Output: winner + full event log (client only REPLAYS it).
 const { mulberry32 } = require('./rng');
 
-function simulate(content, a, b, seed) {
+function simulate(content, a, b, seed, heals) {          // heals: log indices at which side 0 drinks a potion (live dungeon fights); they consume no randomness, so the log before them is unchanged
   const cfg = content.economy.battle, rng = mulberry32(seed);
   const st = [a, b].map(c => (content.classes[c.cls] && content.classes[c.cls].style) || {});      // weapon style of each side (see classes.json)
   const f = [{ ...a.stats }, { ...b.stats }], hp = [f[0].hp, f[1].hp], max = [...hp], cap = [a.maxHp || f[0].hp, b.maxHp || f[1].hp];
   const spd = [0, 1].map(i => f[i].speed * (st[i].speedMul || 1));                      // two-hander: heavy swing, acts later
   const order = spd[0] === spd[1] ? (rng() < .5 ? [0, 1] : [1, 0]) : (spd[0] > spd[1] ? [0, 1] : [1, 0]);
-  const log = []; let winner = -1, round = 0;
+  const log = [], hq = (heals || []).slice().sort((x, y) => x - y); let winner = -1, round = 0;
+  const potion = (r) => { while (hq.length && log.length >= hq[0]) { hq.shift(); const h = Math.min(Math.round(cap[0] * (content.dungeon.consumables.items.potion.healPct || .4)), cap[0] - hp[0]); if (h > 0) { hp[0] += h; log.push({ r, a: 0, t: 'heal', heal: h, hp: [...hp] }); } } };
   for (round = 1; round <= cfg.maxRounds && winner < 0; round++) {
     for (const i of order) {
       const j = 1 - i;
       if (hp[0] <= 0 || hp[1] <= 0) break;
+      potion(round);
       if (rng() * 100 < f[j].dodge) { log.push({ r: round, a: i, t: 'miss', hp: [...hp] }); continue; }
       const S = st[i], D = st[j], n = S.strikes || 1, mul = S.hitMul || 1, def = f[j].defense * (1 - (S.pierce || 0)) * .5;
       const cm = cfg.critMult + ((f[i].critdmg || 0) + (S.critdmg || 0)) / 100;

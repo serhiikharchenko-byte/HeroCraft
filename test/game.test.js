@@ -456,3 +456,23 @@ test('beta reset really starts over: level, coins, items, dungeon and rating are
     assert.equal(m.player.level, 1); assert.equal(m.player.rating, T.content.economy.arena.startRating); assert.ok((m.balances.coins || 0) < 1000, 'coins ' + m.balances.coins);
   } finally { delete process.env.ALLOW_RESET; }
 });
+
+test('dungeon: a potion drunk in the middle of a live fight heals in the log, is paid once, and finish commits the same fight', async () => {
+  await mkHero(6401);
+  await T.db.q('UPDATE players SET energy=250, energy_at=$1 WHERE id=6401', [Date.now()]);
+  assert.equal((await T.call(6401, 'POST', '/api/dungeon/start', {})).ok, true);
+  assert.equal((await T.call(6401, 'POST', '/api/dungeon/finish')).error, 'no_fight');
+  const f = await T.call(6401, 'POST', '/api/dungeon/fight', { live: true }); assert.equal(f.ok, true, JSON.stringify(f));
+  assert.equal(f.data.live, true);
+  const again = await T.call(6401, 'POST', '/api/dungeon/fight', { live: true }); assert.equal(again.data.battle.id, f.data.battle.id);          // no re-rolling
+  assert.equal((await T.call(6401, 'POST', '/api/dungeon/use', { item: 'potion' })).error, 'in_fight');
+  const log = f.data.battle.log, max = f.data.battle.fighters[0].maxHp, k = log.findIndex(e => e.hp[0] < max);
+  if (k < 0) return;                                                                         // the hero never got hurt: nothing to heal
+  const before = (await T.call(6401, 'GET', '/api/me')).data.balances.potion;
+  const r = await T.call(6401, 'POST', '/api/dungeon/potion', { at: k + 1 }); assert.equal(r.ok, true, JSON.stringify(r));
+  const nl = r.data.battle.log; assert.deepEqual(nl.slice(0, k + 1), log.slice(0, k + 1));
+  assert.equal(nl[k + 1].t, 'heal'); assert.ok(nl[k + 1].heal > 0); assert.equal(r.data.balances.potion, before - 1);
+  const fin = await T.call(6401, 'POST', '/api/dungeon/finish'); assert.equal(fin.ok, true, JSON.stringify(fin));
+  assert.equal(fin.data.battle.id, f.data.battle.id); assert.equal(fin.data.battle.log.length, nl.length);
+  assert.equal((await T.call(6401, 'POST', '/api/dungeon/finish')).error, 'no_fight');
+});
