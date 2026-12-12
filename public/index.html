@@ -1868,7 +1868,7 @@ async function strikeInner(a, d, ev) {
       if (!caster) {                                                   // pull back (anticipation) -> lunge through the impact -> settle (follow-through)
         const L = kind === 'two' ? 22 : 12, B = kind === 'two' ? 9 : 5, p1 = impactAt * .5;
         const off = p < p1 ? -B * Math.sin(p / p1 * Math.PI / 2) : p < impactAt ? -B + (L + B) * easeIn((p - p1) / (impactAt - p1)) : L * (1 - .35 * easeOut((p - impactAt) / (1 - impactAt)));
-        a.root.x = a.baseX + a.dx + dir * off;
+        a.root.x = a.baseX + a.dx + dir * off * (dgWorld && a !== dgHero ? 0 : 1);      // dungeon: the enemy stays put, only the hero lunges
         squash(a, p < p1 ? -.5 * p / p1 : p < impactAt ? -.5 + 1.8 * easeIn((p - p1) / (impactAt - p1)) : 1.3 * (1 - easeOut((p - impactAt) / (1 - impactAt))));
       }
       if (!done && p >= impactAt) {
