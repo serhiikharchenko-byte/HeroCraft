@@ -618,7 +618,27 @@
   #pickStart:active:not(:disabled) { transform:translateY(3px); box-shadow:0 2px 0 #2c5a16; } #pickStart:disabled { filter:grayscale(.55) brightness(.8); cursor:default; }
   #pickStart span { -webkit-text-stroke:5px #2c5a16; paint-order:stroke fill; }
   #pick.leave { animation:pickOut .35s ease-in both; } @keyframes pickOut { to { opacity:0; transform:translateY(-14px) scale(.98); } }
-  body.picking #panel { visibility:hidden; } body.picked #classCards, body.picked #lblClass { display:none; } #secCreator { position:relative; } #btnRepick { position:absolute; right:0; top:-8px; min-height:0 !important; padding:5px 10px !important; font-size:11px !important; border-radius:14px !important; }
+  body.picking #panel { visibility:hidden; } body.picked #classCards, body.picked #lblClass { display:none; } #secCreator { position:relative; } #btnRepick { position:fixed; left:10px; top:calc(10px + env(safe-area-inset-top)); z-index:20; width:auto; min-height:0 !important; padding:5px 10px !important; font-size:11px !important; border-radius:14px !important; }
+
+  /* ===== character creator, cartoon skin (matches the pick screen) ===== */
+  body[data-mode=create] #panel { background:linear-gradient(#7a5a45, #5f4332) !important; border-top:5px solid #3b2112 !important; border-radius:22px 22px 0 0; box-shadow:0 -4px 0 #a8693a inset; padding:14px 14px 16px !important; color:#fff; }
+  body[data-mode=create] #stage { box-shadow:inset 0 -6px 0 #2a170c55; }
+  body[data-mode=create] #secCreator h3 { position:relative; display:block; width:fit-content; margin:-2px auto 12px; padding:8px 30px; border-radius:11px; border:3px solid #3b2112; background:linear-gradient(#a8693a, #8a5028 55%, #7a4421); box-shadow:0 4px 0 #2a170c, inset 0 2px 0 #d49a63aa; font:800 17px var(--fnt); letter-spacing:.04em; text-transform:uppercase; color:#fff; -webkit-text-stroke:4px #2a170c; paint-order:stroke fill; text-shadow:0 2px 0 #2a170c; }
+  body[data-mode=create] #panel .tabs { gap:8px; margin:8px 0 12px; }
+  body[data-mode=create] #panel button { border:3px solid #2a170c !important; background:linear-gradient(#b9814f, #92592d) !important; color:#fff !important; font:800 13px var(--fnt) !important; border-radius:12px !important; box-shadow:0 3px 0 #2a170c; min-height:38px; text-shadow:0 2px 0 #2a170c; }
+  body[data-mode=create] #panel button:active { transform:translateY(2px); box-shadow:0 1px 0 #2a170c; }
+  body[data-mode=create] #panel .tabs button.on, body[data-mode=create] #panel .seg button.on { background:linear-gradient(#ffe08a, #f2b84b) !important; color:#3a2208 !important; text-shadow:none; border-color:#2a170c !important; }
+  body[data-mode=create] #panel .lbl, body[data-mode=create] #panel .hint { color:#ffe9c4 !important; font:800 12px var(--fnt) !important; letter-spacing:.06em; text-transform:uppercase; text-shadow:0 2px 0 #2a170c; }
+  body[data-mode=create] #classWeapons .kit span { background:#f4e3c1 !important; color:#4a2e14 !important; border:2px solid #2a170c !important; border-radius:10px; font:800 11px var(--fnt); box-shadow:0 2px 0 #2a170c; }
+  body[data-mode=create] #panel input, body[data-mode=create] #panel select { background:#f4e3c1 !important; color:#3a2208 !important; border:3px solid #2a170c !important; border-radius:12px !important; font:700 14px var(--fnt) !important; box-shadow:inset 0 2px 0 #00000026; }
+  body[data-mode=create] #panel input::placeholder { color:#8a6a44; }
+  body[data-mode=create] #panel .step span { color:#ffe9c4 !important; font-weight:800; text-shadow:0 2px 0 #2a170c; }
+  body[data-mode=create] #panel .step button { background:linear-gradient(#8bd24a, #5aa82a) !important; border-color:#1c4a10 !important; box-shadow:0 3px 0 #1c4a10; border-radius:50% !important; min-width:38px; padding:0; }
+  body[data-mode=create] .sw i { width:32px; height:32px; border:3px solid #2a170c; box-shadow:0 2px 0 #2a170c; } body[data-mode=create] .sw i.on { outline:3px solid #fff; outline-offset:1px; }
+  body[data-mode=create] #btnRandomHero { background:linear-gradient(#5fb6ff, #2f7fd6) !important; border-color:#12356a !important; box-shadow:0 3px 0 #12356a; }
+  body[data-mode=create] #panel button.primary, body[data-mode=create] #btnDone { background:linear-gradient(#8bd24a, #5aa82a) !important; border:4px solid #2c5a16 !important; box-shadow:0 5px 0 #2c5a16, inset 0 2px 0 #c8f08a99 !important; color:#fff !important; font:800 20px var(--fnt) !important; text-transform:uppercase; -webkit-text-stroke:4px #2c5a16; paint-order:stroke fill; text-shadow:0 2px 0 #2c5a16 !important; min-height:48px; }
+  body[data-mode=create] #btnRepick { background:linear-gradient(#e0568f, #a82a63) !important; border-color:#6d1440 !important; box-shadow:0 3px 0 #6d1440 !important; }
+  body[data-mode=create] #nickMsg { font-weight:700; text-shadow:0 1px 0 #0008; } body[data-mode=create] #nickBox { margin-top:10px; }
   body[data-mode=boot] #panel, body[data-mode=boot] .mode-create { visibility:hidden; }
 </style>
 </head>
