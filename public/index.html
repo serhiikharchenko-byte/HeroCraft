@@ -619,6 +619,7 @@
 
   /* ===== character creator, cartoon skin (matches the pick screen) ===== */
   body[data-mode=create] #panel { background:linear-gradient(#7a5a45, #5f4332) !important; border-top:5px solid #3b2112 !important; border-radius:22px 22px 0 0; box-shadow:0 -4px 0 #a8693a inset; padding:14px 14px 16px !important; color:#fff; }
+  body.home:not(.inv) #stage { background:url(assets/bg/forest.png) center bottom / auto 130% no-repeat, #1fbf9f; }          /* home: the same flat forest, enlarged so the horizon sits above the heroes' feet */
   body[data-mode=create] #stage { box-shadow:inset 0 -6px 0 #2a170c55; background:url(assets/bg/forest.png) center bottom / cover no-repeat, #1fbf9f; }
   body[data-mode=create] #secCreator h3 { position:relative; display:block; width:fit-content; margin:-2px auto 12px; padding:8px 30px; border-radius:11px; border:3px solid #3b2112; background:linear-gradient(#a8693a, #8a5028 55%, #7a4421); box-shadow:0 4px 0 #2a170c, inset 0 2px 0 #d49a63aa; font:800 17px var(--fnt); letter-spacing:.04em; text-transform:uppercase; color:#fff; -webkit-text-stroke:4px #2a170c; paint-order:stroke fill; text-shadow:0 2px 0 #2a170c; }
   body[data-mode=create] #panel .tabs { gap:8px; margin:8px 0 12px; }
@@ -1047,7 +1048,7 @@ function layout() {
   ground.clear();
   if (manifest && manifest.pivot) ground.beginFill(0x000000, .32).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.17, fw * 0.028).endFill().beginFill(0x000000, .22).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.11, fw * 0.016).endFill();       // contact shadow
   applyView();
-  if (battleOn) layoutBattle(); else { const cr = document.body.dataset.mode === 'create'; homeBg.visible = !cr; if (!cr) drawTown(homeBg, w, h); }          // creator: the painted forest backdrop (CSS) instead of the town
+  if (battleOn) layoutBattle(); else { const bd = document.body, cr = bd.dataset.mode === 'create' || (bd.classList.contains('home') && !bd.classList.contains('inv')); homeBg.visible = !cr; if (!cr) drawTown(homeBg, w, h); }          // creator: the painted forest backdrop (CSS) instead of the town
 }
 
 function applyView() {
