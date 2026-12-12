@@ -650,7 +650,7 @@
 <div id="boot"><div class="embers" id="bootEmb"></div>
   <div class="logo"><svg class="mark" viewBox="0 0 64 72" aria-hidden="true"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#d9891a"/></linearGradient></defs><path d="M32 3l25 8v22c0 16-10 27-25 36C17 60 7 49 7 33V11z" fill="#1a1e3a" stroke="url(#bg1)" stroke-width="3" stroke-linejoin="round"/><path d="M20 20l24 24M44 20L20 44" stroke="url(#bg1)" stroke-width="4.5" stroke-linecap="round"/><path d="M17 17l6 2-4 4zM47 17l-6 2 4 4z" fill="url(#bg1)"/><circle cx="32" cy="32" r="4" fill="#1a1e3a" stroke="url(#bg1)" stroke-width="2.5"/></svg>
     <div class="bt">HeroCraft</div><div class="bs"><i></i><span id="bootSub">Загрузка</span><i></i></div></div>
-  <div class="fig" id="bootFig"><div class="floor"></div></div>
+  <div class="fig" id="bootFig"></div>
   <div class="load"><div class="bar"><i></i></div><div class="pc2"><span class="bm" id="bootMsg"></span><b id="bootPct">0%</b></div></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-best" viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></symbol>
@@ -880,7 +880,7 @@ const Boot = (() => {
   const el = $('boot'); if (!el) return { set() {}, finish() {} };
   let target = 0.06, shown = 0, done = false, intro = null, last = performance.now(); $('bootSub').textContent = tr('Загрузка');
   let own = null; try { own = localStorage.getItem('hc_boot_hero2'); } catch (e) { }
-    if (own) { const f = $('bootFig'); f.classList.add('has'); for (const [id, cls] of [['bootG', 'ghost'], ['bootF', 'fill']]) { const im = document.createElement('img'); im.className = cls; im.id = id; im.src = own; im.alt = ''; f.insertBefore(im, f.firstChild); } const sc = document.createElement('div'); sc.className = 'scan'; f.appendChild(sc); }          // only a returning player sees a hero (their own); a newcomer sees just the logo
+    if (own) { const f = $('bootFig'); f.classList.add('has'); for (const [id, cls] of [['bootF', 'fill']]) { const im = document.createElement('img'); im.className = cls; im.id = id; im.src = own; im.alt = ''; f.insertBefore(im, f.firstChild); } const sc = document.createElement('div'); sc.className = 'scan'; f.appendChild(sc); }          // only a returning player sees a hero (their own); a newcomer sees just the logo
   for (let i = 0; i < 16; i++) { const e = document.createElement('span'); e.style.cssText = '--x:' + (Math.random() * 100).toFixed(1) + '%;--s:' + (2 + Math.random() * 3).toFixed(1) + 'px;--d:' + (5 + Math.random() * 5).toFixed(1) + 's;--w:-' + (Math.random() * 8).toFixed(1) + 's;--dx:' + ((Math.random() - .5) * 90).toFixed(0) + 'px'; $('bootEmb').appendChild(e); }
   const msgs = [[0, tr('Куём доспехи…')], [.35, tr('Точим мечи…')], [.65, tr('Будим героя…')], [.9, tr('Почти готово…')]];
   function frame(now) {
