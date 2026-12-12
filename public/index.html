@@ -628,7 +628,8 @@
   #chat { display:none; position:absolute; inset:0; z-index:5; flex-direction:column; padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom)); font-family:var(--fnt); background:linear-gradient(#0d1224,#080b16); color:var(--txt); }
   body.chat #chat { display:flex; } body.chat #home { display:none; }
   body.home .topbar .cur { gap:5px; } body.home .cur .pill { min-height:26px; position:relative; overflow:hidden; }
-  #energyBox { cursor:default; } #energyBox #enBar { position:absolute; left:0; bottom:0; height:3px; width:0; background:linear-gradient(90deg,#f2b84b,#ffd978); transition:width .3s; } #energyBox small { display:none; }
+  .enrow { display:flex; align-items:center; gap:6px; margin-top:5px; } .enrow .si { width:13px; height:13px; color:#ffd166; flex:none; } .enrow .eb { position:relative; flex:1; height:12px; border-radius:6px; background:#05070d; overflow:hidden; border:1px solid #ffffff1a; } .enrow .eb i { display:block; height:100%; width:0; background:linear-gradient(90deg,#f2b84b,#ffd978); transition:width .3s; } .enrow .eb em { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:800 9px/1 var(--fnt); font-style:normal; color:#fff; text-shadow:0 0 3px #000,0 1px 1px #000; } .enrow small { display:none; }
+  #gramBox { cursor:pointer; }
   #profile { display:none; position:absolute; inset:0; z-index:5; flex-direction:column; padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom)); font-family:var(--fnt); background:linear-gradient(#0d1224,#080b16); color:var(--txt); overflow:auto; }
   body.profile #profile { display:flex; } body.profile #home { display:none; }
   #profile .top { display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:16px; font-weight:700; } #profile .top b { flex:1; } #profile .top button { flex:none; width:36px; height:36px; font:18px var(--fnt); background:var(--glass); color:var(--txt); border:1px solid var(--hair); border-radius:10px; padding:0; }
@@ -716,6 +717,7 @@
 <symbol id="i-league" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5v-6z" style="fill:currentColor;fill-opacity:.22"/><path d="M12 7.5l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" style="fill:currentColor;stroke:none"/></symbol>
 <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1-3-5-3.5-5-1.5S10 7 12 7zM12 7c1-3 5-3.5 5-1.5S14 7 12 7z"/></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-gram" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#2b8cff"/><path d="M12 6.2l-4.6 8.3h3.4V18l4.8-8.4h-3.6z" fill="#fff"/></symbol>
 <symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/></symbol>
 <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10c0-1 1.1-1.6 2.5-1.6s2.5.6 2.5 1.6-1.1 1.4-2.5 1.8-2.5.8-2.5 1.8 1.1 1.6 2.5 1.6 2.5-.6 2.5-1.6"/></symbol>
 <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4l-2 6 5 11 5-11-2-6"/></symbol>
@@ -809,12 +811,13 @@
             <div class="l1"><b id="hdName">Герой</b><span class="bm"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span id="hdPower">0</span></span></div>
             <div class="l2" id="hdRank" role="button" title="Рейтинг"><span class="lg" id="hdLg"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg><span id="hdLeague">Бронза</span></span><span class="cp"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg><span id="hdCups">0</span></span></div>
             <div class="xpb2"><i id="hdXp"></i></div>
+            <div class="enrow" id="energyBox" title="Энергия"><svg class="si" viewBox="0 0 24 24"><use href="#i-bolt"/></svg><div class="eb"><i id="enBar"></i><em id="enTxt">0 / 0</em></div><small id="enTimer"></small></div>
           </div>
         </div>
         <div class="cur">
           <div class="pill"><svg class="si" style="color:#f2b84b" viewBox="0 0 24 24"><use href="#i-coin"/></svg><b id="hdCoins">0</b></div>
           <div class="pill"><svg class="si" style="color:#7dd3fc" viewBox="0 0 24 24"><use href="#i-gem"/></svg><b id="hdBal">0</b></div>
-          <div class="pill" id="energyBox" title="Энергия"><svg class="si" style="color:#ffd166" viewBox="0 0 24 24"><use href="#i-bolt"/></svg><b id="enTxt">0 / 0</b><i id="enBar"></i><small id="enTimer"></small></div>
+          <div class="pill" id="gramBox" role="button" title="GRAM"><svg class="si" viewBox="0 0 24 24"><use href="#i-gram"/></svg><b id="hdGram">0</b></div>
         </div>
       </div>
       <div class="amb" aria-hidden="true"></div>
@@ -1544,7 +1547,7 @@ function renderHud() {
   $('enBar').style.width = en / E.max * 100 + '%'; $('enTxt').textContent = en + ' / ' + E.max;
   $('enTimer').textContent = en >= E.max ? '' : tr('+1 через ') + (E.regenSec - Math.floor((Date.now() - energyAt()) / 1000) % E.regenSec) + tr(' с');
   $('battleCost').innerHTML = '<svg class="si" viewBox="0 0 24 24"><use href="#i-bolt"/></svg>' + cost; $('btnBattle').classList.toggle('low', en < cost);
-  numTo($('hdCups'), P.rating); numTo($('hdCoins'), srv.balances.coins || 0); numTo($('hdBal'), srv.balances.gems || 0);
+  numTo($('hdCups'), P.rating); numTo($('hdCoins'), srv.balances.coins || 0); numTo($('hdBal'), srv.balances.gems || 0); numTo($('hdGram'), srv.balances.gram || 0);
   const a = accrued(), b = $('btnCollect'), C = srv.collect, sec = afkSec(), full = sec >= C.capSec;
   b.textContent = a > 0 ? tr('Забрать +') + a : tr('Забрать'); b.classList.toggle('ready', a > 0);
   $('afkRate').textContent = '+' + Math.round(C.perSec * 60) + tr(' / мин'); $('afkBar').style.width = Math.min(100, 100 * sec / C.capSec) + '%'; $('afkCard').classList.toggle('full', full);
@@ -1576,6 +1579,7 @@ function renderProfile() {
   box.appendChild(sup);
   const v = document.createElement('div'); v.className = 'pfVer'; v.textContent = 'HeroCraft · v' + (srv.contentVersion || '1'); box.appendChild(v);
 }
+$('gramBox').onclick = () => toast(tr('Подключение TON — скоро'));
 $('pfClose').onclick = () => document.body.classList.remove('profile');
 
 // ------------------------------------------------------------------ global chat
