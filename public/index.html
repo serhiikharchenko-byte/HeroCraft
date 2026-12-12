@@ -637,7 +637,7 @@ function applyTints() {
 function usePortrait() { return !!(manifest && manifest.portrait && manifest.portrait.focus && !manifest.portrait.rig && zoomT > 0.4); }
 function applyFrame() {
   if (!manifest || !anim) return;
-  if (isRig()) { el.hud.textContent = anim.name + '  ·  rig'; return; }
+  if (isRig()) { el.hud.textContent = anim.name + '  ·  rig'; rigRebuildSoon(); return; }       // colour previews / selection changes call applyFrame: rebuild only if the look changed
   const anySolo = [...entries.values()].some(x => x.solo);
   const portrait = usePortrait(); portraitShown = portrait;
   const f = portrait ? manifest.portrait.focus : null;
