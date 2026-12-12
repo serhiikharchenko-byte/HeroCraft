@@ -382,6 +382,8 @@
   .eqcol.left .eq::after { left:100%; } .eqcol.right .eq::after { right:100%; transform:scaleX(-1); }
   .eq.full { border-color:var(--g); background:radial-gradient(110% 100% at 50% 30%, var(--ga), #0b0e18f0 80%); }
   .eq:not(.full):not(.lock) .ic { color:#59638a; opacity:.75; filter:none; }
+  .eq:not(.full):not(.lock) small { display:block; position:absolute; left:2px; right:2px; bottom:4px; max-width:none; text-align:center; font:600 8px/1 var(--fnt); color:#8d96b8; opacity:.9; }
+  .eq:not(.full):not(.lock) { justify-content:flex-start; padding-top:6px; } .eq:not(.full):not(.lock) .icimg { width:52%; height:52%; } .eq:not(.full):not(.lock) .ic .si { width:calc(var(--slot) * .36); height:calc(var(--slot) * .36); }
   .eq.lock { opacity:.5; border-style:dashed; }
   .eq .gr { right:-5px; top:-6px; border-radius:6px; box-shadow:0 2px 4px #000a; }
   .inv-panel { background:linear-gradient(180deg,#1b2034,#0d101b); border-top:1px solid #f2b84b55; box-shadow:0 -12px 34px #000c, 0 -1px 0 #f2b84b22; padding-top:16px; }
