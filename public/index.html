@@ -345,6 +345,30 @@
   .eq .gr { right:-3px; top:-5px; min-width:0; height:auto; padding:2px 4px; border:0; border-radius:6px; background:var(--g); color:#10131a; font:800 8px/1 var(--fnt); line-height:1; }
   #btnReset { flex:none; width:100%; min-height:34px; margin-top:8px; background:none !important; border:1px dashed #ff8b8b66 !important; color:#ff9a9a !important; font:600 12px var(--fnt) !important; border-radius:10px; box-shadow:none !important; }
   #btnReset[hidden] { display:none; }
+  /* ===== MMO paper doll: slots in two tidy columns around the hero, square framed cells, stat tiles, vignette ===== */
+  #inv { --slot:min(15.4vw, 7.1vh, 64px); --gap:calc(var(--slot) * .14); }
+  #inv::before { content:''; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse 46% 34% at 50% 40%, rgba(10,12,22,0) 0 55%, rgba(8,10,20,.7) 100%), linear-gradient(rgba(9,11,20,.55), rgba(9,11,20,.35) 45%, rgba(9,11,20,.6)); }
+  #inv > * { position:absolute; } #inv > .inv-top, #inv > .eqcol, #inv > .inv-stats, #inv > .inv-panel, #inv > #invDetail, #inv > #invToast, #inv > #invWho { z-index:1; }
+  .eqcol { top:calc(58px + env(safe-area-inset-top)); gap:var(--gap); } .eqcol.left { left:8px; } .eqcol.right { right:8px; }
+  .eq, .eq.lock { width:var(--slot); height:var(--slot); padding:0; border-radius:10px; border:1px solid #3d4764; background:linear-gradient(150deg,#262d42,#141824); box-shadow:inset 0 0 0 1px #0009, inset 0 1px 0 #ffffff16, 0 3px 8px #0007; display:flex; align-items:center; justify-content:center; overflow:visible; }
+  .eq::before { content:''; position:absolute; inset:3px; border-radius:7px; border:1px solid #ffffff0d; pointer-events:none; }
+  .eq .ic { position:static; font-size:calc(var(--slot) * .42); opacity:.3; filter:grayscale(1); } .eq.full .ic { opacity:1; filter:none; }
+  .eq .icimg { width:76%; height:76%; max-width:none; object-fit:contain; }
+  .eq small { display:none; }
+  .eq.full { border-color:var(--gb); border-bottom-width:1px; background:radial-gradient(100% 100% at 50% 35%, var(--ga), rgba(14,17,26,.9) 85%); box-shadow:inset 0 0 0 1px #0009, 0 0 14px -3px var(--gb), 0 3px 8px #0007; }
+  .eq .gr { right:-4px; top:-5px; }
+  .eq.lock { opacity:.55; } .eq.lock .ic { opacity:.6; filter:none; font-size:calc(var(--slot) * .34); }
+  .eq.sel { outline:2px solid var(--gold); outline-offset:2px; }
+  .inv-stats { left:calc(var(--slot) + 22px); right:calc(var(--slot) + 22px); top:auto; bottom:calc(49% + 8px); display:grid; grid-template-columns:repeat(3,1fr); gap:5px; justify-content:stretch; }
+  .inv-stats .sp { background:rgba(12,15,25,.78); border:1px solid var(--hair); border-radius:10px; padding:3px 4px 4px; display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; align-items:center; column-gap:4px; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  .inv-stats .sp i { grid-row:1 / 3; font-style:normal; font-size:15px; } .inv-stats .sp span { background:none; border:0; padding:0; border-radius:0; font:600 8.5px/1 var(--fnt); color:var(--mut); text-transform:uppercase; letter-spacing:.04em; } .inv-stats .sp b { font:800 14px/1.1 var(--fnt); color:#fff; font-variant-numeric:tabular-nums; }
+  .inv-panel { top:51%; background:linear-gradient(#1a1f2f,#10131d); border-top:1px solid #3d4764; }
+  .inv-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; }
+  .it { aspect-ratio:1; border-radius:10px; border:1px solid var(--gb); border-bottom:1px solid var(--gb); justify-content:center; padding:0; background:radial-gradient(100% 100% at 50% 30%, var(--ga), rgba(14,17,26,.9) 85%); box-shadow:inset 0 0 0 1px #0009, 0 2px 6px #0006; }
+  .it::before { content:''; position:absolute; inset:3px; border-radius:7px; border:1px solid #ffffff0d; pointer-events:none; }
+  .it .ic { top:0; bottom:0; font-size:26px; } .it .icimg { height:76%; max-width:76%; } .it small { display:none; }
+  .it.on { box-shadow:inset 0 0 0 1px #0009, 0 0 0 1px var(--g), 0 0 12px -2px var(--gb); }
+  .it .gr { left:3px; top:3px; } .it .mk { right:3px; top:3px; width:15px; height:15px; line-height:15px; font-size:9px; } .it .newb { right:3px; top:3px; } .it .dots { left:4px; bottom:4px; }
   .icimg { width:68%; height:68%; object-fit:contain; display:block; filter:drop-shadow(0 2px 3px #0008); pointer-events:none; } .eq .icimg { width:62%; height:62%; } .eq.full .icimg { opacity:1; }
   .icbig { width:44px; height:44px; object-fit:contain; vertical-align:middle; margin-right:8px; filter:drop-shadow(0 2px 3px #0008); }
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:#ffffff22; border-radius:3px; }
@@ -626,9 +650,9 @@ function layout() {
     viewFull = { sc: k, x: w * 0.27 - px * k, y: h * 0.6 - py * k };       // ноги героя и основание чучела на одной линии (60% высоты)
   }
   if (document.body.classList.contains('inv')) {            // экран персонажа: герой по центру между колонками слотов
-    const k = Math.min(w * 0.5 / fw, h * 0.36 / fh) * parseFloat(el.scale.value);
+    const k = Math.min(w * 0.46 / fw, h * 0.285 / fh) * parseFloat(el.scale.value);
     const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
-    viewFull = { sc: k, x: w / 2 - px * k, y: h * 0.40 - py * k };
+    viewFull = { sc: k, x: w / 2 - px * k, y: h * 0.355 - py * k };
   }
   const f = focusRect();
   if (f) { const k = Math.min(w / f.w, h / f.h) * 0.92; viewFace = { sc: k, x: w / 2 - (f.x + f.w / 2) * k, y: h / 2 - (f.y + f.h / 2) * k }; }
@@ -939,7 +963,7 @@ $('btnSheetClose').onclick = () => document.body.classList.remove('sheet');
 
 // ------------------------------------------------------------------ экран персонажа: экипировка + инвентарь (данные только с сервера)
 const EQ_L = [['helmet', 'Шлем', '⛑️'], ['armor', 'Броня', '🥋'], ['gloves', 'Перчатки', '🧤'], ['pants', 'Штаны', '👖'], ['boots', 'Сапоги', '🥾']];
-const EQ_R = [['mainhand', 'Правая рука', '🗡️'], ['offhand', 'Левая рука', '🛡️'], ['cape', 'Плащ', '🧣'], ['skindetails', 'Тату', '🌀']];
+const EQ_R = [['mainhand', 'Правая рука', '🗡️'], ['offhand', 'Левая рука', '🛡️'], ['cape', 'Плащ', '🧣'], ['skindetails', 'Тату', '🌀'], ['amulet', 'Амулет', '📿', true]];
 const FAM_IC = { sword: '⚔️', dagger: '🗡️', greatsword: '🗡️', shield: '🛡️', helmet: '⛑️', armor: '🥋', pants: '👖', boots: '🥾', gloves: '🧤', tattoo: '🌀', cape: '🧣', scar: '🩹', dirt: '🎨' };
 const STAT_RU = { attack: 'Атака', defense: 'Защита', hp: 'Здоровье', speed: 'Скорость', crit: 'Крит', dodge: 'Уклонение' };
 const GRADE_ORDER = ['S', 'A', 'B', 'C', 'D', 'NG'];
@@ -976,15 +1000,17 @@ function renderInv() {
   $('btnReset').hidden = !srv.canReset;
   $('invPow').textContent = srv.player.power;
   $('invWho').textContent = srv.player.name + (srv.player.tgName ? '  ·  Telegram: ' + srv.player.tgName : '');
-  const mk = (list, box) => { box.innerHTML = ''; for (const [slot, label, ic] of list) {
+  const mk = (list, box) => { box.innerHTML = ''; for (const [slot, label, ic, locked] of list) {
+    if (locked) { const l = document.createElement('button'); l.className = 'eq lock'; l.disabled = true; l.title = label + ' (скоро)'; l.innerHTML = '<span class="ic">🔒</span>'; box.appendChild(l); continue; }
     const it = invOf(slot), b = document.createElement('button'); b.className = 'eq' + (it ? ' full' : '') + (invSlot === slot ? ' sel' : '');
     if (it) gradeVars(b, it.grade);
-    b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ic) + '</span><small>' + (it ? it.name.replace(/ \[.*\]/, '') : label) + '</small>' + (it && it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '');
+    b.title = it ? it.name : label; b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ic) + '</span><small>' + (it ? it.name.replace(/ \[.*\]/, '') : label) + '</small>' + (it && it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '');
     b.onclick = () => { if (it) showItem(it, slot); else { invSlot = invSlot === slot ? null : slot; renderInv(); } };
     if (it) putIcon(b, it, slot, 72);
     box.appendChild(b); } };
   mk(EQ_L, $('eqL')); mk(EQ_R, $('eqR'));
-  $('invStats').innerHTML = Object.keys(STAT_RU).map(k => '<span>' + STAT_RU[k] + ' <em>' + (srv.stats[k] || 0) + '</em></span>').join('');
+  const STAT_IC = { attack: '⚔️', defense: '🛡️', hp: '❤️', speed: '⚡', crit: '🎯', dodge: '💨' };
+  $('invStats').innerHTML = Object.keys(STAT_RU).map(k => '<div class="sp"><i>' + (STAT_IC[k] || '') + '</i><span>' + STAT_RU[k] + '</span><b>' + (srv.stats[k] || 0) + '</b></div>').join('');
   const tabs = $('invTabs'); tabs.innerHTML = '';
   for (const [id, name] of INV_TABS) { const b = document.createElement('button'); b.textContent = name; b.className = invTab === id && !invSlot ? 'on' : ''; b.onclick = () => { invTab = id; invSlot = null; renderInv(); }; tabs.appendChild(b); }
   let list = srv.inventory.filter(i => invSlot ? i.slots.includes(invSlot) : invTab === 'all' || tabOf(i) === invTab);
@@ -994,7 +1020,7 @@ function renderInv() {
   for (const it of list) {
     const d = document.createElement('div'); d.className = 'it' + (it.equipped ? ' on' : ''); gradeVars(d, it.grade);
     const dots = it.colors ? '<span class="dots">' + [it.colors.c1, it.colors.c2, it.colors.c3].filter(Boolean).map(c => '<i style="background:' + c + '"></i>').join('') + '</span>' : '';
-    d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span><small>' + it.name.replace(/ \[.*\]/, '') + '</small>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '');
+    d.title = it.name; d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '');
     if ((it.serial || 0) > invSeen() && !it.equipped) d.insertAdjacentHTML('beforeend', '<span class="newb">NEW</span>');
     putIcon(d, it, null, 96);
     d.onclick = () => showItem(it, null); grid.appendChild(d);
