@@ -82,7 +82,7 @@
   @keyframes hit { 0%{translate:0 0} 30%{translate:-4px 0} 65%{translate:3px 0} 100%{translate:0 0} }      /* a tiny shake: tilting the whole canvas swelled its bounding box by ~10% and swung the goblin's head sideways */
   .dummy button { width:100%; }
   .dummy .acc { margin-top:2px; }
-  .bottomnav { position:absolute; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(4,1fr); padding-bottom:env(safe-area-inset-bottom); }
+  .bottomnav { position:absolute; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(5,1fr); padding-bottom:env(safe-area-inset-bottom); }
   .bottomnav button { border:0; border-radius:0; background:none; }
   .bottomnav button:last-child { border-right:0; }
   #toast { position:absolute; left:50%; transform:translateX(-50%); opacity:0; transition:opacity .25s; pointer-events:none; white-space:nowrap; }
@@ -627,6 +627,18 @@
   /* ===== chat ===== */
   #chat { display:none; position:absolute; inset:0; z-index:5; flex-direction:column; padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom)); font-family:var(--fnt); background:linear-gradient(#0d1224,#080b16); color:var(--txt); }
   body.chat #chat { display:flex; } body.chat #home { display:none; }
+  body.home .topbar .cur { gap:5px; } body.home .cur .pill { min-height:26px; position:relative; overflow:hidden; }
+  #energyBox { cursor:default; } #energyBox #enBar { position:absolute; left:0; bottom:0; height:3px; width:0; background:linear-gradient(90deg,#f2b84b,#ffd978); transition:width .3s; } #energyBox small { display:none; }
+  #profile { display:none; position:absolute; inset:0; z-index:5; flex-direction:column; padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom)); font-family:var(--fnt); background:linear-gradient(#0d1224,#080b16); color:var(--txt); overflow:auto; }
+  body.profile #profile { display:flex; } body.profile #home { display:none; }
+  #profile .top { display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:16px; font-weight:700; } #profile .top b { flex:1; } #profile .top button { flex:none; width:36px; height:36px; font:18px var(--fnt); background:var(--glass); color:var(--txt); border:1px solid var(--hair); border-radius:10px; padding:0; }
+  .pfCard { display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; background:var(--glass); border:1px solid var(--hair); margin-bottom:12px; }
+  .pfCard .pa { width:52px; height:52px; border-radius:50%; background:#2a3254; display:flex; align-items:center; justify-content:center; font:800 22px var(--fnt); border:2px solid #f2b84b88; } .pfCard b { display:block; font-size:16px; } .pfCard small { color:var(--mut); font-size:12px; }
+  .pfH { font:700 11px var(--fnt); letter-spacing:.08em; text-transform:uppercase; color:var(--mut); margin:6px 4px 6px; }
+  .pfRow { display:flex; align-items:center; gap:10px; min-height:48px; padding:6px 12px; border-radius:12px; background:var(--glass); border:1px solid var(--hair); margin-bottom:8px; } .pfRow > span { flex:1; font-size:14px; font-weight:600; }
+  .pfSeg { display:flex; gap:4px; padding:3px; border-radius:10px; background:#05070dcc; } .pfSeg button { min-width:46px; height:32px; padding:0 10px; border:0; border-radius:8px; background:transparent; color:#8d96b8; font:700 12px var(--fnt); } .pfSeg button.on { background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; }
+  .pfBtn { width:100%; min-height:48px; border-radius:12px; border:1px solid #f2b84b66; background:#f2b84b1c; color:#ffd98a; font:700 14px var(--fnt); margin-bottom:8px; } .pfVer { text-align:center; color:var(--mut); font-size:11px; margin-top:auto; padding-top:10px; }
+
   #chat .top { display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:16px; font-weight:700; } #chat .top b { flex:1; } #chat .top button { flex:none; width:36px; height:36px; font:18px var(--fnt); background:var(--glass); color:var(--txt); border:1px solid var(--hair); border-radius:10px; padding:0; }
   #chatOn { font:600 11px var(--fnt); color:var(--mut); }
   #chatList { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:7px; padding:4px 2px 8px; -webkit-overflow-scrolling:touch; }
@@ -703,6 +715,7 @@
 <symbol id="i-best" viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></symbol>
 <symbol id="i-league" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5v-6z" style="fill:currentColor;fill-opacity:.22"/><path d="M12 7.5l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" style="fill:currentColor;stroke:none"/></symbol>
 <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1-3-5-3.5-5-1.5S10 7 12 7zM12 7c1-3 5-3.5 5-1.5S14 7 12 7z"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/></symbol>
 <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10c0-1 1.1-1.6 2.5-1.6s2.5.6 2.5 1.6-1.1 1.4-2.5 1.8-2.5.8-2.5 1.8 1.1 1.6 2.5 1.6 2.5-.6 2.5-1.6"/></symbol>
 <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4l-2 6 5 11 5-11-2-6"/></symbol>
@@ -786,6 +799,7 @@
     <div id="dg"><div class="top"><button id="dgClose">←</button><b>Подземелье</b><span id="dgBest"></span></div><div id="dgBody"></div></div>
     <div id="chat"><div class="top"><button id="chatClose" type="button">←</button><b>Чат</b><span id="chatOn"></span></div><div id="chatList"></div>
       <form id="chatForm" autocomplete="off"><input id="chatIn" maxlength="200" placeholder="Написать в чат…" enterkeyhint="send"><button id="chatSend" type="submit" aria-label="Send">➤</button></form><div id="chatErr"></div></div>
+    <div id="profile"><div class="top"><button id="pfClose" type="button">←</button><b id="pfTitle"></b></div><div id="pfBody"></div></div>
     <div id="hist"><div class="top"><button id="histClose">←</button><b>Записи боёв</b></div><div id="histList"></div></div>
     <div id="home">
       <div class="topbar">
@@ -800,10 +814,9 @@
         <div class="cur">
           <div class="pill"><svg class="si" style="color:#f2b84b" viewBox="0 0 24 24"><use href="#i-coin"/></svg><b id="hdCoins">0</b></div>
           <div class="pill"><svg class="si" style="color:#7dd3fc" viewBox="0 0 24 24"><use href="#i-gem"/></svg><b id="hdBal">0</b></div>
+          <div class="pill" id="energyBox" title="Энергия"><svg class="si" style="color:#ffd166" viewBox="0 0 24 24"><use href="#i-bolt"/></svg><b id="enTxt">0 / 0</b><i id="enBar"></i><small id="enTimer"></small></div>
         </div>
       </div>
-      <button id="langSw" class="chip" type="button" aria-label="Language"></button>
-      <div class="energy chip" id="energyBox"><span class="ei"><svg class="si" viewBox="0 0 24 24"><use href="#i-bolt"/></svg></span><div class="eb"><i id="enBar"></i><em id="enTxt">0/0</em></div><small id="enTimer"></small></div>
       <div class="amb" aria-hidden="true"></div>
       <div class="sidemenu" id="sideMenu"></div>
       <div class="goal" id="goalCard"><div class="gi"><svg class="si" viewBox="0 0 24 24"><use href="#i-target"/></svg></div><div class="gm"><b id="goalT">Цель</b><small id="goalS">—</small></div><div class="gbar"><i id="goalBar"></i></div></div>
@@ -831,7 +844,7 @@
         <div class="acc" id="accInfo"></div>
       </div>
       <div class="bottomnav" id="bottomNav">
-        <button data-nav="hero" class="on"><svg class="si" viewBox="0 0 24 24"><use href="#i-helmet"/></svg><span>Герой</span></button><button data-nav="dungeons"><svg class="si" viewBox="0 0 24 24"><use href="#i-door"/></svg><span>Данжи</span></button><button data-nav="rank"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg><span>Рейтинг</span></button><button data-nav="chat"><svg class="si" viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>Чат</span></button>
+        <button data-nav="hero" class="on"><svg class="si" viewBox="0 0 24 24"><use href="#i-helmet"/></svg><span>Герой</span></button><button data-nav="dungeons"><svg class="si" viewBox="0 0 24 24"><use href="#i-door"/></svg><span>Данжи</span></button><button data-nav="rank"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg><span>Рейтинг</span></button><button data-nav="chat"><svg class="si" viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>Чат</span></button><button data-nav="profile"><svg class="si" viewBox="0 0 24 24"><use href="#i-user"/></svg><span>Профиль</span></button>
       </div>
       <div id="toast"></div>
     </div>
@@ -898,7 +911,7 @@ const authReady = new Promise(resolve => {
 const $ = id => document.getElementById(id);
 const tr = I18n.tr;
 document.documentElement.lang = I18n.lang; I18n.applyDom();
-$('langSw').textContent = I18n.lang === 'en' ? 'EN' : 'RU'; $('langSw').onclick = () => I18n.setLang(I18n.lang === 'en' ? 'ru' : 'en');
+
 const el = { status: $('status') };
 
 function status(msg, err) { el.status.textContent = msg || ''; el.status.className = err ? 'err' : ''; }
@@ -1541,6 +1554,30 @@ function renderHud() {
 }
 setInterval(() => { if (document.body.classList.contains('home')) renderHud(); }, 500);
 $('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.dataset.n = name; b.onclick = () => name === 'log' ? openHist() : name === 'dungeons' ? openDungeon() : name === 'chat' ? openChat() : toast(txt + tr(' — скоро')); $('sideMenu').appendChild(b); });
+// ------------------------------------------------------------------ profile: language, sound, battle speed, support
+function openProfile() {
+  if (battleOn || document.body.classList.contains('battle') || !srv) return; closeScreens(); document.body.classList.add('profile'); renderProfile();
+}
+function renderProfile() {
+  const P = srv.player, box = $('pfBody'); $('pfTitle').textContent = tr('Профиль');
+  const seg = (items, cur, cb) => { const d = document.createElement('div'); d.className = 'pfSeg'; for (const [v, t] of items) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = v === cur ? 'on' : ''; b.onclick = () => cb(v); d.appendChild(b); } return d; };
+  const row = (label, el) => { const d = document.createElement('div'); d.className = 'pfRow'; const sp = document.createElement('span'); sp.textContent = label; d.append(sp, el); return d; };
+  box.innerHTML = '';
+  const card = document.createElement('div'); card.className = 'pfCard'; card.innerHTML = '<div class="pa"></div><div><b></b><small></small></div>';
+  card.querySelector('.pa').textContent = String(P.name || '?').trim().charAt(0).toUpperCase(); card.querySelector('b').textContent = P.name;
+  card.querySelector('small').textContent = tr('Уровень ') + P.level + ' · ID ' + P.id; box.appendChild(card);
+  const h1 = document.createElement('div'); h1.className = 'pfH'; h1.textContent = tr('Настройки'); box.appendChild(h1);
+  box.appendChild(row(tr('Язык'), seg([['ru', 'RU'], ['en', 'EN']], I18n.lang === 'en' ? 'en' : 'ru', v => { if (v !== I18n.lang) I18n.setLang(v); })));
+  box.appendChild(row(tr('Звук'), seg([['on', tr('Вкл')], ['off', tr('Выкл')]], Sfx.muted ? 'off' : 'on', v => { if ((v === 'off') !== Sfx.muted) { Sfx.toggle(); syncMute(); } renderProfile(); if (!Sfx.muted) Sfx.click(); })));
+  box.appendChild(row(tr('Скорость боёв'), seg([[1, '×1'], [1.5, '×1.5'], [2, '×2']], battleSpeed, v => { battleSpeed = v; $('btSpeed').textContent = '×' + v; try { localStorage.setItem('hc_speed', String(v)); } catch (e) { } renderProfile(); })));
+  const h2 = document.createElement('div'); h2.className = 'pfH'; h2.textContent = tr('Помощь'); box.appendChild(h2);
+  const sup = document.createElement('button'); sup.type = 'button'; sup.className = 'pfBtn'; sup.textContent = '💬 ' + tr('Связаться с поддержкой');
+  sup.onclick = () => { const u = srv.support; if (!u) { toast(tr('Поддержка скоро появится')); return; } try { if (/^https?:\/\/t\.me\//i.test(u) && window.Telegram && Telegram.WebApp && Telegram.WebApp.openTelegramLink) Telegram.WebApp.openTelegramLink(u); else if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink) Telegram.WebApp.openLink(u); else window.open(u, '_blank'); } catch (e) { window.open(u, '_blank'); } };
+  box.appendChild(sup);
+  const v = document.createElement('div'); v.className = 'pfVer'; v.textContent = 'HeroCraft · v' + (srv.contentVersion || '1'); box.appendChild(v);
+}
+$('pfClose').onclick = () => document.body.classList.remove('profile');
+
 // ------------------------------------------------------------------ global chat
 let chatLast = 0, chatTimer = 0, chatBusy = false, chatMsgs = [];
 const CHAT_SEEN = 'hc_chat_seen', chatSeen = () => +(localStorage.getItem(CHAT_SEEN) || 0);
@@ -1596,7 +1633,7 @@ $('btnCollect').onclick = async () => {
 $('dummy').querySelector('svg').onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); };
 $('bottomNav').onclick = e => {
   const bt = e.target.closest('button'), n = bt && bt.dataset.nav; if (!n) return;
-  if (n === 'hero') openInv(); else if (n === 'dungeons') openDungeon(); else if (n === 'chat') openChat(); else if (n === 'rank') openRank();
+  if (n === 'hero') openInv(); else if (n === 'dungeons') openDungeon(); else if (n === 'chat') openChat(); else if (n === 'rank') openRank(); else if (n === 'profile') openProfile();
 };
 
 // ------------------------------------------------------------------ экран персонажа: экипировка + инвентарь (данные только с сервера)
@@ -1630,7 +1667,7 @@ const invSeen = () => +localStorage.getItem('hc_inv_seen') || 0;                
 const invMax = () => (srv ? srv.inventory : []).reduce((m, i) => Math.max(m, i.serial || 0), 0);
 const invNew = () => (srv ? srv.inventory : []).filter(i => (i.serial || 0) > invSeen() && !i.equipped);
 // one screen at a time: entering a fight closes inventory / dungeon / history, and none of them can open over a fight
-const closeScreens = () => { const b = document.body; for (const c of ['inv', 'dg', 'hist', 'chat', 'sheet']) b.classList.remove(c); $('invDetail').hidden = true; };
+const closeScreens = () => { const b = document.body; for (const c of ['inv', 'dg', 'hist', 'chat', 'profile', 'sheet']) b.classList.remove(c); $('invDetail').hidden = true; };
 function openInv() { if (battleOn || document.body.classList.contains('battle')) return; invSlot = null; invTab = 'all'; document.body.classList.add('inv'); layout(); renderInv(); if (rigView && !rigView.destroyed) rigView.play('Idle'); }
 function closeInv() { $('invDetail').hidden = true; document.body.classList.remove('inv'); layout(); try { localStorage.setItem('hc_inv_seen', String(invMax())); } catch (e) { } renderNavDot(); }
 function renderNavDot() {

@@ -29,7 +29,7 @@ async function getMe(tx, content, pid, now) {
     classes: content.classes, grades: content.grades, order: content.order,
     collect: collectInfo(content, p, await afk.beaten(tx, pid), now),
     paint: content.economy.paint,
-    contentVersion: content.version, canReset: process.env.ALLOW_RESET === '1',
+    contentVersion: content.version, canReset: process.env.ALLOW_RESET === '1', support: process.env.SUPPORT_URL || '',
   };
 }
 function collectInfo(content, p, bosses, now) {

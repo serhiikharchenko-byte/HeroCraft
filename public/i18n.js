@@ -27,6 +27,7 @@
     // ---- home
     'Данжи': 'Dungeons', 'Подземелья': 'Dungeons', 'События': 'Events', 'Рынок': 'Market', 'АТП': 'ATP', 'Бои': 'Battles', 'Записи боёв': 'Battle log',
     ' ч ': ' h ', ' мин': ' min', 'Повторить · ': 'Repeat · ', 'Цель · ': 'Goal · ', 'Ур. ': 'Lv ', ' · БМ ': ' · Power ', ' · руна ': ' · rune ',
+    'Профиль': 'Profile', 'Настройки': 'Settings', 'Звук': 'Sound', 'Вкл': 'On', 'Выкл': 'Off', 'Скорость боёв': 'Battle speed', 'Помощь': 'Help', 'Связаться с поддержкой': 'Contact support', 'Поддержка скоро появится': 'Support is coming soon', 'Энергия': 'Energy',
     'Цель': 'Goal', 'АФК-доход': 'Idle income', 'В БОЙ': 'FIGHT', 'Бой': 'Battle', 'Клан': 'Clan', 'Герой': 'Hero', 'Характеристики': 'Stats', 'Надеть лучшее': 'Equip best', 'Рейтинг': 'Rating',
     'Забрать': 'Collect', 'Забрать +': 'Collect +', ' / мин': ' / min', 'Хранилище полное — заберите': 'Storage full — collect it', 'До заполнения ': 'Full in ', ' опыта': ' XP', ' монет': ' coins',
     'Пока нечего собирать': 'Nothing to collect yet', 'Клан — скоро': 'Clan — coming soon', ' — скоро': ' — coming soon', ' (скоро)': ' (soon)',

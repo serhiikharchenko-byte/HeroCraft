@@ -76,3 +76,7 @@ New players first see a cartoon "Choose your hero" screen: three class cards (po
 
 ### Chat
 One global room (`GET /api/chat?after=<id>`, `POST /api/chat`). The server keeps the last 500 messages (`chat_messages`), accepts text only from players with a created hero, strips control characters, limits a message to 200 characters, rejects links / `@mentions` / obscenity (same stop-lists as nicknames) and rate limits each player (2 s cooldown, 15 messages per minute, no identical message within 30 s). The client polls every 3 s while the chat is open and every 12 s on the home screen for the unread badge on the side-menu button.
+
+## Profile screen
+
+The «Профиль» tab (bottom bar) holds language (RU/EN), sound, battle speed and a support button. The button opens the link from the `SUPPORT_URL` environment variable (for example `https://t.me/your_support_bot`); without it the button says that support is coming soon.
