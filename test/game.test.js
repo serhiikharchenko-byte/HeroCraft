@@ -388,3 +388,21 @@ test('dungeon consumables: starter potions, heal / boost / limit rules, spent fr
   await T.db.q('UPDATE dungeon_runs SET uses=3 WHERE player_id=$1', [6301]);
   assert.equal((await T.call(6301, 'POST', '/api/dungeon/use', { item: 'rage' })).error, 'use_limit');
 });
+
+test('weapon styles: dual blades strike twice, shield blocks and counters, two-hander pierces armor', async () => {
+  const content = T.content;
+  const st = (o = {}) => ({ hp: 400, attack: 60, defense: 40, speed: 10, crit: 0, dodge: 0, vamp: 0, critdmg: 0, ...o });
+  const avg = (cls, foeCls, o = {}, p = {}) => { let t = 0, n = 0; for (let s = 1; s <= 200; s++) { const r = simulate(content, { cls, stats: st(o) }, { cls: foeCls, stats: st({ speed: 1, hp: 9999, ...p }) }, s); for (const e of r.log) if (e.a === 0 && e.t === 'hit' && !e.counter) { t += e.dmg; n++; } } return t / n; };
+  const dualEv = simulate(content, { cls: 'duelist', stats: st() }, { cls: null, stats: st({ speed: 1 }) }, 5).log.find(e => e.a === 0);
+  assert.equal(dualEv.parts.length, 2, 'duelist logs two blows per turn');
+  assert.equal(dualEv.parts[0] + dualEv.parts[1], dualEv.dmg);
+  // armor: duelist loses to nothing at 0 defense, but pierce beats armor
+  assert.ok(avg('duelist', null, {}, { defense: 0 }) > avg('berserker', null, { attack: 60 }, { defense: 0 }) * 1.1, 'dual blades out-damage vs bare foes');
+  assert.ok(avg('berserker', null, {}, { defense: 120 }) > avg('duelist', null, {}, { defense: 120 }) * 1.3, 'two-hander shreds heavy armor');
+  // guardian: blocks sometimes, counters follow
+  let blocks = 0, counters = 0;
+  for (let s = 1; s <= 100; s++) for (const e of simulate(content, { cls: null, stats: st() }, { cls: 'guardian', stats: st({ defense: 80 }) }, s).log) { if (e.blocked) blocks++; if (e.counter) { counters++; assert.equal(e.a, 1); } }
+  assert.ok(blocks > 50 && counters > 0 && counters <= blocks);
+  // two-hander acts later than an equally fast hero
+  assert.equal(simulate(content, { cls: 'berserker', stats: st() }, { cls: null, stats: st() }, 3).log[0].a, 1);
+});

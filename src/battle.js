@@ -3,19 +3,38 @@ const { mulberry32 } = require('./rng');
 
 function simulate(content, a, b, seed) {
   const cfg = content.economy.battle, rng = mulberry32(seed);
+  const st = [a, b].map(c => (content.classes[c.cls] && content.classes[c.cls].style) || {});      // weapon style of each side (see classes.json)
   const f = [{ ...a.stats }, { ...b.stats }], hp = [f[0].hp, f[1].hp], max = [...hp], cap = [a.maxHp || f[0].hp, b.maxHp || f[1].hp];
-  const order = f[0].speed === f[1].speed ? (rng() < .5 ? [0, 1] : [1, 0]) : (f[0].speed > f[1].speed ? [0, 1] : [1, 0]);
+  const spd = [0, 1].map(i => f[i].speed * (st[i].speedMul || 1));                      // two-hander: heavy swing, acts later
+  const order = spd[0] === spd[1] ? (rng() < .5 ? [0, 1] : [1, 0]) : (spd[0] > spd[1] ? [0, 1] : [1, 0]);
   const log = []; let winner = -1, round = 0;
   for (round = 1; round <= cfg.maxRounds && winner < 0; round++) {
     for (const i of order) {
       const j = 1 - i;
       if (hp[0] <= 0 || hp[1] <= 0) break;
       if (rng() * 100 < f[j].dodge) { log.push({ r: round, a: i, t: 'miss', hp: [...hp] }); continue; }
-      let dmg = Math.max(1, Math.round(f[i].attack * (0.9 + 0.2 * rng()) - f[j].defense * 0.5));
-      const crit = rng() * 100 < f[i].crit; if (crit) dmg = Math.round(dmg * (cfg.critMult + (f[i].critdmg || 0) / 100));
+      const S = st[i], D = st[j], n = S.strikes || 1, mul = S.hitMul || 1, def = f[j].defense * (1 - (S.pierce || 0)) * .5;
+      const cm = cfg.critMult + ((f[i].critdmg || 0) + (S.critdmg || 0)) / 100;
+      const parts = []; let crit = false, dmg = 0;
+      for (let k = 0; k < n; k++) {                                                      // dual wield: n lighter blows, each rolls its own damage and crit; defense is subtracted from every blow
+        let d1 = Math.max(1, Math.round(f[i].attack * mul * (0.9 + 0.2 * rng()) - def));
+        const c1 = rng() * 100 < f[i].crit; if (c1) { d1 = Math.round(d1 * cm); crit = true; }
+        parts.push(d1); dmg += d1;
+      }
+      let blocked = false;
+      if (D.blockBase !== undefined) {                                                   // sword + shield: chance (grows with defense) to take reduced damage and answer with a counter-blow
+        const bc = Math.min(D.blockCap || 45, D.blockBase + f[j].defense * (D.blockPerDef || 0));
+        if (rng() * 100 < bc) { blocked = true; dmg = Math.max(1, Math.round(dmg * D.blockMul)); }
+      }
       hp[j] = Math.max(0, hp[j] - dmg);
       const heal = f[i].vamp > 0 ? Math.min(Math.round(dmg * f[i].vamp / 100), cap[i] - hp[i]) : 0; if (heal > 0) hp[i] += heal;          // vampirism: % of the damage dealt comes back as HP
-      log.push(heal > 0 ? { r: round, a: i, t: 'hit', dmg, crit, heal, hp: [...hp] } : { r: round, a: i, t: 'hit', dmg, crit, hp: [...hp] });
+      const ev = { r: round, a: i, t: 'hit', dmg, crit, hp: [...hp] }; if (heal > 0) ev.heal = heal; if (n > 1 && !blocked) ev.parts = parts; if (blocked) ev.blocked = true;
+      log.push(ev);
+      if (blocked && hp[j] > 0 && D.counter) {
+        const cd = Math.max(1, Math.round(f[j].attack * D.counter * (0.9 + 0.2 * rng()) - f[i].defense * .25));
+        hp[i] = Math.max(0, hp[i] - cd); log.push({ r: round, a: j, t: 'hit', dmg: cd, crit: false, counter: true, hp: [...hp] });
+        if (hp[i] <= 0) { winner = j; break; }
+      }
       if (hp[j] <= 0) { winner = i; break; }
     }
   }

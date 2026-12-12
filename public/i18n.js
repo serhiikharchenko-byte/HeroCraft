@@ -54,6 +54,10 @@
     'Удалить персонажа, предметы и весь прогресс и создать нового? Это нельзя отменить.': 'Delete the character, items and all progress and create a new one? This cannot be undone.',
     'Персонаж': 'Character', '↺ Создать персонажа заново': '↺ Create a new character', 'Без грейда': 'No grade',
     // ---- battle
+    'Блок': 'Block', 'Контрудар': 'Counter',
+    '2 удара за ход по 60% урона, у каждого свой крит. Лучше против слабой брони': '2 blows per turn at 60% damage, each rolls its own crit. Best against light armor',
+    'Шанс блока растёт с защитой: урон −55% и контрудар': 'Block chance grows with defense: −55% damage and a counter-blow',
+    'Игнорирует 40% брони, крит-урон +25%, ходит медленнее': 'Ignores 40% of armor, +25% crit damage, acts later',
     'КРИТ!': 'CRIT!', 'Мимо': 'Miss', 'Идёт бой…': 'Fighting…', 'Ещё бой': 'Fight again', 'Не хватает энергии': 'Not enough energy', 'Ошибка боя': 'Battle error',
     'Победа!': 'Victory!', 'Поражение': 'Defeat', 'Попробуйте ещё раз': 'Try again', '⚔️ Атака': '⚔️ Attack', 'Босс': 'Boss', 'Арена': 'Arena', ' р. · ': ' rd · ',
     'Боёв пока нет. Победи босса — запись появится здесь.': 'No battles yet. Defeat a boss and the record will appear here.', 'Воспроизвести': 'Replay', 'Запись не найдена': 'Record not found',

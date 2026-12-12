@@ -56,3 +56,8 @@ See `docs/ARCHITECTURE.md`.
 ## Size tips (mobile WebView)
 * rigs are small (bones + packed tracks); keep atlas textures at the exporter's default size
 * static files are cached; after re-exporting a rig, bump the query string used to load it or hard-reload
+
+### Weapon styles (classes.json `style`)
+- **Duelist (two swords):** 2 blows per turn at 60% damage each; every blow rolls its own damage and crit, and armor is subtracted from each blow, so it shines against light armor.
+- **Guardian (sword + shield):** block chance = 12% + 0.12 × defense (cap 45%); a block cuts the blow by 55% and triggers a counter-blow (40% attack).
+- **Berserker (two-hander):** ignores 40% of enemy armor, +25% crit damage, but acts later (speed ×0.85 for turn order).

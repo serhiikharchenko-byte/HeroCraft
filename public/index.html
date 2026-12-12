@@ -91,6 +91,7 @@
   #classCards { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:6px 0 10px; }
   #classCards button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 4px; text-align:center; }
   #classCards button .ic { font-size:26px; line-height:1; } #classCards button small { font-size:10px; color:var(--dim); line-height:1.15; }
+  #classCards button small.perk { font-size:9px; opacity:.85; margin-top:3px; }
   #classCards button.on { background:var(--acc); border-color:var(--acc); } #classCards button.on small { color:#dfe8ff; }
   /* ===== экран боя ===== */
   #battle { display:none; position:absolute; inset:0; z-index:4; pointer-events:none; padding-top:env(safe-area-inset-top); }
@@ -931,9 +932,9 @@ function applyFrame() { if (manifest) rigRebuildSoon(); }       // colour previe
 
 // ------------------------------------------------------------------ классы (оружие)
 const CLASSES = [
-  { id: 'duelist',   name: tr('Дуэлянт'),  icon: '⚔️', desc: tr('Два одноручных меча'), main: 'one', off: 'one' },
-  { id: 'guardian',  name: tr('Страж'),    icon: '🛡️', desc: tr('Меч и щит'),           main: 'one', off: 'shield' },
-  { id: 'berserker', name: tr('Берсерк'),  icon: '🗡️', desc: tr('Боевой молот'),         main: 'two', off: null },
+  { id: 'duelist',   name: tr('Дуэлянт'),  icon: '⚔️', desc: tr('Два одноручных меча'), main: 'one', off: 'one', perk: tr('2 удара за ход по 60% урона, у каждого свой крит. Лучше против слабой брони') },
+  { id: 'guardian',  name: tr('Страж'),    icon: '🛡️', desc: tr('Меч и щит'),           main: 'one', off: 'shield', perk: tr('Шанс блока растёт с защитой: урон −55% и контрудар') },
+  { id: 'berserker', name: tr('Берсерк'),  icon: '🗡️', desc: tr('Боевой молот'),         main: 'two', off: null, perk: tr('Игнорирует 40% брони, крит-урон +25%, ходит медленнее') },
 ];
 let heroClass = 'guardian';
 const curClass = () => CLASSES.find(c => c.id === heroClass) || CLASSES[0];
@@ -972,7 +973,7 @@ function buildClassUI() {
   const box = $('classCards'); box.innerHTML = '';
   for (const c of CLASSES) {
     const b = document.createElement('button'); b.className = c.id === heroClass ? 'on' : '';
-    b.innerHTML = `<span class="ic">${c.icon}</span><b>${c.name}</b><small>${c.desc}</small>`;
+    b.innerHTML = `<span class="ic">${c.icon}</span><b>${c.name}</b><small>${c.desc}</small><small class="perk">${c.perk}</small>`;
     b.onclick = () => setClass(c.id); box.appendChild(b);
   }
   const c = curClass(), kit = [c.main === 'two' ? tr('Боевой молот') : tr('Меч'), c.off === 'shield' ? tr('Щит') : c.off === 'one' ? tr('Меч') : null, tr('Броня'), tr('Штаны'), tr('Сапоги')].filter(Boolean);
@@ -1863,7 +1864,7 @@ async function strikeInner(a, d, ev) {
     if (a.rh) a.rh.emote('Attack', 600);
     Sfx.whoosh(kind === 'two'); trailStart(a, crit ? 0xffb347 : 0xdfeaff);
     const impactAt = kind === 'two' ? .62 : .5; let done = false;
-    const part = combo ? (last ? dmg - Math.floor(dmg * .45) : Math.floor(dmg * .45)) : dmg;
+    const part = combo ? (ev && ev.parts && ev.parts.length === 2 ? ev.parts[i] : last ? dmg - Math.floor(dmg * .45) : Math.floor(dmg * .45)) : dmg;
     await tween(ms, p => {
       if (!atk) a.root.rotation = dir * (a.mirror ? -1 : 1) * 0.28 * Math.sin(Math.min(1, p * 1.6) * Math.PI);
       if (!caster) {                                                   // pull back (anticipation) -> lunge through the impact -> settle (follow-through)
@@ -1878,6 +1879,7 @@ async function strikeInner(a, d, ev) {
         if (miss) return dodge(d, dir);
         else {
           if (last) { if (ev) { fighters[0].hp = ev.hp[0]; fighters[1].hp = ev.hp[1]; } else d.hp -= dmg; setHp(0); setHp(1); if (ev && ev.heal) floatText(a, '+' + ev.heal, false, true); }
+          if (ev && ev.blocked && last) floatText(d, '🛡 ' + tr('Блок'), false, false); if (ev && ev.counter) floatText(a, '↩ ' + tr('Контрудар'), false, false);
           return reactHit(a, d, dir, { dmg: part, crit: crit && last, kill: killing && last, part: combo && !last, last, kind });
         }
         };

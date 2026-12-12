@@ -1,5 +1,8 @@
 {
-  "duelist":   { "name": "Дуэлянт", "mainhand": "one", "offhand": "one",   "mods": { "speed": 3, "crit": 3 } },
-  "guardian":  { "name": "Страж",   "mainhand": "one", "offhand": "shield", "mods": { "defense": 3, "hp": 30 } },
-  "berserker": { "name": "Берсерк", "mainhand": "two", "offhand": null,    "mods": { "attack": 5 } }
+  "duelist":   { "name": "Дуэлянт", "mainhand": "one", "offhand": "one",   "mods": { "speed": 3, "crit": 3 },
+                 "style": { "strikes": 2, "hitMul": 0.6 } },
+  "guardian":  { "name": "Страж",   "mainhand": "one", "offhand": "shield", "mods": { "defense": 3, "hp": 30 },
+                 "style": { "blockBase": 12, "blockPerDef": 0.12, "blockCap": 45, "blockMul": 0.45, "counter": 0.4 } },
+  "berserker": { "name": "Берсерк", "mainhand": "two", "offhand": null,    "mods": { "attack": 5 },
+                 "style": { "pierce": 0.4, "critdmg": 25, "speedMul": 0.85 } }
 }
