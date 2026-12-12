@@ -483,7 +483,7 @@
   body.home .topbar .who { flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:6px 12px 6px 6px; border-radius:16px; background:linear-gradient(180deg, rgba(34,38,64,.86), rgba(16,18,32,.86)); border:1px solid var(--hair); box-shadow:0 6px 18px #0008, inset 0 1px 0 #ffffff14; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
   .avw { position:relative; flex:none; width:50px; height:50px; }
   .avw .av { width:50px; height:50px; border-radius:50%; font-size:20px; background:linear-gradient(#4a5a86,#2b3556) center/cover no-repeat; border:2px solid #f2b84b; box-shadow:0 0 0 2px #0b0e18, 0 0 14px -2px #f2b84b99; overflow:hidden; }
-  .avw .av.pic { background-size:cover; background-position:center; background-color:#1b2136; }
+  .avw .av.pic { background:radial-gradient(circle at 50% 35%, #5b6a98, #1b2136 75%); } .avw .av canvas { width:100%; height:100%; display:block; border-radius:50%; }
   .avw .lv { position:absolute; right:-4px; bottom:-3px; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 11px/20px var(--fnt); text-align:center; font-style:normal; border:2px solid #0b0e18; box-sizing:border-box; }
   .wm { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
   .wm .l1 { display:flex; align-items:center; gap:8px; min-width:0; } .wm .l1 b { font:800 14px/1.1 var(--fnt); color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.01em; }
@@ -786,19 +786,24 @@ async function rigRebuild() {
   rigFace();
   status('');
 }
-let portTimer = 0;
-function updatePortrait() {                                // круглая иконка героя: снимок лица из рига (как превью в Character Creator)
-  clearTimeout(portTimer); portTimer = setTimeout(() => {
-    try {
-      const h = rigView; if (!h || h.destroyed || !manifest || !manifest.portrait) return; const f = manifest.portrait.focus, S = 128;
-      const side = Math.max(f.w, f.h) * 1.35, k = S / side, rt = PIXI.RenderTexture.create({ width: S, height: S });
-      const m = new PIXI.Matrix(k, 0, 0, k, S / 2 - (f.x + f.w / 2) * k, S / 2 - (f.y + f.h / 2) * k);
-      app.renderer.render(character, { renderTexture: rt, transform: m, clear: true });
-      const url = app.renderer.extract.canvas(rt).toDataURL('image/png'); rt.destroy(true);
-      const av = $('hdAv'); av.style.backgroundImage = 'url(' + url + ')'; av.classList.add('pic'); av.textContent = '';
-    } catch (e) { }
-  }, 350);
+let portRT = null, portCv = null;
+function renderPortrait() {                                // иконка героя: живое лицо крупным планом (мимика рига: моргание, речь, удар, атака)
+  try {
+    const h = rigView; if (!h || h.destroyed || !manifest) return; const fr = h.faceRect(); if (!fr) return; const S = 112;
+    if (!portRT) portRT = PIXI.RenderTexture.create({ width: S, height: S });
+    if (!portCv) { portCv = document.createElement('canvas'); portCv.width = portCv.height = S; const av = $('hdAv'); av.textContent = ''; av.classList.add('pic'); av.appendChild(portCv); }
+    const cx = fr.x + h.root.x + fr.w / 2, cy = fr.y + h.root.y + fr.h * 0.5, side = Math.max(fr.w / 1.7, fr.h / 1.75) * 1.28, k = S / side;      // live head position: follows lunges and squash
+    const m = new PIXI.Matrix(k, 0, 0, k, S / 2 - cx * k, S / 2 - cy * k);
+    app.renderer.render(character, { renderTexture: portRT, transform: m, clear: true });
+    const c = portCv.getContext('2d'); c.clearRect(0, 0, S, S); c.drawImage(app.renderer.extract.canvas(portRT), 0, 0);
+  } catch (e) { }
 }
+let portTimer = 0; const updatePortrait = () => { clearTimeout(portTimer); portTimer = setTimeout(renderPortrait, 200); };
+setInterval(() => { if (document.hidden || !document.body.classList.contains('home') || document.body.classList.contains('inv') || battleOn) return; renderPortrait(); }, 130);
+setInterval(() => {                                        // время от времени герой «разговаривает», морщится, подмигивает
+  const h = rigView; if (!h || h.destroyed || document.hidden || !document.body.classList.contains('home') || document.body.classList.contains('inv') || battleOn) return;
+  const r = Math.random(); if (r < .45) h.emote('Talk', 900); else if (r < .7) h.emote('Attack', 600); else if (r < .85) h.emote('Hurt', 450);
+}, 2600);
 function rigFace() {                                     // face-zoom camera follows the head (it changes with the head slider)
   const h = rigView; if (!h || !manifest) return; const fr = h.faceRect(); if (!fr) return;
   manifest.portrait = { focus: { x: fr.x + h.root.x, y: fr.y + h.root.y, w: fr.w, h: fr.h }, rig: true }; layout(); updatePortrait();
