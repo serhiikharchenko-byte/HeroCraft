@@ -1978,8 +1978,8 @@ function drawTown(g, w, h) {                             // главный эк�
   for (let i = -6; i <= 6; i++) g.moveTo(w * .5 + i * w * .03, hor).lineTo(w * .5 + i * w * .22, h);
   g.lineStyle(0);
 }
-const corridorP = () => app.screen.width * 0.6;
-const dgSpace = () => app.screen.width * 1.9, dgFoeX = f => app.screen.width * 1.4 + (f - 1) * dgSpace();      // enemy f stands at this world x
+const corridorP = () => app.screen.width * 0.15;
+const dgSpace = () => app.screen.width * 2.7, dgFoeX = f => app.screen.width * 1.4 + (f - 1) * dgSpace();      // enemy f stands at this world x
 function dgLayout() {                                 // the run scene: one long corridor, all enemies standing in a row
   const w = app.screen.width, h = app.screen.height, hero = dgHero; if (!hero || !hero.m) return;
   dgTotal = dgFoeX(dgInfo.floors) + w * 1.4;
