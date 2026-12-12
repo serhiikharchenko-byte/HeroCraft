@@ -19,8 +19,10 @@
     }
     return jget(u);
   }
-  const jget = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' -> ' + r.status); return r.json(); };
-  const loadImg = u => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('image ' + u)); i.src = u; });
+  // a phone on a bad connection drops requests now and then: an asset that failed once is retried (with growing pauses) instead of leaving the hero without clothes or a face
+  const retry = async (fn, n = 4) => { for (let i = 0; ; i++) { try { return await fn(i); } catch (e) { if (i >= n - 1) throw e; await new Promise(r => setTimeout(r, 350 * (i + 1) * (i + 1))); } } };
+  const jget = u => retry(async () => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' -> ' + r.status); return r.json(); });
+  const loadImg = u => retry(a => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('image ' + u)); i.src = a ? u + (u.includes('?') ? '&' : '?') + 'r=' + a : u; }));          // retries bypass a cached failure
   const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); const n = m ? parseInt(m[1], 16) : 0xffffff; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const mulAff = (A, B) => [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3], A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];
   // Locals recorded from 3D transforms are not exact for bones that rotate out of the plane (the spring bones of the cape): their parents can even collapse to a line.
@@ -78,7 +80,7 @@
         const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, img.width, img.height);
         return { w: img.width, h: img.height, data: d.data };
       })();
-      this.atlas.set(path, p); return p;
+      this.atlas.set(path, p); p.catch(() => this.atlas.delete(path)); return p;
     }
     track(name) {
       if (this.tracks.has(name)) return this.tracks.get(name);
