@@ -193,6 +193,13 @@
   #inv { display:none; position:absolute; inset:0; z-index:4; pointer-events:none; padding-top:env(safe-area-inset-top); font-family:var(--fnt); color:var(--ink); }
   body.inv #inv { display:block; } body.inv #home { display:none; }
   #inv > * { pointer-events:auto; }
+  #hist { display:none; position:absolute; inset:0; z-index:5; padding:calc(8px + env(safe-area-inset-top)) 8px 8px; font-family:var(--fnt); color:var(--ink); background:linear-gradient(#1a2038ee,#0d1224f2); overflow:auto; }
+  body.hist #hist { display:block; } body.hist #home { display:none; }
+  #hist .top { display:flex; align-items:center; gap:8px; margin-bottom:8px; color:#fff; font-size:20px; } #hist .top button { width:42px; height:42px; border-radius:12px; font:22px var(--fnt); padding:0; background:linear-gradient(var(--parch),var(--parch2)); color:var(--ink); border:2px solid var(--edge); }
+  #hist .row2 { display:flex; align-items:center; gap:10px; background:linear-gradient(var(--parch),var(--parch2)); border:2px solid var(--edge); border-radius:12px; padding:8px 10px; margin-bottom:6px; }
+  #hist .row2 .r { font-size:24px; } #hist .row2 .m { flex:1; min-width:0; } #hist .row2 .m b { display:block; font-size:16px; } #hist .row2 .m small { color:#6b4f2a; }
+  #hist .row2 button { width:52px; flex:none; padding:0; min-height:44px; border-radius:12px; font:20px var(--fnt); background:linear-gradient(var(--or1),var(--or2)); color:#fff; border:2px solid #7a2e08; }
+  #hist .empty { color:#fff9; text-align:center; margin-top:40px; }
   .inv-top { position:absolute; left:8px; right:8px; top:calc(8px + env(safe-area-inset-top)); display:flex; align-items:center; gap:8px; pointer-events:auto; }
   .inv-top button { width:42px; height:42px; border-radius:12px; font:22px var(--fnt); padding:0; background:linear-gradient(var(--parch),var(--parch2)); color:var(--ink); border:2px solid var(--edge); }
   .inv-top b { flex:1; font-size:22px; color:#fff; text-shadow:0 2px 0 #000a; } .inv-top .pw { background:linear-gradient(var(--parch),var(--parch2)); border:2px solid var(--edge); border-radius:12px; padding:6px 10px; font-size:16px; }
@@ -284,6 +291,7 @@
       <div id="invDetail" hidden><div class="card" id="invCard"></div></div>
       <div id="invToast"></div>
     </div>
+    <div id="hist"><div class="top"><button id="histClose">←</button><b>Записи боёв</b></div><div id="histList"></div></div>
     <div id="home">
       <div class="topbar">
         <div class="chip who"><span class="av" id="hdAv">Г</span><div><b id="hdName">Герой</b><small>БМ 🔥 <span id="hdPower">0</span></small></div></div>
@@ -331,7 +339,7 @@
         <div class="pcard"><span class="av" id="btAv1">В</span><div class="pc-main"><b id="btName1">Вы</b><div class="hp"><i id="btHp1"></i><em id="btHpT1"></em></div></div><div class="pow">🔥 БМ <b id="btPow1">0</b></div></div>
         <div class="pcard right"><div class="pc-main"><b id="btName2">Противник</b><div class="hp"><i id="btHp2"></i><em id="btHpT2"></em></div></div><span class="av" id="btAv2">П</span><div class="pow">БМ <b id="btPow2">0</b> 🔥</div></div>
       </div>
-      <div class="bt-bottom"><button class="primary" id="btAtk">⚔️ Атака</button><button id="btFlee">Сбежать</button></div>
+      <div class="bt-bottom"><button class="primary" id="btAtk">⚔️ Атака</button><button id="btSpeed" title="скорость боя">×1</button><button id="btFlee">Сбежать</button></div>
       <div id="btResult" hidden><div class="card"><h2 id="btResTitle"></h2><div id="btResText"></div><div class="row"><button class="primary" id="btAgain">Ещё бой</button><button id="btInv" hidden>🎒 В инвентарь</button><button id="btHome">Продолжить</button></div></div></div>
       <div id="btLoading">Ищем соперника…</div>
     </div>
@@ -744,10 +752,10 @@ document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => showT
 
 // ------------------------------------------------------------------ главный экран
 const HOME = {
-  icons: ['🏰', '📜', '🛒', '⭐'],
+  icons: ['🏰', '📜', '🛒', '⭐', '▶️'],
   rate: 0.5,            // монет в секунду, копит чучело (ЗАГЛУШКА: потом считает сервер)
   cap: 600,             // максимум накопления до «СБОР»
-  menu: [['Под…', 'Подземелья'], ['События', 'События'], ['Рынок', 'Рынок'], ['АТП', 'АТП']],   // подписи с эскиза, поправьте
+  menu: [['Под…', 'Подземелья'], ['События', 'События'], ['Рынок', 'Рынок'], ['АТП', 'АТП'], ['Бои', 'Записи боёв']],   // подписи с эскиза, поправьте
 };
 const ENERGY = { max: 250, battle: 25, regenSec: 20 };      // 1 энергия / 20 с (ЗАГЛУШКА: потом считает сервер)
 let hs = { coins: 0, cups: 0, balance: 0, power: 0, last: Date.now(), energy: 100, eAt: Date.now() };
@@ -785,7 +793,7 @@ function renderHud() {
   $('accInfo').textContent = a >= HOME.cap ? 'Чучело полное' : 'копится…';
 }
 setInterval(() => { if (document.body.classList.contains('home')) renderHud(); }, 500);
-$('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span>' + HOME.icons[i] + '</span>' + txt; b.onclick = () => toast(name + ' — скоро'); $('sideMenu').appendChild(b); });
+$('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span>' + HOME.icons[i] + '</span>' + txt; b.onclick = () => name === 'Записи боёв' ? openHist() : toast(name + ' — скоро'); $('sideMenu').appendChild(b); });
 $('btnCollect').onclick = async () => {
   if (srv) {
     const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
@@ -928,8 +936,9 @@ const bworld = new PIXI.Container(); bworld.visible = false;
 const bsky = new PIXI.Graphics(), bfx = new PIXI.Container();
 bworld.addChild(bsky, bfx); app.stage.addChild(bworld);
 let fighters = [], busy = false, battleToken = 0;
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const tween = (ms, fn) => new Promise(res => { const t0 = performance.now(); const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms); fn(p); if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
+let battleSpeed = +localStorage.getItem('hc_speed') || 1;      // 1 / 1.5 / 2: how fast fights play
+const sleep = ms => new Promise(r => setTimeout(r, ms / battleSpeed));
+const tween = (ms, fn) => new Promise(res => { ms /= battleSpeed; const t0 = performance.now(); const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms); fn(p); if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
 
 // ---- skeletal fighter, built from the rig export (sprites + per-clip tracks)
 class RigFighter {
@@ -940,6 +949,7 @@ class RigFighter {
     this.size = this.hero.scale > 0 ? this.hero.scale : 1;           // enemies / bosses may be bigger or smaller than a hero
     this.rh = await Rig.RigHero.create(this.A, { items: this.hero.items || {}, skin: this.hero.skin, colors: this.hero.colors, itemColors: this.hero.itemColors, sliders: this.hero.sliders, scale: this.size });
     const idle = this.idleName(); await this.rh.load(idle); await this.rh.play(idle); this.rh.ground();
+    await Promise.all(this.combatClips().map(n => this.rh.load(n)));            // fetch + parse every clip the fight will use now, not in the middle of a swing
     this.root = new PIXI.Container(); this.view = this.rh.root; this.root.addChild(this.view);
     this.m = { frame: { height: this.rh.height * 1.25 }, pixelsPerUnit: 1, bodyType: this.body.manifest.bodyType, animations: this.A.meta.clips.map(c => ({ name: c.name, frames: c.frames, fps: c.frames / Math.max(c.length, 0.05) })) };
     this.flt = new PIXI.ColorMatrixFilter(); this.shadow = new PIXI.Graphics();
@@ -963,9 +973,20 @@ class RigFighter {
     if (main === 'one') return has(new RegExp('^attack main hand ' + v + '$', 'i')) || has(/^attack main hand/i);
     return has(new RegExp('^attack punch ' + v + '$', 'i')) || has(/^attack punch/i) || has(/^attack/i);
   }
+  // names of the clips this fighter can play in a fight (by what it holds)
+  combatClips() {
+    const { main, off } = this.loadout(), has = re => this.A.meta.clips.filter(c => re.test(c.name)).map(c => c.name), out = new Set();
+    for (const n of [this.walkName(), this.backName(), this.hitName(), this.deathName()]) if (n) out.add(n);
+    if (this.caster) has(/^cast/i).forEach(n => out.add(n));
+    else if (main === 'two') has(/^attack two handed/i).forEach(n => out.add(n));
+    else if (main === 'one') { has(/^attack main hand/i).forEach(n => out.add(n)); if (off === 'one') has(/^attack off hand/i).forEach(n => out.add(n)); }
+    else has(/^attack punch/i).forEach(n => out.add(n));
+    if (off === 'shield' && this.blockName()) out.add(this.blockName());
+    return [...out];
+  }
   loadAnim(name) { return name ? this.rh.load(name) : Promise.resolve(false); }
   play(name, once, hold) { if (!name) return; this.rh.play(name, { once: !!once, hold: !!hold, onEnd: once && !hold ? () => this.play(this.idleName()) : null }); }
-  tick(dt) { if (performance.now() < hitStopUntil) return; this.rh.tick(dt); }
+  tick(dt) { if (performance.now() < hitStopUntil) return; this.rh.tick(dt * battleSpeed); }
   flash(ms) { this.flt.matrix = [1, 0, 0, 0, .55, 0, .35, 0, 0, 0, 0, 0, .35, 0, 0, 0, 0, 0, 1, 0]; this.root.filters = [this.flt]; setTimeout(() => { this.root.filters = null; }, ms); }
   destroyBake() { try { this.rh.destroy(); } catch (e) { } }
 }
@@ -1181,13 +1202,9 @@ async function startBattle() {
   setHp(0); setHp(1); layoutBattle();
   $('btLoading').hidden = true; busy = false; $('btAtk').disabled = false;
 }
-async function startBattleSrv() {
-  if (!manifest || !bodies.length) { toast('Сначала загрузите экспорт'); return; }
-  const bl = await api('GET', '/api/bosses'); if (!bl.ok) { toast(bl.message || 'Ошибка сервера'); return; }
-  const open = bl.data.flatMap(st => st.bosses).filter(b => b.unlocked); const boss = open[open.length - 1];
-  const r = await api('POST', '/api/battle/pve', { bossId: boss.id });
-  if (!r.ok) { toast(r.error === 'no_energy' ? 'Не хватает энергии' : (r.message || 'Ошибка боя')); return; }
-  const B = r.data.battle, token = ++battleToken;
+// plays one battle log (live or saved): sets the stage, strikes in order, the loser falls; resolves true when the player won, null when the fight was abandoned
+async function showBattle(B) {
+  const token = ++battleToken;
   document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
   $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = 'Идёт бой…'; busy = true;
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
@@ -1195,13 +1212,24 @@ async function startBattleSrv() {
   const me = newFighter(B.fighters[0].appearance, false, B.fighters[0].name), foe = newFighter(B.fighters[1].appearance, true, B.fighters[1].name);
   for (const [f, i] of [[me, 0], [foe, 1]]) { f.hp = f.maxHp = B.fighters[i].hp; f.power = B.fighters[i].power; }
   await Promise.all([me.init(), foe.init()]);
-  if (token !== battleToken) return;
+  if (token !== battleToken) return null;
   fighters = [me, foe]; bworld.removeChildren(); bworld.addChild(bsky, me.shadow, foe.shadow, me.root, foe.root, bfx);
   $('btAv1').textContent = me.name.trim().charAt(0).toUpperCase(); $('btAv2').textContent = foe.name.trim().charAt(0).toUpperCase();
   $('btName1').textContent = me.name; $('btName2').textContent = foe.name;
   setHp(0); setHp(1); layoutBattle(); $('btLoading').hidden = true;
-  for (const ev of B.log) { if (token !== battleToken) return; await strike(fighters[ev.a], fighters[1 - ev.a], ev); await sleep(350); }
+  for (const ev of B.log) { if (token !== battleToken) return null; await strike(fighters[ev.a], fighters[1 - ev.a], ev); await sleep(350); }
   const win = B.winner === 0; await dieAnim(fighters[win ? 1 : 0]);
+  return win;
+}
+let replayId = null;                                   // set while a saved battle is being replayed
+async function startBattleSrv() {
+  replayId = null; $('btAgain').textContent = 'Ещё бой';
+  if (!manifest || !bodies.length) { toast('Сначала загрузите экспорт'); return; }
+  const bl = await api('GET', '/api/bosses'); if (!bl.ok) { toast(bl.message || 'Ошибка сервера'); return; }
+  const open = bl.data.flatMap(st => st.bosses).filter(b => b.unlocked); const boss = open[open.length - 1];
+  const r = await api('POST', '/api/battle/pve', { bossId: boss.id });
+  if (!r.ok) { toast(r.error === 'no_energy' ? 'Не хватает энергии' : (r.message || 'Ошибка боя')); return; }
+  const B = r.data.battle, win = await showBattle(B); if (win === null) return;
   const rw = r.data.rewards, bits = [];
   if (rw) { if (rw.coins) bits.push('🪙 +' + rw.coins); if (rw.exp) bits.push('⭐ +' + rw.exp + ' опыта'); for (const it of rw.items || []) bits.push('🎁 ' + (it.name || 'предмет') + (it.grade ? ' [' + it.grade + ']' : '')); }
   $('btResTitle').textContent = win ? 'Победа!' : 'Поражение'; $('btResTitle').className = win ? 'win' : 'lose';
@@ -1209,10 +1237,36 @@ async function startBattleSrv() {
   $('btInv').hidden = !(win && rw && (rw.items || []).length); $('btResult').hidden = false; $('btAtk').textContent = '⚔️ Атака';
   await srvRefresh(); srv.__t = Date.now(); renderHud();
 }
+const fmtTs = ts => { const d = new Date(ts); return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); };
+async function openHist() {
+  document.body.classList.add('hist'); const box = $('histList'); box.innerHTML = '<div class="empty">Загрузка…</div>';
+  const r = await api('GET', '/api/history/battles'); if (!r.ok) { box.innerHTML = '<div class="empty">' + (r.message || 'Ошибка') + '</div>'; return; }
+  box.innerHTML = ''; if (!r.data.length) { box.innerHTML = '<div class="empty">Боёв пока нет. Победи босса — запись появится здесь.</div>'; return; }
+  for (const b of r.data) {
+    const rw = b.rewards || {}, bits = [rw.coins ? '🪙' + rw.coins : '', (rw.items || []).length ? '🎁' + rw.items.length : '', b.ratingDelta ? (b.ratingDelta > 0 ? '🏆+' : '🏆') + b.ratingDelta : ''].filter(Boolean).join(' ');
+    const row = document.createElement('div'); row.className = 'row2';
+    row.innerHTML = '<span class="r">' + (b.win ? '🏆' : '💀') + '</span><div class="m"><b></b><small></small></div><button title="Воспроизвести">▶</button>';
+    row.querySelector('b').textContent = b.opponent; row.querySelector('small').textContent = (b.kind === 'pve' ? 'Босс' : 'Арена') + ' · ' + b.rounds + ' р. · ' + fmtTs(b.ts) + (bits ? ' · ' + bits : '');
+    row.querySelector('button').onclick = () => replayBattle(b.id); box.appendChild(row);
+  }
+}
+$('histClose').onclick = () => document.body.classList.remove('hist');
+async function replayBattle(id) {
+  const r = await api('GET', '/api/battle?id=' + encodeURIComponent(id)); if (!r.ok) { toast(r.message || 'Запись не найдена'); return; }
+  document.body.classList.remove('hist'); replayId = id;
+  const win = await showBattle(r.data.battle); if (win === null) return;
+  $('btResTitle').textContent = win ? 'Победа!' : 'Поражение'; $('btResTitle').className = win ? 'win' : 'lose';
+  $('btResText').innerHTML = '<div>Запись боя · ' + fmtTs(r.data.ts) + '</div>'; $('btInv').hidden = true; $('btAgain').textContent = '▶ Ещё раз';
+  $('btResult').hidden = false; $('btAtk').textContent = '⚔️ Атака';
+}
 function leaveBattle() { battleToken++; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btAtk').onclick = attackTurn;
 $('btInv').onclick = () => { leaveBattle(); openInv(); };
-$('btFlee').onclick = leaveBattle; $('btHome').onclick = leaveBattle; $('btAgain').onclick = enterBattle;
+$('btFlee').onclick = () => { const was = replayId; leaveBattle(); if (was) { replayId = null; openHist(); } };
+$('btHome').onclick = () => { const was = replayId; leaveBattle(); if (was) { replayId = null; openHist(); } };
+$('btAgain').onclick = () => replayId ? replayBattle(replayId) : enterBattle();
+$('btSpeed').textContent = '×' + battleSpeed;
+$('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
 $('btnBattle').onclick = enterBattle;
 window.__battle = { start: startBattle, fighters: () => fighters, strike };
 
@@ -1348,7 +1402,8 @@ function layoutGoblin() {
   const d = $('dummy'), dw = Math.max(W, 120); d.style.width = dw + 'px'; d.style.left = Math.round(gx - dw / 2) + 'px'; d.style.transform = 'none';
   $('btnCollect').style.top = Math.round(feetY + 10) + 'px'; $('accInfo').style.top = Math.round(feetY + 10 + 50) + 'px';
 }
-window.addEventListener('resize', () => setTimeout(layoutGoblin, 60)); setInterval(layoutGoblin, 700);
+window.addEventListener('resize', () => setTimeout(layoutGoblin, 60));
+setInterval(() => { layoutGoblin(); if (gobApp) { const on = document.body.classList.contains('home') && !document.body.classList.contains('inv') && !battleOn; if (on && !gobApp.ticker.started) gobApp.start(); else if (!on && gobApp.ticker.started) gobApp.stop(); } }, 500);
 // the goblin and the hero on the home screen trade blows: one attacks (lunge + swing), the other flinches
 const duelClip = (A, re) => { const c = A.meta.clips.find(x => re.test(x.name)); return c ? c.name : null; };
 async function duelStrike(att, def, dir, attBody, defBody) {

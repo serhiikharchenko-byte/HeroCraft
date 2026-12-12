@@ -42,6 +42,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'POST /api/battle/pve': (tx, c) => combat.pve(tx, content, c.pid, str(c.body.bossId, 'bossId'), c.now),
     'GET /api/arena/opponents': (tx, c) => combat.opponents(tx, content, c.pid, c.now),
     'POST /api/battle/arena': (tx, c) => combat.arena(tx, content, c.pid, str(c.body.token, 'token', 300), c.now),
+    'GET /api/battle': (tx, c) => combat.replay(tx, c.pid, c.query.id),
     'GET /api/history/battles': (tx, c) => combat.history(tx, c.pid),
     'GET /api/achievements': (tx, c) => ach.list(tx, content, c.pid),
     'GET /api/leaderboard': async (tx) => (await tx.q('SELECT id, name, level, rating, power FROM players WHERE hero_created AND id>0 ORDER BY rating DESC, id ASC LIMIT 50')).map((r, i) => ({ rank: i + 1, ...r })),

@@ -76,3 +76,15 @@ test('reset: disabled by default, wipes the character when ALLOW_RESET=1 and let
   } finally { delete process.env.ALLOW_RESET; }
   assert.equal((await T.call(u, 'GET', '/api/me')).data.canReset, false);
 });
+
+test('a finished battle can be fetched again by its owner (replay), nobody else can read it', async () => {
+  const u = 2201;
+  assert.equal((await T.call(u, 'POST', '/api/hero/create', HERO('guardian'))).ok, true);
+  const bl = await T.call(u, 'GET', '/api/bosses'); const boss = bl.data.flatMap(s => s.bosses).find(b => b.unlocked);
+  const f = await T.call(u, 'POST', '/api/battle/pve', { bossId: boss.id }); assert.equal(f.ok, true, JSON.stringify(f));
+  const h = await T.call(u, 'GET', '/api/history/battles'); assert.equal(h.data[0].id, f.data.battle.id);
+  const r = await T.call(u, 'GET', '/api/battle?id=' + f.data.battle.id); assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual(r.data.battle.log, f.data.battle.log); assert.equal(r.data.battle.seed, f.data.battle.seed); assert.deepEqual(r.data.battle.fighters, f.data.battle.fighters);
+  assert.equal((await T.call(u + 1, 'GET', '/api/battle?id=' + f.data.battle.id)).status, 404);
+  assert.equal((await T.call(u, 'GET', '/api/battle?id=nope')).ok, false);
+});

@@ -134,4 +134,11 @@ async function history(tx, pid, limit = 30) {
   return (await tx.q(`SELECT id, kind, opponent, winner, rounds, rating_delta, rewards, snap, ts FROM battles WHERE player_id=$1 ORDER BY ts DESC LIMIT $2`, [pid, limit]))
     .map(r => ({ id: r.id, kind: r.kind, win: r.winner === 0, rounds: r.rounds, ratingDelta: r.rating_delta, rewards: r.rewards, opponent: r.snap[1].name, ts: Number(r.ts) }));
 }
-module.exports = { loadCombatant, refreshPower, pve, opponents, arena, history, visualOf };
+// one saved battle of the player, in the same shape the live battle was delivered in (seed + log + fighter snapshot with their gear at that time): enough to play it again
+async function replay(tx, pid, id) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) throw new GameError('bad_id', 'Неверный номер боя');
+  const r = (await tx.q('SELECT * FROM battles WHERE id=$1 AND player_id=$2', [id, pid]))[0];
+  if (!r) throw new GameError('no_battle', 'Бой не найден', 404);
+  return { battle: publicBattle(r.id, r.kind, r.seed, { winner: r.winner, rounds: r.rounds, log: r.log }, r.snap), rewards: r.rewards, ratingDelta: r.rating_delta, ts: Number(r.ts) };
+}
+module.exports = { loadCombatant, refreshPower, pve, opponents, arena, history, replay, visualOf };
