@@ -788,23 +788,47 @@ async function rigRebuild() {
   h.ground(); h.root.position.set(manifest.pivot.x, manifest.pivot.y);
   character.addChild(h.root);
   if (old) { try { character.removeChild(old.root); } catch (e) { } old.destroy(); }
-  rigFace();
+  rigFace(); buildPortrait(b, { ...rigLook(), sliders: { ...bodySliders } });
   status('');
 }
-let portRT = null, portCv = null;
-function renderPortrait() {                                // иконка героя: живое лицо крупным планом (мимика рига: моргание, речь, удар, атака)
+// Иконка героя: только лицо. Отдельный экземпляр рига в застывшей позе (кадр 0 «Idle»), без движений тела: меняется лишь мимика (моргание, речь, злость, гримаса).
+let portRT = null, portCv = null, portHero = null, portTok = 0, portEmoT = 0;
+async function buildPortrait(b, look) {
+  const tok = ++portTok;
   try {
-    const h = rigView; if (!h || h.destroyed || !manifest) return; const fr = h.faceRect(); if (!fr) return; const S = 112;
+    const h = await Rig.RigHero.create(b.rig, look); await h.load('Idle');
+    if (tok !== portTok) { h.destroy(); return; }
+    await h.play('Idle'); h.autoBlink = false; h.root.position.set(0, 0); h.setSliders(look.sliders || null);
+    const old = portHero; portHero = h; if (old) old.destroy();
+    renderPortrait(); schedulePortEmote(1200);
+  } catch (e) { console.warn('[portrait]', e); }
+}
+function renderPortrait() {
+  try {
+    const h = portHero; if (!h || h.destroyed) return; const fr = h.faceRect(); if (!fr) return; const S = 112;
     if (!portRT) portRT = PIXI.RenderTexture.create({ width: S, height: S });
     if (!portCv) { portCv = document.createElement('canvas'); portCv.width = portCv.height = S; const av = $('hdAv'); av.textContent = ''; av.classList.add('pic'); av.appendChild(portCv); }
-    const cx = fr.x + h.root.x + fr.w / 2, cy = fr.y + h.root.y + fr.h * 0.5, side = Math.max(fr.w / 1.7, fr.h / 1.75) * 1.28, k = S / side;      // live head position: follows lunges and squash
+    const cx = fr.x + fr.w / 2, cy = fr.y + fr.h * 0.5, side = Math.max(fr.w / 1.7, fr.h / 1.75) * 1.28, k = S / side;      // the pose never changes, so the crop is steady
     const m = new PIXI.Matrix(k, 0, 0, k, S / 2 - cx * k, S / 2 - cy * k);
-    app.renderer.render(character, { renderTexture: portRT, transform: m, clear: true });
+    app.renderer.render(h.root, { renderTexture: portRT, transform: m, clear: true });
     const c = portCv.getContext('2d'); c.clearRect(0, 0, S, S); c.drawImage(app.renderer.extract.canvas(portRT), 0, 0);
   } catch (e) { }
 }
-let portTimer = 0; const updatePortrait = () => { clearTimeout(portTimer); portTimer = setTimeout(renderPortrait, 200); };
-setInterval(() => { if (document.hidden || !document.body.classList.contains('home') || document.body.classList.contains('inv') || battleOn) return; renderPortrait(); }, 130);
+function schedulePortEmote(ms) {
+  clearTimeout(portEmoT);
+  portEmoT = setTimeout(() => {
+    const h = portHero; if (!h || h.destroyed) return;
+    if (!document.hidden && document.body.classList.contains('home') && !document.body.classList.contains('inv') && !battleOn) {
+      const r = Math.random(), n = r < .5 ? 'Blink' : r < .75 ? 'Talk' : r < .9 ? 'Attack' : 'Hurt', len = n === 'Blink' ? 140 : n === 'Talk' ? 1100 : 700;
+      h.emote(n, 0); renderPortrait();
+      if (n === 'Talk') { let t = 0; const tk = setInterval(() => { t += 220; if (h.destroyed || t >= len) { clearInterval(tk); return; } h.emote(t / 220 % 2 ? null : 'Talk', 0); renderPortrait(); }, 220); }   // the mouth opens and closes
+      setTimeout(() => { if (!h.destroyed) { h.emote(null); renderPortrait(); } }, len);
+    }
+    schedulePortEmote(n2());
+  }, ms);
+}
+const n2 = () => 1800 + Math.random() * 2600;
+const updatePortrait = () => { };
 setInterval(() => {                                        // время от времени герой «разговаривает», морщится, подмигивает
   const h = rigView; if (!h || h.destroyed || document.hidden || !document.body.classList.contains('home') || document.body.classList.contains('inv') || battleOn) return;
   const r = Math.random(); if (r < .45) h.emote('Talk', 900); else if (r < .7) h.emote('Attack', 600); else if (r < .85) h.emote('Hurt', 450);
