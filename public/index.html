@@ -599,7 +599,7 @@
   .pc::before { content:''; position:absolute; inset:0; border-radius:12px; background:radial-gradient(circle at 24% 55%, #ffffff55 0, transparent 52%), repeating-conic-gradient(from 0deg at 24% 55%, #ffffff14 0 8deg, transparent 8deg 16deg); pointer-events:none; }
   .pc .emb { position:absolute; left:8px; top:8px; width:30px; height:30px; border-radius:50%; background:#ffffff30; border:2px solid #ffffff90; display:grid; place-items:center; font-size:15px; z-index:3; }
   .pc canvas, .pc img.por { position:absolute; left:2px; bottom:3px; width:50%; height:calc(100% - 6px); object-fit:contain; object-position:center bottom; z-index:2; pointer-events:none; filter:drop-shadow(0 3px 0 #0006); -webkit-mask-image:linear-gradient(#000 93%, transparent); mask-image:linear-gradient(#000 93%, transparent); }
-  .pc img.por.ld { opacity:.0; } .pc img.por { transition:opacity .25s; }
+  .pc canvas.por.ld { opacity:0; } .pc canvas.por { transition:opacity .25s; }
   .pc .nm { position:absolute; left:48%; top:-13px; font-size:23px; z-index:4; max-width:50%; white-space:nowrap; } .pc .nm { -webkit-text-stroke:5px var(--bd); text-shadow:0 3px 0 var(--bd); }
   .pc .rt { position:absolute; right:10px; top:20px; bottom:26px; width:48%; display:flex; flex-direction:column; justify-content:center; gap:8px; z-index:3; }
   .pc .rw { display:flex; align-items:center; gap:6px; height:24px; padding:0 8px; border-radius:7px; background:#0006; font:800 10px var(--fnt); letter-spacing:.04em; text-transform:uppercase; color:#f4ead8; }
@@ -608,8 +608,6 @@
   .pc .rw.a svg { color:#ef4a3c; } .pc .rw.d svg { color:#3d8bff; } .pc .rw.h svg { color:#52d05a; }
   .pc .ds { position:absolute; right:10px; bottom:6px; width:48%; text-align:center; font:700 10px/1.15 var(--fnt); color:#ffffffe6; text-shadow:0 1px 0 #0009; z-index:3; }
   .pc.sel { transform:scale(1.03); filter:brightness(1.08) saturate(1.1); box-shadow:0 5px 0 var(--bd), 0 0 0 3px #fff, 0 0 22px 4px #ffe08a99; }
-  .pc .hand { position:absolute; right:0; top:34%; font-size:32px; z-index:6; display:none; animation:handTap 1s ease-in-out infinite; filter:drop-shadow(0 3px 0 #0006); pointer-events:none; }
-  #pickCards.hint .pc:nth-child(2) .hand { display:block; } @keyframes handTap { 0%,100% { transform:translate(0,0) rotate(-12deg); } 50% { transform:translate(-8px,-8px) rotate(-12deg); } }
   .pc.duelist { --c1:#e0568f; --c2:#a82a63; --bd:#6d1440; } .pc.guardian { --c1:#4fbf4b; --c2:#2f8a35; --bd:#1c5a22; } .pc.berserker { --c1:#e0493a; --c2:#a52a2a; --bd:#5e1414; }
   #pickStart { position:relative; z-index:1; flex:none; height:auto; min-height:0; width:min(78%,360px); padding:12px 0 14px; border-radius:16px; border:4px solid #2c5a16; background:linear-gradient(#8bd24a, #5aa82a); box-shadow:0 5px 0 #2c5a16, inset 0 2px 0 #c8f08a99; font-size:26px; text-transform:uppercase; cursor:pointer; transition:filter .2s, transform .1s; }
   #pickStart:active:not(:disabled) { transform:translateY(3px); box-shadow:0 2px 0 #2c5a16; } #pickStart:disabled { filter:grayscale(.55) brightness(.8); cursor:default; }
@@ -1158,32 +1156,51 @@ function buildBodySeg() {
 const thumbCache = {}; let pickSel = null, pickTok = 0;
 const PICK_ROWS = [['a', 'attack', tr('Урон'), '#i-sword'], ['d', 'defense', tr('Броня'), '#i-shield'], ['h', 'hp', tr('Здоровье'), '#i-heart']];
 const ratingOf = id => { const c = srv && srv.classes && srv.classes[id]; return (c && c.rating) || { attack: 4, defense: 4, hp: 4 }; };
-const thumbKey = id => 'v4' + bodies[bodyIdx].manifest.bodyType + id + skinColor;
-async function classThumb(id) {          // a bust of the hero holding this class' starter weapon, rendered from the real rig
+const thumbKey = id => 'v5' + bodies[bodyIdx].manifest.bodyType + id + skinColor;
+const PICK_N = 24;          // animation frames per class (the hero's own Idle loop, pre-rendered once, then played back cheaply)
+async function classThumb(id, onFirst) {          // waist-up hero holding this class' starter weapon, rendered from the real rig in its Idle loop
   const b = bodies[bodyIdx], key = thumbKey(id); if (thumbCache[key]) return thumbCache[key];
   const keep = heroClass; heroClass = id; enforceClass(); const look = rigLook(); heroClass = keep; enforceClass();
   const h = await Rig.RigHero.create(b.rig, look); await h.load('Idle'); await h.play('Idle'); h.autoBlink = false; h.root.position.set(0, 0); h.setSliders(look.sliders || null);
+  const res = { fr: [], len: (h.track && h.track.length) || 2 };
   try {
-    const bb = h.root.getLocalBounds(); if (!(bb.width > 20 && bb.height > 20)) return null;          // the WHOLE figure with its weapon, fitted into the picture
+    const bb = h.root.getLocalBounds(); if (!(bb.width > 20 && bb.height > 20)) return null;
     const pad = bb.height * 0.06, cropH = bb.height * 0.64 + pad;          // waist-up: the weapon is held at hip height, so it stays whole
     const W = 400, H = 300, k = Math.min(W * 0.96 / bb.width, H * 0.98 / cropH);
     const rt = PIXI.RenderTexture.create({ width: W, height: H }), m = new PIXI.Matrix(k, 0, 0, k, W / 2 - (bb.x + bb.width / 2) * k, (pad - bb.y) * k);
-    app.renderer.render(h.root, { renderTexture: rt, transform: m, clear: true });
-    const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(app.renderer.extract.canvas(rt), 0, 0); rt.destroy(true);
-    return (thumbCache[key] = c.toDataURL('image/png'));
+    for (let i = 0; i < PICK_N; i++) {
+      h.pose(res.len * i / PICK_N);
+      app.renderer.render(h.root, { renderTexture: rt, transform: m, clear: true });
+      const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(app.renderer.extract.canvas(rt), 0, 0); res.fr.push(c);
+      if (i === 0 && onFirst) onFirst(res);
+      if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));          // let the UI breathe between batches
+    }
+    rt.destroy(true); return (thumbCache[key] = res);
   } finally { h.destroy(); }
+}
+let pickRaf = 0;
+function pickLoop(t) {          // plays every visible card's frames; stops by itself when the pick screen closes
+  if (!document.body.classList.contains('picking')) { pickRaf = 0; return; }
+  for (const cv of document.querySelectorAll('#pickCards canvas.por')) {
+    const r = cv._r; if (!r || !r.fr.length) continue;
+    const i = Math.floor(((t / 1000 + cv._ph) % r.len) / r.len * r.fr.length) % r.fr.length;
+    if (i !== cv._i) { cv._i = i; const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(r.fr[i], 0, 0); }
+  }
+  pickRaf = requestAnimationFrame(pickLoop);
 }
 function renderPick() {
   const box = $('pickCards'), tok = ++pickTok; box.innerHTML = '';
   for (const c of CLASSES) {
     const r = ratingOf(c.id), b = document.createElement('button'); b.type = 'button'; b.className = 'pc ' + c.id + (pickSel === c.id ? ' sel' : ''); b.dataset.id = c.id;
-    b.innerHTML = '<span class="emb">' + c.icon + '</span><img class="por" alt=""><b class="nm cart">' + c.name + '</b><div class="rt">' +
+    b.innerHTML = '<span class="emb">' + c.icon + '</span><canvas class="por" width="400" height="300"></canvas><b class="nm cart">' + c.name + '</b><div class="rt">' +
       PICK_ROWS.map(([cl, k, lab, ic]) => '<div class="rw ' + cl + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><use href="' + ic + '"/></svg><span>' + lab + '</span><div class="sg">' + Array.from({ length: 6 }, (_, i) => '<i' + (i < (r[k] || 0) ? ' class="on"' : '') + '></i>').join('') + '</div></div>').join('') +
-      '</div><div class="ds">' + c.desc + '</div><span class="hand">👆</span>';
+      '</div><div class="ds">' + c.desc + '</div>';
     b.onclick = () => { pickSel = c.id; box.classList.remove('hint'); box.querySelectorAll('.pc').forEach(x => x.classList.toggle('sel', x === b)); $('pickStart').disabled = false; try { Sfx.step(); } catch (e) { } };
-    box.appendChild(b); const por = b.querySelector('.por'), hit = thumbCache[thumbKey(c.id)]; if (hit) por.src = hit; else por.classList.add('ld');
-    classThumb(c.id).then(url => { if (url && tok === pickTok) { por.src = url; por.classList.remove('ld'); } }).catch(e => console.warn('[pick]', e));
+    box.appendChild(b); const por = b.querySelector('.por'); por._ph = Math.random() * 2; por.classList.add('ld');
+    const show = r => { if (tok === pickTok && r) { por._r = r; por._i = -1; por.classList.remove('ld'); } };
+    const hit = thumbCache[thumbKey(c.id)]; if (hit) show(hit); else classThumb(c.id, show).then(show).catch(e => console.warn('[pick]', e));
   }
+  if (!pickRaf) pickRaf = requestAnimationFrame(pickLoop);
   $('pickStart').disabled = !pickSel;
   const g = $('pickGender'); g.innerHTML = '';
   for (const [bt, label] of [['Male', tr('♂ Мужской')], ['Female', tr('♀ Женский')]]) {
