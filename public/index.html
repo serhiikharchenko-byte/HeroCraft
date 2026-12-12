@@ -1342,6 +1342,7 @@ new MutationObserver(syncHome).observe(document.body, { attributes: true, attrib
 // ------------------------------------------------------------------ экран боя: два героя лицом друг к другу (противник отражён)
 const homeBg = new PIXI.Graphics(); app.stage.addChildAt(homeBg, 0);
 const bworld = new PIXI.Container(); bworld.visible = false;
+let sceneK = 1, corridor = false;           // dungeon scenes: smaller fighters in a long corridor
 const bsky = new PIXI.Graphics(), bfx = new PIXI.Container();
 bworld.addChild(bsky, bfx); app.stage.addChild(bworld);
 let fighters = [], battleToken = 0;
@@ -1430,6 +1431,26 @@ function drawArena(g, w, h) {                            // вечерние р�
   for (let i = -14; i <= 14; i++) g.moveTo(cx + i * sw * .018, hor).lineTo(cx + i * sw * .2, bot);
   g.lineStyle(0);
 }
+// dungeon corridor: the pattern repeats every P px, so shifting the layer by a whole number of periods looks seamless (the run-in scrolls it)
+function drawCorridor(g, w, h, P) {
+  g.clear(); const hor = h * 0.56, top = -h * 0.35, bot = h * 1.35;
+  skyStrips(g, w, top, h * 0.26, [0x07080f, 0x12141f]);                        // ceiling
+  skyStrips(g, w, h * 0.26, hor, [0x1f2338, 0x2b3050, 0x23273f]);              // back wall
+  g.lineStyle(1, 0x131626, .9);
+  const row = h * 0.045; for (let y = h * 0.26 + row, r = 0; y < hor; y += row, r++) { g.moveTo(0, y).lineTo(w, y); for (let x = (r % 2) * P / 8; x < w; x += P / 4) g.moveTo(x, y).lineTo(x, Math.min(hor, y + row)); }
+  g.lineStyle(0);
+  for (let x = 0; x < w; x += P) {
+    g.beginFill(0x0a0b14).drawRect(x + P * .27, h * 0.34, P * .46, hor - h * 0.34).drawCircle(x + P * .5, h * 0.34, P * .23).endFill();           // alcove
+    g.beginFill(0x161a2c).drawRect(x + P * .31, h * 0.37, P * .38, hor - h * 0.37).endFill();
+    g.beginFill(0x3a4166).drawRect(x - P * .05, h * 0.2, P * .1, hor - h * 0.2).drawRect(x - P * .08, h * 0.19, P * .16, h * 0.025).drawRect(x - P * .08, hor - h * 0.03, P * .16, h * 0.03).endFill();   // pillar
+    const fy = h * 0.42; for (let i = 6; i >= 1; i--) g.beginFill(0xff9a3a, .018 * (7 - i)).drawCircle(x + P * .12, fy, P * .06 * i).endFill();                 // torch glow
+    g.beginFill(0x2a2018).drawRect(x + P * .1, fy, P * .04, h * 0.03).endFill(); g.beginFill(0xffb347).drawEllipse(x + P * .12, fy - h * 0.008, P * .028, h * 0.02).endFill(); g.beginFill(0xfff1b0).drawEllipse(x + P * .12, fy - h * 0.004, P * .013, h * 0.01).endFill();
+  }
+  skyStrips(g, w, hor, bot, [0x3b4064, 0x232845, 0x12152a]);                   // floor
+  g.lineStyle(2, 0x0c0e1d, .6); g.moveTo(0, hor).lineTo(w, hor); for (let i = 1; i <= 7; i++) { const y = hor + (bot - hor) * Math.pow(i / 7, 1.6); g.moveTo(0, y).lineTo(w, y); }
+  g.lineStyle(1.5, 0x0c0e1d, .5); for (let x = 0; x < w; x += P / 2) g.moveTo(x, hor).lineTo(x - P * .35, bot);
+  g.lineStyle(2, 0x6b739c, .35).moveTo(0, hor + 1).lineTo(w, hor + 1); g.lineStyle(0);
+}
 function drawSanctum(g, w, h) {                           // экран персонажа: тёмный зал с тёплым световым пятном и постаментом
   g.clear();
   const top = [0x0d1020, 0x07080f], N = 40;
@@ -1459,16 +1480,17 @@ function drawTown(g, w, h) {                             // главный эк�
   for (let i = -6; i <= 6; i++) g.moveTo(w * .5 + i * w * .03, hor).lineTo(w * .5 + i * w * .22, h);
   g.lineStyle(0);
 }
+const corridorP = () => app.screen.width * 0.6;
 function layoutBattle() {
   const w = app.screen.width, h = app.screen.height;
   const groundY = h * 0.72, st = stageBox();
-  drawArena(bsky, st.r - st.l, h); bsky.x = st.l;
+  if (corridor) drawCorridor(bsky, st.r - st.l + corridorP() * 4, h, corridorP()); else drawArena(bsky, st.r - st.l, h); bsky.x = st.l;
   if (!fighters.length) return;
   const A = fighters[0], U = A.m.frame.height / (A.m.pixelsPerUnit || A.m.frame.height);      // высота кадра героя A в мировых единицах
-  const pxPerUnit = h * 0.6 / U;                                         // bigger fighters: the scene fills the screen
+  const pxPerUnit = h * 0.6 * sceneK / U;                                         // bigger fighters: the scene fills the screen
   fighters.forEach((f, i) => {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
-    f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (i === 0 ? -1 : 1);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
+    f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
     f.groundY = groundY;
     f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, groundY);
     f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
@@ -1603,7 +1625,8 @@ function camTarget() {
 function camApply() { const w = app.screen.width, h = app.screen.height; bworld.pivot.set(cam.x + cam.fx, h * .5); bworld.position.set(w / 2 + cam.sx, h * .5 + cam.sy); bworld.scale.set(cam.z * (1 + cam.pz)); }
 function camSnap() { const t = camTarget(); cam.x = t.x; cam.z = t.z; cam.pz = cam.fx = cam.sx = cam.sy = 0; camApply(); }
 function camReset() { camSnap(); }
-function camTick(dt) { const t = camTarget(), k = Math.min(1, dt * 9); cam.x += (t.x - cam.x) * k; cam.z += (t.z - cam.z) * Math.min(1, dt * 3); camApply(); }
+let camHold = false;                         // the camera stays put while the hero runs in
+function camTick(dt) { if (camHold) return; const t = camTarget(), k = Math.min(1, dt * 9); cam.x += (t.x - cam.x) * k; cam.z += (t.z - cam.z) * Math.min(1, dt * 3); camApply(); }
 function shakeWorld(px, ms) { tween(ms, p => { const k = px * (1 - p) * (1 - p); cam.sx = (Math.random() - .5) * k * 2; cam.sy = (Math.random() - .5) * k * 1.4; }).then(() => { cam.sx = cam.sy = 0; }); }
 let punchId = 0;
 function camPunch(z, ms, x) {                 // quick zoom in toward x and ease back out
@@ -1687,7 +1710,7 @@ async function strikeInner(a, d, ev) {
   const clipMs = n => { const an = a.m.animations.find(x => x.name === n); return an ? Math.max(300, Math.min(900, an.frames / (an.fps || 12) * 1000)) : 450; };
   let miss = false, crit = false, dmg = 0;
   miss = ev.t !== 'hit'; crit = !!ev.crit; dmg = ev.dmg || 0;
-  const gap = app.screen.width * (a.rh ? 0.38 * ((a.size || 1) + (d.size || 1)) / 2 : 0.13), goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
+  const gap = app.screen.width * sceneK * (a.rh ? 0.38 * ((a.size || 1) + (d.size || 1)) / 2 : 0.13), goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
   // 1) подбежать
   if (walk) { await a.loadAnim(walk); a.play(walk); }
   if (!caster) { let nd = 0; dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 3, 1);
@@ -1758,7 +1781,7 @@ async function dieAnim(f) {
 }
 // plays one battle log (live or saved): sets the stage, strikes in order, the loser falls; resolves true when the player won, null when the fight was abandoned
 async function showBattle(B, opts) {
-  const token = ++battleToken; camReset(); timeK = 1;
+  const token = ++battleToken; camReset(); timeK = 1; corridor = !!((opts && opts.dungeon) || B.kind === 'dungeon'); sceneK = corridor ? 0.58 : 1;
   document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
   $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
@@ -1781,15 +1804,16 @@ async function showBattle(B, opts) {
 // tunnel run: the hero runs in place while the floor scrolls and the next enemy comes running in from the right
 async function runIn(me, foe) {
   const w = app.screen.width, rn = me.walkName(), fw = foe.walkName(), far = w * 0.85, token = battleToken;
-  for (const f of [me, foe]) f.lock = (f.lock || 0) + 1;
+  for (const f of [me, foe]) f.lock = (f.lock || 0) + 1; camHold = true;
   foe.root.x = foe.baseX + far; foe.shadow.x = foe.root.x;
   let clean = () => { };
   try {
-    const streaks = Array.from({ length: 12 }, () => { const g = new PIXI.Graphics(), L = 60 + Math.random() * 120; g.lineStyle(2, 0xffffff, .22 + Math.random() * .2).moveTo(0, 0).lineTo(L, 0); g.y = me.groundY + 12 + Math.random() * (app.screen.height - me.groundY - 40); bfx.addChild(g); return { g, x0: Math.random() * (w + 240), k: .6 + Math.random() * .8 }; });
+    const streaks = corridor ? [] : Array.from({ length: 12 }, () => { const g = new PIXI.Graphics(), L = 60 + Math.random() * 120; g.lineStyle(2, 0xffffff, .22 + Math.random() * .2).moveTo(0, 0).lineTo(L, 0); g.y = me.groundY + 12 + Math.random() * (app.screen.height - me.groundY - 40); bfx.addChild(g); return { g, x0: Math.random() * (w + 240), k: .6 + Math.random() * .8 }; });
     streaks.forEach(l => { l.g.x = l.x0 - 120; }); clean = () => streaks.forEach(l => { bfx.removeChild(l.g); l.g.destroy(); });
     await Promise.all([me.loadAnim(rn), foe.loadAnim(fw)]); me.play(rn); foe.play(fw); let nd = 0;
-    await tween(1300, p => { if (token !== battleToken) return; const e = easeOut(p); foe.root.x = foe.baseX + far * (1 - e); foe.shadow.x = foe.root.x; streaks.forEach(l => { l.g.x = ((l.x0 - 900 * (1 - (1 - p) * (1 - p) * (1 - p)) * l.k) % (w + 240) + (w + 240)) % (w + 240) - 120; }); if (p * 7 > nd + 1) { nd++; Sfx.step(); dustFx(me.baseX, me.groundY, -1, 2, 1); } });
-  } finally { foe.root.x = foe.baseX; foe.shadow.x = foe.baseX; me.play(me.idleName()); foe.play(foe.idleName()); clean(); for (const f of [me, foe]) f.lock--; }
+    const P = corridorP(), st = stageBox();
+    await tween(corridor ? 2200 : 1300, p => { if (token !== battleToken) return; const e = easeOut(p); if (corridor) bsky.x = st.l - 3 * P * (1 - (1 - p) * (1 - p) * (1 - p)); foe.root.x = foe.baseX + far * (1 - e); foe.shadow.x = foe.root.x; streaks.forEach(l => { l.g.x = ((l.x0 - 900 * (1 - (1 - p) * (1 - p) * (1 - p)) * l.k) % (w + 240) + (w + 240)) % (w + 240) - 120; }); if (p * 7 > nd + 1) { nd++; Sfx.step(); dustFx(me.baseX, me.groundY, -1, 2, 1); } });
+  } finally { foe.root.x = foe.baseX; foe.shadow.x = foe.baseX; if (corridor) bsky.x = stageBox().l; me.play(me.idleName()); foe.play(foe.idleName()); clean(); camHold = false; for (const f of [me, foe]) f.lock--; }
 }
 let replayId = null;                                   // set while a saved battle is being replayed
 async function startBattleSrv() {
@@ -1855,7 +1879,7 @@ async function dgFight() {
     if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
     const r = await api('POST', '/api/dungeon/fight'); if (!r.ok) { toast(r.message || tr('Ошибка боя')); await dgLoad(); return; }
     const D = r.data, B = D.battle; dgMode = true; replayId = null; document.body.classList.remove('dg');
-    const win = await showBattle(B, { run: true, banner: tr('Этаж ') + D.floor + ' / ' + dgInfo.floors + ' · ' + B.fighters[1].name }); if (win === null) return;
+    const win = await showBattle(B, { run: true, dungeon: true, banner: tr('Этаж ') + D.floor + ' / ' + dgInfo.floors + ' · ' + B.fighters[1].name }); if (win === null) return;
     dgInfo = D.info; const bits = [];
     if (D.ended === 'died') { $('btResTitle').textContent = tr('Вы погибли на этаже ') + D.floor; $('btResTitle').className = 'lose'; bits.push(...lootBits(D.rewards || {})); }
     else if (D.ended === 'cleared') { $('btResTitle').textContent = tr('Подземелье пройдено!'); $('btResTitle').className = 'win'; bits.push(...lootBits(D.rewards || {})); }
@@ -1891,7 +1915,7 @@ async function replayBattle(id) {
   $('btResText').innerHTML = ('<div>' + tr('Запись боя · ')) + fmtTs(r.data.ts) + '</div>'; $('btInv').hidden = true; $('btAgain').textContent = tr('▶ Ещё раз');
   $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
 }
-function leaveBattle() { $('dgBanner').hidden = true; battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
+function leaveBattle() { corridor = false; sceneK = 1; $('dgBanner').hidden = true; battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btInv').onclick = () => { leaveBattle(); openInv(); };
 const backFromBattle = () => { const was = replayId; leaveBattle(); if (dgMode) { dgMode = false; openDungeon(); } else if (was) { replayId = null; openHist(); } };
 $('btFlee').onclick = backFromBattle; $('btHome').onclick = backFromBattle;
