@@ -813,6 +813,7 @@ const Boot = (() => {
   const el = $('boot'); if (!el) return { set() {}, finish() {} };
   let target = 0.06, shown = 0, done = false, intro = null, last = performance.now(); $('bootSub').textContent = tr('Загрузка');
   let own = null; try { own = localStorage.getItem('hc_boot_hero2'); } catch (e) { }
+  own = own || 'boot_hero.png';                  // first visit: a stock hero instead of a plain silhouette
   if (own) { for (const [id, cls] of [['bootG', 'ghost'], ['bootF', 'fill']]) { const im = document.createElement('img'); im.className = cls; im.id = id; im.src = own; im.alt = ''; $(id).replaceWith(im); } }
   const msgs = [[0, tr('Куём доспехи…')], [.35, tr('Точим мечи…')], [.65, tr('Будим героя…')], [.9, tr('Почти готово…')]];
   function frame(now) {
