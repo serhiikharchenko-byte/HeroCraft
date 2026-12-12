@@ -1,0 +1,84 @@
+// Tunnel run (PvE dungeon): floors in a row, one enemy each, the hero's HP carries over. The server owns the whole run:
+// the client only asks "fight the next floor" and replays the returned battle log. Loot is banked in the run and paid
+// once (reward_grants key) when the run ends: leave (all), clear (all), death (coins/exp x loseKeep, no items/runes).
+const crypto = require('crypto');
+const { GameError } = require('./errors');
+const { power } = require('./stats');
+const { simulate } = require('./battle');
+const { newSeed, randInt, weighted } = require('./rng');
+const players = require('./players');
+const combat = require('./combat');
+
+const scale = (cfg, f, key) => Math.max(1, Math.round(cfg.base[key] * Math.pow(cfg.growth[key], f - 1)));
+function floorInfo(content, f) {
+  const d = content.dungeon, boss = f >= d.floors, elite = !boss && d.eliteEvery > 0 && f % d.eliteEvery === 0;
+  const mult = boss ? d.boss.mult : elite ? d.eliteMult : 1;
+  const stats = {}; for (const k of Object.keys(d.base)) stats[k] = scale(d, f, k);
+  for (const k of ['hp', 'attack']) stats[k] = Math.round(stats[k] * mult);
+  const def = boss ? d.boss : elite ? d.elite : d.enemies[(f - 1) % d.enemies.length];
+  return { floor: f, boss, elite, name: def.name, stats, power: power(content, stats), appearance: { v: 2, ...def.appearance, colors: def.appearance.colors || {} }, level: f };
+}
+const floorReward = (content, f) => { const r = content.dungeon.reward; return { coins: Math.round(randInt(r.coins[0], r.coins[1]) * Math.pow(r.coinsGrowth, f - 1)), exp: Math.round(r.exp * Math.pow(r.expGrowth, f - 1)) }; };
+
+const state = (content, r) => r && ({ floor: r.floor, floors: content.dungeon.floors, hp: r.hp, maxHp: r.max_hp, coins: r.coins, exp: r.exp, items: r.items.length, perks: r.perks, next: (({ stats, appearance, ...i }) => i)(floorInfo(content, r.floor)) });
+async function getRun(tx, pid, lock) { return (await tx.q('SELECT * FROM dungeon_runs WHERE player_id=$1' + (lock ? ' FOR UPDATE' : ''), [pid]))[0] || null; }
+
+async function info(tx, content, pid) {
+  const d = content.dungeon, p = (await tx.q('SELECT dungeon_best FROM players WHERE id=$1', [pid]))[0];
+  return { floors: d.floors, best: p.dungeon_best, energy: d.energy, healPct: d.healPct, loseKeep: d.loseKeep, run: state(content, await getRun(tx, pid)),
+    preview: Array.from({ length: d.floors }, (_, i) => { const f = floorInfo(content, i + 1); return { floor: f.floor, boss: f.boss, elite: f.elite, name: f.name, power: f.power }; }) };
+}
+async function start(tx, content, pid, now) {
+  const p = await players.lock(tx, pid); if (!p.hero_created) throw new GameError('no_hero', 'Сначала создайте героя', 409);
+  if (await getRun(tx, pid, true)) throw new GameError('in_run', 'Забег уже идёт', 409);
+  await players.spendEnergy(tx, content, p, content.dungeon.energy, now);
+  const me = await combat.loadCombatant(tx, content, pid);
+  await tx.q('INSERT INTO dungeon_runs (player_id,floor,hp,max_hp,started) VALUES ($1,1,$2,$2,$3)', [pid, me.stats.hp, now]);
+  return info(tx, content, pid);
+}
+async function payout(tx, content, pid, run, keep, now) {
+  const { grant } = require('./grants'); const k = keep === 1 ? 1 : keep;
+  const bundle = { coins: Math.floor(run.coins * k), exp: Math.floor(run.exp * k), items: k === 1 ? run.items.map(i => ({ ...i })) : [], perks: k === 1 ? run.perks : [] };
+  await tx.q('DELETE FROM dungeon_runs WHERE player_id=$1', [pid]);
+  const g = await grant(tx, content, pid, 'dungeon:' + pid + ':' + run.started, bundle, now);
+  return g.applied;
+}
+async function leave(tx, content, pid, now) {
+  await players.lock(tx, pid); const run = await getRun(tx, pid, true); if (!run) throw new GameError('no_run', 'Забег не начат', 409);
+  const rewards = await payout(tx, content, pid, run, 1, now);
+  return { rewards, run: null, info: await info(tx, content, pid) };
+}
+async function fight(tx, content, pid, now) {
+  const { rollBossDrop } = require('./grants'), ach = require('./achievements'), d = content.dungeon;
+  const p = await players.lock(tx, pid); const run = await getRun(tx, pid, true); if (!run) throw new GameError('no_run', 'Забег не начат', 409);
+  const me0 = await combat.loadCombatant(tx, content, pid);
+  const maxHp = me0.stats.hp, hp = Math.max(1, Math.min(run.hp, maxHp));                          // gear may have changed since: current HP never exceeds the new max
+  const me = { ...me0, stats: { ...me0.stats, hp }, maxHp };
+  const fi = floorInfo(content, run.floor), foe = { id: 'dungeon:' + fi.floor, name: fi.name, level: fi.level, cls: null, stats: fi.stats, power: fi.power, appearance: fi.appearance, maxHp: fi.stats.hp };
+  const seed = newSeed(), res = simulate(content, me, foe, seed), id = crypto.randomUUID(), win = res.winner === 0;
+  const snap = [me, foe].map(c => ({ id: c.id, name: c.name, level: c.level, cls: c.cls, stats: c.stats, power: c.power, appearance: c.appearance, maxHp: c.maxHp }));
+  const { saveBattle, publicBattle } = combat;
+  await saveBattle(tx, content, { id, kind: 'dungeon', pid, opponent: 'dungeon:' + fi.floor, seed, snap, winner: res.winner, rounds: res.rounds, log: res.log, ts: now });
+  await ach.emit(tx, content, pid, 'battle', 1, now);
+  const out = { battle: publicBattle(id, 'dungeon', seed, res, snap), floor: fi.floor };
+  if (!win) {
+    out.rewards = await payout(tx, content, pid, run, d.loseKeep, now); out.ended = 'died'; out.run = null;
+    out.info = await info(tx, content, pid); return out;
+  }
+  const fr = floorReward(content, fi.floor), chest = Math.random() < d.chest.chance; if (chest) fr.coins = Math.round(fr.coins * d.chest.coinsMult);
+  const items = [...run.items], perks = [...run.perks], loot = { coins: fr.coins, exp: fr.exp, chest, items: [], perks: [] };
+  if (fi.boss) {
+    for (const it of rollBossDrop(d.boss)) { items.push({ ...it, cls: p.cls }); loot.items.push(it.grade); }
+    if (d.boss.perk && Math.random() < (d.boss.perkChance ?? 1)) { perks.push(d.boss.perk); loot.perks.push(d.boss.perk); }
+  }
+  const next = { ...run, coins: run.coins + fr.coins, exp: run.exp + fr.exp, items, perks, hp: Math.min(maxHp, res.hp[0] + Math.round(maxHp * d.healPct)) };
+  await tx.q('UPDATE players SET dungeon_best=GREATEST(dungeon_best,$1) WHERE id=$2', [fi.floor, pid]);
+  out.loot = loot;
+  if (fi.boss) { out.rewards = await payout(tx, content, pid, next, 1, now); out.ended = 'cleared'; out.run = null; await ach.emit(tx, content, pid, 'boss_win', 1, now); }
+  else {
+    await tx.q('UPDATE dungeon_runs SET floor=$1, hp=$2, max_hp=$3, coins=$4, exp=$5, items=$6, perks=$7 WHERE player_id=$8', [run.floor + 1, next.hp, maxHp, next.coins, next.exp, JSON.stringify(items), JSON.stringify(perks), pid]);
+    out.run = state(content, await getRun(tx, pid));
+  }
+  out.info = await info(tx, content, pid); return out;
+}
+module.exports = { info, start, fight, leave, floorInfo };

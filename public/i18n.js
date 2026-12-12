@@ -94,6 +94,15 @@
     'Только буквы, цифры и _ - (без @, ссылок, эмодзи и прочих символов)': 'Letters, digits and _ - only (no @, links, emoji or other symbols)', 'В нике должны быть буквы': 'The nickname must contain letters',
     'Ссылки в нике запрещены': 'Links are not allowed in a nickname', 'Этот ник зарезервирован': 'This nickname is reserved', 'Ник содержит недопустимые слова': 'The nickname contains forbidden words',
     'Не хватает энергии.': 'Not enough energy.',
+    // dungeon (tunnel run)
+    'Подземелье': 'Dungeon', 'Рекорд: ': 'Best: ', 'Туннель': 'Tunnel', 'Ваше здоровье': 'Your health', 'Этаж ': 'Floor ', 'Добыча забега': 'Run loot', 'Следующий враг': 'Next enemy',
+    'Сила ': 'Power ', 'ваша ': 'yours ', 'Элита': 'Elite', '⚔️ Вперёд': '⚔️ Forward', 'Забрать добычу и выйти': 'Take the loot and leave', 'Войти в подземелье': 'Enter the dungeon',
+    'Здоровье не восстанавливается полностью между этажами. Погибнете — потеряете половину монет и опыта, предметы и руну. Выйти можно в любой момент: добыча достанется целиком.':
+      'Health is not fully restored between floors. If you die you lose half of the coins and XP, and the items and the rune. You can leave at any time and keep all the loot.',
+    'Добыча получена: ': 'Loot received: ', 'Вы погибли на этаже ': 'You died on floor ', 'Подземелье пройдено!': 'Dungeon cleared!', ' пройден': ' cleared', 'Сохранена половина монет и опыта': 'Half of the coins and XP kept',
+    'Вся добыча получена': 'All loot received', 'Здоровье ': 'Health ', 'Дальше →': 'Next →', 'Ещё забег': 'Another run', 'К подземелью': 'Back to the dungeon', 'Пока пусто': 'Nothing yet',
+    'Гоблин-разведчик': 'Goblin Scout', 'Лесной волк': 'Forest Wolf', 'Скелет-страж': 'Skeleton Guard', 'Тёмная послушница': 'Dark Acolyte', 'Страж туннеля': 'Tunnel Guardian', 'Король подземелья': 'Dungeon King',
+    'Забег уже идёт': 'A run is already in progress', 'Забег не начат': 'No run in progress',
   };
   const PREFIX = Object.keys(EN).filter(k => /[ :]$/.test(k) && k.length > 8);
   const norm = l => /^(ru|uk|be)/i.test(l || '') ? 'ru' : 'en';

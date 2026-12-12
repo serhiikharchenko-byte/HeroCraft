@@ -8,7 +8,7 @@ function load(dir = path.join(__dirname, 'content')) {
   const read = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   const economy = read('economy.json'), gradesJson = read('grades.json'), classes = read('classes.json');
   const families = read('item_families.json').families, perks = read('perks.json').perks;
-  const body = read('body.json'), stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
+  const dungeon = read('dungeon.json'), body = read('body.json'), stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
   const order = gradesJson.order, grades = gradesJson.grades;
 
   const templates = {};
@@ -37,11 +37,15 @@ function load(dir = path.join(__dirname, 'content')) {
     if (a.style !== undefined && !['melee', 'caster'].includes(a.style)) throw new Error(`boss ${b.id}: appearance.style must be melee or caster`);
     if (a.magic !== undefined && !/^#[0-9a-fA-F]{6}$/.test(a.magic)) throw new Error(`boss ${b.id}: appearance.magic must be a #rrggbb colour`);
   }
+  for (const k of ['hp', 'attack', 'defense', 'speed', 'crit', 'dodge']) if (!(dungeon.base[k] > 0) || !(dungeon.growth[k] >= 1)) throw new Error(`dungeon: base/growth.${k} missing`);
+  if (!(dungeon.floors >= 2) || !dungeon.enemies.length) throw new Error('dungeon: floors >= 2 and at least one enemy required');
+  if (dungeon.boss.perk && !perks[dungeon.boss.perk]) throw new Error(`dungeon boss: unknown perk ${dungeon.boss.perk}`);
+  for (const g of Object.keys(dungeon.boss.drop.grades)) if (!grades[g]) throw new Error(`dungeon boss: unknown grade ${g}`);
   const stat = new Set(['hp', 'attack', 'defense', 'speed', 'crit', 'dodge']);
   for (const t of Object.values(templates)) for (const k of Object.keys(t.stats)) if (!stat.has(k)) throw new Error(`item ${t.id}: unknown stat ${k}`);
 
-  const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perks, stages, achievements, body])).digest('hex').slice(0, 10);
-  return { body, economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
+  const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perks, stages, achievements, body, dungeon])).digest('hex').slice(0, 10);
+  return { dungeon, body, economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
     catalogueHas(tpl) { return !this.catalogue || require('./catalogue').has(this.catalogue, tpl); },
     catalogue: null,                                  // set by setCatalogue(): real exported variants per body / slot
     setCatalogue(manifests) { this.catalogue = require('./catalogue').build(manifests); },

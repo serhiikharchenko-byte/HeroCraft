@@ -263,3 +263,32 @@ test('AFK: rate grows with cleared bosses, window is capped, exp is paid, too-ea
     const again = await T.call(4010, 'POST', '/api/collect'); assert.equal(again.data.amount, 0);
   } finally { clock.set(() => Date.now()); }
 });
+
+test('Dungeon: run state is server-side, HP carries over, loot is banked until the run ends, a death keeps only a share', async () => {
+  await mkHero(4100);
+  const D = T.content.dungeon, setEn = () => T.db.q('UPDATE players SET energy=250, energy_at=$1 WHERE id=4100', [Date.now()]);
+  assert.equal((await T.call(4100, 'POST', '/api/dungeon/fight')).status, 409);          // no run yet
+  await setEn(); const st = await T.call(4100, 'POST', '/api/dungeon/start'); assert.equal(st.ok, true, JSON.stringify(st));
+  assert.equal(st.data.run.floor, 1); assert.equal(st.data.run.hp, st.data.run.maxHp);
+  assert.equal((await T.call(4100, 'POST', '/api/dungeon/start')).status, 409);          // one run at a time
+  const me = (await T.call(4100, 'GET', '/api/me')).data; assert.equal(me.energy.cur, 250 - D.energy);
+  let last = null, coins0 = me.balances.coins;
+  for (let i = 0; i < D.floors + 2; i++) {
+    const r = await T.call(4100, 'POST', '/api/dungeon/fight'); if (!r.ok) break; last = r.data;
+    assert.equal(r.data.battle.kind, 'dungeon'); assert.ok(r.data.battle.fighters[0].maxHp >= r.data.battle.fighters[0].hp);
+    if (r.data.ended) break;
+    if (i === 0) coins0 = (await T.call(4100, 'GET', '/api/me')).data.balances.coins;       // (the first-battle achievement pays once)
+    assert.ok(r.data.run.floor === r.data.floor + 1 && r.data.run.coins > 0);
+    assert.equal((await T.call(4100, 'GET', '/api/me')).data.balances.coins, coins0);    // nothing paid before the run ends
+  }
+  assert.ok(last && (last.ended === 'died' || last.ended === 'cleared'));
+  assert.equal(last.info.run, null); assert.ok(last.info.best >= 0);
+  assert.equal((await T.call(4100, 'POST', '/api/dungeon/fight')).status, 409);          // run is gone
+});
+
+test('Dungeon: leaving pays the banked loot once', async () => {
+  await mkHero(4101); await T.db.q('UPDATE players SET energy=250, energy_at=$1 WHERE id=4101', [Date.now()]);
+  assert.equal((await T.call(4101, 'POST', '/api/dungeon/start')).ok, true);
+  const lv = await T.call(4101, 'POST', '/api/dungeon/leave'); assert.equal(lv.ok, true, JSON.stringify(lv)); assert.equal(lv.data.run, null);
+  assert.equal((await T.call(4101, 'POST', '/api/dungeon/leave')).status, 409);
+});

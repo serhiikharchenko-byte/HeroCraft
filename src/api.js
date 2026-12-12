@@ -11,6 +11,7 @@ const afk = require('./afk');
 const ach = require('./achievements');
 const me = require('./me');
 const hero = require('./hero');
+const dungeon = require('./dungeon');
 
 function createApi({ db, content, allowedAppearance, botToken }) {
   const buckets = new Map();
@@ -42,6 +43,10 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     },
     'GET /api/bosses': (tx, c) => me.bossList(tx, content, c.pid),
     'POST /api/battle/pve': (tx, c) => combat.pve(tx, content, c.pid, str(c.body.bossId, 'bossId'), c.now),
+    'GET /api/dungeon': (tx, c) => dungeon.info(tx, content, c.pid),
+    'POST /api/dungeon/start': (tx, c) => dungeon.start(tx, content, c.pid, c.now),
+    'POST /api/dungeon/fight': (tx, c) => dungeon.fight(tx, content, c.pid, c.now),
+    'POST /api/dungeon/leave': (tx, c) => dungeon.leave(tx, content, c.pid, c.now),
     'GET /api/arena/opponents': (tx, c) => combat.opponents(tx, content, c.pid, c.now),
     'POST /api/battle/arena': (tx, c) => combat.arena(tx, content, c.pid, str(c.body.token, 'token', 300), c.now),
     'GET /api/battle': (tx, c) => combat.replay(tx, c.pid, c.query.id),

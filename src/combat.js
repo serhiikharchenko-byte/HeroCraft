@@ -43,12 +43,12 @@ function makeBot(content, seed, me) {
 }
 
 // ---------------------------------------------------------------- shared
-const snapOf = c => ({ id: c.id, name: c.name, level: c.level, cls: c.cls, stats: c.stats, power: c.power, appearance: c.appearance });
+const snapOf = c => ({ id: c.id, name: c.name, level: c.level, cls: c.cls, stats: c.stats, power: c.power, appearance: c.appearance });      // (dungeon snapshots add maxHp)
 async function saveBattle(tx, content, row) {
   await tx.q(`INSERT INTO battles (id,kind,player_id,opponent,seed,snap,winner,rounds,log,rating_delta,token,content_ver,ts) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
     [row.id, row.kind, row.pid, String(row.opponent), row.seed, JSON.stringify(row.snap), row.winner, row.rounds, JSON.stringify(row.log), row.ratingDelta || 0, row.token || null, content.version, row.ts]);
 }
-const publicBattle = (id, kind, seed, res, snap) => ({ id, kind, seed, winner: res.winner, rounds: res.rounds, log: res.log, fighters: snap.map(s => ({ name: s.name, level: s.level, power: s.power, hp: s.stats.hp, appearance: s.appearance })) });
+const publicBattle = (id, kind, seed, res, snap) => ({ id, kind, seed, winner: res.winner, rounds: res.rounds, log: res.log, fighters: snap.map(s => ({ name: s.name, level: s.level, power: s.power, hp: s.stats.hp, maxHp: s.maxHp || s.stats.hp, appearance: s.appearance })) });
 
 // ---------------------------------------------------------------- PvE
 async function pve(tx, content, pid, bossId, now) {
@@ -141,4 +141,4 @@ async function replay(tx, pid, id) {
   if (!r) throw new GameError('no_battle', 'Бой не найден', 404);
   return { battle: publicBattle(r.id, r.kind, r.seed, { winner: r.winner, rounds: r.rounds, log: r.log }, r.snap), rewards: r.rewards, ratingDelta: r.rating_delta, ts: Number(r.ts) };
 }
-module.exports = { loadCombatant, refreshPower, pve, opponents, arena, history, replay };
+module.exports = { saveBattle, publicBattle, loadCombatant, refreshPower, pve, opponents, arena, history, replay };

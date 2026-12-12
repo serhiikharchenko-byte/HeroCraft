@@ -522,6 +522,23 @@
   .icbig { width:44px; height:44px; object-fit:contain; vertical-align:middle; margin-right:8px; filter:drop-shadow(0 2px 3px #0008); }
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:#ffffff22; border-radius:3px; }
   #langSw { position:absolute; top:100px; left:190px; z-index:6; height:24px; min-width:34px; padding:0 8px; font:700 11px/1 var(--fnt); letter-spacing:.04em; cursor:pointer; border-radius:8px; }
+  /* ---- dungeon (tunnel run) ---- */
+  #dg { display:none; position:absolute; inset:0; z-index:5; padding:calc(8px + env(safe-area-inset-top)) 8px 8px; font-family:var(--fnt); overflow:auto; background:linear-gradient(#0d1224,#080b16); color:var(--txt); }
+  body.dg #dg { display:block; } body.dg #home { display:none; }
+  #dg .top { display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:16px; font-weight:700; } #dg .top button { flex:none; width:36px; height:36px; font:18px var(--fnt); background:var(--glass); color:var(--txt); border:1px solid var(--hair); border-radius:10px; }
+  #dgBest { margin-left:auto; font:700 11px var(--fnt); color:#ffd98a; background:#f2b84b1c; border:1px solid #f2b84b44; border-radius:8px; padding:5px 8px; }
+  .dgc { background:var(--glass); border:1px solid var(--hair); border-radius:8px; padding:12px; margin-bottom:8px; }
+  .dgc h4 { margin:0 0 8px; font:700 11px var(--fnt); color:var(--mut); letter-spacing:.08em; text-transform:uppercase; }
+  .dgs { display:flex; gap:4px; } .dgs i { flex:1; aspect-ratio:1; max-width:34px; border-radius:6px; border:1px solid var(--hair); background:#ffffff0a; display:flex; align-items:center; justify-content:center; font:700 11px var(--fnt); font-style:normal; color:var(--mut); }
+  .dgs i.done { background:#22c55e26; border-color:#22c55e77; color:#86efac; } .dgs i.cur { background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; border:0; box-shadow:0 0 10px #f2b84b88; }
+  .dgs i.el { border-color:#f59e0b99; } .dgs i.bs { border-color:#ef4444aa; color:#ff8a9c; }
+  .dgh { height:12px; border-radius:6px; background:#05070d; overflow:hidden; position:relative; } .dgh i { display:block; height:100%; background:linear-gradient(90deg,#22c55e,#86efac); transition:width .4s; } .dgh.low i { background:linear-gradient(90deg,#ef4444,#f59e0b); }
+  .dgl { display:flex; justify-content:space-between; font:600 11px var(--fnt); color:var(--mut); margin-top:6px; font-variant-numeric:tabular-nums; }
+  .dgn { display:flex; align-items:center; gap:10px; } .dgn b { display:block; font:800 15px var(--fnt); color:#fff; } .dgn small { font:600 11px var(--fnt); color:var(--mut); } .dgn .tag { margin-left:auto; font:800 10px var(--fnt); padding:4px 8px; border-radius:6px; background:#ffffff14; color:#fff; letter-spacing:.06em; text-transform:uppercase; }
+  .dgn .tag.el { background:#f59e0b33; color:#fcd34d; } .dgn .tag.bs { background:#ef444433; color:#ff8a9c; }
+  .dgb { display:flex; flex-direction:column; gap:8px; } .dgb button { min-height:44px; border-radius:8px; font:800 14px var(--fnt); border:1px solid var(--hair); background:#ffffff10; color:var(--txt); } .dgb button.primary { background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; border:0; }
+  .dgb button:disabled { opacity:.5; } .dgt { font:500 11px/1.45 var(--fnt); color:var(--mut); }
+  #dgBanner { position:absolute; left:50%; top:calc(92px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:3; font:800 12px var(--fnt); letter-spacing:.06em; text-transform:uppercase; color:#ffd98a; background:#0b0e18cc; border:1px solid #f2b84b55; border-radius:8px; padding:6px 12px; white-space:nowrap; pointer-events:none; } #dgBanner[hidden] { display:none; }
 </style>
 </head>
 <body data-mode="create">
@@ -594,6 +611,7 @@
       <div id="invDetail" hidden><div class="card" id="invCard"></div></div>
       <div id="invToast"></div>
     </div>
+    <div id="dg"><div class="top"><button id="dgClose">←</button><b>Подземелье</b><span id="dgBest"></span></div><div id="dgBody"></div></div>
     <div id="hist"><div class="top"><button id="histClose">←</button><b>Записи боёв</b></div><div id="histList"></div></div>
     <div id="home">
       <div class="topbar">
@@ -650,6 +668,7 @@
       </div>
       <div class="bt-bottom"><button class="primary" id="btAtk">⚔️ Атака</button><button id="btSpeed" title="скорость боя">×1</button><button id="btMute" title="звук" style="flex:none;width:54px">🔊</button><button id="btFlee">Сбежать</button></div>
       <div id="btResult" hidden><div class="card"><h2 id="btResTitle"></h2><div id="btResText"></div><div class="row"><button class="primary" id="btAgain">Ещё бой</button><button id="btInv" hidden>В инвентарь</button><button id="btHome">Продолжить</button></div></div></div>
+      <div id="dgBanner" hidden></div>
       <div id="btLoading">Ищем соперника…</div>
     </div>
     <div id="fpsBox" hidden style="position:fixed;left:4px;top:4px;z-index:99;font:11px/1.25 monospace;color:#9f9;background:#000a;padding:3px 6px;border-radius:6px;pointer-events:none;white-space:pre"></div>
@@ -1109,7 +1128,7 @@ function renderHud() {
   maybeWelcome(); loadGoal();
 }
 setInterval(() => { if (document.body.classList.contains('home')) renderHud(); }, 500);
-$('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.onclick = () => name === 'log' ? openHist() : toast(txt + tr(' — скоро')); $('sideMenu').appendChild(b); });
+$('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.onclick = () => name === 'log' ? openHist() : name === 'dungeons' ? openDungeon() : toast(txt + tr(' — скоро')); $('sideMenu').appendChild(b); });
 $('btnCollect').onclick = async () => {
   const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
   const r = await api('POST', '/api/collect'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
@@ -1738,28 +1757,43 @@ async function dieAnim(f) {
   const s = f.mirror ? 1 : -1; await tween(500, p => { f.root.rotation = s * 1.45 * p; f.root.alpha = 1 - .45 * p; });
 }
 // plays one battle log (live or saved): sets the stage, strikes in order, the loser falls; resolves true when the player won, null when the fight was abandoned
-async function showBattle(B) {
+async function showBattle(B, opts) {
   const token = ++battleToken; camReset(); timeK = 1;
   document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
   $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
   fighters = []; bworld.removeChildren(); bworld.addChild(bsky, bfx); layoutBattle();
   const me = newFighter(B.fighters[0].appearance, false, B.fighters[0].name), foe = newFighter(B.fighters[1].appearance, true, B.fighters[1].name);
-  for (const [f, i] of [[me, 0], [foe, 1]]) { f.hp = f.maxHp = B.fighters[i].hp; f.power = B.fighters[i].power; }
+  for (const [f, i] of [[me, 0], [foe, 1]]) { f.hp = B.fighters[i].hp; f.maxHp = B.fighters[i].maxHp || f.hp; f.power = B.fighters[i].power; }
   await Promise.all([me.init(), foe.init()]);
   if (token !== battleToken) return null;
   fighters = [me, foe]; bworld.removeChildren(); bworld.addChild(bsky, me.shadow, foe.shadow, me.root, foe.root, bfx);
   $('btAv1').textContent = me.name.trim().charAt(0).toUpperCase(); $('btAv2').textContent = foe.name.trim().charAt(0).toUpperCase();
   $('btName1').textContent = me.name; $('btName2').textContent = foe.name;
-  setHp(0); setHp(1); layoutBattle(); $('btLoading').hidden = true;
+  setHp(0); setHp(1); layoutBattle();
+  const banner = $('dgBanner'); banner.hidden = !(opts && opts.banner); banner.textContent = (opts && opts.banner) || '';
+  const intro = opts && opts.run ? runIn(me, foe) : null; $('btLoading').hidden = true; if (intro) await intro; if (token !== battleToken) return null;
   for (const ev of B.log) { if (token !== battleToken) return null; await strike(fighters[ev.a], fighters[1 - ev.a], ev); await sleep(350); }
   const win = B.winner === 0; await dieAnim(fighters[win ? 1 : 0]);
   (win ? Sfx.win : Sfx.lose).call(Sfx); const w = fighters[win ? 0 : 1]; if (w && w.rh) w.rh.emote('Talk', 1400);
   return win;
 }
+// tunnel run: the hero runs in place while the floor scrolls and the next enemy comes running in from the right
+async function runIn(me, foe) {
+  const w = app.screen.width, rn = me.walkName(), fw = foe.walkName(), far = w * 0.85, token = battleToken;
+  for (const f of [me, foe]) f.lock = (f.lock || 0) + 1;
+  foe.root.x = foe.baseX + far; foe.shadow.x = foe.root.x;
+  let clean = () => { };
+  try {
+    const streaks = Array.from({ length: 12 }, () => { const g = new PIXI.Graphics(), L = 60 + Math.random() * 120; g.lineStyle(2, 0xffffff, .22 + Math.random() * .2).moveTo(0, 0).lineTo(L, 0); g.y = me.groundY + 12 + Math.random() * (app.screen.height - me.groundY - 40); bfx.addChild(g); return { g, x0: Math.random() * (w + 240), k: .6 + Math.random() * .8 }; });
+    streaks.forEach(l => { l.g.x = l.x0 - 120; }); clean = () => streaks.forEach(l => { bfx.removeChild(l.g); l.g.destroy(); });
+    await Promise.all([me.loadAnim(rn), foe.loadAnim(fw)]); me.play(rn); foe.play(fw); let nd = 0;
+    await tween(1300, p => { if (token !== battleToken) return; const e = easeOut(p); foe.root.x = foe.baseX + far * (1 - e); foe.shadow.x = foe.root.x; streaks.forEach(l => { l.g.x = ((l.x0 - 900 * (1 - (1 - p) * (1 - p) * (1 - p)) * l.k) % (w + 240) + (w + 240)) % (w + 240) - 120; }); if (p * 7 > nd + 1) { nd++; Sfx.step(); dustFx(me.baseX, me.groundY, -1, 2, 1); } });
+  } finally { foe.root.x = foe.baseX; foe.shadow.x = foe.baseX; me.play(me.idleName()); foe.play(foe.idleName()); clean(); for (const f of [me, foe]) f.lock--; }
+}
 let replayId = null;                                   // set while a saved battle is being replayed
 async function startBattleSrv() {
-  replayId = null; $('btAgain').textContent = tr('Ещё бой');
+  replayId = null; dgMode = false; $('btHome').textContent = tr('Продолжить'); $('btAgain').textContent = tr('Ещё бой');
   if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
   const bl = await api('GET', '/api/bosses'); if (!bl.ok) { toast(bl.message || tr('Ошибка сервера')); return; }
   const open = bl.data.flatMap(st => st.bosses).filter(b => b.unlocked); const boss = open[open.length - 1];
@@ -1775,6 +1809,65 @@ async function startBattleSrv() {
   $('btInv').hidden = !(win && rw && (rw.items || []).length); $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
   await srvRefresh(); srv.__t = Date.now(); renderHud();
 }
+// ------------------------------------------------------------------ dungeon (tunnel run)
+let dgMode = false, dgInfo = null, dgAgain = null, dgBusy = false;
+async function openDungeon() { document.body.classList.add('dg'); $('dgBody').innerHTML = '<div class="dgt">' + tr('Загрузка…') + '</div>'; await dgLoad(); }
+async function dgLoad() {
+  const r = await api('GET', '/api/dungeon'); if (!r.ok) { $('dgBody').innerHTML = '<div class="dgt">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
+  dgInfo = r.data; dgRender();
+}
+function dgRender() {
+  const I = dgInfo, run = I.run, my = srv ? srv.player.power : 0, floor = run ? run.floor : 1;
+  $('dgBest').textContent = tr('Рекорд: ') + I.best + ' / ' + I.floors;
+  const strip = I.preview.map(f => '<i class="' + (run && f.floor < floor ? 'done ' : '') + (run && f.floor === floor ? 'cur ' : '') + (f.boss ? 'bs' : f.elite ? 'el' : '') + '">' + (f.boss ? '☠' : f.floor) + '</i>').join('');
+  const nx = run ? run.next : I.preview[0], pw = I.preview[floor - 1].power, hard = pw > my * 1.15 ? '#ff8a9c' : pw > my * 0.85 ? '#fcd34d' : '#86efac';
+  let h = '<div class="dgc"><h4>' + tr('Туннель') + '</h4><div class="dgs">' + strip + '</div></div>';
+  if (run) {
+    const pct = Math.max(0, Math.min(100, run.hp / run.maxHp * 100));
+    h += '<div class="dgc"><h4>' + tr('Ваше здоровье') + '</h4><div class="dgh' + (pct < 30 ? ' low' : '') + '"><i style="width:' + pct + '%"></i></div><div class="dgl"><span>' + run.hp + ' / ' + run.maxHp + '</span><span>' + tr('Этаж ') + run.floor + ' / ' + run.floors + '</span></div></div>';
+    const bits = []; if (run.coins) bits.push(lootRow('coin', tr('Монеты'), '+' + run.coins)); if (run.exp) bits.push(lootRow('star', tr('Опыт'), '+' + run.exp));
+    if (run.items) bits.push(lootRow('gift', tr('Предмет'), '×' + run.items)); for (const pid of run.perks) { const pk = srv && srv.perks.all[pid]; bits.push(lootRow('rune', tr('Руна'), pk ? pk.name : pid, pk && pk.grade)); }
+    h += '<div class="dgc"><h4>' + tr('Добыча забега') + '</h4>' + (bits.length ? '<div class="lootl">' + bits.join('') + '</div>' : '<div class="dgt">' + tr('Пока пусто') + '</div>') + '</div>';
+  }
+  h += '<div class="dgc"><h4>' + tr('Следующий враг') + '</h4><div class="dgn"><div><b>' + esc(nx.name) + '</b><small style="color:' + hard + '">' + tr('Сила ') + pw + ' · ' + tr('ваша ') + my + '</small></div>' + (nx.boss ? '<span class="tag bs">' + tr('Босс') + '</span>' : nx.elite ? '<span class="tag el">' + tr('Элита') + '</span>' : '') + '</div></div>';
+  h += '<div class="dgb">' + (run
+    ? '<button class="primary" id="dgGo">' + tr('⚔️ Вперёд') + '</button><button id="dgLeave">' + tr('Забрать добычу и выйти') + '</button>'
+    : '<button class="primary" id="dgGo">' + tr('Войти в подземелье') + ' · ' + I.energy + ' ⚡</button>') + '</div>';
+  h += '<div class="dgt" style="margin-top:10px">' + tr('Здоровье не восстанавливается полностью между этажами. Погибнете — потеряете половину монет и опыта, предметы и руну. Выйти можно в любой момент: добыча достанется целиком.') + '</div>';
+  $('dgBody').innerHTML = h; $('dgGo').onclick = () => run ? dgFight() : dgStart(); if (run) $('dgLeave').onclick = dgLeave;
+}
+async function dgStart() {
+  if (dgBusy) return; dgBusy = true; try {
+    const r = await api('POST', '/api/dungeon/start'); if (!r.ok) { toast(r.error === 'no_energy' ? tr('Не хватает энергии') : (r.message || tr('Ошибка'))); await dgLoad(); return; }
+    dgInfo = r.data; await srvRefresh(); renderHud(); dgBusy = false; await dgFight();
+  } finally { dgBusy = false; }
+}
+async function dgLeave() {
+  const r = await api('POST', '/api/dungeon/leave'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
+  const w = r.data.rewards || {}; toast(tr('Добыча получена: ') + (w.coins || 0) + ' 🪙' + (w.exp ? ' · ' + w.exp + ' XP' : '') + ((w.items || []).length ? ' · 🎁' + w.items.length : '') + ((w.perks || []).length ? ' · ✨' : ''));
+  await srvRefresh(); renderHud(); dgInfo = r.data.info; dgRender();
+}
+const lootBits = w => { const b = []; if (w.coins) b.push(lootRow('coin', tr('Монеты'), '+' + w.coins)); if (w.exp) b.push(lootRow('star', tr('Опыт'), '+' + w.exp));
+  for (const pid of w.perks || []) { const pk = srv && srv.perks.all[pid]; b.push(lootRow('rune', tr('Руна'), pk ? pk.name : pid, pk && pk.grade)); }
+  for (const it of w.items || []) b.push(lootRow('gift', tr('Предмет'), (it.name || tr('предмет')).replace(/ \[.*\]/, ''), it.grade)); return b; };
+async function dgFight() {
+  if (dgBusy) return; dgBusy = true; try {
+    if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
+    const r = await api('POST', '/api/dungeon/fight'); if (!r.ok) { toast(r.message || tr('Ошибка боя')); await dgLoad(); return; }
+    const D = r.data, B = D.battle; dgMode = true; replayId = null; document.body.classList.remove('dg');
+    const win = await showBattle(B, { run: true, banner: tr('Этаж ') + D.floor + ' / ' + dgInfo.floors + ' · ' + B.fighters[1].name }); if (win === null) return;
+    dgInfo = D.info; const bits = [];
+    if (D.ended === 'died') { $('btResTitle').textContent = tr('Вы погибли на этаже ') + D.floor; $('btResTitle').className = 'lose'; bits.push(...lootBits(D.rewards || {})); }
+    else if (D.ended === 'cleared') { $('btResTitle').textContent = tr('Подземелье пройдено!'); $('btResTitle').className = 'win'; bits.push(...lootBits(D.rewards || {})); }
+    else { $('btResTitle').textContent = tr('Этаж ') + D.floor + tr(' пройден'); $('btResTitle').className = 'win'; const L = D.loot; bits.push(lootRow('coin', tr('Монеты'), '+' + L.coins + (L.chest ? ' 🎁' : ''))); bits.push(lootRow('star', tr('Опыт'), '+' + L.exp)); }
+    $('btResText').innerHTML = '<div class="rwt">' + (D.ended ? (D.ended === 'died' ? tr('Сохранена половина монет и опыта') : tr('Вся добыча получена')) : tr('Здоровье ') + D.run.hp + ' / ' + D.run.maxHp) + '</div><div class="lootl">' + bits.join('') + '</div>';
+    const more = !D.ended; dgAgain = more ? () => dgFight() : () => { leaveBattle(); dgMode = false; openDungeon().then(() => $('dgGo') && $('dgGo').click()); };
+    $('btAgain').textContent = more ? tr('Дальше →') : tr('Ещё забег'); $('btHome').textContent = more ? tr('К подземелью') : tr('Продолжить');
+    $('btInv').hidden = !(D.ended && (D.rewards.items || []).length); $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
+    await srvRefresh(); srv.__t = Date.now(); renderHud();
+  } finally { dgBusy = false; }
+}
+$('dgClose').onclick = () => document.body.classList.remove('dg');
 const lootRow = (ic, label, val, grade) => '<div class="lt"' + (grade ? ' style="' + gradeStyle(grade) + '"' : '') + '><i>' + ico(ic) + '</i><span>' + label + '</span><b>' + esc(val) + '</b></div>';
 const fmtTs = ts => { const d = new Date(ts); return d.toLocaleDateString(I18n.locale(), { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' }); };
 async function openHist() {
@@ -1785,24 +1878,24 @@ async function openHist() {
     const rw = b.rewards || {}, bits = [rw.coins ? '🪙' + rw.coins : '', (rw.items || []).length ? '🎁' + rw.items.length : '', b.ratingDelta ? (b.ratingDelta > 0 ? '🏆+' : '🏆') + b.ratingDelta : ''].filter(Boolean).join(' ');
     const row = document.createElement('div'); row.className = 'row2';
     row.innerHTML = '<span class="r">' + (b.win ? '🏆' : '💀') + ('</span><div class="m"><b></b><small></small></div><button title="' + tr('Воспроизвести') + '">▶</button>');
-    row.querySelector('b').textContent = b.opponent; row.querySelector('small').textContent = (b.kind === 'pve' ? tr('Босс') : tr('Арена')) + ' · ' + b.rounds + tr(' р. · ') + fmtTs(b.ts) + (bits ? ' · ' + bits : '');
+    row.querySelector('b').textContent = b.opponent; row.querySelector('small').textContent = (b.kind === 'pve' ? tr('Босс') : b.kind === 'dungeon' ? tr('Подземелье') : tr('Арена')) + ' · ' + b.rounds + tr(' р. · ') + fmtTs(b.ts) + (bits ? ' · ' + bits : '');
     row.querySelector('button').onclick = () => replayBattle(b.id); box.appendChild(row);
   }
 }
 $('histClose').onclick = () => document.body.classList.remove('hist');
 async function replayBattle(id) {
   const r = await api('GET', '/api/battle?id=' + encodeURIComponent(id)); if (!r.ok) { toast(r.message || tr('Запись не найдена')); return; }
-  document.body.classList.remove('hist'); replayId = id;
+  document.body.classList.remove('hist'); replayId = id; dgMode = false; $('btHome').textContent = tr('Продолжить');
   const win = await showBattle(r.data.battle); if (win === null) return;
   $('btResTitle').textContent = win ? tr('Победа!') : tr('Поражение'); $('btResTitle').className = win ? 'win' : 'lose';
   $('btResText').innerHTML = ('<div>' + tr('Запись боя · ')) + fmtTs(r.data.ts) + '</div>'; $('btInv').hidden = true; $('btAgain').textContent = tr('▶ Ещё раз');
   $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
 }
-function leaveBattle() { battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
+function leaveBattle() { $('dgBanner').hidden = true; battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btInv').onclick = () => { leaveBattle(); openInv(); };
-$('btFlee').onclick = () => { const was = replayId; leaveBattle(); if (was) { replayId = null; openHist(); } };
-$('btHome').onclick = () => { const was = replayId; leaveBattle(); if (was) { replayId = null; openHist(); } };
-$('btAgain').onclick = () => replayId ? replayBattle(replayId) : enterBattle();
+const backFromBattle = () => { const was = replayId; leaveBattle(); if (dgMode) { dgMode = false; openDungeon(); } else if (was) { replayId = null; openHist(); } };
+$('btFlee').onclick = backFromBattle; $('btHome').onclick = backFromBattle;
+$('btAgain').onclick = () => dgMode ? dgAgain() : replayId ? replayBattle(replayId) : enterBattle();
 $('btSpeed').textContent = '×' + battleSpeed;
 $('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
 $('btnBattle').onclick = enterBattle;
