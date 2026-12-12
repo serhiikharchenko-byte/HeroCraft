@@ -52,6 +52,16 @@ function pose(clip, t) {                      // returns world matrices (units) 
 }
 const CLIPS = [['Idle', 2, true], ['Run', 0.75, true], ['Run Back', 0.75, true], ['Hit', 0.25, false], ['Die', 0.75, false], ['Shield Block', 0.25, false],
   ['Attack Main Hand 1', 0.433, false], ['Attack Main Hand 2', 0.433, false], ['Attack Off Hand 1', 0.433, false], ['Attack Off Hand 2', 0.433, false], ['Attack Two Handed 1', 0.75, false], ['Attack Punch 1', 0.217, false]];
+// skeleton nodes (parents first): the hierarchy the body sliders work on
+const NODE_DEF = [['Body', -1], ['Leg L', -1], ['Leg R', -1], ['Head', 0], ['Arm L', 0], ['Arm R', 0], ['Armor Body', 0], ['Hair S', 3], ['Weapon L', 4], ['Shield F', 4], ['Weapon R', 5], ['Bone0', 0], ['Bone1', 0]];
+const NODE_ID = Object.fromEntries(NODE_DEF.map(([n], i) => [n, i]));
+const SEGMENTS = [
+  { type: 'Head', symmetrical: true, scaled: [{ node: NODE_ID.Head, def: [1, 1], min: [0.6, 0.6], max: [1.6, 1.6] }], positioned: [] },
+  { type: 'Body', symmetrical: false, scaled: [{ node: NODE_ID.Body, def: [1, 1], min: [0.8, 0.8], max: [1.2, 1.2] }], positioned: [] },
+  { type: 'UpperLeg', symmetrical: false, scaled: [{ node: NODE_ID['Leg L'], def: [1, 1], min: [1, 0.7], max: [1, 1.3] }, { node: NODE_ID['Leg R'], def: [1, 1], min: [1, 0.7], max: [1, 1.3] }],
+    positioned: [{ node: NODE_ID['Leg L'], def: [-0.12, 0.8], sx: 0, minX: [0, 0], maxX: [0, 0], sy: 1, minY: [-0.12, 0.7], maxY: [-0.12, 0.9] }, { node: NODE_ID['Leg R'], def: [0.12, 0.8], sx: 0, minX: [0, 0], maxX: [0, 0], sy: 1, minY: [0.12, 0.7], maxY: [0.12, 0.9] }] },
+];
+function nodeWorlds(P) { return NODE_DEF.map(([n]) => (n === 'Bone0' ? P.bones[0] : n === 'Bone1' ? P.bones[1] : P.M[ID[n]])); }
 const BIND = [inv(pose('Idle', 0).bones[0]), inv(pose('Idle', 0).bones[1])];
 // the cape mesh is authored in world space at the bind pose
 const CAPE = { verts: [-0.2, 1.4, 0.2, 1.4, -0.2, 0.75, 0.2, 0.75], uvs: [0, 1, 1, 1, 0, 0, 1, 0], tris: [0, 1, 2, 1, 3, 2], bw: [0, 1, -1, 0, -1, 0, -1, 0, 0, 1, -1, 0, -1, 0, -1, 0, 1, 1, -1, 0, -1, 0, -1, 0, 1, 1, -1, 0, -1, 0, -1, 0], bind: { 0: BIND[0], 1: BIND[1] } };
@@ -69,8 +79,8 @@ const gray = (g, edge) => (x, y, w, h) => (x < 2 || y < 2 || x >= w - 2 || y >= 
 
 function build(outDir, body) {
   body = body || 'Male';
-  const rig = { format: 'cc2d-rig', version: 1, exporterBuild: 'synthetic', bodyType: body, fps: 30, ppu: PPU, loadouts: ['none', 'one', 'two', 'oneshield', 'dual'],
-    renderers: R.map(r => ({ id: r.id, name: r.name, path: r.path, kind: r.kind, slot: r.slot, tint: r.tint })), bones: [{ id: 0, path: 'Root/Bone_Cape0' }, { id: 1, path: 'Root/Bone_Cape1' }], meshes: { [ID.Mesh_Cape]: CAPE }, base: { id: 'base', name: 'Base', parts: {} }, slots: [], clips: [], warnings: [] };
+  const rig = { format: 'cc2d-rig', version: 2, exporterBuild: 'synthetic', bodyType: body, fps: 30, ppu: PPU, loadouts: ['none', 'one', 'two', 'oneshield', 'dual'],
+    renderers: R.map(r => ({ id: r.id, node: r.kind === 'skinned' ? -1 : NODE_ID[r.name], name: r.name, path: r.path, kind: r.kind, slot: r.slot, tint: r.tint })), bones: [{ id: 0, node: NODE_ID.Bone0, path: 'Root/Bone_Cape0' }, { id: 1, node: NODE_ID.Bone1, path: 'Root/Bone_Cape1' }], nodes: NODE_DEF.map(([n, par], i) => ({ id: i, parent: par, path: 'Root/' + n })), segments: SEGMENTS, meshes: { [ID.Mesh_Cape]: CAPE }, base: { id: 'base', name: 'Base', parts: {} }, slots: [], clips: [], warnings: [] };
   const write = (rel, buf) => { const f = path.join(outDir, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, buf); };
   const slot = (id, label, items, extra) => rig.slots.push({ id, label, appearance: false, tab: '', required: false, items, ...extra });
   const sp = (name, fn, mask) => { const [w, h, px, py] = SZ[name]; return { rid: ID[name], w, h, pv: [px, py], fn: (x, y) => fn(x, y, w, h), mask: mask && ((x, y) => mask(x, y, w, h)) }; };
@@ -98,7 +108,7 @@ function build(outDir, body) {
   // tracks
   const fps = 30;
   for (const [name, len, loop] of CLIPS) {
-    const n = Math.max(2, Math.round(len * fps)), m = [], bm = [], vis = {}, fxo = {};
+    const n = Math.max(2, Math.round(len * fps)), m = [], bm = [], ln = [], vis = {}, fxo = {};
     const hasFx = /^Attack/.test(name);
     for (const lo of rig.loadouts) vis[lo] = [];
     if (hasFx) for (const lo of ['one', 'dual']) fxo[lo] = [];
@@ -106,13 +116,14 @@ function build(outDir, body) {
       const P = pose(name, f / n * len / (len) * (loop ? 1 : 1));         // phase 0..1 of the clip
       for (let i = 0; i < R.length; i++) m.push(...(P.M[i] || [1, 0, 0, 1, 0, 0]).map(v => +v.toFixed(4)));
       for (const b of P.bones) bm.push(...b.map(v => +v.toFixed(4)));
+      { const W = nodeWorlds(P); NODE_DEF.forEach(([, par], i) => ln.push(...(par < 0 ? W[i] : mul(inv(W[par]), W[i])).map(v => +v.toFixed(5)))); }
       for (const lo of Object.keys(fxo)) { const ph = f / n, si = ph > 0.4 && ph < 0.7 ? (ph < 0.55 ? 0 : 1) : -1; fxo[lo].push(1, 0, 0, 1, +(0.5 + ph * 0.3).toFixed(3), 1.1, si); }
       for (const lo of rig.loadouts) vis[lo].push(R.map(r => {
         if (r.name === 'Weapon R') return lo === 'none' ? '0' : '1'; if (r.name === 'Weapon L') return lo === 'dual' ? '1' : '0'; if (r.name === 'Shield F') return lo === 'oneshield' ? '1' : '0'; return '1';
       }).join(''));
     }
     const file = 'tracks/' + name.replace(/[^A-Za-z0-9_-]/g, '_') + '.json';
-    write(file, JSON.stringify({ name, frames: n, length: len, loop, fps, m, bm, vis, ...(hasFx ? { fx: fxo } : {}) }));
+    write(file, JSON.stringify({ name, frames: n, length: len, loop, fps, m, bm, ln, vis, ...(hasFx ? { fx: fxo } : {}) }));
     rig.clips.push({ name, frames: n, fps, length: len, loop, file });
   }
   write('rig.json', JSON.stringify(rig));
@@ -126,5 +137,5 @@ function decodePng(buf) {
   for (let y = 0; y < h; y++) out.set(raw.subarray(y * (w * 4 + 1) + 1, (y + 1) * (w * 4 + 1)), y * w * 4);
   return { w, h, data: out };
 }
-module.exports = { build, png, decodePng, R, ID, pose };
+module.exports = { build, png, decodePng, R, ID, pose, NODE_ID };
 if (require.main === module) { const out = process.argv[2]; if (!out) { console.error('usage: make-synthetic-rig.js <outDir> [Male|Female]'); process.exit(2); } const r = build(out, process.argv[3]); console.log('wrote', out, r.renderers.length, 'renderers,', r.clips.length, 'clips'); }

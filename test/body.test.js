@@ -1,0 +1,43 @@
+// Body sliders / enemy size: server-side validation and storage
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { boot, HERO } = require('./helpers');
+const { normalizeSliders, normalizeScale } = require('../src/bodyshape');
+
+let T;
+test.before(async () => { T = await boot(); });
+test.after(async () => { await T.close(); });
+
+test('player sliders are clamped to the allowed range, defaults are not stored, unknown segments are dropped', () => {
+  const r = normalizeSliders(T.content, { Head: [0, 1], Body: [0.5, 0.5], Nope: [1, 1], Hand: [0.4, 0.55] }, 'player');
+  assert.deepEqual(r, { Head: [0.3, 0.7], Hand: [0.4, 0.55] });
+  assert.throws(() => normalizeSliders(T.content, { Head: 'big' }, 'player'), /Неверное значение/);
+  assert.throws(() => normalizeSliders(T.content, { Head: [NaN, 0.5] }, 'player'), /Неверное значение/);
+  assert.deepEqual(normalizeSliders(T.content, { Head: [0, 1] }, 'enemy'), { Head: [0, 1] });   // bosses use the full range
+  assert.throws(() => normalizeSliders(T.content, { Nope: [0.5, 1] }, 'enemy', true), /Неизвестная/);
+});
+
+test('enemy size multiplier is clamped; 1 means "unchanged"', () => {
+  assert.equal(normalizeScale(T.content, 1), undefined); assert.equal(normalizeScale(T.content, 9), 3); assert.equal(normalizeScale(T.content, 0.1), 0.5); assert.equal(normalizeScale(T.content, 1.456), 1.46);
+  assert.throws(() => normalizeScale(T.content, 'x'), /Неверный размер/);
+});
+
+test('hero creation stores validated sliders and they reach /api/me and the battle snapshot', async () => {
+  const r = await T.call(2001, 'POST', '/api/hero/create', { ...HERO('guardian'), sliders: { Head: [0.9, 0.9], Body: [0.6, 0.4], Evil: [1, 1] } });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual(r.data.hero.sliders, { Head: [0.7, 0.7], Body: [0.6, 0.4] });
+  const w = await T.call(2002, 'POST', '/api/hero/create', HERO('guardian'));
+  assert.equal(w.data.hero.sliders, undefined);                           // no sliders -> nothing stored
+  const bad = await T.call(2003, 'POST', '/api/hero/create', { ...HERO('guardian'), sliders: { Head: [1] } });
+  assert.equal(bad.ok, false);
+});
+
+test('boss content with a bad slider or size fails fast at load time', () => {
+  const content = require('../src/content');
+  const fs = require('fs'), path = require('path'), os = require('os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'content-'));
+  for (const f of fs.readdirSync(path.join(__dirname, '..', 'src', 'content'))) fs.copyFileSync(path.join(__dirname, '..', 'src', 'content', f), path.join(dir, f));
+  const b = JSON.parse(fs.readFileSync(path.join(dir, 'bosses.json'), 'utf8')); b.stages[0].bosses[0].appearance.sliders = { Nope: [1, 1] };
+  fs.writeFileSync(path.join(dir, 'bosses.json'), JSON.stringify(b));
+  assert.throws(() => content.load(dir), /Неизвестная часть тела/);
+});

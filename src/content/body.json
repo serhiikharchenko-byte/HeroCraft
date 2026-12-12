@@ -1,0 +1,9 @@
+{
+  "_doc": "Body sliders (CC2D body segments). Each segment has [width, length] in 0..1, 0.5 = default. Players are limited to a sane range (the battle layout assumes one body size); bosses / enemies may use the full range and an overall size multiplier.",
+  "sliders": {
+    "segments": ["Head", "Ear", "Neck", "Body", "UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot"],
+    "player": { "min": 0.3, "max": 0.7 },
+    "enemy": { "min": 0.0, "max": 1.0 },
+    "scale": { "min": 0.5, "max": 3.0 }
+  }
+}

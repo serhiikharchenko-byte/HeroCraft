@@ -12,7 +12,9 @@ function visualOf(content, hero, rows) {
   hero = hero || {}; const out = { ...(hero.items || {}) };
   const itemColors = {};
   for (const r of rows) { const v = content.visualFor(content.templates[r.template_id], hero.body, r.slot, r.look); if (v) out[r.slot] = v; if (r.colors) itemColors[r.slot] = r.colors; }
-  return { v: 2, cls: hero.cls, body: hero.body, skin: hero.skin, colors: hero.colors || {}, items: out, itemColors };
+  const res = { v: 2, cls: hero.cls, body: hero.body, skin: hero.skin, colors: hero.colors || {}, items: out, itemColors };
+  if (hero.sliders) res.sliders = hero.sliders;
+  return res;
 }
 async function loadCombatant(tx, content, pid) {
   const p = (await tx.q('SELECT * FROM players WHERE id=$1', [pid]))[0];

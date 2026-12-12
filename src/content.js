@@ -8,7 +8,7 @@ function load(dir = path.join(__dirname, 'content')) {
   const read = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   const economy = read('economy.json'), gradesJson = read('grades.json'), classes = read('classes.json');
   const families = read('item_families.json').families, perks = read('perks.json').perks;
-  const stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
+  const body = read('body.json'), stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
   const order = gradesJson.order, grades = gradesJson.grades;
 
   const templates = {};
@@ -30,11 +30,15 @@ function load(dir = path.join(__dirname, 'content')) {
     if (t.reward.item && !grades[t.reward.item.grade]) throw new Error(`achievement ${id}: unknown grade`);
   }
   for (const b of Object.values(bossById)) for (const g of Object.keys(b.drop.grades)) if (!grades[g]) throw new Error(`boss ${b.id}: unknown grade ${g}`);
+  for (const b of Object.values(bossById)) {          // enemy looks: sliders / size are validated by the same rules the server uses
+    const a = b.appearance || {}; const { normalizeSliders, normalizeScale } = require('./bodyshape');
+    const ct = { body }; normalizeSliders(ct, a.sliders, 'enemy', true); normalizeScale(ct, a.scale);
+  }
   const stat = new Set(['hp', 'attack', 'defense', 'speed', 'crit', 'dodge']);
   for (const t of Object.values(templates)) for (const k of Object.keys(t.stats)) if (!stat.has(k)) throw new Error(`item ${t.id}: unknown stat ${k}`);
 
-  const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perks, stages, achievements])).digest('hex').slice(0, 10);
-  return { economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
+  const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perks, stages, achievements, body])).digest('hex').slice(0, 10);
+  return { body, economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
     catalogueHas(tpl) { return !this.catalogue || require('./catalogue').has(this.catalogue, tpl); },
     catalogue: null,                                  // set by setCatalogue(): real exported variants per body / slot
     setCatalogue(manifests) { this.catalogue = require('./catalogue').build(manifests); },

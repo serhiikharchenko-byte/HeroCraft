@@ -14,6 +14,7 @@
       frame: { width: 1024, height: 1280 }, pivot: { x: 512, y: 1200 },          // refined by the player from the real hero size
       animations: (rig.clips || []).map(c => ({ name: c.name, frames: c.frames, fps: c.fps || rig.fps || 30, loop: c.loop })),
       layers, slots, warnings: rig.warnings || [],
+      segments: (rig.segments || []).map(s => ({ type: s.type, symmetrical: !!s.symmetrical })),
     };
   }
   return { toManifest, BODY_SLOT };

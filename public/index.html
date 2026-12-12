@@ -47,6 +47,7 @@
   .sw i.on { outline:2px solid var(--acc); outline-offset:1px; }
   .sw input[type=color] { width:34px; height:30px; padding:0; border:0; background:none; flex:none; }
   .step { display:grid; grid-template-columns: 74px 38px 1fr 38px; gap:6px; align-items:center; margin:4px 0; }
+  .sl-row { display:grid; grid-template-columns: 82px 1fr 1fr; gap:6px; align-items:center; margin:3px 0; } .sl-row span { color:var(--dim); } .sl-row input { width:100%; }
   .step span { color:var(--dim); } .step button { padding:2px; flex:none; }
   .lbl { color:var(--dim); font-size:12px; margin-top:6px; }
   body[data-mode=create] .mode-game { display:none !important; }
@@ -431,14 +432,15 @@ let viewFull = { sc: 1, x: 0, y: 0 }, viewFace = { sc: 1, x: 0, y: 0 };
 // ------------------------------------------------------------------ rig viewer: the hero on home / creator / inventory screens is a RigHero (skeleton), not per-clip sheets
 let rigView = null, rigToken = 0, rigTimer = 0, rigKey = '';
 const isRig = () => !!(bodies[bodyIdx] && bodies[bodyIdx].rigOnly);
+const bodySliders = {};          // segment -> [width, length] (0..1, 0.5 = default): CC2D body sliders, set in the creator, stored on the server
 function rigLook() {
   const items = {}; for (const [k, v] of Object.entries(selected)) if (v) items[k] = v;
-  return { items, skin: skinColor, colors: { ...slotColors }, itemColors: { ...itemCol } };
+  return { items, skin: skinColor, colors: { ...slotColors }, itemColors: { ...itemCol }, sliders: { ...bodySliders } };
 }
 function rigRebuildSoon() { clearTimeout(rigTimer); rigTimer = setTimeout(rigRebuild, 40); }
 async function rigRebuild() {
   if (!isRig() || !manifest) return;
-  const b = bodies[bodyIdx], key = bodyIdx + JSON.stringify(rigLook());
+  const b = bodies[bodyIdx], key = bodyIdx + JSON.stringify({ ...rigLook(), sliders: 0 });
   if (rigView && key === rigKey) return;
   const token = ++rigToken;
   const h = await Rig.RigHero.create(b.rig, rigLook());
@@ -446,13 +448,41 @@ async function rigRebuild() {
   await h.load(clip);
   if (token !== rigToken || !isRig() || bodies[bodyIdx] !== b) { h.destroy(); return; }
   await h.play(clip); h.speed = rigSpeed();
-  const old = rigView; rigView = h; rigKey = key;
+  const old = rigView; rigView = h; rigKey = key; h.setSliders(bodySliders);
   if (!b.rigFrame) { h.ground(); const H = h.height || 1100; b.rigFrame = { H }; Object.assign(manifest, { frame: { width: Math.round(H * 1.15), height: Math.round(H * 1.3) }, pivot: { x: Math.round(H * 0.575), y: Math.round(H * 1.22) } }); layout(); }
   h.ground(); h.root.position.set(manifest.pivot.x, manifest.pivot.y);
   character.addChild(h.root);
   if (old) { try { character.removeChild(old.root); } catch (e) { } old.destroy(); }
-  const fr = h.faceRect(); if (fr) { manifest.portrait = { focus: { x: fr.x + h.root.x, y: fr.y + h.root.y, w: fr.w, h: fr.h }, rig: true }; layout(); }
+  rigFace();
   status('');
+}
+function rigFace() {                                     // face-zoom camera follows the head (it changes with the head slider)
+  const h = rigView; if (!h || !manifest) return; const fr = h.faceRect(); if (!fr) return;
+  manifest.portrait = { focus: { x: fr.x + h.root.x, y: fr.y + h.root.y, w: fr.w, h: fr.h }, rig: true }; layout();
+}
+let slidersRaf = 0;
+function applySliders() { if (!rigView) return; rigView.setSliders(bodySliders); cancelAnimationFrame(slidersRaf); slidersRaf = requestAnimationFrame(() => { rigView && rigView.ground(); rigFace(); }); }
+const SEG_RU = { Head: 'Голова', Ear: 'Уши', Neck: 'Шея', Body: 'Торс', UpperArm: 'Плечо', LowerArm: 'Предплечье', Hand: 'Кисть', UpperLeg: 'Бедро', LowerLeg: 'Голень', Foot: 'Стопа' };
+const SLIDER_RANGE = [0.3, 0.7];
+function buildSliderUI(box) {
+  const segs = manifest.segments || []; if (!segs.length || !isRig()) return;
+  const t = document.createElement('div'); t.className = 'lbl'; t.textContent = 'Пропорции тела'; box.appendChild(t);
+  const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = 'Ширина и длина каждой части. Меняется только при создании героя.'; box.appendChild(hint);
+  for (const sg of segs) {
+    const cur = bodySliders[sg.type] || [0.5, 0.5];
+    const row = document.createElement('div'); row.className = 'sl-row'; const lab = document.createElement('span'); lab.textContent = SEG_RU[sg.type] || sg.type; row.appendChild(lab);
+    const mk = (axis, title) => {
+      const i = document.createElement('input'); i.type = 'range'; i.min = SLIDER_RANGE[0]; i.max = SLIDER_RANGE[1]; i.step = 0.01; i.value = cur[axis]; i.title = title; i.dataset.seg = sg.type; i.dataset.axis = axis;
+      i.oninput = () => {
+        const c = bodySliders[sg.type] ? [...bodySliders[sg.type]] : [0.5, 0.5]; c[axis] = +i.value; if (sg.symmetrical) { c[1 - axis] = +i.value; row.querySelectorAll('input').forEach(x => { x.value = i.value; }); }
+        if (c[0] === 0.5 && c[1] === 0.5) delete bodySliders[sg.type]; else bodySliders[sg.type] = c; applySliders();
+      };
+      return i;
+    };
+    row.append(mk(0, 'Ширина'), mk(1, 'Длина')); if (sg.symmetrical) row.lastChild.style.display = 'none';
+    box.appendChild(row);
+  }
+  const reset = document.createElement('button'); reset.textContent = 'Сбросить пропорции'; reset.onclick = () => { for (const k of Object.keys(bodySliders)) delete bodySliders[k]; box.querySelectorAll('input[type=range]').forEach(x => { x.value = 0.5; }); applySliders(); }; box.appendChild(reset);
 }
 const rigSpeed = () => { const f = +el.fps.value, base = anim && anim.fps || 30; return f && base ? f / base : 1; };
 
@@ -904,6 +934,7 @@ function buildAppearanceUI() {
   if (hasSkin) swatches($('swSkin'), SKIN_PRESETS, () => skinColor, c => { skinColor = c; applyTints(); });
 
   const face = $('tab-face'), hair = $('tab-hair'), bodyX = $('bodyExtra'); face.innerHTML = ''; hair.innerHTML = ''; bodyX.innerHTML = '';
+  buildSliderUI(bodyX);
   for (const slot of manifest.slots) {
     if (!slot.appearance || !slot.items.length) continue;
     if (slot.tab === 'body' && !document.body.classList.contains('dev')) continue;   // body-skin variants are not chosen in the creator (only gender, face, skin colour, class)
@@ -1211,7 +1242,8 @@ class RigFighter {
   constructor(hero, mirror, name) { this.hero = hero; this.mirror = mirror; this.name = name; this.hp = BATTLE.hp; this.maxHp = BATTLE.hp; this.power = 0; this.dx = 0; this.sw = 0; }
   async init() {
     const bi = bodies.findIndex(b => b.rig && b.manifest.bodyType === this.hero.body); this.body = bodies[bi < 0 ? bodies.findIndex(b => b.rig) : bi]; this.A = this.body.rig;
-    this.rh = await Rig.RigHero.create(this.A, { items: this.hero.items || {}, skin: this.hero.skin, colors: this.hero.colors, itemColors: this.hero.itemColors });
+    this.size = this.hero.scale > 0 ? this.hero.scale : 1;           // enemies / bosses may be bigger or smaller than a hero
+    this.rh = await Rig.RigHero.create(this.A, { items: this.hero.items || {}, skin: this.hero.skin, colors: this.hero.colors, itemColors: this.hero.itemColors, sliders: this.hero.sliders, scale: this.size });
     const idle = this.idleName(); await this.rh.load(idle); await this.rh.play(idle); this.rh.ground();
     this.root = new PIXI.Container(); this.view = this.rh.root; this.root.addChild(this.view);
     this.m = { frame: { height: this.rh.height * 1.25 }, pixelsPerUnit: 1, bodyType: this.body.manifest.bodyType, animations: this.A.meta.clips.map(c => ({ name: c.name, frames: c.frames, fps: c.frames / Math.max(c.length, 0.05) })) };
@@ -1369,7 +1401,7 @@ async function strike(a, d, ev) {                      // a подбегает, 
   let miss = false, crit = false, dmg = 0;
   if (ev) { miss = ev.t !== 'hit'; crit = !!ev.crit; dmg = ev.dmg || 0; }
   else { crit = Math.random() < .2; dmg = Math.round((BATTLE.dmg[0] + Math.floor(Math.random() * (BATTLE.dmg[1] - BATTLE.dmg[0] + 1))) * (.75 + a.power / 400) * (crit ? 1.7 : 1)); }
-  const gap = app.screen.width * (a.rh ? 0.38 : 0.13), goal = (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
+  const gap = app.screen.width * (a.rh ? 0.38 * ((a.size || 1) + (d.size || 1)) / 2 : 0.13), goal = (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
   // 1) подбежать
   if (walk) { await a.loadAnim(walk); a.play(walk); }
   await tween(Math.max(260, Math.min(520, Math.abs(goal) * 1.6)), p => { a.dx = goal * easeOut(p); a.root.x = a.baseX + a.dx; });
@@ -1495,13 +1527,16 @@ $('btnDev').onclick = () => document.body.classList.toggle('dev');
 // ------------------------------------------------------------------ hero save / load (for the game: inventory, battles…)
 function heroJson() {
   const items = {}; for (const k of Object.keys(selected)) if (selected[k]) items[k] = selected[k];
-  return { v: 2, cls: heroClass, body: manifest ? manifest.bodyType : null, skin: skinColor, colors: { ...slotColors }, items };
+  const o = { v: 2, cls: heroClass, body: manifest ? manifest.bodyType : null, skin: skinColor, colors: { ...slotColors }, items };
+  if (Object.keys(bodySliders).length) o.sliders = JSON.parse(JSON.stringify(bodySliders));
+  return o;
 }
 async function applyHero(h) {
   if (!h || !bodies.length) return;
   heroClass = h.cls || heroClass;
   skinColor = h.skin || skinColor;
   Object.assign(slotColors, h.colors || {});
+  for (const k of Object.keys(bodySliders)) delete bodySliders[k]; Object.assign(bodySliders, h.sliders || {});
   for (const k of Object.keys(selected)) delete selected[k];
   Object.assign(selected, h.items || {});
   for (const k of Object.keys(itemCol)) delete itemCol[k]; Object.assign(itemCol, h.itemColors || {});

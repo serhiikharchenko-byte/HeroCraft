@@ -32,7 +32,7 @@
     track(name) {
       if (this.tracks.has(name)) return this.tracks.get(name);
       const c = this.clipByName.get(name); if (!c) return Promise.resolve(null);
-      const p = (this.opts.loadTrack ? this.opts.loadTrack(c) : jget(this.dir + c.file)).then(t => { t.mf = Float32Array.from(t.m); t.bmf = Float32Array.from(t.bm || []); t.fxf = {}; for (const [lo, a] of Object.entries(t.fx || {})) t.fxf[lo] = Float32Array.from(a); this.ready.set(name, t); return t; });
+      const p = (this.opts.loadTrack ? this.opts.loadTrack(c) : jget(this.dir + c.file)).then(t => { t.mf = Float32Array.from(t.m); t.bmf = Float32Array.from(t.bm || []); t.lnf = t.ln && t.ln.length ? Float32Array.from(t.ln) : null; t.fxf = {}; for (const [lo, a] of Object.entries(t.fx || {})) t.fxf[lo] = Float32Array.from(a); this.ready.set(name, t); return t; });
       this.tracks.set(name, p); return p;
     }
     // loadout of a set of equipped items: none | one | two | oneshield | dual
@@ -67,13 +67,41 @@
   const SKIN_GAIN = 2;
   function tint(px, col, k) { k = k || 1; const r = col[0] / 255 * k, gg = col[1] / 255 * k, b = col[2] / 255 * k; for (let i = 0; i < px.length; i += 4) { px[i] = Math.min(255, px[i] * r); px[i + 1] = Math.min(255, px[i + 1] * gg); px[i + 2] = Math.min(255, px[i + 2] * b); } }
 
+  // ---- body sliders (CC2D BodySegmentScaler): each segment (0..1 per axis, 0.5 = default) rescales / moves skeleton nodes; poses are then rebuilt by forward kinematics from the local matrices of the track
+  const SLIDER_DEFAULT = 0.5;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const seg = (v, def, mn, mx) => v > 0.5 ? lerp(def, mx, (v - 0.5) * 2) : v < 0.5 ? lerp(mn, def, v * 2) : def;
+  // sliders: { Head: [x, y], ... } -> per-node modifiers [sx, sy, dx, dy] (null when everything is default)
+  function sliderMods(meta, sliders) {
+    const segs = meta.segments || [], N = (meta.nodes || []).length; if (!segs.length || !N || !sliders) return null;
+    const mods = new Array(N).fill(null); let any = false;
+    const mod = n => mods[n] || (mods[n] = [1, 1, 0, 0]);
+    for (const sg of segs) {
+      let v = sliders[sg.type]; if (!v) continue; v = [+v[0], +v[1]]; if (!(v[0] >= 0 && v[1] >= 0)) continue;
+      if (sg.symmetrical) v[1] = v[0];
+      if (v[0] === SLIDER_DEFAULT && v[1] === SLIDER_DEFAULT) continue;
+      for (const o of sg.scaled) {
+        const nx = seg(v[0], o.def[0], o.min[0], o.max[0]), ny = seg(v[1], o.def[1], o.min[1], o.max[1]), m = mod(o.node);
+        m[0] *= o.def[0] ? nx / o.def[0] : 1; m[1] *= o.def[1] ? ny / o.def[1] : 1; any = true;
+      }
+      for (const o of sg.positioned) {
+        const m = mod(o.node);
+        if (o.sx) { m[2] += seg(v[0], o.def[0], o.minX[0], o.maxX[0]) - o.def[0]; m[3] += seg(v[0], o.def[1], o.minX[1], o.maxX[1]) - o.def[1]; }
+        if (o.sy) { m[2] += seg(v[1], o.def[0], o.minY[0], o.maxY[0]) - o.def[0]; m[3] += seg(v[1], o.def[1], o.minY[1], o.maxY[1]) - o.def[1]; }
+        any = true;
+      }
+    }
+    return any ? mods : null;
+  }
+
   class RigHero {
     // look = { items: {slot: itemId}, skin: '#hex', colors: {slot: '#hex'}, itemColors: {slot: {c1,c2,c3}} }
-    constructor(assets, look) { this.A = assets; this.look = look || {}; this.root = new PIXI.Container(); this.objs = []; this.textures = []; this.t = 0; this.clip = null; this.track = null; this.speed = 1; this.destroyed = false; this.defaultFade = 0.12; this.autoBlink = true; }
+    constructor(assets, look) { this.A = assets; this.look = look || {}; this.root = new PIXI.Container(); this.objs = []; this.textures = []; this.t = 0; this.clip = null; this.track = null; this.speed = 1; this.destroyed = false; this.defaultFade = 0.12; this.autoBlink = true; this.sliders = (look && look.sliders) || null; this._mods = null; if (look && look.scale > 0) this.root.scale.set(look.scale); }
     static async create(assets, look) { const h = new RigHero(assets, look); await h.build(); return h; }
     get loadout() { return this._lo || (this._lo = RigAssets.loadoutOf(this.A, this.look.items)); }
 
     async build() {
+      this._mods = sliderMods(this.A.meta, this.sliders);
       const A = this.A, M = A.meta, L = this.look, items = L.items || {}, k = A.k, R = M.renderers;
       const src = new Array(R.length).fill(null), overlay = new Array(R.length).fill(null);
       const used = [{ slotId: 'base', item: M.base }];
@@ -148,6 +176,12 @@
       return true;
     }
 
+    // change the body sliders of a built hero: { Head: [x, y], ... } (0..1, 0.5 = default); returns true when the skeleton supports them
+    setSliders(sl) {
+      this.sliders = sl || null; this._mods = sliderMods(this.A.meta, this.sliders);
+      if (this.track && !this.destroyed) { this.pose(this.t); this.ground(); }
+      return !!(this.A.meta.segments || []).length;
+    }
     async load(name) { const t = await this.A.track(name); return !!t; }
     has(name) { return this.A.clipByName.has(name); }
     clipInfo(name) { return this.A.clipByName.get(name) || null; }
@@ -180,6 +214,7 @@
       const m = T.mf, o0 = i0 * R * 6, o1 = i1 * R * 6;
       for (let j = 0; j < R * 6; j++) cur[j] = m[o0 + j] + (m[o1 + j] - m[o0 + j]) * a;
       if (B) { const bm = T.bmf, b0 = i0 * B * 6, b1 = i1 * B * 6; for (let j = 0; j < B * 6; j++) curB[j] = bm[b0 + j] + (bm[b1 + j] - bm[b0 + j]) * a; }
+      if (this._mods && T.lnf && M.nodes) this._fk(T, i0, i1, a, cur, curB);
       const w = this._fade > 0 && this._from ? 1 - this._blendT / this._fade : 0;       // weight of the previous clip's last pose
       if (w > 0) { const F = this._from, FB = this._fromB, e = w * w * (3 - 2 * w); for (let j = 0; j < R * 6; j++) cur[j] += (F[j] - cur[j]) * e; for (let j = 0; j < B * 6; j++) curB[j] += (FB[j] - curB[j]) * e; }
       const k = A.k;
@@ -200,6 +235,20 @@
         o.texture = bk.tex; o.anchor.set(bk.ax, bk.ay); o.visible = true;
         o.transform.setFromMatrix((this._mx || (this._mx = new PIXI.Matrix())).set(mix(0) * sc, -mix(1) * sc, -mix(2) * sc, mix(3) * sc, mix(4) * k, -mix(5) * k));
       }
+    }
+    // forward kinematics: local 2x3 matrices (interpolated) with the slider modifiers -> world matrices of renderers and bones
+    _fk(T, i0, i1, a, cur, curB) {
+      const M = this.A.meta, nodes = M.nodes, N = nodes.length, L = T.lnf, o0 = i0 * N * 6, o1 = i1 * N * 6, mods = this._mods;
+      const W = this._W || (this._W = new Float32Array(N * 6));
+      for (let n = 0; n < N; n++) {
+        const q = n * 6; let A0 = lerp(L[o0 + q], L[o1 + q], a), B0 = lerp(L[o0 + q + 1], L[o1 + q + 1], a), C0 = lerp(L[o0 + q + 2], L[o1 + q + 2], a), D0 = lerp(L[o0 + q + 3], L[o1 + q + 3], a), X0 = lerp(L[o0 + q + 4], L[o1 + q + 4], a), Y0 = lerp(L[o0 + q + 5], L[o1 + q + 5], a);
+        const m = mods[n]; if (m) { A0 *= m[0]; B0 *= m[0]; C0 *= m[1]; D0 *= m[1]; X0 += m[2]; Y0 += m[3]; }
+        const par = nodes[n].parent;
+        if (par < 0) { W[q] = A0; W[q + 1] = B0; W[q + 2] = C0; W[q + 3] = D0; W[q + 4] = X0; W[q + 5] = Y0; }
+        else { const p = par * 6, pa = W[p], pb = W[p + 1], pc = W[p + 2], pd = W[p + 3]; W[q] = pa * A0 + pc * B0; W[q + 1] = pb * A0 + pd * B0; W[q + 2] = pa * C0 + pc * D0; W[q + 3] = pb * C0 + pd * D0; W[q + 4] = pa * X0 + pc * Y0 + W[p + 4]; W[q + 5] = pb * X0 + pd * Y0 + W[p + 5]; }
+      }
+      M.renderers.forEach((r, i) => { if (r.node >= 0) for (let j = 0; j < 6; j++) cur[i * 6 + j] = W[r.node * 6 + j]; });
+      M.bones.forEach((b, i) => { if (b.node >= 0) for (let j = 0; j < 6; j++) curB[i * 6 + j] = W[b.node * 6 + j]; });
     }
     skin(bm) {
       const M = this.A.meta, k = this.A.k, B = M.bones.length; if (!B) return;
@@ -232,5 +281,5 @@
     }
     destroy() { this.destroyed = true; clearTimeout(this._emoT); for (const t of this.textures) { try { t.destroy(true); } catch (e) { } } this.textures = []; this.objs = []; try { this.root.destroy({ children: true }); } catch (e) { } }
   }
-  g.Rig = { RigAssets, RigHero, hexRgb };
+  g.Rig = { RigAssets, RigHero, hexRgb, sliderMods, SLIDER_DEFAULT };
 })(typeof window !== 'undefined' ? window : globalThis);

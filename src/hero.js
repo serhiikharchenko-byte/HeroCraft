@@ -1,3 +1,4 @@
+const { normalizeSliders } = require('./bodyshape');
 const { GameError } = require('./errors');
 const { grant } = require('./grants');
 const items = require('./items');
@@ -23,6 +24,7 @@ async function create(tx, content, pid, input, allowed, now) {
     app[slot] = id;
   }
   const hero = { body: input.body, skin: input.skin, colors, items: app };
+  const sl = normalizeSliders(content, input.sliders, 'player'); if (Object.keys(sl).length) hero.sliders = sl;
   await tx.q('UPDATE players SET hero=$1, cls=$2, hero_created=true WHERE id=$3', [JSON.stringify(hero), input.cls, pid]);
   const c = content.classes[input.cls];
   const starter = [c.mainhand === 'two' ? 'greatsword_ng' : 'sword_ng'];

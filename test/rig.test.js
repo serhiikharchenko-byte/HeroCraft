@@ -8,7 +8,7 @@ const { validateRig } = require('../tools/validate-rig');
 // ---- fakes
 const canvases = [];
 class FakeMatrix { set(a, b, c, d, tx, ty) { Object.assign(this, { a, b, c, d, tx, ty }); return this; } }
-class FakeContainer { constructor() { this.children = []; this.pivot = { x: 0, y: 0, set(x, y) { this.x = x; this.y = y; } }; } addChild(c) { this.children.push(c); return c; } getLocalBounds() { return { x: -50, y: -200, width: 100, height: 200 }; } destroy() { } }
+class FakeContainer { constructor() { this.scale = { x: 1, y: 1, set(x, y) { this.x = x; this.y = y === undefined ? x : y; } }; this.children = []; this.pivot = { x: 0, y: 0, set(x, y) { this.x = x; this.y = y; } }; } addChild(c) { this.children.push(c); return c; } getLocalBounds() { return { x: -50, y: -200, width: 100, height: 200 }; } destroy() { } }
 class FakeSprite { constructor(t) { this.texture = t; this.anchor = { set: (x, y) => { this.anchor.x = x; this.anchor.y = y; } }; this.transform = { setFromMatrix: m => { this.m = { ...m }; } }; this.visible = true; } }
 class FakeMesh { constructor(t, v, uv, idx) { this.texture = t; this.vertices = v; this.uvs = uv; this.indices = idx; this.transform = {}; this.geometry = { getBuffer: () => ({ update() { } }) }; } }
 global.PIXI = { Container: FakeContainer, Sprite: FakeSprite, SimpleMesh: FakeMesh, Matrix: FakeMatrix, Texture: { from: c => ({ canvas: c, destroy() { } }) } };
@@ -153,4 +153,50 @@ test('weapon FX: slash sprites follow the recorded sprite swaps and only appear 
   h.pose(len * 0.9); assert.equal(h.fx[0].visible, false);
   const h2 = await RigHero.create(A, look({ mainhand: 'Great_00' })); await h2.play('Attack Main Hand 1', { fade: 0 }); h2.pose(len * 0.5);
   assert.equal(h2.fx[0].visible, false);                                              // two-hander: this clip has no FX recorded for it
+});
+
+// ---- body sliders (skeleton format v2): forward kinematics over the local matrices + CC2D segment maths
+const mat = h => name => { const o = byName(h, name); return o && o.m ? o.m : null; };
+test('forward kinematics with no slider change reproduces the baked world matrices', async () => {
+  const A = assets(), h = await RigHero.create(A, look({}));
+  await h.load('Run'); await h.play('Run', { fade: 0 }); h.pose(0.3);
+  const base = Array.from(h._cur), baseB = Array.from(h._curB);
+  h._mods = new Array(A.meta.nodes.length).fill(null);                         // force the FK path with identity modifiers
+  h.pose(0.3);
+  for (let i = 0; i < base.length; i++) { if (A.meta.renderers[Math.floor(i / 6)].kind === 'skinned') continue; close(h._cur[i], base[i], 2e-3); }
+  for (let i = 0; i < baseB.length; i++) close(h._curB[i], baseB[i], 2e-3);
+});
+
+test('head slider scales the head and carries its children (hair); symmetrical segments force x = y', async () => {
+  const A = assets(), mk = sl => RigHero.create(A, look({}, { sliders: sl }));
+  const d = await mk(null), big = await mk({ Head: [1, 0.5] });                  // y ignored: Head is symmetrical -> 1.6x both
+  for (const h of [d, big]) { await h.load('Idle'); await h.play('Idle', { fade: 0 }); h.pose(0); }
+  const head = h => byName(h, 'Head').m, hair = h => byName(h, 'Hair S').m;
+  close(head(big).a / head(d).a, 1.6, 1e-3); close(head(big).d / head(d).d, 1.6, 1e-3);
+  const dy = (hair(big).ty - head(big).ty) / (hair(d).ty - head(d).ty); close(dy, 1.6, 0.02);   // the hair offset inside the head grows with it
+  const body = h => byName(h, 'Body').m; close(body(big).a, body(d).a, 1e-6);   // nothing else changes
+});
+
+test('body slider rescales the whole upper body, upper-leg slider moves the hip (positioned object)', async () => {
+  const A = assets(), mk = sl => RigHero.create(A, look({}, { sliders: sl }));
+  const d = await mk(null), wide = await mk({ Body: [1, 0.5] }), longLeg = await mk({ UpperLeg: [0.5, 1] });
+  for (const h of [d, wide, longLeg]) { await h.load('Idle'); await h.play('Idle', { fade: 0 }); h.pose(0); }
+  const m = (h, n) => byName(h, n).m;
+  close(m(wide, 'Body').a / m(d, 'Body').a, 1.2, 1e-3); close(m(wide, 'Body').d / m(d, 'Body').d, 1, 1e-3);     // width only
+  close(m(wide, 'Arm R').tx / m(d, 'Arm R').tx, 1.2, 0.05);                                                         // arms are on the body: wider shoulders
+  assert.ok(m(longLeg, 'Leg L').ty < m(d, 'Leg L').ty - 1);                                                          // hip moved up (Pixi y is down)
+  close(m(longLeg, 'Leg L').d / m(d, 'Leg L').d, 1.3, 1e-3);
+});
+
+test('setSliders rebuilds the pose without rebuilding sprites; unknown / default values do nothing', async () => {
+  const A = assets(), h = await RigHero.create(A, look({}));
+  await h.load('Idle'); await h.play('Idle', { fade: 0 }); h.pose(0); const a0 = byName(h, 'Head').m.a, n = h.objs.length;
+  assert.equal(h.setSliders({ Head: [0.5, 0.5], Nope: [1, 1] }), true); close(byName(h, 'Head').m.a, a0, 1e-9);
+  h.setSliders({ Head: [0, 0] }); close(byName(h, 'Head').m.a / a0, 0.6, 1e-3);
+  h.setSliders(null); close(byName(h, 'Head').m.a, a0, 1e-9); assert.equal(h.objs.length, n);
+});
+
+test('overall size multiplier (bosses) scales the hero root', async () => {
+  const A = assets(), h = await RigHero.create(A, look({}, { scale: 1.8 }));
+  assert.equal(h.root.scale.x, 1.8);
 });

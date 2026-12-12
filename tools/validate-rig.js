@@ -8,7 +8,7 @@ function validateRig(dir) {
   const rp = path.join(dir, 'rig.json'); let rig;
   try { rig = JSON.parse(fs.readFileSync(rp, 'utf8')); } catch (e) { return { errors: ['rig.json unreadable: ' + e.message], warnings, info }; }
   if (rig.format !== 'cc2d-rig') errors.push('format must be "cc2d-rig"');
-  if (rig.version !== 1) errors.push('unsupported version ' + rig.version);
+  if (rig.version !== 1 && rig.version !== 2) errors.push('unsupported version ' + rig.version);
   if (!rig.exporterBuild) warnings.push('no exporterBuild');
   const R = rig.renderers || [], B = (rig.bones || []).length, LO = rig.loadouts || [];
   if (!R.length) errors.push('no renderers');
@@ -37,6 +37,21 @@ function validateRig(dir) {
     if (t.m.length !== t.frames * R.length * 6) errors.push(`clip ${c.name}: m has ${t.m.length} numbers, expected ${t.frames * R.length * 6}`);
     if ((t.bm || []).length !== t.frames * B * 6) errors.push(`clip ${c.name}: bm has ${(t.bm || []).length} numbers, expected ${t.frames * B * 6}`);
     if (t.m.some(v => !isFinite(v))) errors.push(`clip ${c.name}: non-finite matrix value`);
+    if (rig.nodes) {
+      const N = rig.nodes.length;
+      if (!t.ln || t.ln.length !== t.frames * N * 6) errors.push(`clip ${c.name}: ln has ${(t.ln || []).length} numbers, expected ${t.frames * N * 6}`);
+      else {                                   // forward kinematics of the local matrices must reproduce the baked world matrices
+        let maxErr = 0; const W = new Array(N);
+        for (const f of t.frames > 2 ? [0, Math.floor(t.frames / 2), t.frames - 1] : [0]) {
+          for (let n = 0; n < N; n++) {
+            const o = (f * N + n) * 6, L = t.ln.slice(o, o + 6), p = rig.nodes[n].parent;
+            if (p < 0) W[n] = L; else { const A = W[p]; W[n] = [A[0] * L[0] + A[2] * L[1], A[1] * L[0] + A[3] * L[1], A[0] * L[2] + A[2] * L[3], A[1] * L[2] + A[3] * L[3], A[0] * L[4] + A[2] * L[5] + A[4], A[1] * L[4] + A[3] * L[5] + A[5]]; }
+          }
+          R.forEach((r, i) => { if (r.kind === 'skinned' || !(r.node >= 0)) return; for (let j = 0; j < 6; j++) maxErr = Math.max(maxErr, Math.abs(W[r.node][j] - t.m[(f * R.length + i) * 6 + j])); });
+        }
+        if (maxErr > 0.01) errors.push(`clip ${c.name}: skeleton (ln) does not reproduce the baked matrices (max error ${maxErr.toFixed(4)})`);
+      }
+    }
     for (const [lo, a] of Object.entries(t.fx || {})) { const F = (rig.fx && rig.fx.count) || 0; if (!F || a.length !== t.frames * F * 7) errors.push(`clip ${c.name}: fx track for ${lo} has ${a.length} numbers, expected frames*${F}*7`); else { const nsp = Object.keys(rig.fx.item.parts || {}).length; for (let q = 6; q < a.length; q += 7) if (a[q] >= nsp) { errors.push(`clip ${c.name}: fx sprite index ${a[q]} out of range`); break; } } }
     for (const lo of LO) { const v = (t.vis || {})[lo]; if (!v || v.length !== t.frames || v.some(s => s.length !== R.length)) errors.push(`clip ${c.name}: visibility for loadout ${lo} is malformed`); }
     if (t.frames > 1 && !(t.length > 0)) errors.push(`clip ${c.name}: length must be > 0`);
@@ -68,6 +83,15 @@ function validateRig(dir) {
     if (!(sl.items || []).length) (sl.required ? errors : warnings).push(`slot ${sl.id} has no items`);
   }
   for (const w of rig.warnings || []) warnings.push('exporter: ' + w);
+  // skeleton (format v2): nodes, local matrices, slider segments; and the forward-kinematics self check against the baked world matrices
+  if (rig.nodes) {
+    const N = rig.nodes.length;
+    rig.nodes.forEach((n, i) => { if (n.id !== i) errors.push(`node #${i} has id ${n.id}`); if (!(n.parent < i)) errors.push(`node #${i}: parent ${n.parent} must come before it (or -1)`); });
+    R.forEach((r, i) => { if (r.node === undefined || r.node >= N) errors.push(`renderer ${i} has a bad node ${r.node}`); });
+    (rig.bones || []).forEach((b, i) => { if (b.node === undefined || b.node >= N) errors.push(`bone ${i} has a bad node ${b.node}`); });
+    for (const sg of rig.segments || []) for (const o of [...(sg.scaled || []), ...(sg.positioned || [])]) if (!(o.node >= 0 && o.node < N)) errors.push(`segment ${sg.type}: bad node ${o.node}`);
+    info.push(`skeleton: ${N} nodes, ${(rig.segments || []).length} body sliders: ${(rig.segments || []).map(sg => sg.type).join(' ') || 'none'}`);
+  } else info.push('skeleton: none (export format v1: no body sliders)');
   const emo = Object.entries(rig.emotes || {}); info.push(`emotes: ${emo.length ? emo.map(([n, per]) => n + '(' + Object.keys(per).join('/') + ')').join(' ') : 'none (export with rig4+ to get blink / hurt / attack faces)'}`);
   if (rig.fx) { const fa = rig.fx.item && rig.fx.item.atlas; if (!fa || !pngSize(path.join(dir, fa))) errors.push('fx atlas missing'); info.push('weapon FX sprites: ' + Object.keys((rig.fx.item || {}).parts || {}).length); } else info.push('weapon FX: none');
   if (pivotOut > crops * 0.15) errors.push(`${pivotOut} of ${crops} sprites have a pivot outside their rect: exported with an old exporter (before rig3), sprites would be misplaced - re-export`);

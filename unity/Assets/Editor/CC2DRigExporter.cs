@@ -26,7 +26,7 @@ namespace CC2DPixiExport
 #endif
     public class CC2DRigExporter : EditorWindow
     {
-        internal const string Build = "2026-12-12-rig5";
+        internal const string Build = "2026-12-12-rig6";
 
         sealed class SlotInfo
         {
@@ -251,6 +251,7 @@ namespace CC2DPixiExport
             readonly List<Rend> rends = new List<Rend>(); readonly Dictionary<Renderer, Rend> byR = new Dictionary<Renderer, Rend>();
             readonly HashSet<Renderer> skinSet = new HashSet<Renderer>();
             readonly List<Transform> bones = new List<Transform>();
+            readonly List<Transform> nodes = new List<Transform>(); readonly Dictionary<Transform, int> nodeIdx = new Dictionary<Transform, int>(); string segmentsJson = "[]"; float fkError;
             readonly Dictionary<SlotCategory, HashSet<Renderer>> tintSet = new Dictionary<SlotCategory, HashSet<Renderer>>();
             readonly List<string> warnings = new List<string>();
             int resampled;
@@ -267,6 +268,7 @@ namespace CC2DPixiExport
                 foreach (var sl in Slots) v.EquipPart(sl.cat, (Part)null);
                 snap.Vis();
                 BuildRenderers();
+                BuildNodes();
                 var sb = new StringBuilder();
                 var slotsJson = new List<string>();
                 int slotIdx = 0, itemsTotal = 0;
@@ -324,12 +326,14 @@ namespace CC2DPixiExport
                 var clipsJson = ExportClips();
 
                 // ---- rig.json
-                sb.Append("{\"format\":\"cc2d-rig\",\"version\":1,\"exporterBuild\":" + Q(Build) + ",\"bodyType\":" + Q(bt.ToString()) + ",\"fps\":" + s.fps);
+                sb.Append("{\"format\":\"cc2d-rig\",\"version\":2,\"exporterBuild\":" + Q(Build) + ",\"bodyType\":" + Q(bt.ToString()) + ",\"fps\":" + s.fps);
                 sb.Append(",\"ppu\":" + F(MostCommonPpu(), 3));
                 sb.Append(",\"loadouts\":[" + string.Join(",", Loadouts.Select(Q).ToArray()) + "]");
                 sb.Append(",\"renderers\":[");
-                sb.Append(string.Join(",", rends.Select(r => "{\"id\":" + r.id + ",\"name\":" + Q(r.r.name) + ",\"path\":" + Q(r.path) + ",\"kind\":" + Q(r.kind) + ",\"slot\":" + Q(r.slot) + ",\"tint\":" + (r.tint == null ? "null" : Q(r.tint)) + "}").ToArray()));
-                sb.Append("],\"bones\":[" + string.Join(",", bones.Select((b, i) => "{\"id\":" + i + ",\"path\":" + Q(PathOf(root, b)) + "}").ToArray()) + "]");
+                sb.Append(string.Join(",", rends.Select(r => "{\"id\":" + r.id + ",\"node\":" + (nodeIdx.ContainsKey(r.r.transform) ? nodeIdx[r.r.transform] : -1) + ",\"name\":" + Q(r.r.name) + ",\"path\":" + Q(r.path) + ",\"kind\":" + Q(r.kind) + ",\"slot\":" + Q(r.slot) + ",\"tint\":" + (r.tint == null ? "null" : Q(r.tint)) + "}").ToArray()));
+                sb.Append("],\"bones\":[" + string.Join(",", bones.Select((b, i) => "{\"id\":" + i + ",\"node\":" + (nodeIdx.ContainsKey(b) ? nodeIdx[b] : -1) + ",\"path\":" + Q(PathOf(root, b)) + "}").ToArray()) + "]");
+                sb.Append(",\"nodes\":[" + string.Join(",", nodes.Select((n, i) => { int pi3; return "{\"id\":" + i + ",\"parent\":" + (n.parent && nodeIdx.TryGetValue(n.parent, out pi3) ? pi3 : -1) + ",\"path\":" + Q(PathOf(root, n)) + "}"; }).ToArray()) + "]");
+                sb.Append(",\"segments\":" + segmentsJson);
                 sb.Append(",\"meshes\":{" + string.Join(",", rends.Where(r => r.kind == "skinned").Select(MeshJson).ToArray()) + "}");
                 sb.Append(",\"base\":" + baseJson);
                 sb.Append(",\"slots\":[" + string.Join(",", slotsJson.ToArray()) + "]");
@@ -348,6 +352,40 @@ namespace CC2DPixiExport
                 var g = rends.Where(r => r.r is SpriteRenderer && ((SpriteRenderer)r.r).sprite).GroupBy(r => ((SpriteRenderer)r.r).sprite.pixelsPerUnit).OrderByDescending(x => x.Count()).FirstOrDefault();
                 return g != null ? g.Key : 100f;
             }
+
+            // ---------------------------------------------------------- skeleton nodes (hierarchy for forward kinematics) + body sliders
+            void BuildNodes()
+            {
+                nodes.Clear(); nodeIdx.Clear();
+                var seeds = new List<Transform>();
+                foreach (var rd in rends) seeds.Add(rd.r.transform);
+                seeds.AddRange(bones);
+                var segs = new List<SegmentData>();
+                try { var btd = v.setupData != null && v.setupData.bodyTypeData != null ? v.setupData.bodyTypeData.Find(d => d.bodyType == bt) : null; if (btd != null && btd.segmentDatas != null) segs = btd.segmentDatas; } catch (Exception e) { warnings.Add("Body sliders: " + e.Message); }
+                foreach (var sg in segs)
+                {
+                    foreach (var o in sg.scaledObjects ?? new List<ScaledObjectData>()) { var t = root.Find(o.objectPath); if (t) seeds.Add(t); else warnings.Add("Slider " + sg.segmentType + ": object not found " + o.objectPath); }
+                    foreach (var o in sg.positionedObjects ?? new List<PositionedObjectData>()) { var t = root.Find(o.objectPath); if (t) seeds.Add(t); else warnings.Add("Slider " + sg.segmentType + ": object not found " + o.objectPath); }
+                }
+                var set = new HashSet<Transform>();
+                foreach (var t in seeds) for (var c = t; c && c != root; c = c.parent) set.Add(c);
+                Func<Transform, int> depth = t => { int d = 0; for (var c = t; c && c != root; c = c.parent) d++; return d; };
+                foreach (var t in set.OrderBy(depth).ThenBy(t => PathOf(root, t))) { nodeIdx[t] = nodes.Count; nodes.Add(t); }
+                Func<Vector2, string> V2 = a => "[" + F(a.x, 4) + "," + F(a.y, 4) + "]";
+                Func<string, int> NI = path => { var t = root.Find(path); int i; return t && nodeIdx.TryGetValue(t, out i) ? i : -1; };
+                var sj = new List<string>();
+                foreach (var sg in segs)
+                {
+                    var sc = (sg.scaledObjects ?? new List<ScaledObjectData>()).Where(o => NI(o.objectPath) >= 0).Select(o => "{\"node\":" + NI(o.objectPath) + ",\"def\":" + V2(o.defScale) + ",\"min\":" + V2(o.minScale) + ",\"max\":" + V2(o.maxScale) + "}").ToArray();
+                    var ps = (sg.positionedObjects ?? new List<PositionedObjectData>()).Where(o => NI(o.objectPath) >= 0).Select(o => "{\"node\":" + NI(o.objectPath) + ",\"def\":" + V2(o.defaultPos) + ",\"sx\":" + (o.scaleX ? 1 : 0) + ",\"minX\":" + V2(o.minPosX) + ",\"maxX\":" + V2(o.maxPosX) + ",\"sy\":" + (o.scaleY ? 1 : 0) + ",\"minY\":" + V2(o.minPosY) + ",\"maxY\":" + V2(o.maxPosY) + "}").ToArray();
+                    sj.Add("{\"type\":" + Q(sg.segmentType.ToString()) + ",\"symmetrical\":" + (sg.symmetrical ? "true" : "false") + ",\"scaled\":[" + string.Join(",", sc) + "],\"positioned\":[" + string.Join(",", ps) + "]}");
+                }
+                segmentsJson = "[" + string.Join(",", sj.ToArray()) + "]";
+                if (segs.Count == 0) warnings.Add("No body slider data (segmentDatas) for " + bt + ": sliders will not be available.");
+            }
+            // 2x3 affine of a local transform, and affine products (for the forward-kinematics self check)
+            static float[] LocalAff(Transform t) { var m = Matrix4x4.TRS(t.localPosition, t.localRotation, t.localScale); return new[] { m.m00, m.m10, m.m01, m.m11, m.m03, m.m13 }; }
+            static float[] Mul2(float[] A, float[] B) { return new[] { A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3], A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5] }; }
 
             // ---------------------------------------------------------- renderer table
             void BuildRenderers()
@@ -492,7 +530,7 @@ namespace CC2DPixiExport
             }
 
             // ---------------------------------------------------------- clips / tracks
-            sealed class Track { public string name; public int n; public float length; public bool loop; public Dictionary<string, List<float>> fx = new Dictionary<string, List<float>>(); public List<float> m = new List<float>(), bm = new List<float>(); public Dictionary<string, List<string>> vis = new Dictionary<string, List<string>>(); public List<int> ids; }
+            sealed class Track { public string name; public int n; public float length; public bool loop; public List<float> ln = new List<float>(); public Dictionary<string, List<float>> fx = new Dictionary<string, List<float>>(); public List<float> m = new List<float>(), bm = new List<float>(); public Dictionary<string, List<string>> vis = new Dictionary<string, List<string>>(); public List<int> ids; }
 
             string fxJson = "null";
             List<string> ExportClips()
@@ -554,6 +592,14 @@ namespace CC2DPixiExport
                             {
                                 foreach (var rd in rends) AddM(tr.m, w2l * rd.r.transform.localToWorldMatrix);
                                 foreach (var b in bones) AddM(tr.bm, w2l * b.localToWorldMatrix);
+                                var fk = new float[nodes.Count][];
+                                for (int ni = 0; ni < nodes.Count; ni++)
+                                {
+                                    var nt = nodes[ni]; var la = LocalAff(nt); foreach (var x in la) tr.ln.Add(x);
+                                    int pi2; fk[ni] = nt.parent && nodeIdx.TryGetValue(nt.parent, out pi2) ? Mul2(fk[pi2], la) : la;
+                                    var wm = w2l * nt.localToWorldMatrix; var wa = new[] { wm.m00, wm.m10, wm.m01, wm.m11, wm.m03, wm.m13 };
+                                    for (int q = 0; q < 6; q++) fkError = Mathf.Max(fkError, Mathf.Abs(wa[q] - fk[ni][q]));
+                                }
                             }
                         }
                     }
@@ -586,12 +632,14 @@ namespace CC2DPixiExport
                     sb.Append("{\"name\":" + Q(tr.name) + ",\"frames\":" + tr.n + ",\"length\":" + F(tr.length, 4) + ",\"loop\":" + (tr.loop ? "true" : "false") + ",\"fps\":" + s.fps);
                     sb.Append(",\"m\":[" + string.Join(",", tr.m.Select(x => F(x, 4)).ToArray()) + "]");
                     sb.Append(",\"bm\":[" + string.Join(",", tr.bm.Select(x => F(x, 4)).ToArray()) + "]");
+                    sb.Append(",\"ln\":[" + string.Join(",", tr.ln.Select(x => F(x, 4)).ToArray()) + "]");
                     var fxAny = tr.fx.Where(kv => { for (int q = 6; q < kv.Value.Count; q += 7) if (kv.Value[q] >= 0) return true; return false; }).ToList();
                     if (fxAny.Count > 0) sb.Append(",\"fx\":{" + string.Join(",", fxAny.Select(kv => Q(kv.Key) + ":[" + string.Join(",", kv.Value.Select(x => F(x, 4)).ToArray()) + "]").ToArray()) + "}");
                     sb.Append(",\"vis\":{" + string.Join(",", tr.vis.Select(kv => Q(kv.Key) + ":[" + string.Join(",", kv.Value.Select(Q).ToArray()) + "]").ToArray()) + "}}");
                     File.WriteAllText(Path.Combine(dir, file.Replace('/', Path.DirectorySeparatorChar)), sb.ToString(), new UTF8Encoding(false));
                     res.Add("{\"name\":" + Q(tr.name) + ",\"frames\":" + tr.n + ",\"fps\":" + s.fps + ",\"length\":" + F(tr.length, 4) + ",\"loop\":" + (tr.loop ? "true" : "false") + ",\"file\":" + Q(file) + "}");
                 }
+                if (fkError > 0.003f) warnings.Add("Skeleton check: composing the local 2D matrices differs from the real world matrices by up to " + F(fkError, 4) + " units (3D rotations in the hierarchy?): body sliders may look wrong.");
                 if (clips.Count == 0) warnings.Add("No animation clips were exported (the Animator has none, or the filters removed them all).");
                 return res;
             }
