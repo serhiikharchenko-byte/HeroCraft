@@ -1788,7 +1788,7 @@ async function startBattleSrv() {
   if (!r.ok) { toast(r.error === 'no_energy' ? 'Не хватает энергии' : (r.message || 'Ошибка боя')); return; }
   const B = r.data.battle, win = await showBattle(B); if (win === null) return;
   const rw = r.data.rewards, bits = [];
-  if (rw) { if (rw.coins) bits.push('🪙 +' + rw.coins); if (rw.exp) bits.push('⭐ +' + rw.exp + ' опыта'); for (const it of rw.items || []) bits.push('🎁 ' + (it.name || 'предмет') + (it.grade ? ' [' + it.grade + ']' : '')); }
+  if (rw) { if (rw.coins) bits.push('🪙 +' + rw.coins); if (rw.exp) bits.push('⭐ +' + rw.exp + ' опыта'); for (const pid of rw.perks || []) { const pk = srv && srv.perks.all[pid]; bits.push('✨ Руна: ' + (pk ? pk.name : pid)); } for (const it of rw.items || []) bits.push('🎁 ' + (it.name || 'предмет') + (it.grade ? ' [' + it.grade + ']' : '')); }
   $('btResTitle').textContent = win ? 'Победа!' : 'Поражение'; $('btResTitle').className = win ? 'win' : 'lose';
   $('btResText').innerHTML = win ? '<div>Награда: ' + boss.name + '</div>' + bits.map(b => '<span class="rw">' + b + '</span> ').join('') : '<div>Попробуйте ещё раз</div>';
   $('btInv').hidden = !(win && rw && (rw.items || []).length); $('btResult').hidden = false; $('btAtk').textContent = '⚔️ Атака';

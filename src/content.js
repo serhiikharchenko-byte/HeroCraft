@@ -29,6 +29,7 @@ function load(dir = path.join(__dirname, 'content')) {
     if (t.reward.perk && !perks[t.reward.perk]) throw new Error(`achievement ${id}: unknown perk ${t.reward.perk}`);
     if (t.reward.item && !grades[t.reward.item.grade]) throw new Error(`achievement ${id}: unknown grade`);
   }
+  for (const b of Object.values(bossById)) { if (b.rewards.perk && !perks[b.rewards.perk]) throw new Error(`boss ${b.id}: unknown perk ${b.rewards.perk}`); const pc = b.rewards.perkChance; if (pc !== undefined && !(pc >= 0 && pc <= 1)) throw new Error(`boss ${b.id}: perkChance must be 0..1`); }
   for (const b of Object.values(bossById)) for (const g of Object.keys(b.drop.grades)) if (!grades[g]) throw new Error(`boss ${b.id}: unknown grade ${g}`);
   for (const b of Object.values(bossById)) {          // enemy looks: sliders / size are validated by the same rules the server uses
     const a = b.appearance || {}; const { normalizeSliders, normalizeScale } = require('./bodyshape');

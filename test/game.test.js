@@ -223,3 +223,25 @@ test('recolor: owner only, costs coins, colours live on the item, reset is free,
   await T.call(6002, 'POST', '/api/market/buy', { listingId: l.data.listingId });
   assert.equal((await T.call(6002, 'GET', '/api/me')).data.inventory.find(i => i.id === it.id).colors.c1, '#ffffff');   // colours travel with the item
 });
+
+test('Boss win grants its rune once; every boss rune exists', async () => {
+  await mkHero(1090);
+  for (const b of Object.values(T.content.bossById)) if (b.rewards.perk) assert.ok(T.content.perks[b.rewards.perk], b.id);
+  const boss = T.content.bossById.goblin_chief, rune = boss.rewards.perk; assert.ok(rune);
+  let won = null;
+  for (let i = 0; i < 30 && !won; i++) {
+    await T.db.q('UPDATE players SET energy=100, energy_at=$1 WHERE id=1090', [Date.now()]);
+    const r = await T.call(1090, 'POST', '/api/battle/pve', { bossId: boss.id });
+    if (r.ok && r.data.battle.winner === 0) won = r;
+  }
+  assert.ok(won, 'no win in 30 tries');
+  assert.deepEqual(won.data.rewards.perks, [rune]);
+  const me = (await T.call(1090, 'GET', '/api/me')).data; assert.ok(me.perks.owned.includes(rune));
+  let again = null;
+  for (let i = 0; i < 30 && !again; i++) {
+    await T.db.q('UPDATE players SET energy=100, energy_at=$1 WHERE id=1090', [Date.now()]);
+    const r = await T.call(1090, 'POST', '/api/battle/pve', { bossId: boss.id });
+    if (r.ok && r.data.battle.winner === 0) again = r;
+  }
+  if (again) assert.deepEqual(again.data.rewards.perks, []);          // already owned -> no duplicate
+});
