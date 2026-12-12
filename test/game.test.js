@@ -21,8 +21,8 @@ test('battle is deterministic for the same seed + snapshots', () => {
 test('hero is created once; equipment comes from the server, never from the client', async () => {
   const me = await mkHero(1001);
   assert.equal(me.player.heroCreated, true);
-  assert.equal(me.inventory.length, 2);                                   // guardian: sword + shield (unique rows)
-  assert.deepEqual(me.inventory.map(i => i.equipped).sort(), ['mainhand', 'offhand']);
+  assert.equal(me.inventory.length, 5);                                   // guardian: sword + shield + plain armor, pants, boots (unique rows)
+  assert.deepEqual(me.inventory.map(i => i.equipped).sort(), ['armor', 'boots', 'mainhand', 'offhand', 'pants']);
   assert.ok(me.hero.items.hair);
   const again = await T.call(1001, 'POST', '/api/hero/create', HERO());
   assert.equal(again.status, 409);
@@ -31,7 +31,7 @@ test('hero is created once; equipment comes from the server, never from the clie
 test('items are unique, stats are rolled server-side and immutable', async () => {
   const me = await mkHero(1002, 'duelist');
   const [a, b] = me.inventory; assert.notEqual(a.id, b.id); assert.notEqual(a.serial, b.serial);
-  const rows = await T.db.q('SELECT stats FROM items WHERE owner_id=1002'); assert.ok(rows.every(r => r.stats.attack >= 5));
+  const rows = await T.db.q('SELECT stats FROM items WHERE owner_id=1002'); assert.ok(rows.length === 5 && rows.every(r => Object.values(r.stats).length && Object.values(r.stats).every(v => v >= 1)) && rows.some(r => r.stats.attack >= 5));
 });
 
 test('reward bundle can be granted only once per key (no double rewards)', async () => {
@@ -42,7 +42,7 @@ test('reward bundle can be granted only once per key (no double rewards)', async
   const r2 = await T.db.tx(tx => grant(tx, T.content, 1003, 'test:once', bundle, Date.now()));
   assert.equal(r1.duplicate, false); assert.equal(r2.duplicate, true);
   const me = (await T.call(1003, 'GET', '/api/me')).data;
-  assert.equal(me.balances.coins, before + 500); assert.equal(me.inventory.length, 3);
+  assert.equal(me.balances.coins, before + 500); assert.equal(me.inventory.length, 6);
 });
 
 test('ledger credit/debit is idempotent and balance never goes negative', async () => {

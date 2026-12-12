@@ -30,11 +30,11 @@ async function create(tx, content, pid, input, allowed, now) {
   await nick.claim(tx, pid, nickName);
   await tx.q('UPDATE players SET hero=$1, cls=$2, hero_created=true WHERE id=$3', [JSON.stringify(hero), input.cls, pid]);
   const c = content.classes[input.cls];
-  const starter = [c.mainhand === 'two' ? 'greatsword_ng' : 'sword_ng'];
-  if (c.offhand === 'one') starter.push('sword_ng'); if (c.offhand === 'shield') starter.push('shield_ng');
-  const g = await grant(tx, content, pid, 'starter:' + pid, { coins: 100, items: starter.map(t => ({ templateId: t })) }, now);
-  const slots = ['mainhand', 'offhand']; let k = 0;
-  for (const it of (g.applied ? g.applied.items : [])) await items.equip(tx, content, pid, it.id, slots[k++]);
+  const starter = [{ t: c.mainhand === 'two' ? 'greatsword_ng' : 'sword_ng', slot: 'mainhand' }];     // weapons by class + plain clothes, so a new hero is not bare
+  if (c.offhand === 'one') starter.push({ t: 'sword_ng', slot: 'offhand' }); if (c.offhand === 'shield') starter.push({ t: 'shield_ng', slot: 'offhand' });
+  starter.push({ t: 'armor_ng', slot: 'armor' }, { t: 'pants_ng', slot: 'pants' }, { t: 'boots_ng', slot: 'boots' });
+  const g = await grant(tx, content, pid, 'starter:' + pid, { coins: 100, items: starter.map(x => ({ templateId: x.t })) }, now);
+  const placed = g.applied ? g.applied.items : []; for (let k = 0; k < placed.length; k++) await items.equip(tx, content, pid, placed[k].id, starter[k].slot);
   await require('./combat').refreshPower(tx, content, pid);
   return hero;
 }
