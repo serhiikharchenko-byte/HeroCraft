@@ -466,7 +466,8 @@ test('dungeon: a potion drunk in the middle of a live fight heals in the log, is
   assert.equal(f.data.live, true);
   const again = await T.call(6401, 'POST', '/api/dungeon/fight', { live: true }); assert.equal(again.data.battle.id, f.data.battle.id);          // no re-rolling
   assert.equal((await T.call(6401, 'POST', '/api/dungeon/use', { item: 'potion' })).error, 'in_fight');
-  const log = f.data.battle.log, max = f.data.battle.fighters[0].maxHp, k = log.findIndex(e => e.hp[0] < max);
+  const log = f.data.battle.log, max = f.data.battle.fighters[0].maxHp, kh = log.findIndex(e => e.hp[0] < max && e.hp[0] > max * 0.8), k = log.findIndex(e => e.hp[0] <= max * 0.8);
+  if (kh >= 0 && (k < 0 || kh < k)) assert.equal((await T.call(6401, 'POST', '/api/dungeon/potion', { at: kh + 1 })).error, 'hp_high');          // too healthy: refused, nothing spent
   if (k < 0) return;                                                                         // the hero never got hurt: nothing to heal
   const before = (await T.call(6401, 'GET', '/api/me')).data.balances.potion;
   const r = await T.call(6401, 'POST', '/api/dungeon/potion', { at: k + 1 }); assert.equal(r.ok, true, JSON.stringify(r));

@@ -95,6 +95,8 @@ async function potion(tx, content, pid, at, now) {
   if (!((await economy.balances(tx, pid)).potion > 0)) throw new GameError('no_item', 'Нет такого предмета', 402);
   const heals = [...P.heals, at], res = simulate(content, P.me, P.foe, P.seed, heals), n = x => x.log.filter(e => e.t === 'heal').length;
   if (n(res) <= n(P.res)) throw new GameError('too_late', 'Поздно или здоровье уже полное', 409);
+  const he = res.log.filter(e => e.t === 'heal').find(e => !P.res.log.some(o => o.t === 'heal' && o.r === e.r && o.heal === e.heal && o.hp[0] === e.hp[0] && o.hp[1] === e.hp[1])) || res.log.filter(e => e.t === 'heal').pop();
+  if (he && he.hp[0] - he.heal > P.me.maxHp * 0.8) throw new GameError('hp_high', 'Здоровье выше 80% — рано', 409);
   await economy.debit(tx, pid, 'potion', 1, 'dungeon_use', 'run', pid + ':' + run.started + ':' + (run.uses + 1), now);
   await tx.q('UPDATE dungeon_runs SET uses=uses+1 WHERE player_id=$1', [pid]);
   P.heals = heals; P.res = res;

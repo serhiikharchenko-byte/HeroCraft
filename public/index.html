@@ -2511,7 +2511,7 @@ function renderDgSlots() {
   for (const id of Object.keys(CONS)) {
     const n = srv.balances[id] || 0, b = document.createElement('button'), def = C.items[id], st = def.stat && R.buffs[def.stat];
     const inFight = dgFightBusy && !!liveB && id === 'potion', hpNow = inFight && fighters[0] ? fighters[0].hp : R.hp;
-    b.className = st ? 'act' : ''; b.disabled = !(calm || inFight) || n < 1 || free < 1 || (id === 'potion' && hpNow >= R.maxHp) || (inFight && !!livePotionP);
+    b.className = st ? 'act' : ''; b.disabled = !(calm || inFight) || n < 1 || free < 1 || (id === 'potion' && (inFight ? hpNow > R.maxHp * 0.8 : hpNow >= R.maxHp)) || (inFight && !!livePotionP);
     b.title = CONS[id].name + ' — ' + consDesc(id); b.innerHTML = '<span class="e">' + CONS[id].ic + '</span><span class="n">' + n + '</span>' + (st ? '<small>' + st.left + '×</small>' : '');
     b.onclick = () => (dgFightBusy && liveB ? livePotion() : useCons(id)); box.appendChild(b);
   }
