@@ -723,6 +723,22 @@
   body.home .battlebtn:active { transform:scale(.985); }
   body.home .goal { left:10px; right:10px; height:38px; bottom:calc(122px + env(safe-area-inset-bottom)); border-radius:12px; overflow:hidden; }
   body.home .afk { left:10px; right:10px; height:62px; box-sizing:border-box; bottom:calc(168px + env(safe-area-inset-bottom)); border-radius:12px; padding:7px 8px 7px 12px; }
+  /* services overlay: shop / market / blacksmith */
+  #svc { display:none; position:absolute; inset:0; z-index:5; flex-direction:column; padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom)); font-family:var(--fnt); background:linear-gradient(#0d1224,#080b16); color:var(--txt); }
+  body.svc #svc { display:flex; } body.svc #home { display:none; }
+  #svc .top { display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:16px; font-weight:700; } #svc .top b { flex:1; } #svc .top > button { flex:none; width:36px; height:36px; font:18px var(--fnt); background:var(--glass); color:var(--txt); border:1px solid var(--hair); border-radius:10px; padding:0; }
+  #svcCur { display:flex; gap:5px; } #svcCur i { font:700 11px var(--fnt); font-style:normal; padding:4px 7px; border-radius:8px; background:var(--glass); border:1px solid var(--hair); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .svcTabs { display:flex; gap:4px; padding:3px; border-radius:11px; background:#05070dcc; border:1px solid #232a40; margin-bottom:8px; } .svcTabs button { flex:1; min-width:0; padding:8px 2px; border:0; border-radius:8px; background:transparent; color:#8d96b8; font:700 11.5px var(--fnt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .svcTabs button.on { background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; }
+  #svcBody { flex:1; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; padding:2px 1px 8px; } .svcNote { color:var(--mut); font-size:12px; margin:2px 2px 8px; } .svcEmpty { margin:30px 10px; text-align:center; color:#fff9; font-size:13px; }
+  .svcOffers { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .offer { position:relative; display:flex; flex-direction:column; gap:4px; padding:10px; border-radius:14px; background:var(--glass); border:1px solid var(--hair); } .offer .oi { font-size:34px; line-height:1; text-align:center; } .offer b { font-size:13px; text-align:center; } .offer small { color:var(--mut); font-size:10.5px; text-align:center; line-height:1.25; } .offer .odds { color:#9fd0ff; }
+  .offer .buy { margin-top:auto; flex:none; height:38px; border-radius:10px; border:0; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 13px var(--fnt); } .offer .buy:disabled { filter:grayscale(.7) brightness(.7); } .offer .lim { position:absolute; top:6px; right:8px; font:700 9px var(--fnt); color:#ffd98a; }
+  .svcGrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; } .svcGrid .it { aspect-ratio:1; cursor:pointer; } .svcGrid .it small { position:absolute; left:2px; right:2px; bottom:1px; text-align:center; font-size:9px; text-shadow:0 1px 2px #000; } .svcGrid .it.dim { opacity:.4; } .svcGrid .it .cntb { position:absolute; right:3px; top:2px; font:800 10px var(--fnt); background:#000a; padding:1px 4px; border-radius:6px; }
+  #svcFoot { flex:none; margin-top:6px; padding:10px; border-radius:14px; background:var(--glass2,#151a2c); border:1px solid #f2b84b44; display:none; } #svcFoot.on { display:block; } #svcFoot h4 { margin:0 0 4px; font-size:14px; } #svcFoot .row2 { display:flex; justify-content:space-between; font-size:12px; color:var(--mut); margin:2px 0; } #svcFoot .row2 b { color:#fff; }
+  #svcFoot .go { width:100%; min-height:44px; margin-top:8px; border:0; border-radius:12px; background:linear-gradient(180deg,#8bd24a,#5aa82a); color:#10300a; font:800 14px var(--fnt); } #svcFoot .go:disabled { filter:grayscale(.7) brightness(.7); } #svcFoot input { width:100%; box-sizing:border-box; height:40px; border-radius:10px; border:1px solid var(--hair); background:#05070d; color:#fff; padding:0 10px; font:700 15px var(--fnt); margin-top:6px; }
+  .lrow { display:flex; align-items:center; gap:10px; padding:8px; margin-bottom:7px; border-radius:12px; background:var(--glass); border:1px solid var(--hair); } .lrow .it { width:52px; height:52px; flex:none; } .lrow .lm { flex:1; min-width:0; } .lrow .lm b { display:block; font-size:13px; } .lrow .lm small { display:block; color:var(--mut); font-size:10.5px; line-height:1.3; } .lrow button { flex:none; min-width:78px; min-height:38px; border:0; border-radius:10px; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 12px var(--fnt); } .lrow button.no { background:#3a3f55; color:#fff; } .lrow button:disabled { filter:grayscale(.7) brightness(.7); }
+  .chips { display:flex; gap:6px; margin:0 0 8px; flex-wrap:wrap; } .chips button { padding:6px 12px; border-radius:16px; border:1px solid var(--hair); background:var(--glass); color:#aeb6d4; font:700 11px var(--fnt); } .chips button.on { background:#f2b84b26; border-color:#f2b84b88; color:#ffd98a; }
+  #svcModal { position:absolute; inset:0; z-index:9; background:#05070dd9; display:flex; align-items:center; justify-content:center; } #svcModal[hidden] { display:none; } #svcModal .card { width:min(86vw,330px); max-height:80vh; overflow:auto; padding:18px 14px 14px; border-radius:18px; background:var(--glass2,#151a2c); border:1px solid var(--hair); text-align:center; } #svcModal h3 { margin:0 0 10px; font:800 19px var(--fnt); color:#ffd98a; } #svcModal .svcGrid { grid-template-columns:repeat(3,1fr); margin-bottom:10px; } #svcModal .okb { width:100%; min-height:44px; border:0; border-radius:12px; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 14px var(--fnt); } #svcModal p { margin:4px 0; font-size:13px; }
+  #svcToast { position:absolute; left:50%; bottom:24%; transform:translateX(-50%); z-index:10; max-width:80%; padding:9px 14px; border-radius:12px; background:#000c; color:#fff; font:700 13px var(--fnt); text-align:center; opacity:0; pointer-events:none; transition:opacity .2s; } #svcToast.on { opacity:1; }
 </style>
 </head>
 <body data-mode="boot">
@@ -737,6 +753,7 @@
 <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1-3-5-3.5-5-1.5S10 7 12 7zM12 7c1-3 5-3.5 5-1.5S14 7 12 7z"/></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-gram" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#2b8cff"/><path d="M12 6.2l-4.6 8.3h3.4V18l4.8-8.4h-3.6z" fill="#fff"/></symbol>
+<symbol id="i-anvil" viewBox="0 0 24 24"><path d="M3 6h14a4 4 0 01-4 4h-1v2l3 2v3H7v-3l3-2v-2H8a5 5 0 01-5-4zM17 6h4v1.5a3 3 0 01-3 3h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/></symbol>
 <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10c0-1 1.1-1.6 2.5-1.6s2.5.6 2.5 1.6-1.1 1.4-2.5 1.8-2.5.8-2.5 1.8 1.1 1.6 2.5 1.6 2.5-.6 2.5-1.6"/></symbol>
 <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4l-2 6 5 11 5-11-2-6"/></symbol>
@@ -821,6 +838,7 @@
     <div id="chat"><div class="top"><button id="chatClose" type="button">←</button><b>Чат</b><span id="chatOn"></span></div><div id="chatList"></div>
       <form id="chatForm" autocomplete="off"><input id="chatIn" maxlength="200" placeholder="Написать в чат…" enterkeyhint="send"><button id="chatSend" type="submit" aria-label="Send">➤</button></form><div id="chatErr"></div></div>
     <div id="profile"><div class="top"><button id="pfClose" type="button">←</button><b id="pfTitle"></b></div><div id="pfBody"></div></div>
+    <div id="svc"><div class="top"><button id="svcClose" type="button">←</button><b id="svcTitle"></b><span id="svcCur"></span></div><div class="svcTabs" id="svcTabs"></div><div id="svcBody"></div><div id="svcFoot"></div><div id="svcModal" hidden></div><div id="svcToast"></div></div>
     <div id="hist"><div class="top"><button id="histClose">←</button><b>Записи боёв</b></div><div id="histList"></div></div>
     <div id="home">
       <div class="topbar">
@@ -1476,7 +1494,7 @@ setInterval(saveDraft, 2500); addEventListener('pagehide', saveDraft); document.
 
 
 // ------------------------------------------------------------------ главный экран
-const HOME = { icons: ['scroll', 'cart', 'star', 'replay'], menu: [[tr('События'), 'events'], [tr('Рынок'), 'market'], [tr('АТП'), 'atp'], [tr('Бои'), 'log']] };
+const HOME = { icons: ['gift', 'cart', 'anvil', 'scroll', 'star', 'replay'], menu: [[tr('Магазин'), 'shop'], [tr('Рынок'), 'market'], [tr('Кузнец'), 'forge'], [tr('События'), 'events'], [tr('АТП'), 'atp'], [tr('Бои'), 'log']] };
 const afkSec = () => Math.min(srv.collect.capSec, srv.collect.sec + Math.max(0, (Date.now() - (srv.__t || Date.now())) / 1000));
 const accrued = () => Math.floor(afkSec() * srv.collect.perSec);
 const fmtDur = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
@@ -1575,7 +1593,7 @@ function renderHud() {
   maybeWelcome(); loadGoal();
 }
 setInterval(() => { if (document.body.classList.contains('home')) renderHud(); }, 500);
-$('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.dataset.n = name; b.onclick = () => name === 'log' ? openHist() : name === 'dungeons' ? openDungeon() : name === 'chat' ? openChat() : toast(txt + tr(' — скоро')); $('sideMenu').appendChild(b); });
+$('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.dataset.n = name; b.onclick = () => name === 'log' ? openHist() : name === 'dungeons' ? openDungeon() : name === 'chat' ? openChat() : (name === 'shop' || name === 'market' || name === 'forge') ? openSvc(name) : toast(txt + tr(' — скоро')); $('sideMenu').appendChild(b); });
 // ------------------------------------------------------------------ profile: language, sound, battle speed, support
 function openProfile() {
   if (battleOn || document.body.classList.contains('battle') || !srv) return; closeScreens(); document.body.classList.add('profile'); renderProfile();
@@ -1600,6 +1618,152 @@ function renderProfile() {
 }
 $('gramBox').onclick = () => toast(tr('Подключение TON — скоро'));
 $('pfClose').onclick = () => document.body.classList.remove('profile');
+
+// ------------------------------------------------------------------ services: shop / market / blacksmith (one overlay, three screens)
+const SVC = { kind: null, tab: null, sel: null, many: new Set(), shop: null, grade: '' };
+const CUR_IC = { coins: '🪙', gems: '💎', tokens: '🏅' };
+const SVC_DEF = {
+  shop: { title: () => tr('Магазин'), tabs: () => [['packs', tr('Паки')], ['arena', tr('Арена')], ['clan', tr('Клан')], ['regular', tr('Магазин')]] },
+  market: { title: () => tr('Рынок'), tabs: () => [['buy', tr('Купить')], ['mine', tr('Мои лоты')], ['sell', tr('Продать')]] },
+  forge: { title: () => tr('Кузнец'), tabs: () => [['up', tr('Улучшение')], ['merge', tr('Слияние')], ['salv', tr('Разбор')], ['reroll', tr('Перековка')]] },
+};
+const svcToast = m => { const t = $('svcToast'); t.textContent = m; t.classList.add('on'); clearTimeout(svcToast.t); svcToast.t = setTimeout(() => t.classList.remove('on'), 2200); };
+function openSvc(kind) {
+  if (battleOn || document.body.classList.contains('battle') || !srv || !srv.player.heroCreated) return;
+  closeScreens(); document.body.classList.add('svc'); Object.assign(SVC, { kind, tab: SVC_DEF[kind].tabs()[0][0], sel: null, many: new Set(), shop: null, grade: '' }); $('svcModal').hidden = true; renderSvc();
+}
+function svcCur() { const b = srv.balances; $('svcCur').innerHTML = ['coins', 'gems', 'tokens'].map(c => '<i title="' + c + '">' + CUR_IC[c] + ' ' + (b[c] || 0) + '</i>').join(''); }
+function svcSet(me) { if (me) { srv = me; srv.__t = Date.now(); } renderHud(); svcCur(); }
+function renderSvc() {
+  const D = SVC_DEF[SVC.kind]; $('svcTitle').textContent = D.title(); svcCur(); $('svcFoot').className = ''; $('svcFoot').innerHTML = '';
+  const tabs = $('svcTabs'); tabs.innerHTML = '';
+  for (const [id, name] of D.tabs()) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.className = id === SVC.tab ? 'on' : ''; b.onclick = () => { SVC.tab = id; SVC.sel = null; SVC.many = new Set(); renderSvc(); }; tabs.appendChild(b); }
+  ({ shop: svcShop, market: svcMarket, forge: svcForge })[SVC.kind]();
+}
+const svcPlainName = it => it.name.replace(/ \[.*\]/, '');
+function svcTile(it, o = {}) {
+  const d = document.createElement('div'); d.className = 'it' + (o.sel ? ' on' : '') + (o.dim ? ' dim' : ''); gradeVars(d, it.grade); d.title = it.name;
+  d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + (it.plus ? '<span class="pn">+' + it.plus + '</span>' : '') + (o.cnt ? '<span class="cntb">' + o.cnt + '</span>' : '') + (o.mark ? '<span class="mk">' + o.mark + '</span>' : '') + '<small>' + esc(svcPlainName(it)) + '</small>';
+  putIcon(d, it, null, 96); if (o.click) d.onclick = o.click; return d;
+}
+const statTxt = it => Object.entries(it.eff || it.stats || {}).map(([k, v]) => STAT_RU[k] + ' ' + v).join(' · ') + Object.entries(it.beff || it.bonus || {}).map(([k, v]) => ' · ' + STAT_RU[k] + ' +' + v + '%').join('');
+const svcFoot = html => { const f = $('svcFoot'); f.innerHTML = html; f.className = html ? 'on' : ''; return f; };
+function svcModal(title, inner) { const m = $('svcModal'); m.innerHTML = '<div class="card"><h3>' + title + '</h3>' + inner + '<button class="okb" id="svcOk">OK</button></div>'; m.hidden = false; $('svcOk').onclick = () => { m.hidden = true; }; return m; }
+const itemsOf = list => { const g = document.createElement('div'); g.className = 'svcGrid'; for (const it of list) g.appendChild(svcTile(it)); return g.outerHTML; };
+$('svcClose').onclick = () => document.body.classList.remove('svc');
+
+// ---- shop
+async function svcShop() {
+  const body = $('svcBody'); body.innerHTML = '<div class="svcEmpty">' + tr('Загрузка…') + '</div>';
+  if (!SVC.shop) { const r = await api('GET', '/api/shop'); if (!r.ok) { body.innerHTML = '<div class="svcEmpty">' + esc(r.message || tr('Ошибка')) + '</div>'; return; } SVC.shop = r.data; }
+  const sec = SVC.shop.sections.find(s => s.id === SVC.tab); if (!sec) return; body.innerHTML = '';
+  const note = document.createElement('div'); note.className = 'svcNote';
+  note.textContent = sec.id === 'arena' ? tr('Жетоны арены даются за каждый бой на арене: победа — больше, поражение — меньше.') : sec.id === 'packs' ? tr('Шансы грейдов показаны на каждом паке. Предметы подбираются под твой класс.') : sec.id === 'regular' ? tr('Обычные товары за монеты. Лимиты обновляются каждый день / неделю.') : tr('Кланов пока нет — магазин клана откроется вместе с ними.');
+  body.appendChild(note);
+  if (!sec.offers.length) { const e = document.createElement('div'); e.className = 'svcEmpty'; e.textContent = tr('Скоро'); body.appendChild(e); return; }
+  const grid = document.createElement('div'); grid.className = 'svcOffers';
+  for (const o of sec.offers) {
+    const [cur, amt] = Object.entries(o.price)[0], have = srv.balances[cur] || 0, left = o.limit ? o.limit.left : null, d = document.createElement('div'); d.className = 'offer';
+    const odds = o.pack ? o.pack.map(x => Object.entries(x).map(([g, p]) => (g === 'NG' ? tr('Обычн.') : g) + ' ' + p + '%').join(' · ')) : [], same = odds.length > 1 && odds.every(x => x === odds[0]);
+    d.innerHTML = '<span class="oi">' + o.icon + '</span><b>' + esc(o.name) + '</b>' + (o.desc ? '<small>' + esc(o.desc) + '</small>' : '') + (o.pack ? '<small class="odds">' + (odds.length === 1 || same ? odds[0] : odds.map((x, i) => '#' + (i + 1) + ': ' + x).join('<br>')) + '</small>' : '')
+      + (o.limit ? '<span class="lim">' + left + '/' + o.limit.n + (o.limit.per === 'day' ? tr(' в день') : tr(' в нед.')) + '</span>' : '') + '<button class="buy">' + CUR_IC[cur] + ' ' + amt + '</button>';
+    const bt = d.querySelector('.buy'); bt.disabled = have < amt || left === 0;
+    bt.onclick = async () => {
+      bt.disabled = true; const r = await api('POST', '/api/shop/buy', { offer: o.id }); if (!r.ok) { svcToast(r.message || tr('Не удалось')); SVC.shop = null; renderSvc(); return; }
+      svcSet(r.data.me); SVC.shop = null; const g = r.data.gained; let h = '';
+      if (g.items.length) h += itemsOf(g.items.map(i => ({ ...i, family: (srv.inventory.find(x => x.id === i.id) || {}).family, name: i.name, plus: 0 })));
+      for (const [k, v] of Object.entries(g.give)) h += '<p>' + ({ potion: '🧪 ' + tr('Зелье здоровья'), rage: '🔥 ' + tr('Ярость'), ward: '🛡 ' + tr('Защита'), paint: '🎨 ' + tr('Краска'), paintparts: '💧 ' + tr('Части краски') }[k] || k) + ' ×' + v + '</p>';
+      if (g.energy) h += '<p>⚡ ' + tr('Энергия') + ' +' + g.energy + '</p>';
+      svcModal(tr('Покупка!'), h); renderSvc();
+    };
+    grid.appendChild(d);
+  }
+  body.appendChild(grid);
+}
+
+// ---- blacksmith
+const freeItems = (o = {}) => srv.inventory.filter(i => !i.listingId && (o.equipped || !i.equipped));
+const upCost = it => Math.ceil(srv.forge.enhance.baseCost[it.grade] * Math.pow(srv.forge.enhance.growth, it.plus));
+function svcForge() {
+  const body = $('svcBody'), F = srv.forge, grid = document.createElement('div'); grid.className = 'svcGrid'; body.innerHTML = '';
+  const sorted = l => l.sort((a, b) => GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade) || (b.equipped ? 1 : 0) - (a.equipped ? 1 : 0) || b.serial - a.serial);
+  const note = t => { const n = document.createElement('div'); n.className = 'svcNote'; n.textContent = t; body.appendChild(n); };
+  const empty = t => { const e = document.createElement('div'); e.className = 'svcEmpty'; e.textContent = t; body.appendChild(e); };
+  const run = async (path, payload, ok) => { const r = await api('POST', path, payload); if (!r.ok) { svcToast(r.message || tr('Не удалось')); return null; } svcSet(r.data.me); ok(r.data); return r.data; };
+  const sel1 = (list, foot) => {
+    if (!list.length) return empty(tr('Подходящих предметов нет'));
+    for (const it of list) grid.appendChild(svcTile(it, { sel: SVC.sel === it.id, mark: it.equipped ? '✓' : '', click: () => { SVC.sel = it.id; renderSvc(); } })); body.appendChild(grid);
+    const it = list.find(x => x.id === SVC.sel); if (it) foot(it);
+  };
+  if (SVC.tab === 'up') {
+    note(tr('Каждый плюс даёт +') + F.enhance.pctPerPlus + tr('% ко всем характеристикам предмета. Неудача стоит только монет.'));
+    sel1(sorted(freeItems({ equipped: true })), it => {
+      const max = it.plus >= F.enhance.maxPlus, cost = upCost(it), ch = Math.round((F.enhance.chance[it.plus] ?? .1) * 100), can = !max && (srv.balances.coins || 0) >= cost;
+      const f = svcFoot('<h4>' + esc(it.name) + ' · +' + it.plus + (max ? '' : ' → +' + (it.plus + 1)) + '</h4><div class="row2"><span>' + esc(statTxt(it)) + '</span></div>' + (max ? '<div class="row2"><b>' + tr('Максимум') + '</b></div>' : '<div class="row2"><span>' + tr('Шанс успеха') + '</span><b>' + ch + '%</b></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + cost + '</b></div>') + '<button class="go"' + (can ? '' : ' disabled') + '>' + tr('Улучшить') + '</button>');
+      f.querySelector('.go').onclick = () => run('/api/forge/upgrade', { itemId: it.id }, d => svcToast(d.success ? tr('Успех! +') + d.item.plus : tr('Не вышло — попробуй ещё'))).then(() => renderSvc());
+    });
+  } else if (SVC.tab === 'merge') {
+    note(tr('Три одинаковых предмета (тот же тип и грейд) сливаются в один предмет следующего грейда.'));
+    const groups = {}; for (const it of freeItems()) (groups[it.template] = groups[it.template] || []).push(it);
+    const list = Object.values(groups).filter(g => g.length >= F.merge.count || true).sort((a, b) => b.length - a.length || GRADE_ORDER.indexOf(a[0].grade) - GRADE_ORDER.indexOf(b[0].grade));
+    if (!list.length) return empty(tr('Подходящих предметов нет'));
+    for (const g of list) { const it = g[0], ok = g.length >= F.merge.count && srv.order.indexOf(it.grade) < srv.order.length - 1; grid.appendChild(svcTile(it, { cnt: '×' + g.length, dim: !ok, sel: SVC.sel === it.template, click: () => { SVC.sel = it.template; renderSvc(); } })); } body.appendChild(grid);
+    const g = groups[SVC.sel]; if (g) {
+      const it = g[0], nxt = srv.order[srv.order.indexOf(it.grade) + 1], cost = F.merge.cost[it.grade], can = g.length >= F.merge.count && nxt && (srv.balances.coins || 0) >= cost;
+      const f = svcFoot('<h4>' + F.merge.count + '× ' + esc(svcPlainName(it)) + ' → ' + (nxt ? esc(it.family ? svcPlainName(it) : '') + ' [' + nxt + ']' : '—') + '</h4><div class="row2"><span>' + tr('Есть') + '</span><b>' + g.length + ' / ' + F.merge.count + '</b></div>' + (nxt ? '<div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + cost + '</b></div>' : '<div class="row2"><b>' + tr('Максимальный грейд') + '</b></div>') + '<button class="go"' + (can ? '' : ' disabled') + '>' + tr('Слить') + '</button>');
+      f.querySelector('.go').onclick = () => { const ids = g.slice().sort((a, b) => a.plus - b.plus || a.serial - b.serial).slice(0, F.merge.count).map(x => x.id); run('/api/forge/merge', { itemIds: ids }, d => svcModal(tr('Новый предмет'), itemsOf([d.item]) + '<p>' + esc(statTxt(d.item)) + '</p>')).then(() => { SVC.sel = null; renderSvc(); }); };
+    }
+  } else if (SVC.tab === 'salv') {
+    note(tr('Разбор превращает ненужные предметы в монеты и части краски. Надетые и выставленные на рынок не показываются.'));
+    const list = sorted(freeItems()); if (!list.length) return empty(tr('Подходящих предметов нет'));
+    const chips = document.createElement('div'); chips.className = 'chips';
+    for (const g of srv.order.slice(0, -1).filter(g => list.some(i => i.grade === g))) { const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Все ') + (g === 'NG' ? tr('обычные') : g); b.onclick = () => { for (const i of list) if (i.grade === g) SVC.many.add(i.id); renderSvc(); }; chips.appendChild(b); }
+    if (SVC.many.size) { const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Сбросить'); b.onclick = () => { SVC.many = new Set(); renderSvc(); }; chips.appendChild(b); }
+    body.appendChild(chips);
+    for (const it of list) grid.appendChild(svcTile(it, { sel: SVC.many.has(it.id), mark: SVC.many.has(it.id) ? '✓' : '', click: () => { if (SVC.many.has(it.id)) SVC.many.delete(it.id); else if (SVC.many.size < F.salvage.max) SVC.many.add(it.id); renderSvc(); } })); body.appendChild(grid);
+    if (SVC.many.size) {
+      const chosen = list.filter(i => SVC.many.has(i.id)); let coins = 0, parts = 0; for (const i of chosen) { coins += Math.floor(srv.grades[i.grade].value * F.salvage.coinsPct / 100 * (1 + i.plus * F.salvage.plusPct / 100)); parts += F.salvage.parts[i.grade] || 0; }
+      const f = svcFoot('<h4>' + tr('Разобрать: ') + chosen.length + '</h4><div class="row2"><span>' + tr('Получишь') + '</span><b>🪙 ' + coins + (parts ? ' · 💧 ' + parts : '') + '</b></div><button class="go">' + tr('Разобрать') + '</button>');
+      f.querySelector('.go').onclick = () => run('/api/forge/salvage', { itemIds: chosen.map(i => i.id) }, d => svcToast('🪙 +' + d.coins + (d.parts ? ' · 💧 +' + d.parts : ''))).then(() => { SVC.many = new Set(); renderSvc(); });
+    }
+  } else {
+    note(tr('Перековка заново выбирает случайные бонусы предмета (крит, уклонение, вампиризм…). Работает для грейда D и выше.'));
+    sel1(sorted(freeItems({ equipped: true }).filter(i => srv.grades[i.grade].bonus && srv.grades[i.grade].bonus.count > 0)), it => {
+      const cost = F.reroll.cost[it.grade], can = (srv.balances.coins || 0) >= cost, bon = o => Object.entries(o || {}).map(([k, v]) => STAT_RU[k] + ' +' + v + '%').join(', ') || '—';
+      const f = svcFoot('<h4>' + esc(it.name) + '</h4><div class="row2"><span>' + tr('Сейчас') + '</span><b>' + esc(bon(it.bonus)) + '</b></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + cost + '</b></div><button class="go"' + (can ? '' : ' disabled') + '>' + tr('Перековать') + '</button>');
+      f.querySelector('.go').onclick = () => run('/api/forge/reroll', { itemId: it.id }, d => svcToast(tr('Новые бонусы: ') + bon(d.item.bonus))).then(() => renderSvc());
+    });
+  }
+}
+
+// ---- market (players sell to players; the server checks prices, fees, cooldowns)
+async function svcMarket() {
+  const body = $('svcBody'), M = srv.marketCfg; body.innerHTML = '<div class="svcEmpty">' + tr('Загрузка…') + '</div>';
+  const row = (it, right, sub) => { const d = document.createElement('div'); d.className = 'lrow'; d.appendChild(svcTile(it)); const m = document.createElement('div'); m.className = 'lm'; m.innerHTML = '<b>' + esc(it.name) + (it.plus ? ' +' + it.plus : '') + '</b><small>' + esc(statTxt(it)) + '</small>' + (sub ? '<small>' + sub + '</small>' : ''); d.appendChild(m); d.appendChild(right); return d; };
+  if (SVC.tab === 'buy' || SVC.tab === 'mine') {
+    const mine = SVC.tab === 'mine', r = await api('GET', '/api/market?mine=' + (mine ? 1 : 0) + '&sort=' + (mine ? 'new' : 'price_asc') + '&limit=60' + (!mine && SVC.grade ? '&grade=' + SVC.grade : '')); if (SVC.tab !== (mine ? 'mine' : 'buy')) return;
+    body.innerHTML = ''; if (!r.ok) { body.innerHTML = '<div class="svcEmpty">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
+    if (!mine) { const chips = document.createElement('div'); chips.className = 'chips'; for (const g of ['', ...srv.order]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = g ? (g === 'NG' ? tr('Обычные') : g) : tr('Все'); b.className = SVC.grade === g ? 'on' : ''; b.onclick = () => { SVC.grade = g; renderSvc(); }; chips.appendChild(b); } body.appendChild(chips); }
+    if (!r.data.length) { const e = document.createElement('div'); e.className = 'svcEmpty'; e.textContent = mine ? tr('У тебя нет выставленных лотов') : tr('Лотов пока нет — выставь свой предмет первым'); body.appendChild(e); return; }
+    for (const l of r.data) {
+      const b = document.createElement('button'); b.type = 'button';
+      if (mine) { b.className = 'no'; b.textContent = tr('Снять'); b.onclick = async () => { b.disabled = true; const x = await api('POST', '/api/market/cancel', { listingId: l.listingId }); if (!x.ok) svcToast(x.message || tr('Не удалось')); else { await srvRefresh(); svcSet(); svcToast(tr('Лот снят')); } renderSvc(); }; }
+      else { b.textContent = CUR_IC[l.currency] + ' ' + l.price; b.disabled = (srv.balances[l.currency] || 0) < l.price; b.onclick = async () => { b.disabled = true; const x = await api('POST', '/api/market/buy', { listingId: l.listingId }); if (!x.ok) { svcToast(x.message || tr('Не удалось')); renderSvc(); return; } svcSet(x.data.me); svcToast(tr('Куплено: ') + svcPlainName(l.item)); renderSvc(); }; }
+      body.appendChild(row(l.item, b, mine ? tr('Цена: ') + CUR_IC[l.currency] + ' ' + l.price + tr(' (получишь ') + (l.price - Math.floor(l.price * M.feePct / 100)) + ')' : ''));
+    }
+  } else {
+    body.innerHTML = ''; const n = document.createElement('div'); n.className = 'svcNote'; n.textContent = tr('Комиссия рынка ') + M.feePct + tr('%. Надетые предметы и только что купленные продать нельзя.'); body.appendChild(n);
+    const now = Date.now(), list = freeItems().filter(i => (i.lockedUntil || 0) <= now).sort((a, b) => GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade) || b.serial - a.serial);
+    if (!list.length) { const e = document.createElement('div'); e.className = 'svcEmpty'; e.textContent = tr('Подходящих предметов нет'); body.appendChild(e); return; }
+    const grid = document.createElement('div'); grid.className = 'svcGrid'; for (const it of list) grid.appendChild(svcTile(it, { sel: SVC.sel === it.id, click: () => { SVC.sel = it.id; renderSvc(); } })); body.appendChild(grid);
+    const it = list.find(x => x.id === SVC.sel); if (it) {
+      const base = srv.grades[it.grade].value, lo = Math.ceil(base * M.priceBand[0]), hi = Math.floor(base * M.priceBand[1]);
+      const f = svcFoot('<h4>' + esc(it.name) + (it.plus ? ' +' + it.plus : '') + '</h4><div class="row2"><span>' + esc(statTxt(it)) + '</span></div><div class="row2"><span>' + tr('Допустимая цена') + '</span><b>' + lo + ' – ' + hi + '</b></div><input id="svcPrice" type="number" inputmode="numeric" min="' + lo + '" max="' + hi + '" value="' + base + '"><div class="row2"><span>' + tr('Получишь') + '</span><b id="svcNet">—</b></div><button class="go">' + tr('Выставить') + '</button>');
+      const inp = f.querySelector('#svcPrice'), net = () => { const v = parseInt(inp.value, 10) || 0; $('svcNet').textContent = '🪙 ' + (v - Math.floor(v * M.feePct / 100)); }; inp.oninput = net; net();
+      f.querySelector('.go').onclick = async () => { const price = parseInt(inp.value, 10); const x = await api('POST', '/api/market/list', { itemId: it.id, price }); if (!x.ok) { svcToast(x.message || tr('Не удалось')); return; } await srvRefresh(); svcSet(); SVC.sel = null; svcToast(tr('Выставлено на рынок')); renderSvc(); };
+    }
+  }
+}
 
 // ------------------------------------------------------------------ global chat
 let chatLast = 0, chatTimer = 0, chatBusy = false, chatMsgs = [];
@@ -1696,7 +1860,7 @@ const invSeen = () => +localStorage.getItem('hc_inv_seen') || 0;                
 const invMax = () => (srv ? srv.inventory : []).reduce((m, i) => Math.max(m, i.serial || 0), 0);
 const invNew = () => (srv ? srv.inventory : []).filter(i => (i.serial || 0) > invSeen() && !i.equipped);
 // one screen at a time: entering a fight closes inventory / dungeon / history, and none of them can open over a fight
-const closeScreens = () => { const b = document.body; for (const c of ['inv', 'dg', 'hist', 'chat', 'profile', 'sheet']) b.classList.remove(c); $('invDetail').hidden = true; };
+const closeScreens = () => { const b = document.body; for (const c of ['inv', 'dg', 'hist', 'chat', 'profile', 'svc', 'sheet']) b.classList.remove(c); $('invDetail').hidden = true; };
 function openInv() { if (battleOn || document.body.classList.contains('battle')) return; invSlot = null; invTab = 'all'; document.body.classList.add('inv'); layout(); renderInv(); if (rigView && !rigView.destroyed) rigView.play('Idle'); }
 function closeInv() { $('invDetail').hidden = true; document.body.classList.remove('inv'); layout(); try { localStorage.setItem('hc_inv_seen', String(invMax())); } catch (e) { } renderNavDot(); }
 function renderNavDot() {
