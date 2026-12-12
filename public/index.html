@@ -1158,16 +1158,16 @@ function buildBodySeg() {
 const thumbCache = {}; let pickSel = null, pickTok = 0;
 const PICK_ROWS = [['a', 'attack', tr('Урон'), '#i-sword'], ['d', 'defense', tr('Броня'), '#i-shield'], ['h', 'hp', tr('Здоровье'), '#i-heart']];
 const ratingOf = id => { const c = srv && srv.classes && srv.classes[id]; return (c && c.rating) || { attack: 4, defense: 4, hp: 4 }; };
-const thumbKey = id => 'v3' + bodies[bodyIdx].manifest.bodyType + id + skinColor;
+const thumbKey = id => 'v4' + bodies[bodyIdx].manifest.bodyType + id + skinColor;
 async function classThumb(id) {          // a bust of the hero holding this class' starter weapon, rendered from the real rig
   const b = bodies[bodyIdx], key = thumbKey(id); if (thumbCache[key]) return thumbCache[key];
   const keep = heroClass; heroClass = id; enforceClass(); const look = rigLook(); heroClass = keep; enforceClass();
   const h = await Rig.RigHero.create(b.rig, look); await h.load('Idle'); await h.play('Idle'); h.autoBlink = false; h.root.position.set(0, 0); h.setSliders(look.sliders || null);
   try {
     const bb = h.root.getLocalBounds(); if (!(bb.width > 20 && bb.height > 20)) return null;          // the WHOLE figure with its weapon, fitted into the picture
-    const cropH = bb.height * 0.64;          // waist-up: the weapon is held at hip height, so it stays whole
+    const pad = bb.height * 0.06, cropH = bb.height * 0.64 + pad;          // waist-up: the weapon is held at hip height, so it stays whole
     const W = 400, H = 300, k = Math.min(W * 0.96 / bb.width, H * 0.98 / cropH);
-    const rt = PIXI.RenderTexture.create({ width: W, height: H }), m = new PIXI.Matrix(k, 0, 0, k, W / 2 - (bb.x + bb.width / 2) * k, H * 0.01 - bb.y * k);
+    const rt = PIXI.RenderTexture.create({ width: W, height: H }), m = new PIXI.Matrix(k, 0, 0, k, W / 2 - (bb.x + bb.width / 2) * k, (pad - bb.y) * k);
     app.renderer.render(h.root, { renderTexture: rt, transform: m, clear: true });
     const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(app.renderer.extract.canvas(rt), 0, 0); rt.destroy(true);
     return (thumbCache[key] = c.toDataURL('image/png'));
