@@ -21,6 +21,9 @@ using Object = UnityEngine.Object;
 
 namespace CC2DPixiExport
 {
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]      // editor window keeps static tables on purpose; silences UAL0010/UAL0013 of Unity 6.7
+#endif
     public class CC2DRigExporter : EditorWindow
     {
         internal const string Build = "2026-12-12-rig5";

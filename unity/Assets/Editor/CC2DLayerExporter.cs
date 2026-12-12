@@ -50,6 +50,9 @@ namespace CC2DPixiExport
         Direct
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]      // editor window keeps static tables on purpose; silences UAL0010/UAL0013 of Unity 6.7
+#endif
     public class CC2DLayerExporter : EditorWindow
     {
         // ------------------------------------------------------------------ slots
