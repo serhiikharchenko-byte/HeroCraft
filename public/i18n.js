@@ -103,6 +103,7 @@
     'Вся добыча получена': 'All loot received', 'Здоровье ': 'Health ', 'Дальше →': 'Next →', 'Ещё забег': 'Another run', 'К подземелью': 'Back to the dungeon', 'Пока пусто': 'Nothing yet',
     'Гоблин-разведчик': 'Goblin Scout', 'Лесной волк': 'Forest Wolf', 'Скелет-страж': 'Skeleton Guard', 'Тёмная послушница': 'Dark Acolyte', 'Страж туннеля': 'Tunnel Guardian', 'Король подземелья': 'Dungeon King',
     'Здоровье на исходе — решайте: идти дальше или выйти': 'Health is running low: keep going or leave', 'Впереди: ': 'Ahead: ',
+    'Стартовый комплект': 'Starter kit',
     'Загрузка подземелья…': 'Loading the dungeon…',
     'Забег уже идёт': 'A run is already in progress', 'Забег не начат': 'No run in progress',
   };

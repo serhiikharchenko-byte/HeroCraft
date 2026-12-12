@@ -539,6 +539,7 @@
   .dgb { display:flex; flex-direction:column; gap:8px; } .dgb button { min-height:44px; border-radius:8px; font:800 14px var(--fnt); border:1px solid var(--hair); background:#ffffff10; color:var(--txt); } .dgb button.primary { background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; border:0; }
   .dgb button:disabled { opacity:.5; } .dgt { font:500 11px/1.45 var(--fnt); color:var(--mut); }
   #dgBanner { position:absolute; left:50%; top:calc(92px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:3; font:800 12px var(--fnt); letter-spacing:.06em; text-transform:uppercase; color:#ffd98a; background:#0b0e18cc; border:1px solid #f2b84b55; border-radius:8px; padding:6px 12px; white-space:nowrap; pointer-events:none; } #dgBanner[hidden] { display:none; }
+  .kit { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; } .kit span { font:700 11px var(--fnt); color:var(--txt); background:var(--glass); border:1px solid var(--hair); border-radius:8px; padding:6px 10px; }
 </style>
 </head>
 <body data-mode="create">
@@ -911,9 +912,10 @@ function enforceClass() {
   if (!manifest) return;
   for (const id of ['mainhand', 'offhand']) {
     const slot = manifest.slots.find(s => s.id === id); if (!slot) continue;
-    const ok = allowedItems(slot);
-    if (!ok.some(it => it.id === selected[id])) selected[id] = ok.length ? ok[0].id : '';
+    const ok = allowedItems(slot), want = id === 'mainhand' && curClass().main === 'two' ? /two|great/i : /sword/i;      // the preview shows what the server hands out: a sword / greatsword / shield by class
+    const best = ok.find(it => want.test(it.id)) || ok[0]; selected[id] = best ? best.id : '';
   }
+  for (const id of ['armor', 'pants', 'boots']) { const slot = manifest.slots.find(x => x.id === id); selected[id] = slot && slot.items.length ? slot.items[0].id : ''; }          // plain starter clothes
 }
 function setClass(id) {
   heroClass = id; enforceClass();
@@ -926,25 +928,9 @@ function buildClassUI() {
     b.innerHTML = `<span class="ic">${c.icon}</span><b>${c.name}</b><small>${c.desc}</small>`;
     b.onclick = () => setClass(c.id); box.appendChild(b);
   }
-  const wbox = $('classWeapons'); wbox.innerHTML = '';
-  let have = 0;
-  if (manifest) for (const [id, label] of [['mainhand', tr('Оружие')], ['offhand', curClass().off === 'shield' ? tr('Щит') : tr('Вторая рука')]]) {
-    const slot = manifest.slots.find(s => s.id === id); if (!slot) continue;
-    const ok = allowedItems(slot); if (curClass()[id === 'mainhand' ? 'main' : 'off'] === null) continue;
-    have += ok.length;
-    const row = document.createElement('div'); row.className = 'step';
-    const lab = document.createElement('span'); lab.textContent = label;
-    const prev = document.createElement('button'); prev.textContent = '◀';
-    const sel = document.createElement('select'); sel.dataset.slot = id;
-    for (const it of ok) sel.add(new Option(it.name, it.id));
-    sel.value = selected[id] || '';
-    const next = document.createElement('button'); next.textContent = '▶';
-    const go = d => { if (!ok.length) return; const k = (ok.findIndex(i => i.id === selected[id]) + d + ok.length) % ok.length; selected[id] = ok[k].id; sel.value = ok[k].id; refreshLayers(); };
-    prev.onclick = () => go(-1); next.onclick = () => go(1);
-    sel.onchange = () => { selected[id] = sel.value; refreshLayers(); };
-    row.append(lab, prev, sel, next); wbox.appendChild(row);
-  }
-  $('classHint').textContent = have ? '' : tr('В этом экспорте нет подходящего оружия для класса. В Unity включите нужные типы в «Weapon types» и экспортируйте заново.');
+  const c = curClass(), kit = [c.main === 'two' ? tr('Двуручный меч') : tr('Меч'), c.off === 'shield' ? tr('Щит') : c.off === 'one' ? tr('Меч') : null, tr('Броня'), tr('Штаны'), tr('Сапоги')].filter(Boolean);
+  $('classWeapons').innerHTML = '<div class="lbl">' + tr('Стартовый комплект') + '</div><div class="kit">' + kit.map(k => '<span>' + k + '</span>').join('') + '</div>';
+  $('classHint').textContent = '';
 }
 
 async function startWithBodies() {
