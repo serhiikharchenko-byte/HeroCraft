@@ -269,8 +269,9 @@
     // apply the pose of clip time t (linear interpolation between exported frames; short cross-fade from the previous clip's last pose)
     pose(t) {
       const T = this.track, A = this.A, M = A.meta, R = M.renderers.length, B = M.bones.length, n = T.frames;
-      const len = T.length || 1, f = n <= 1 ? 0 : (T.loop ? ((t / len * n) % n) : Math.min(n - 1, t / len * (n - 1)));
-      const i0 = Math.floor(f), i1 = n <= 1 ? 0 : (T.loop ? (i0 + 1) % n : Math.min(n - 1, i0 + 1)), a = f - i0;
+      // a looping clip played once (Die, Hit...) must not blend its last frame back into the first: the loser would stand up again
+      const len = T.length || 1, lp = T.loop && !this.once, f = n <= 1 ? 0 : (lp ? ((t / len * n) % n) : T.loop ? Math.min(n - 1, t / len * n) : Math.min(n - 1, t / len * (n - 1)));
+      const i0 = Math.floor(f), i1 = n <= 1 ? 0 : (lp ? (i0 + 1) % n : Math.min(n - 1, i0 + 1)), a = f - i0;
       const vis = (T.vis[this.loadout] || T.vis.none || [])[i0] || '';
       const cur = this._cur || (this._cur = new Float32Array(R * 6)), curB = this._curB || (this._curB = new Float32Array(B * 6));
       const m = T.mf, o0 = i0 * R * 6, o1 = i1 * R * 6;

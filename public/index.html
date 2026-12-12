@@ -1050,6 +1050,7 @@ function layoutBattle() {
     f.baseX = w * (f.rh ? (i === 0 ? 0.2 : 0.8) : (i === 0 ? 0.3 : 0.7));    // риг-бойцы стоят шире: между ударами есть дистанция
     f.groundY = groundY;
     f.root.scale.set(f.mirror ? -sc : sc, sc); f.root.position.set(f.baseX + f.dx, groundY);
+    if (f.rh) { try { const bb = f.root.getBounds(); f.headTop = bb.y; } catch (e) { f.headTop = 0; } }
     f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
   });
 }
@@ -1081,7 +1082,9 @@ function floatText(f, txt, crit) {                 // синяя «звезда�
   const t = new PIXI.Text(txt, { fontFamily: 'Lilita One, Trebuchet MS, sans-serif', fontSize: crit ? 34 : 28, fill: 0xffffff, stroke: crit ? 0x7a2e08 : 0x14246a, strokeThickness: 5 }); t.anchor.set(0.5);
   c.addChild(star, t);
   if (crit) { const k = new PIXI.Text('КРИТ!', { fontFamily: 'Lilita One, Trebuchet MS, sans-serif', fontSize: 22, fill: 0xffe14a, stroke: 0x7a2e08, strokeThickness: 5 }); k.anchor.set(0.5); k.y = -46; k.rotation = -.2; c.addChild(k); }
-  c.position.set(f.baseX + f.dx, f.groundY - app.screen.height * 0.34); bfx.addChild(c);
+  // above the head (never over the face: expressions must stay readable); the head line is measured from the idle pose in layoutBattle
+  const top = f.headTop > 0 ? Math.max(f.headTop - (crit ? 52 : 44), 100) : f.groundY - app.screen.height * 0.34;
+  c.position.set(f.baseX + f.dx, top); bfx.addChild(c);
   const y0 = c.y; tween(900, p => { c.y = y0 - 40 * p; c.scale.set(p < .15 ? .6 + p * 2.7 : 1); c.alpha = p < .7 ? 1 : 1 - (p - .7) / .3; }).then(() => { bfx.removeChild(c); c.destroy({ children: true }); });
 }
 // ---- боевая хореография: подбежал -> удар(ы) по экипировке -> реакция защитника (отброс по силе удара) -> отскок назад
@@ -1135,10 +1138,11 @@ async function reactHit(a, d, dir, o) {
   shakeWorld(crit ? 16 : kill ? 18 : kind === 'two' ? 9 : 4, crit || kill ? 300 : 220);
   if (crit || kill) camPunch(kill ? 0.09 : 0.055, kill ? 520 : 340, hx, hy);
   if (kill) slowMo(0.3, 650);
+  if (kill) startDeath(d);                       // the loser starts falling at the moment of the blow, not after the winner has walked back
   const hn = d.hitName(); if (hn && !kill) d.loadAnim(hn).then(() => { if (d.hp > 0) d.play(hn, true); });
   const ratio = Math.min(.45, dmg / d.maxHp);
   const dist = part ? 10 : (16 + ratio * 150) * (crit ? 1.5 : 1) * (kill ? 1.7 : 1) * (kind === 'two' ? 1.25 : 1);
-  const x0 = d.dx, tilt = part ? 0 : Math.min(.3, dist / 220) * dir * (d.mirror ? -1 : 1);
+  const x0 = d.dx, tilt = part || kill ? 0 : Math.min(.3, dist / 220) * dir * (d.mirror ? -1 : 1);       // the finishing blow does not tilt: the Die clip does the falling
   await tween(part ? 90 : 150, p => { const e = easeOut(p); d.dx = x0 + dir * dist * e; d.root.x = d.baseX + d.dx; d.root.rotation = tilt * e; });
   if (kill) return;
   if (last) { await sleep(150); await tween(380, p => { const e = easeOut(p); d.dx = (x0 + dir * dist) * (1 - e); d.root.x = d.baseX + d.dx; d.root.rotation = tilt * (1 - e); }); d.dx = 0; d.root.x = d.baseX; d.root.rotation = 0; }
@@ -1206,9 +1210,14 @@ async function strike(a, d, ev) {                      // a подбегает, 
   a.dx = 0; a.root.x = a.baseX; a.root.y = y0; a.play(a.idleName());
   if (!caster) dustFx(a.baseX, a.groundY, -dir, 3, .9);
 }
+const deathMs = (f, dn) => { const an = f.m.animations.find(x => x.name === dn); return an ? an.frames / (an.fps || 12) * 1000 : 600; };
+function startDeath(f) {
+  const dn = f.deathName(); if (!dn || f.dying) return;
+  f.dying = performance.now(); f.dyingP = f.loadAnim(dn).then(() => f.play(dn, true, true));
+}
 async function dieAnim(f) {
   const dn = f.deathName();
-  if (dn) { await f.loadAnim(dn); f.play(dn, true, true); const an = f.m.animations.find(x => x.name === dn); await sleep((an ? an.frames / (an.fps || 12) * 1000 : 600) + 150); return; }
+  if (dn) { startDeath(f); await f.dyingP; await sleep(Math.max(0, deathMs(f, dn) - (performance.now() - f.dying) * spd()) + 150); return; }
   const s = f.mirror ? 1 : -1; await tween(500, p => { f.root.rotation = s * 1.45 * p; f.root.alpha = 1 - .45 * p; });
 }
 async function attackTurn() {
