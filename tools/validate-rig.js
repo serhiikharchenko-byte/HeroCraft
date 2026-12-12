@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 // Validates a cc2d-rig export folder (rig.json + tracks + atlases). Usage: node tools/validate-rig.js <dir>... [--strict]
 const fs = require('fs'), path = require('path');
-const { pngSize } = require('./validate-export');
+function pngSize(file) {
+  let b; try { b = fs.readFileSync(file); } catch (e) { return null; }
+  if (b.length < 24 || b.readUInt32BE(0) !== 0x89504e47) return null;
+  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+}
 
 function validateRig(dir) {
   const errors = [], warnings = [], info = [];

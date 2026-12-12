@@ -223,12 +223,7 @@
   <div id="panel">
     <div class="dev">
       <h3>Hero Craft · плеер v7</h3>
-      <div class="row">
-        <button class="primary" id="btnLoad">Выбрать папку PixiExport…</button>
-        <button id="btnDemo">Демо</button>
-      </div>
-      <input type="file" id="fileInput" webkitdirectory directory multiple>
-      <div class="hint" id="info">Папка с manifest.json (можно родительскую: с подпапками male/ и female/).</div>
+      <div class="hint" id="info"></div>
     </div>
 
     <!-- ===== создание персонажа (один раз) ===== -->
@@ -273,10 +268,6 @@
       </div>
       <h3>Герой</h3>
       <div class="row"><button id="btnSaveHero">💾 Сохранить</button><button id="btnLoadHero">Загрузить</button><button id="btnEditHero">✎ Создать заново</button></div>
-      <h3>Layer Order Inspector</h3>
-      <div class="hint">Снизу вверх. ▲ — выше (ближе к зрителю), ▼ — ниже. Двигается через соседний видимый слой.</div>
-      <div class="row"><button id="btnResetOrder">Сброс</button><button id="btnCopyOrder">Копировать JSON</button></div>
-      <div id="layers"></div>
     </div>
   </div>
   <div id="stageWrap">
@@ -395,35 +386,17 @@ function status(msg, err) { el.status.textContent = msg || ''; el.status.classNa
 
 // ------------------------------------------------------------------ state
 let manifest = null;
-let baseDir = '';
 let bodies = [];                  // [{key, dir, manifest}]  one per gender / body type
 let bodyIdx = 0;
 let skinColor = '#e0b090';
 const slotColors = {};            // slotId -> '#rrggbb'
 const SKIN_PRESETS = ['#fde3d0','#f3c9a0','#e0a97e','#c98e5e','#a8693f','#7a4a2b','#4f2f1c','#f6d5d5'];
 const HAIR_PRESETS = ['#1b1b1b','#4a2c17','#8a5a2b','#c9a24a','#e8d9a0','#b5361f','#7a7a7a','#f0f0f0','#3b5bdb','#a63fd0','#2e9b57'];
-const hexNum = h => parseInt(String(h).replace('#',''), 16) || 0xffffff;
-// ---- recolourable equipment (CC2D 3-colour mask): 'rest' sprite + mask sprite (R/G/B = how much of colour 1/2/3) painted by this filter
-const RECOLOR_FRAG = 'varying vec2 vTextureCoord; uniform sampler2D uSampler; uniform vec3 c1; uniform vec3 c2; uniform vec3 c3;' +
-  'void main(){ vec4 m = texture2D(uSampler, vTextureCoord); vec3 rgb = m.r*c1 + m.g*c2 + m.b*c3; gl_FragColor = vec4(min(rgb, vec3(m.a)), m.a); }';
-const rgbArr = h => { const n = hexNum(h); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
-function makeRecolorSprite() { const sp = new PIXI.Sprite(PIXI.Texture.EMPTY); sp.filters = [new PIXI.Filter(undefined, RECOLOR_FRAG, { c1: [1, 1, 1], c2: [1, 1, 1], c3: [1, 1, 1] })]; sp.visible = false; return sp; }
-function setRecolor(sp, cols) { const u = sp.filters[0].uniforms; u.c1 = rgbArr(cols[0] || '#ffffff'); u.c2 = rgbArr(cols[1] || cols[0] || '#ffffff'); u.c3 = rgbArr(cols[2] || cols[0] || '#ffffff'); }
 const itemCol = {};            // slot -> {c1,c2,c3}: the player's chosen colours of the equipped items (from the server)
 const colsOf = (item, slot) => { const c = itemCol[slot]; return c ? [c.c1, c.c2, c.c3] : (item && item.defaultColors) || ['#ffffff', '#ffffff', '#ffffff']; };
-function maskPathOf(m, slotId, itemId, layer, clip) {
-  const sl = m.slots.find(x => x.id === slotId), it = sl && sl.items.find(i => i.id === itemId), f = it && it.masks && (it.masks[layer.id] || it.masks[layer.band]);
-  return f ? f[clip] || null : null;
-}
-let fileMap = new Map();          // normalised lower-case path -> File/Blob
-let fileKeys = [];
 const sheetCache = new Map();     // path -> Promise<Texture[]|null>
 const selected = {};              // slotId -> itemId | ''
-let order = [];                   // layer ids, index 0 = bottom
-let defaultOrder = [];
 let anim = null, playing = true, t = 0, frame = 0;
-const entries = new Map();        // layerId -> { sprite, frames, path, visible }
-let loadToken = 0;
 
 // ------------------------------------------------------------------ Pixi
 if (!window.PIXI) { status('PixiJS не загрузился (CDN недоступен).', true); return; }
@@ -437,7 +410,7 @@ character.sortableChildren = true;
 world.addChild(ground, character);
 app.stage.addChild(world);
 
-let zoomT = 0, zoomGoal = 0, portraitShown = false;
+let zoomT = 0, zoomGoal = 0;
 let battleOn = false;
 let viewFull = { sc: 1, x: 0, y: 0 }, viewFace = { sc: 1, x: 0, y: 0 };
 
@@ -539,206 +512,18 @@ function applyView() {
 }
 new ResizeObserver(() => { app.resize(); layout(); }).observe($('stage'));   // Pixi's resizeTo only reacts to window resize, not to layout changes
 
-// ------------------------------------------------------------------ file lookup (works with any nesting of webkitRelativePath)
-const norm = p => String(p).replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/{2,}/g, '/');
-
-function indexFiles(list) {
-  fileMap = new Map();
-  for (const f of list) {
-    const p = norm(f.webkitRelativePath || f.name || f._path);
-    fileMap.set(p.toLowerCase(), f);
-  }
-  fileKeys = [...fileMap.keys()];
-}
-
-function findFile(rel) {
-  rel = norm(rel).toLowerCase();
-  const tries = [baseDir + rel, rel];
-  for (const k of tries) if (fileMap.has(k)) return fileMap.get(k);
-  // last resort: any file whose path ends with the relative path (handles unexpected extra folder levels)
-  const suffix = '/' + rel;
-  const k = fileKeys.find(x => x.endsWith(suffix));
-  return k ? fileMap.get(k) : null;
-}
-
-function findManifest() {
-  const cands = fileKeys.filter(k => k === 'manifest.json' || k.endsWith('/manifest.json'));
-  if (!cands.length) return null;
-  cands.sort((a, b) => a.split('/').length - b.split('/').length);   // shallowest wins
-  return cands[0];
-}
-
-// ------------------------------------------------------------------ sheets -> frame textures (missing/broken file => null, never throws)
-function loadImage(src) {
-  return new Promise(resolve => {
-    const isFile = typeof src !== 'string';
-    const url = isFile ? URL.createObjectURL(src) : new URL(src, location.href).href;
-    const img = new Image();
-    if (!isFile) img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);          // keep the blob URL alive: PIXI may upload lazily
-    img.onerror = () => { if (isFile) URL.revokeObjectURL(url); resolve(null); };
-    img.src = url;
-  });
-}
-
-// single = portrait sheet (one frame)
-function loadSheet(path, single) {
-  const body = bodies[bodyIdx];
-  return loadSheetB({ manifest, dir: baseDir, remote: body && body.remote }, path, single);
-}
-function loadSheetB(body, path, single, nocache) {       // body = { manifest, dir, remote }: lets the battle load ANY body type, not only the current one
-  if (!path) return Promise.resolve(null);
-  const manifest = body.manifest, baseDir = body.dir;
-  const ckey = baseDir + path + (single ? '#p' : '');
-  if (!nocache && sheetCache.has(ckey)) return sheetCache.get(ckey);
-  const p = (async () => {
-    let src;
-    if (body && body.remote) src = baseDir + path;
-    else { src = findFile(path); if (!src) { console.warn('[player] missing file', path); return null; } }
-    const img = await loadImage(src);
-    if (!img) { console.warn('[player] cannot load', path); return null; }
-    const base = PIXI.BaseTexture.from(img);
-    const { width: fw, height: fh } = manifest.frame;
-    const cols = single ? 1 : (manifest.columns || Math.max(1, Math.floor(img.width / fw)));
-    const n = single ? 1 : manifest.framesPerClip;
-    const frames = [];
-    for (let i = 0; i < n; i++) {
-      const x = (i % cols) * fw, y = Math.floor(i / cols) * fh;
-      if (x + fw > img.width || y + fh > img.height) break;
-      frames.push(new PIXI.Texture(base, new PIXI.Rectangle(x, y, fw, fh)));
-    }
-    return frames.length ? frames : null;
-  })().catch(e => { console.warn('[player] sheet failed', path, e); return null; });
-  if (!nocache) sheetCache.set(ckey, p);
-  return p;
-}
-
 // ------------------------------------------------------------------ manifest -> UI
-function layerById(id) { return manifest.layers.find(l => l.id === id); }
-function slotById(id) { return manifest.slots.find(s => s.id === id); }
 
-function currentFilesFor(layer, key) {
-  let files;
-  if (layer.slot === 'base') files = manifest.base && manifest.base.files;
-  else {
-    const slot = slotById(layer.slot), itemId = selected[layer.slot];
-    const item = slot && slot.items.find(i => i.id === itemId);
-    files = item && item.files;
-  }
-  const f = files && (files[layer.id] || files[layer.band]);
-  return f ? f[key || anim.name] || null : null;
-}
 
-function itemLabel(layer) {
-  if (layer.slot === 'base') return 'base';
-  const slot = slotById(layer.slot), item = slot && slot.items.find(i => i.id === selected[layer.slot]);
-  return item ? item.name : '—';
-}
 
-async function refreshLayers() {
-  if (isRig()) { clearTimeout(rigTimer); return rigRebuild(); }
-  if (!manifest || !anim) return;
-  const token = ++loadToken;
-  const jobs = [];
-  for (const layer of manifest.layers) {
-    const e = entries.get(layer.id);
-    const ppath = manifest.portrait ? currentFilesFor(layer, 'portrait') : null;
-    if (!(e.ppath === ppath && (e.pframes || !ppath))) {
-      e.ppath = ppath;
-      if (!ppath) e.pframes = null;
-      else jobs.push(loadSheet(ppath, true).then(f => { if (e.ppath === ppath) e.pframes = f; }));
-    }
-    const path = currentFilesFor(layer);
-    if (e.path === path && (e.frames || !path)) continue;
-    e.path = path;
-    if (!path) { e.frames = null; continue; }
-    jobs.push(loadSheet(path).then(frames => { if (e.path === path) e.frames = frames; }));
-  }
-  for (const layer of manifest.layers) {                     // recolour masks of the chosen items
-    const e = entries.get(layer.id), mp = layer.slot === 'base' ? null : maskPathOf(manifest, layer.slot, selected[layer.slot], layer, anim.name);
-    if (e.mpath === mp && (e.mframes || !mp)) continue;
-    e.mpath = mp; if (!mp) { e.mframes = null; continue; }
-    jobs.push(loadSheet(mp).then(f => { if (e.mpath === mp) e.mframes = f; }));
-  }
-  if (jobs.length) status('Загрузка текстур…');
-  await Promise.all(jobs);
-  if (token === loadToken) status('');
-  applyFrame(); renderLayerList();
-}
+async function refreshLayers() { if (!manifest) return; clearTimeout(rigTimer); return rigRebuild(); }
 
-function tintOf(layer) {
-  if (layer.tint === 'skin') return hexNum(skinColor);
-  if (layer.tint === 'slot') return hexNum(slotColors[layer.slot] || '#ffffff');
-  return 0xffffff;
-}
-function applyTints() {
-  if (!manifest) return;
-  if (isRig()) { rigRebuildSoon(); return; }
-  for (const l of manifest.layers) { const e = entries.get(l.id); if (e) e.sprite.tint = tintOf(l); }
-}
+function applyTints() { if (manifest) rigRebuildSoon(); }
 
-function usePortrait() { return !!(manifest && manifest.portrait && manifest.portrait.focus && !manifest.portrait.rig && zoomT > 0.4); }
-function applyFrame() {
-  if (!manifest || !anim) return;
-  if (isRig()) { el.hud.textContent = anim.name + '  ·  rig'; rigRebuildSoon(); return; }       // colour previews / selection changes call applyFrame: rebuild only if the look changed
-  const anySolo = [...entries.values()].some(x => x.solo);
-  const portrait = usePortrait(); portraitShown = portrait;
-  const f = portrait ? manifest.portrait.focus : null;
-  for (const e of entries.values()) {
-    const tex = portrait ? (e.pframes && e.pframes[0]) : (e.frames && e.frames[Math.min(frame, e.frames.length - 1)]);
-    e.sprite.texture = tex || PIXI.Texture.EMPTY;
-    if (portrait) { e.sprite.position.set(f.x, f.y); e.sprite.scale.set(f.w / manifest.frame.width); }
-    else { e.sprite.position.set(0, 0); e.sprite.scale.set(1); }
-    e.sprite.visible = !!tex && e.visible && (!anySolo || !!e.solo);
-    if (e.msprite) {
-      const mt = !portrait && e.mframes && e.mframes[Math.min(frame, e.mframes.length - 1)];
-      e.msprite.visible = !!mt && e.visible && (!anySolo || !!e.solo);
-      if (mt) { e.msprite.texture = mt; e.msprite.position.set(0, 0); e.msprite.scale.set(1); const l = manifest.layers.find(x => x.id === e.id), sl = l && slotById(l.slot); setRecolor(e.msprite, colsOf(sl && sl.items.find(i => i.id === selected[l.slot]), l.slot)); }
-    }
-  }
-  el.hud.textContent = `${anim.name}  кадр ${frame + 1}/${anim.frames}  ·  ${el.fps.value} fps`;
-}
+function applyFrame() { if (!manifest || !anim) return; el.hud.textContent = anim.name + '  ·  rig'; rigRebuildSoon(); }       // colour previews / selection changes call applyFrame: rebuild only if the look changed
 
-function applyOrder() {
-  order.forEach((id, i) => { const e = entries.get(id); if (e) { e.sprite.zIndex = i; if (e.msprite) e.msprite.zIndex = i + 0.5; } });
-  character.sortChildren();
-}
 
-function renderLayerList() {
-  if (isRig()) return;
-  el.layers.innerHTML = '';
-  order.forEach(id => {
-    const layer = layerById(id), e = entries.get(id);
-    if (!layer || !e) return;
-    const active = !!e.frames;
-    const row = document.createElement('div');
-    row.className = 'lay' + (active ? '' : ' off');
-    row.innerHTML = '<input type="checkbox" title="показать/скрыть">' +
-      '<div class="nm"><span></span><span class="it"></span></div>' +
-      '<span class="val"></span><button title="solo: показать только этот слой">S</button><button title="выше">▲</button><button title="ниже">▼</button>';
-    const [cb, nm, z, so, up, dn] = [row.children[0], row.children[1], row.children[2], row.children[3], row.children[4], row.children[5]];
-    so.style.background = e.solo ? '#5b8cff' : '';
-    so.onclick = () => { e.solo = !e.solo; applyFrame(); renderLayerList(); };
-    cb.checked = e.visible;
-    cb.onchange = () => { e.visible = cb.checked; applyFrame(); };
-    nm.children[0].textContent = `${layer.slot} · ${layer.band}${layer.tint ? ' · ' + layer.tint : ''}`;
-    nm.children[1].textContent = itemLabel(layer);
-    z.textContent = order.indexOf(id);
-    up.onclick = () => moveLayer(id, +1);
-    dn.onclick = () => moveLayer(id, -1);
-    el.layers.appendChild(row);
-  });
-}
 
-function moveLayer(id, dir) {
-  const i = order.indexOf(id);
-  let j = i + dir;
-  while (j >= 0 && j < order.length && !(entries.get(order[j]) || {}).frames) j += dir;   // skip layers with no art
-  if (j < 0 || j >= order.length) return;
-  order.splice(i, 1);
-  order.splice(j, 0, id);               // after removal indices above i shift by -1, so j lands right past the neighbour
-  applyOrder(); renderLayerList();
-}
 
 
 // ------------------------------------------------------------------ классы (оружие)
@@ -836,27 +621,6 @@ function syncSlotSelects() {
   document.querySelectorAll('select[data-slot]').forEach(s => { s.value = selected[s.dataset.slot] || ''; });
 }
 
-// ------------------------------------------------------------------ load: every manifest.json in the tree = one body type
-async function loadFromIndexedFiles() {
-  const keys = fileKeys.filter(k => k === 'manifest.json' || k.endsWith('/manifest.json'));
-  if (!keys.length) throw new Error('manifest.json не найден в выбранной папке.');
-  keys.sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
-  const found = [];
-  for (const key of keys) {
-    try {
-      const m = JSON.parse(await fileMap.get(key).text());
-      if (!m.frame || !m.animations || !m.layers || !m.slots) throw new Error('формат');
-      found.push({ key, dir: key.slice(0, key.length - 'manifest.json'.length), manifest: m });
-    } catch (e) { console.warn('[player] bad manifest', key, e.message); }
-  }
-  if (!found.length) throw new Error('Ни один manifest.json не удалось прочитать.');
-  // one entry per body type (shallowest wins), Male first
-  const seen = new Set(); bodies = [];
-  for (const f of found) { const bt = f.manifest.bodyType || f.key; if (!seen.has(bt)) { seen.add(bt); bodies.push(f); } }
-  bodies.sort((a, b) => (a.manifest.bodyType === 'Male' ? 0 : 1) - (b.manifest.bodyType === 'Male' ? 0 : 1));
-  await startWithBodies();
-}
-
 async function startWithBodies() {
   sheetCache.clear();
   for (const k of Object.keys(selected)) delete selected[k];
@@ -890,11 +654,8 @@ async function applyBody(i) {
   bodyIdx = i;
   const prevAnim = anim ? anim.name : null;
   const b = bodies[i];
-  manifest = b.manifest; baseDir = b.dir;
+  manifest = b.manifest;
   document.querySelectorAll('#segBody button').forEach(x => x.classList.toggle('on', +x.dataset.i === i));
-
-  for (const e of entries.values()) { e.sprite.destroy(); if (e.msprite) e.msprite.destroy(); }
-  entries.clear(); character.removeChildren();
 
   // keep choices that still exist in this body; default every appearance slot to its first item
   for (const sl of manifest.slots) {
@@ -902,17 +663,7 @@ async function applyBody(i) {
     if (!cur || !sl.items.some(it => it.id === cur)) selected[sl.id] = sl.appearance && sl.items.length && !OPTIONAL.has(sl.id) ? sl.items[0].id : '';
   }
   enforceClass();
-  defaultOrder = [...manifest.layers].sort((a, b) => a.z - b.z).map(l => l.id);
-  order = [...defaultOrder];
   if (rigView) { try { rigView.destroy(); } catch (e) { } rigView = null; rigKey = ''; }
-  for (const l of b.rigOnly ? [] : manifest.layers) {
-    const sp = new PIXI.Sprite(PIXI.Texture.EMPTY);
-    character.addChild(sp);
-    const msp = makeRecolorSprite(); character.addChild(msp);
-    entries.set(l.id, { id: l.id, sprite: sp, msprite: msp, mframes: null, mpath: null, frames: null, path: null, visible: true });
-  }
-  applyOrder();
-
   el.selAnim.innerHTML = '';
   manifest.animations.forEach((a, k) => el.selAnim.add(new Option(a.name, k)));
   const keep = Math.max(0, manifest.animations.findIndex(a => a.name === (prevAnim || (b.rigOnly ? 'Idle' : prevAnim))));
@@ -1095,7 +846,6 @@ function showItem(it, fromSlot) {
     const d = cur && cur.id !== it.id ? v - c : 0;
     rows.push('<div class="st"><span>' + STAT_RU[k] + '</span><b>' + v + (d ? ' <span class="' + (d > 0 ? 'up' : 'down') + '">(' + (d > 0 ? '+' : '') + d + ')</span>' : '') + '</b></div>');
   }
-  const cls = srv.classes && srv.classes[srv.player.cls];
   let btns = '';
   if (it.equipped) btns += '<button class="primary" data-a="un">Снять</button>';
   else if (it.listingId) btns += '<button disabled>На рынке</button>';
@@ -1161,96 +911,7 @@ let fighters = [], busy = false, battleToken = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const tween = (ms, fn) => new Promise(res => { const t0 = performance.now(); const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms); fn(p); if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
 
-const BAKE_SCALE = 0.5;            // battle sprites are composed at half size (256 px frames): 4x less texture memory, sharp enough on phones
-class Fighter {
-  constructor(hero, mirror, name) { this.hero = hero; this.mirror = mirror; this.name = name; this.hp = BATTLE.hp; this.maxHp = BATTLE.hp; this.power = 0; this.t = 0; this.frame = -1; this.dx = 0; this.layers = []; this.flat = {}; this.bakes = {}; this.lock = Promise.resolve(); }
-  async init() {
-    const bi = bodies.findIndex(b => b.manifest.bodyType === this.hero.body);
-    this.body = bodies[bi < 0 ? 0 : bi]; const m = this.m = this.body.manifest;
-    this.root = new PIXI.Container(); this.view = new PIXI.Container(); this.view.sortableChildren = true;
-    this.view.pivot.set(m.pivot ? m.pivot.x : m.frame.width / 2, m.pivot ? m.pivot.y : m.frame.height * 0.9);
-    this.root.addChild(this.view);
-    this.bc = new PIXI.Container(); this.bc.sortableChildren = true;       // off-screen: layers are composed here once per clip
-    this.flatSp = new PIXI.Sprite(PIXI.Texture.EMPTY); this.flatSp.scale.set(1 / BAKE_SCALE); this.view.addChild(this.flatSp);
-    [...m.layers].sort((a, b) => a.z - b.z).forEach((l, i) => {
-      const sp = new PIXI.Sprite(PIXI.Texture.EMPTY); sp.zIndex = i;
-      sp.tint = l.tint === 'skin' ? hexNum(this.hero.skin || '#e0b090') : l.tint === 'slot' ? hexNum((this.hero.colors || {})[l.slot] || '#ffffff') : 0xffffff;
-      const msp = makeRecolorSprite(); msp.zIndex = i + 0.5; this.bc.addChild(sp, msp); this.layers.push({ sp, msp, layer: l, frames: {}, mframes: {} });
-    });
-    this.flt = new PIXI.ColorMatrixFilter();
-    this.power = powerOfItems(m, this.hero.items);
-    this.shadow = new PIXI.Graphics();
-    await this.loadAnim(this.idleName());
-    this.play(this.idleName());
-  }
-  itemOf(slot) { const sl = this.m.slots.find(x => x.id === slot); return sl && sl.items.find(i => i.id === (this.hero.items || {})[slot]); }
-  // no Idle clip in the export (e.g. only Attack/Hit/Die/Walk): use a standing-like clip and hold its first frame
-  idleName() { const A = this.m.animations, a = A.find(x => /^idle$/i.test(x.name)) || A.find(x => /idle|stand|default/i.test(x.name)) || A.find(x => /walk|run/i.test(x.name)) || A[0]; return a.name; }
-  hitName() { const a = this.m.animations.find(x => /^(hit|hurt|damage)/i.test(x.name)); return a ? a.name : null; }
-  loadout() { const kind = slot => { const sl = this.m.slots.find(x => x.id === slot), id = (this.hero.items || {})[slot], it = sl && sl.items.find(i => i.id === id); return it ? weaponKind(it) : null; }; return { main: kind('mainhand'), off: kind('offhand') }; }
-  // атака зависит от того, что надето: двуручное / одноручное / два одноручных (чередуем правую и левую) / меч+щит
-  attackName() {
-    const all = this.m.animations.filter(a => /attack|slash|strike|swing|melee|bash/i.test(a.name)); if (!all.length) return null;
-    const { main, off } = this.loadout(), TWO = /two|2h|heavy|great/i;
-    const two = all.filter(a => TWO.test(a.name)), one = all.filter(a => !TWO.test(a.name) && !/bash/i.test(a.name));
-    if (main === 'two') return (two.length ? two : all)[0].name;
-    const pool = one.length ? one : all;
-    if (main === 'one' && off === 'one' && pool.length > 1) { this.sw = (this.sw || 0) + 1; return pool[this.sw % pool.length].name; }
-    return pool[0].name;
-  }
-  walkName() { const a = this.m.animations.find(x => /^(run|walk)/i.test(x.name)); return a ? a.name : null; }
-  deathName() { const a = this.m.animations.find(x => /death|die|dead/i.test(x.name)); return a ? a.name : null; }
-  filesOf(layer) {
-    let files;
-    if (layer.slot === 'base') files = this.m.base && this.m.base.files;
-    else { const s = this.m.slots.find(x => x.id === layer.slot), it = s && s.items.find(i => i.id === (this.hero.items || {})[layer.slot]); files = it && it.files; }
-    return files && (files[layer.id] || files[layer.band]);
-  }
-  // Mobile-friendly: every layer sheet of a clip is loaded, composed (tint + recolour masks) into ONE half-size texture and then released.
-  // The fight draws a single sprite per hero; GPU memory per clip ~2 MB instead of ~8 MB x layers.
-  loadAnim(name) { return this.bakes[name] || (this.bakes[name] = this.lock = this.lock.then(() => this.bake(name)).catch(e => { console.warn('[player] bake failed', name, e); })); }
-  async bake(name) {
-    const fw = this.m.frame.width, fh = this.m.frame.height, S = BAKE_SCALE, an = this.m.animations.find(a => a.name === name);
-    const used = [], srcs = [];
-    await Promise.all(this.layers.map(async L => {
-      const f = this.filesOf(L.layer), path = f && f[name];
-      L.cf = path ? await loadSheetB(this.body, path, false, true) : null;
-      const it = L.layer.slot !== 'base' && this.itemOf(L.layer.slot), mp = it && it.masks && (it.masks[L.layer.id] || it.masks[L.layer.band]);
-      L.cm = mp && mp[name] ? await loadSheetB(this.body, mp[name], false, true) : null;
-      for (const a of [L.cf, L.cm]) if (a && a[0]) srcs.push(a[0].baseTexture);
-    }));
-    const n = Math.max(1, Math.min(an ? an.frames : 1, ...this.layers.map(L => (L.cf || [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]).length)));
-    const w = Math.round(fw * S), h = Math.round(fh * S);
-    const rt = PIXI.RenderTexture.create({ width: w * n, height: h, resolution: 1 });
-    for (let f = 0; f < n; f++) {
-      for (const L of this.layers) {
-        const tex = L.cf && L.cf[Math.min(f, L.cf.length - 1)]; L.sp.texture = tex || PIXI.Texture.EMPTY; L.sp.visible = !!tex;
-        const mt = L.cm && L.cm[Math.min(f, L.cm.length - 1)]; L.msp.visible = !!mt;
-        if (mt) { L.msp.texture = mt; const c = (this.hero.itemColors || {})[L.layer.slot], it = this.itemOf(L.layer.slot); setRecolor(L.msp, c ? [c.c1, c.c2, c.c3] : (it && it.defaultColors) || []); }
-      }
-      this.bc.scale.set(S); this.bc.position.set(f * w, 0);
-      app.renderer.render(this.bc, { renderTexture: rt, clear: f === 0 });
-    }
-    for (const L of this.layers) { L.cf = L.cm = null; L.sp.texture = PIXI.Texture.EMPTY; L.msp.texture = PIXI.Texture.EMPTY; }
-    for (const b of srcs) { try { b.destroy(); } catch (e) { } }       // free the big layer sheets right away
-    this.rts = (this.rts || []).concat(rt);
-    this.flat[name] = Array.from({ length: n }, (_, f) => new PIXI.Texture(rt.baseTexture, new PIXI.Rectangle(f * w, 0, w, h)));
-  }
-  destroyBake() { try { this.bc.destroy({ children: true }); } catch (e) { } for (const rt of this.rts || []) { try { rt.destroy(true); } catch (e) { } } this.rts = []; this.flat = {}; }
-  play(name, once, hold) { this.anim = this.m.animations.find(a => a.name === name); this.t = 0; this.once = !!once; this.hold = !!hold; this.frozen = !once && name === this.idleName() && !/idle|stand|default/i.test(name); this.draw(0); }
-  draw(f) { const fr = this.flat[this.anim.name]; this.flatSp.texture = fr ? fr[Math.min(f, fr.length - 1)] : PIXI.Texture.EMPTY; this.flatSp.visible = !!fr; this.frame = f; }
-  tick(dt) {
-    this.ph = (this.ph || 0) + dt;                                  // procedural idle breathing, always on (works with no idle clip too)
-    if (this.view) { const b = Math.sin(this.ph * 2.4) * 0.012; this.view.scale.set(1 - b * .5, 1 + b); }
-    if (!this.anim || this.frozen || performance.now() < hitStopUntil) return; this.t += dt;
-    const n = this.anim.frames, raw = Math.floor(this.t * (this.anim.fps || 8));
-    if (this.once && raw >= n) { if (this.hold) { this.draw(n - 1); this.anim = null; return; } this.play(this.idleName()); return; }
-    const f = raw % n; if (f !== this.frame) this.draw(f);
-  }
-  flash(ms) { this.flt.matrix = [1, 0, 0, 0, .55, 0, .35, 0, 0, 0, 0, 0, .35, 0, 0, 0, 0, 0, 1, 0]; this.root.filters = [this.flt]; setTimeout(() => { this.root.filters = null; }, ms); }
-}
-
-// ---- skeletal fighter: same interface as Fighter, but built from the rig export (sprites + per-clip tracks)
+// ---- skeletal fighter, built from the rig export (sprites + per-clip tracks)
 class RigFighter {
   constructor(hero, mirror, name) { this.hero = hero; this.mirror = mirror; this.name = name; this.hp = BATTLE.hp; this.maxHp = BATTLE.hp; this.power = 0; this.dx = 0; this.sw = 0; }
   async init() {
@@ -1288,7 +949,7 @@ class RigFighter {
   flash(ms) { this.flt.matrix = [1, 0, 0, 0, .55, 0, .35, 0, 0, 0, 0, 0, .35, 0, 0, 0, 0, 0, 1, 0]; this.root.filters = [this.flt]; setTimeout(() => { this.root.filters = null; }, ms); }
   destroyBake() { try { this.rh.destroy(); } catch (e) { } }
 }
-function newFighter(hero, mirror, name) { return bodies.some(b => b.rig) ? new RigFighter(hero, mirror, name) : new Fighter(hero, mirror, name); }
+const newFighter = (hero, mirror, name) => new RigFighter(hero, mirror, name);
 
 const mixc = (a, b, t) => { const ch = s => [(a >> s) & 255, (b >> s) & 255]; return [16, 8, 0].reduce((o, s) => { const [x, y] = ch(s); return (o << 8) | Math.round(x + (y - x) * t); }, 0); };
 function skyStrips(g, w, y0, y1, stops) {              // вертикальный градиент полосами
@@ -1698,17 +1359,6 @@ function duelLoop() {
 }
 
 // ------------------------------------------------------------------ controls
-$('btnLoad').onclick = () => $('fileInput').click();
-$('fileInput').onchange = async ev => {
-  const list = [...ev.target.files];
-  if (!list.length) return;
-  try {
-    status('Чтение папки…');
-    indexFiles(list);
-    await loadFromIndexedFiles();
-  } catch (e) { console.error(e); status(e.message, true); }
-  ev.target.value = '';
-};
 el.selAnim.onchange = () => { setAnim(+el.selAnim.value); refreshLayers(); };
 el.fps.oninput = () => { el.fpsV.textContent = el.fps.value; };
 el.scale.oninput = () => { el.scaleV.textContent = (+el.scale.value).toFixed(1); layout(); };
@@ -1724,18 +1374,11 @@ $('btnRandom').onclick = () => {
   for (const s of manifest.slots) if (!s.appearance) { const ok = allowedItems(s); selected[s.id] = ok.length && Math.random() < 0.85 ? pick(ok).id : ''; }
   syncSlotSelects(); refreshLayers();
 };
-$('btnResetOrder').onclick = () => { order = [...defaultOrder]; applyOrder(); renderLayerList(); };
-$('btnCopyOrder').onclick = async () => {
-  const txt = JSON.stringify(order.map((id, i) => ({ id, z: (i + 1) * 10 })), null, 1);
-  try { await navigator.clipboard.writeText(txt); status('Порядок слоёв скопирован.'); } catch (e) { console.log(txt); status('Буфер недоступен, порядок выведен в консоль.'); }
-};
-
 app.ticker.add(() => {
   if (zoomT !== zoomGoal) {
     const d = zoomGoal - zoomT, stp = app.ticker.deltaMS / 1000 * 3.2;
     zoomT = Math.abs(d) <= stp ? zoomGoal : zoomT + Math.sign(d) * stp;
     applyView();
-    if (usePortrait() !== portraitShown) applyFrame();
   }
   if (!manifest || !anim) return;
   if (rigView && isRig() && !battleOn) { if (playing) rigView.tick(app.ticker.deltaMS / 1000); return; }
@@ -1746,101 +1389,12 @@ app.ticker.add(() => {
   }
 });
 
-// ------------------------------------------------------------------ built-in procedural demo (no Unity export needed)
-// Reproduces the exact problem: left arm / left glove are BEHIND the torso, right arm / right glove / weapon are IN FRONT.
-async function buildDemo() {
-  const FW = 192, FH = 192, N = 8, clips = ['idle', 'attack'];
-  const files = [];
-  const mkCanvas = () => { const c = document.createElement('canvas'); c.width = FW * N; c.height = FH; return c; };
-  const pos = (f, ci) => {
-    const ph = f / N * Math.PI * 2, sw = ci === 0 ? 0.25 : 1.1;
-    const bob = Math.sin(ph) * (ci === 0 ? 2 : 4);
-    const aR = (ci === 0 ? 0.3 : -1.2 + (f / N) * 2.2) + Math.sin(ph) * sw * 0.3;
-    const aL = 0.3 - Math.sin(ph) * sw * 0.4;
-    const sh = (dx) => ({ x: 96 + dx, y: 84 + bob });
-    const hand = (s, a, len) => ({ x: s.x + Math.sin(a) * len, y: s.y + Math.cos(a) * len });
-    const sL = sh(-17), sR = sh(17);
-    return { bob, sL, sR, hL: hand(sL, aL, 46), hR: hand(sR, -aR, 46), head: { x: 96, y: 56 + bob } };
-  };
-  const limb = (g, a, b, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); };
-  const dot = (g, p, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); };
-  const painters = {
-    base_back:   (g, P) => { limb(g, P.sL, P.hL, 12, '#ffffff'); dot(g, P.hL, 9, '#ffffff'); },
-    base_front:  (g, P) => { g.fillStyle = '#ffffff'; g.fillRect(84, 128 + P.bob / 2, 10, 50); g.fillRect(98, 128 + P.bob / 2, 10, 50);
-                             g.fillStyle = '#ffffff'; g.fillRect(80, 70 + P.bob, 32, 60); dot(g, P.head, 17, '#ffffff');
-                             limb(g, P.sR, P.hR, 12, '#ffffff'); dot(g, P.hR, 9, '#ffffff'); },
-    armor_front: (g, P, c) => { g.fillStyle = c; g.fillRect(78, 68 + P.bob, 36, 48); },
-    gloves_back: (g, P, c) => { dot(g, P.hL, 11, c); },
-    gloves_front:(g, P, c) => { dot(g, P.hR, 11, c); },
-    helmet_front:(g, P, c) => { g.fillStyle = c; g.beginPath(); g.arc(P.head.x, P.head.y - 2, 19, Math.PI, 0); g.fill(); g.fillRect(P.head.x - 19, P.head.y - 4, 38, 5); },
-    mainhand_front: (g, P, c) => { const d = { x: P.hR.x + 36, y: P.hR.y - 40 }; limb(g, P.hR, d, 6, c); },
-    cape_back:   (g, P, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(84, 72 + P.bob); g.lineTo(108, 72 + P.bob); g.lineTo(118 + P.bob, 150); g.lineTo(74 - P.bob, 150); g.fill(); },
-  };
-  const sheet = async (layer, color, name, path) => {
-    const c = mkCanvas(), g = c.getContext('2d');
-    for (let ci = 0; ci < clips.length; ci++) {
-      // one PNG per clip
-    }
-    return c;
-  };
-  async function writeSheet(path, layer, color, ci) {
-    const c = mkCanvas(), g = c.getContext('2d');
-    for (let f = 0; f < N; f++) { g.save(); g.translate(f * FW, 0); painters[layer](g, pos(f, ci), color); g.restore(); }
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    const file = new File([blob], path.split('/').pop(), { type: 'image/png' });
-    Object.defineProperty(file, 'webkitRelativePath', { value: 'DemoExport/' + path });
-    files.push(file);
-  }
-  const filesFor = async (dir, layerBand, color) => {
-    const o = {};
-    for (const [slot, band] of layerBand) {
-      o[band] = {};
-      for (let ci = 0; ci < clips.length; ci++) {
-        const p = `${dir}/${clips[ci]}_${band}.png`;
-        await writeSheet(p, `${slot}_${band}`, color, ci);
-        o[band][clips[ci]] = p;
-      }
-    }
-    return o;
-  };
-  const m = { format: 'cc2d-layers', version: 2, character: 'Demo', frame: { width: FW, height: FH }, framesPerClip: N, columns: N, rows: 1,
-    pivot: { x: FW / 2, y: 178 }, bands: ['back', 'front'],
-    animations: clips.map(n => ({ name: n, frames: N, fps: n === 'idle' ? 8 : 14, loop: true })),
-    layers: [], slots: [], warnings: [] };
-  const L = [['base','back',10],['cape','back',20],['gloves','back',30],['base','front',40],['armor','front',50],['gloves','front',60],['helmet','front',70],['mainhand','front',80]];
-  m.bodyType = 'Male'; m.tintable = true;
-  m.layers = L.map(([s, b, z]) => ({ id: `${s}_${b}`, slot: s, band: b, bandIndex: b === 'back' ? 0 : 1, z, tint: s === 'base' ? 'skin' : null }));
-  m.base = { id: 'base', label: 'Base', files: await filesFor('base', [['base', 'back'], ['base', 'front']], null) };
-  const defs = [['helmet','Helmet',[['front']],[['Iron','#9aa3b5'],['Gold','#e6c14a']]],
-                ['armor','Armor',[['front']],[['Leather','#8a5a3a'],['Plate','#aab3c4']]],
-                ['gloves','Gloves',[['back'],['front']],[['Red','#c0392b'],['Green','#2e9b57']]],
-                ['mainhand','MainHand',[['front']],[['Sword','#d8dde6'],['Axe','#b97a3a']]],
-                ['cape','Cape',[['back']],[['Blue','#3558c8'],['Purple','#7a3cc0']]]];
-  for (const [id, label, bands, items] of defs) {
-    const its = [];
-    for (const [name, col] of items) {
-      const dir = `items/${id}/${name}`;
-      const f = await filesFor(dir, bands.map(b => [id, b[0]]), col);
-      its.push({ id: name, name, files: f, layers: bands.map(b => `${id}_${b[0]}`) });
-    }
-    m.slots.push({ id, label, items: its });
-  }
-  const mblob = new File([JSON.stringify(m)], 'manifest.json', { type: 'application/json' });
-  Object.defineProperty(mblob, 'webkitRelativePath', { value: 'DemoExport/manifest.json' });
-  files.push(mblob);
-  return files;
-}
-$('btnDemo').onclick = async () => {
-  try { status('Генерация демо…'); indexFiles(await buildDemo()); await loadFromIndexedFiles(); selected.gloves = 'Red'; selected.armor = 'Leather'; selected.helmet = 'Iron'; selected.mainhand = 'Sword'; selected.cape = 'Blue'; syncSlotSelects(); await refreshLayers(); }
-  catch (e) { console.error(e); status(e.message, true); }
-};
-
-window.__player = { itemCol, applyFrame, get files() { return fileMap; }, get bodies() { return bodies; }, applyBody, applyHero, heroJson, get skinColor() { return skinColor; }, slotColors, get manifest() { return manifest; }, get order() { return order; }, entries, selected, refreshLayers, moveLayer, get frame() { return frame; } };
+window.__player = { itemCol, applyFrame, get bodies() { return bodies; }, applyBody, applyHero, heroJson, get skinColor() { return skinColor; }, slotColors, get manifest() { return manifest; }, selected, refreshLayers, get frame() { return frame; } };
 layout();
 {
   const q = new URLSearchParams(location.search);
   if (!(location.protocol === 'file:' || q.has('dev'))) $('btnDev').style.display = 'none';   // players never see the dev panel
-  tryLoadRemote().then(ok => { if (!ok) { document.body.classList.add('dev'); status('Выберите папку PixiExport или нажмите «Демо».'); } })
+  tryLoadRemote().then(ok => { if (!ok) status('Экспорт рига не найден (assets/male/rig, assets/female/rig).', true); })
     .catch(e => { console.error(e); status(e.message, true); });
 }
 })();

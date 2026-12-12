@@ -20,8 +20,7 @@ const { toManifest } = require('../public/rigmanifest.js');
 function loadManifests(root) {
   const m = {};
   for (const [bt, dir] of [['Male', 'male'], ['Female', 'female']]) {
-    try { m[bt] = toManifest(JSON.parse(fs.readFileSync(path.join(root, 'assets', dir, 'rig', 'rig.json'), 'utf8'))); continue; } catch (e) { /* no rig export: layered manifest below */ }
-    try { m[bt] = JSON.parse(fs.readFileSync(path.join(root, 'assets', dir, 'manifest.json'), 'utf8')); } catch (e) { /* no export yet */ }
+    try { m[bt] = toManifest(JSON.parse(fs.readFileSync(path.join(root, 'assets', dir, 'rig', 'rig.json'), 'utf8'))); } catch (e) { /* no rig export yet */ }
   }
   return m;
 }
