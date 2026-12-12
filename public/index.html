@@ -1287,6 +1287,16 @@ function swatches(box, presets, getColor, setColor) {
 const RU = { hair: tr('Волосы'), eyes: tr('Глаза'), eyebrow: tr('Брови'), mouth: tr('Рот'), nose: tr('Нос'), ear: tr('Уши'), facialhair: tr('Борода'), bodyskin: tr('Тип тела'), skindetails: tr('Тату / аксессуар тела'),
   helmet: tr('Шлем'), armor: tr('Броня'), pants: tr('Штаны'), boots: tr('Обувь'), gloves: tr('Перчатки'), mainhand: tr('Правая рука'), offhand: tr('Левая рука'), cape: tr('Плащ'), skirt: tr('Юбка') };
 const ruLabel = slot => RU[slot.id] || slot.label;
+const LOOK_NAMES = {
+  hair: [tr('Бокс'), tr('Короткая стрижка'), tr('Взъерошенные'), tr('Зачёс назад'), tr('Гладкое каре'), tr('Боб'), tr('Боковой зачёс'), tr('Ирокез-полоса'), tr('Ирокез'), tr('Пробор'), tr('Пучок'), tr('Волнистые'), tr('Лохматая чёлка'), tr('Длинные с пробором'), tr('Небрежный хвост'), tr('Лёгкие волны'), tr('Длинные прямые'), tr('Длинные волны'), tr('Высокий хвост'), tr('Зачёсанные длинные'), tr('Каре с чёлкой'), tr('Фейд'), tr('Хохолок'), tr('Ёжик'), tr('Площадка'), tr('Кудри')],
+  eyes: [tr('Светлые'), tr('Яркие'), tr('Большие'), tr('Усталые'), tr('Улыбчивые'), tr('Сонные'), tr('Хмурые'), tr('Широкие'), tr('Спокойные'), tr('Лукавые'), tr('Пустые'), tr('Безумные'), tr('Круглые'), tr('Резкие'), tr('Полуприкрытые'), tr('Узкие')],
+  eyebrow: [tr('Тонкие'), tr('Едва заметные'), tr('Дугой'), tr('Прямые'), tr('Грозные'), tr('Мохнатые'), tr('Плотные'), tr('Штрихи'), tr('Мощные'), tr('Со шрамом'), tr('Удивлённые'), tr('Скошенные'), tr('Злые'), tr('С завитками'), tr('Тяжёлые'), tr('Сердитые'), tr('Печальные'), tr('Лёгкие'), tr('Задумчивые')],
+  mouth: [tr('Улыбка'), tr('Лёгкая улыбка'), tr('Широкая улыбка'), tr('Полные губы'), tr('Усмешка'), tr('Зубастая'), tr('Оскал'), tr('Ровная улыбка'), tr('Пухлые губы'), tr('Бантик'), tr('Ухмылка'), tr('Прямой рот'), tr('Крошечный рот'), tr('Широкий рот'), tr('Мягкая улыбка'), tr('Тонкие губы'), tr('Довольная'), tr('Хитрая'), tr('Удивлённый'), tr('Открытый рот'), tr('Крик'), tr('Вопль'), tr('Кривой рот'), tr('Сжатые губы'), tr('Зубы'), tr('Скептичный'), tr('Хмурый рот'), tr('Закрытый рот'), tr('Рык'), tr('Язык'), tr('Лукавый')],
+  nose: [tr('Классический'), tr('Прямой'), tr('Широкий'), tr('Тонкий'), tr('Сломанный'), tr('Крупный'), tr('Курносый'), tr('Орлиный'), tr('Картошка'), tr('Маленький'), tr('Греческий')],
+  ear: [tr('Обычные'), tr('Крупные'), tr('Заострённые')],
+  facialhair: [tr('Щетина'), tr('Густая щетина'), tr('Усики'), tr('Усы'), tr('Эспаньолка'), tr('Короткая борода'), tr('Густая борода'), tr('Круглая бородка'), tr('Кудрявая борода'), tr('Бакенбарды'), tr('Бакенбарды и усы'), tr('Острые усы'), tr('Длинная борода'), tr('Клинышек'), tr('Клиновидная борода'), tr('Закрученные усы'), tr('Моржовые усы'), tr('Полная борода')]
+};          // readable names for the creator's numbered parts (items come as 00, 01 …), in the order of each slot's items
+const itemLabel = (slot, i) => { const n = LOOK_NAMES[slot.id]; return n && n.length === slot.items.length ? n[i] : ruLabel(slot) + ' ' + (i + 1); };
 const OPTIONAL = new Set(['facialhair']);   // creator slots that start empty (no beard); tattoos are equipment items now
 function buildAppearanceUI() {
   const hasSkin = manifest.layers.some(l => l.tint === 'skin');
@@ -1304,7 +1314,7 @@ function buildAppearanceUI() {
     const prev = document.createElement('button'); prev.textContent = '◀';
     const sel = document.createElement('select'); sel.dataset.slot = slot.id;
     if (!slot.required) sel.add(new Option(tr('— нет —'), ''));
-    for (const it of slot.items) sel.add(new Option(it.name, it.id));
+    slot.items.forEach((it, i) => sel.add(new Option(itemLabel(slot, i), it.id)));
     sel.value = selected[slot.id] || '';
     const next = document.createElement('button'); next.textContent = '▶';
     const go = d => {
@@ -1375,7 +1385,7 @@ function buildBodyPresets() {
   }
   markPreset(Object.keys(bodySliders).length ? '' : 'norm');
 }
-window.__wiz = { go: wizGo, sliders: () => JSON.stringify(bodySliders), segs: () => JSON.stringify((manifest.segments || []).map(x => [x.type, !!x.symmetrical])) };
+window.__wiz = { go: wizGo, slots: () => JSON.stringify(manifest.slots.filter(x => x.appearance).map(x => [x.id, x.items.map(i => i.id + '|' + i.name)])), pick: async (i) => { await applyBody(i); }, sliders: () => JSON.stringify(bodySliders), segs: () => JSON.stringify((manifest.segments || []).map(x => [x.type, !!x.symmetrical])) };
 const markPreset = id => document.querySelectorAll('#bodyPresets button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
 function randomPreset() { const [id, , , map] = BODY_PRESETS[Math.floor(Math.random() * BODY_PRESETS.length)]; applyBodyPreset(map); markPreset(id); }
 
