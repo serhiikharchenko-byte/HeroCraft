@@ -78,7 +78,8 @@
   #home > .dummy { pointer-events:none; }   /* the dummy box covers the screen; only its svg and button take clicks */
   .dummy button { top:56%; margin-top:0; }
   .dummy .acc { top:calc(56% + 50px); }
-  .dummy.hit svg { animation:hit .25s; }
+  .dummy canvas { position:absolute; left:0; bottom:43%; display:block; transform-origin:50% 100%; pointer-events:auto; }
+  .dummy.hit svg, .dummy.hit canvas { animation:hit .25s; }
   @keyframes hit { 0%{transform:rotate(0)} 30%{transform:rotate(-7deg)} 65%{transform:rotate(5deg)} 100%{transform:rotate(0)} }
   .dummy button { width:100%; min-height:44px; font-size:17px; font-weight:800; letter-spacing:.1em; border:2px solid #d9b45a; color:#ffe9a8; background:#2a2414; }
   .dummy button.ready { background:#d9b45a; color:#241c06; }
@@ -1607,7 +1608,31 @@ async function tryLoadRemote() {
   if (!found.length) return false;
   bodies = found;
   await startWithBodies();
+  buildGoblin();
   return true;
+}
+
+// ------------------------------------------------------------------ home "dummy": a small stocky goblin built from the same rig (green skin, big ears, short legs)
+const GOBLIN = { body: 'Male', skin: '#6fae3c', colors: { hair: '#3b2a14' }, items: { ear: '02', pants: 'Base_00_Male', mainhand: 'Axe_00', eyebrow: '03', mouth: '05', nose: '03' },
+  sliders: { Head: [0.8, 0.7], Ear: [1, 1], Neck: [0.7, 0.2], Body: [1, 0.2], UpperArm: [0.75, 0.3], LowerArm: [0.75, 0.3], Hand: [0.8, 0.7], UpperLeg: [0.85, 0.15], LowerLeg: [0.85, 0.15], Foot: [0.8, 0.7] },
+  stretch: 1.55 };                                      // extra width when the export has no body sliders yet
+let gobApp = null, gobHero = null;
+async function buildGoblin() {
+  try {
+    const b = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig); if (!b || gobApp) return;
+    const svg = $('dummy').querySelector('svg'), W = Math.max(60, Math.round(svg.getBoundingClientRect().width || 120)), H = Math.round(W * 1.5);
+    const man = b.manifest, has = (slot, id) => { const sl = man.slots.find(x => x.id === slot); return sl && sl.items.some(i => i.id === id); };
+    const items = {}; for (const [k, v] of Object.entries(GOBLIN.items)) if (has(k, v)) items[k] = v;
+    const h = await Rig.RigHero.create(b.rig, { items, skin: GOBLIN.skin, colors: GOBLIN.colors });
+    const sl = h.setSliders(GOBLIN.sliders);
+    await h.load('Idle'); await h.play('Idle'); h.ground();
+    const k = H * (sl ? 0.78 : 0.6) / h.height; h.root.scale.set(k * (sl ? 1 : GOBLIN.stretch), k); h.root.position.set(W / 2, H * 0.96);
+    gobApp = new PIXI.Application({ width: W, height: H, backgroundAlpha: 0, antialias: true, resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true });
+    gobApp.stage.addChild(h.root); gobHero = h; gobApp.view.style.width = W + 'px'; gobApp.view.style.height = H + 'px';
+    gobApp.ticker.add(() => { if (document.body.classList.contains('home')) h.tick(gobApp.ticker.deltaMS / 1000); });
+    gobApp.view.onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); h.emote('Hurt', 400); };
+    svg.style.display = 'none'; $('dummy').insertBefore(gobApp.view, svg);
+  } catch (e) { console.warn('[goblin] kept the svg fallback', e); }
 }
 
 // ------------------------------------------------------------------ controls
