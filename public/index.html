@@ -585,13 +585,9 @@
 
   /* ===== hero pick screen (cartoon style): wooden plank, three coloured class cards with bar ratings, a big START button ===== */
   #pick { position:fixed; inset:0; z-index:4000; display:none; flex-direction:column; align-items:center; padding:calc(14px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom)); gap:12px; overflow:hidden;
-    background:linear-gradient(#5fc4cf 0, #8fe0df 22%, #8fe0df 22.5%, #7a5a45 22.5%, #6b4d3a 100%); }
+    background:linear-gradient(#0a3a2a00 55%, #0a3a2a66 100%), url(assets/bg/forest.png) center bottom / cover no-repeat, #36b4e6; }
   body.picking #pick { display:flex; }
-  #pick::before { content:''; position:absolute; left:0; right:0; top:0; height:22.5%; background:
-      radial-gradient(ellipse 120px 70px at 12% 100%, #1f6b4d 0 98%, transparent 100%), radial-gradient(ellipse 150px 90px at 70% 100%, #1f6b4d 0 98%, transparent 100%),
-      repeating-linear-gradient(90deg, transparent 0 46px, #3a9aa733 46px 62px); pointer-events:none; }
-  #pick::after { content:''; position:absolute; left:0; right:0; top:calc(22.5% - 10px); height:12px; background:repeating-linear-gradient(90deg, #3f9a45 0 9px, #53b84f 9px 15px); border-bottom:3px solid #2a6b2f; pointer-events:none; }
-  #pick .earth { position:absolute; left:0; right:0; top:22.5%; bottom:0; pointer-events:none; background:radial-gradient(ellipse 60px 34px at 10% 30%, #5a402f 0 90%, transparent), radial-gradient(ellipse 80px 40px at 88% 55%, #5a402f 0 90%, transparent), radial-gradient(ellipse 70px 36px at 30% 85%, #5a402f 0 90%, transparent); opacity:.7; }
+  #pick .earth { display:none; }
   #pick .plank { position:relative; z-index:1; margin-top:6px; padding:12px 34px; border-radius:12px; border:4px solid #3b2112; background:linear-gradient(#a8693a, #8a5028 55%, #7a4421); box-shadow:0 5px 0 #2a170c, inset 0 2px 0 #d49a63aa; }
   #pick .plank::before, #pick .plank::after { content:''; position:absolute; top:50%; width:9px; height:9px; margin-top:-5px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #f0d3a8, #8a5a30 70%); border:1px solid #2a170c; }
   #pick .plank::before { left:10px; } #pick .plank::after { right:10px; }
@@ -623,7 +619,7 @@
 
   /* ===== character creator, cartoon skin (matches the pick screen) ===== */
   body[data-mode=create] #panel { background:linear-gradient(#7a5a45, #5f4332) !important; border-top:5px solid #3b2112 !important; border-radius:22px 22px 0 0; box-shadow:0 -4px 0 #a8693a inset; padding:14px 14px 16px !important; color:#fff; }
-  body[data-mode=create] #stage { box-shadow:inset 0 -6px 0 #2a170c55; }
+  body[data-mode=create] #stage { box-shadow:inset 0 -6px 0 #2a170c55; background:url(assets/bg/forest.png) center bottom / cover no-repeat, #36b4e6; }
   body[data-mode=create] #secCreator h3 { position:relative; display:block; width:fit-content; margin:-2px auto 12px; padding:8px 30px; border-radius:11px; border:3px solid #3b2112; background:linear-gradient(#a8693a, #8a5028 55%, #7a4421); box-shadow:0 4px 0 #2a170c, inset 0 2px 0 #d49a63aa; font:800 17px var(--fnt); letter-spacing:.04em; text-transform:uppercase; color:#fff; -webkit-text-stroke:4px #2a170c; paint-order:stroke fill; text-shadow:0 2px 0 #2a170c; }
   body[data-mode=create] #panel .tabs { gap:8px; margin:8px 0 12px; }
   body[data-mode=create] #panel button { border:3px solid #2a170c !important; background:linear-gradient(#b9814f, #92592d) !important; color:#fff !important; font:800 13px var(--fnt) !important; border-radius:12px !important; box-shadow:0 3px 0 #2a170c; min-height:38px; text-shadow:0 2px 0 #2a170c; }
@@ -1051,7 +1047,7 @@ function layout() {
   ground.clear();
   if (manifest && manifest.pivot) ground.beginFill(0x000000, .32).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.17, fw * 0.028).endFill().beginFill(0x000000, .22).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.11, fw * 0.016).endFill();       // contact shadow
   applyView();
-  if (battleOn) layoutBattle(); else drawTown(homeBg, w, h);
+  if (battleOn) layoutBattle(); else { const cr = document.body.dataset.mode === 'create'; homeBg.visible = !cr; if (!cr) drawTown(homeBg, w, h); }          // creator: the painted forest backdrop (CSS) instead of the town
 }
 
 function applyView() {
