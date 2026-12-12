@@ -681,7 +681,7 @@
   #heroSum .tx { flex:1; min-width:0; } #heroSum .tx b { display:block; font:800 16px var(--fnt); } #heroSum .tx small { display:block; font:600 11px var(--fnt); opacity:.9; }
   #heroSum .rt { display:flex; flex-direction:column; gap:3px; flex:none; } #heroSum .rw { display:flex; gap:2px; } #heroSum .rw i { width:9px; height:9px; border-radius:2px; background:#00000055; } #heroSum .rw.a i.on { background:#ef4a3c; } #heroSum .rw.d i.on { background:#3d8bff; } #heroSum .rw.h i.on { background:#52d05a; }
   #heroSum.duelist { --c1:#e0568f; --c2:#a82a63; --bd:#6d1440; } #heroSum.guardian { --c1:#4fbf4b; --c2:#2f8a35; --bd:#1c5a22; } #heroSum.berserker { --c1:#e0493a; --c2:#a52a2a; --bd:#5e1414; }
-  #wizNav { position:sticky; bottom:-16px; z-index:5; margin:12px -14px -16px; padding:10px 14px 16px; background:linear-gradient(#5f433200, #5f4332 24%); } #wizNav > button { flex:1; } #wizNav > button[hidden] { display:none !important; }
+  #wizNav { position:sticky; bottom:-16px; z-index:5; margin:12px -14px -16px; padding:10px 14px 16px; background:linear-gradient(#5f433200, #5f4332 24%); } #wizNav > button { flex:1; } #wizNav > #btnBack { flex:none; width:54px; font-size:22px !important; background:linear-gradient(#e0568f, #a82a63) !important; border-color:#6d1440 !important; box-shadow:0 3px 0 #6d1440 !important; } #wizDots i.dn { cursor:pointer; } #wizNav > button[hidden] { display:none !important; }
   body[data-mode=boot] #panel, body[data-mode=boot] .mode-create { visibility:hidden; }
 </style>
 </head>
@@ -759,7 +759,7 @@
         <div class="nickrow"><input id="nickIn" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Ник героя (3–16 символов)"><button id="btnRandName" type="button" aria-label="Random name">🎲</button></div>
         <div id="nickMsg"></div>
       </div>
-      <div class="row" id="wizNav"><button id="btnRandomHero">🎲 Случайно</button><button class="primary" id="btnNext">Далее →</button><button class="primary" id="btnDone">В бой!</button></div>
+      <div class="row" id="wizNav"><button id="btnBack" type="button" aria-label="Back">←</button><button id="btnRandomHero">🎲 Случайно</button><button class="primary" id="btnNext">Далее →</button><button class="primary" id="btnDone">В бой!</button></div>
     </div>
 
   </div>
@@ -1387,7 +1387,9 @@ function wizGo(step, sub) {
 }
 document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => wizGo(2, b.dataset.t); });
 $('btnNext').onclick = () => wizGo(Math.min(4, cStep + 1));
-$('btnRepick').onclick = () => { if (cStep > 2) wizGo(cStep - 1); else { pickSel = heroClass; cStep = 1; openPick(); } };
+const wizBack = () => { if (cStep > 2) wizGo(cStep - 1); else { pickSel = heroClass; cStep = 1; openPick(); } };
+$('btnRepick').onclick = wizBack; $('btnBack').onclick = wizBack;
+$('wizDots').onclick = e => { const i = [...$('wizDots').children].indexOf(e.target.closest('i')); if (i < 0 || i + 1 >= cStep) return; if (i === 0) wizBack(); else wizGo(i + 1); };          // a finished step can be tapped to go back to it
 $('btnFine').onclick = () => { const x = $('bodyExtra'); x.hidden = !x.hidden; $('btnFine').textContent = tr(x.hidden ? tr('Тонкая настройка ▾') : tr('Тонкая настройка ▴')); requestAnimationFrame(layout); };
 
 const BODY_PRESETS = [['slim', tr('Стройный'), 13, { Body: .3, UpperArm: .32, LowerArm: .34, Neck: .34, UpperLeg: .34, LowerLeg: .36 }], ['norm', tr('Обычный'), 17, {}],
