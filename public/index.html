@@ -1365,7 +1365,9 @@ function tabOf(it) { return it.slots.includes('skindetails') ? 'body' : (it.slot
 const invSeen = () => +localStorage.getItem('hc_inv_seen') || 0;                  // highest item serial the player has looked at
 const invMax = () => (srv ? srv.inventory : []).reduce((m, i) => Math.max(m, i.serial || 0), 0);
 const invNew = () => (srv ? srv.inventory : []).filter(i => (i.serial || 0) > invSeen() && !i.equipped);
-function openInv() { invSlot = null; invTab = 'all'; document.body.classList.add('inv'); layout(); renderInv(); if (rigView && !rigView.destroyed) rigView.play('Idle'); }
+// one screen at a time: entering a fight closes inventory / dungeon / history, and none of them can open over a fight
+const closeScreens = () => { const b = document.body; for (const c of ['inv', 'dg', 'hist', 'sheet']) b.classList.remove(c); $('invDetail').hidden = true; };
+function openInv() { if (battleOn || document.body.classList.contains('battle')) return; invSlot = null; invTab = 'all'; document.body.classList.add('inv'); layout(); renderInv(); if (rigView && !rigView.destroyed) rigView.play('Idle'); }
 function closeInv() { $('invDetail').hidden = true; document.body.classList.remove('inv'); layout(); try { localStorage.setItem('hc_inv_seen', String(invMax())); } catch (e) { } renderNavDot(); }
 function renderNavDot() {
   const b = document.querySelector('#bottomNav [data-nav="hero"]'); if (!b) return; let d = b.querySelector('.dot'); const n = invNew().length;
@@ -2105,7 +2107,7 @@ async function playLog(B, token) {
 }
 async function showBattle(B) {
   const token = ++battleToken; camReset(); timeK = 1; dgWorld = false; corridor = B.kind === 'dungeon'; sceneK = corridor ? 0.58 : 1; corridorTheme = themeOfFloor(B.floor || 1); corridorThemeAt = () => corridorTheme; dgDestroy();
-  document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
+  closeScreens(); document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
   $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
   fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx); layoutBattle();
@@ -2169,7 +2171,7 @@ async function startBattleSrv() {
 }
 // ------------------------------------------------------------------ dungeon (tunnel run)
 let dgMode = false, dgInfo = null, dgAgain = null, dgBusy = false;
-async function openDungeon() { document.body.classList.add('dg'); $('dgBody').innerHTML = '<div class="dgt">' + tr('Загрузка…') + '</div>'; await dgLoad(); }
+async function openDungeon() { if (battleOn || document.body.classList.contains('battle')) return; document.body.classList.add('dg'); $('dgBody').innerHTML = '<div class="dgt">' + tr('Загрузка…') + '</div>'; await dgLoad(); }
 async function dgLoad() {
   const r = await api('GET', '/api/dungeon'); if (!r.ok) { $('dgBody').innerHTML = '<div class="dgt">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
   dgInfo = r.data; dgRender();
@@ -2270,7 +2272,7 @@ async function dgEnter() {
     if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
     const run = dgInfo && dgInfo.run; if (!run) return; const w = app.screen.width;
     camReset(); timeK = 1; replayId = null; dgMode = true; corridor = true; sceneK = 0.58; dgWorld = true; dgPhase = 'run'; dgDestroy();
-    document.body.classList.remove('dg'); document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
+    closeScreens(); document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
     $('btResult').hidden = true; $('btLoading').hidden = false; $('btLoading').textContent = tr('Загрузка подземелья…'); $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
     for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); } fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx);
     const hero = newFighter(srv.hero, false, srv.player.name); hero.hp = run.hp; hero.maxHp = run.maxHp; hero.power = srv.player.power;
@@ -2328,6 +2330,7 @@ $('dgClose').onclick = () => document.body.classList.remove('dg');
 const lootRow = (ic, label, val, grade) => '<div class="lt"' + (grade ? ' style="' + gradeStyle(grade) + '"' : '') + '><i>' + ico(ic) + '</i><span>' + label + '</span><b>' + esc(val) + '</b></div>';
 const fmtTs = ts => { const d = new Date(ts); return d.toLocaleDateString(I18n.locale(), { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' }); };
 async function openHist() {
+  if (battleOn || document.body.classList.contains('battle')) return;
   document.body.classList.add('hist'); const box = $('histList'); box.innerHTML = ('<div class="empty">' + tr('Загрузка…') + '</div>');
   const r = await api('GET', '/api/history/battles'); if (!r.ok) { box.innerHTML = '<div class="empty">' + (r.message || tr('Ошибка')) + '</div>'; return; }
   box.innerHTML = ''; if (!r.data.length) { box.innerHTML = ('<div class="empty">' + tr('Боёв пока нет. Победи босса — запись появится здесь.') + '</div>'); return; }
