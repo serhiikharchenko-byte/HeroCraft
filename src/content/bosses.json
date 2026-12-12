@@ -10,9 +10,9 @@
           "name": "Вожак гоблинов",
           "level": 1,
           "stats": {
-            "hp": 120,
-            "attack": 11,
-            "defense": 3,
+            "hp": 150,
+            "attack": 14,
+            "defense": 4,
             "speed": 9,
             "crit": 4,
             "dodge": 2
@@ -76,9 +76,9 @@
           "name": "Вожак волков",
           "level": 3,
           "stats": {
-            "hp": 150,
-            "attack": 14,
-            "defense": 4,
+            "hp": 216,
+            "attack": 20,
+            "defense": 6,
             "speed": 13,
             "crit": 6,
             "dodge": 5
@@ -148,9 +148,9 @@
           "name": "Рыцарь-скелет",
           "level": 6,
           "stats": {
-            "hp": 260,
-            "attack": 20,
-            "defense": 9,
+            "hp": 374,
+            "attack": 29,
+            "defense": 13,
             "speed": 10,
             "crit": 6,
             "dodge": 3
@@ -216,9 +216,9 @@
           "name": "Тёмный маг",
           "level": 9,
           "stats": {
-            "hp": 320,
-            "attack": 27,
-            "defense": 8,
+            "hp": 509,
+            "attack": 43,
+            "defense": 13,
             "speed": 12,
             "crit": 10,
             "dodge": 6
@@ -289,9 +289,9 @@
           "name": "Огненный великан",
           "level": 14,
           "stats": {
-            "hp": 650,
-            "attack": 42,
-            "defense": 16,
+            "hp": 928,
+            "attack": 60,
+            "defense": 23,
             "speed": 9,
             "crit": 8,
             "dodge": 2

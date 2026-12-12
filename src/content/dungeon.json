@@ -7,17 +7,17 @@
  "eliteEvery": 5,
  "eliteMult": 1.35,
  "base": {
-  "hp": 62,
-  "attack": 6,
-  "defense": 1,
+  "hp": 85,
+  "attack": 9,
+  "defense": 2,
   "speed": 8,
   "crit": 3,
   "dodge": 2
  },
  "growth": {
-  "hp": 1.17,
-  "attack": 1.13,
-  "defense": 1.15,
+  "hp": 1.2,
+  "attack": 1.16,
+  "defense": 1.18,
   "speed": 1.03,
   "crit": 1.04,
   "dodge": 1.03

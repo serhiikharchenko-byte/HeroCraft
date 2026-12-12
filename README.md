@@ -64,3 +64,6 @@ See `docs/ARCHITECTURE.md`.
 
 ### Active grades
 `grades.json` → `active` lists the grades in the game now: **NG** (first minutes), **D** and **C** (first weeks). B/A/S stay defined as future content: they never drop, are stripped from drop tables and reward items (clamped to the top active grade) and are hidden from client grade lists. Add a grade to `active` to launch it.
+
+### Progression targets (balance)
+Full gear set adds flat power: NG ≈ +64 (≈ 6 levels), D ≈ +129 (≈ 12 levels), C ≈ +232 (≈ 22 levels); a level is ≈ 10 power. Intended path: NG kit for the first minutes (boss 1–2), D by week 1 (skeleton / dark mage), C by weeks 2–3 (fire giant, dungeon boss). Grade multipliers: D ×1.8, C ×3.2; C rolls 2 bonus stats. Bosses and dungeon floors are tuned to that ladder (dungeon: NG ≈ floor 6, D ≈ floor 9, C clears the boss).

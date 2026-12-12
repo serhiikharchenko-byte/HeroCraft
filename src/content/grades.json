@@ -21,7 +21,7 @@
     },
     "D": {
       "name": "D",
-      "statMult": 1.6,
+      "statMult": 1.8,
       "value": 60,
       "color": "#7bc96f",
       "bonus": {
@@ -48,11 +48,11 @@
     },
     "C": {
       "name": "C",
-      "statMult": 2.5,
+      "statMult": 3.2,
       "value": 200,
       "color": "#4aa3ff",
       "bonus": {
-        "count": 1,
+        "count": 2,
         "ranges": {
           "crit": [
             1,
