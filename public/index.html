@@ -82,7 +82,8 @@
   .loot { position:absolute; z-index:6; font-size:20px; pointer-events:none; animation:loot 1s ease-out forwards; }
   @keyframes loot { 0% { transform:translateY(0) scale(.6); opacity:0; } 20% { opacity:1; } 100% { transform:translateY(-70px) scale(1.1); opacity:0; } }
   .dummy.hit svg, .dummy.hit canvas { animation:hit .25s; }
-  @keyframes hit { 0%{transform:rotate(0)} 30%{transform:rotate(-7deg)} 65%{transform:rotate(5deg)} 100%{transform:rotate(0)} }
+  /* the individual `rotate` property composes with the canvas' own transform (the goblin is mirrored with scaleX(-1); animating `transform` replaced it and flipped him) */
+  @keyframes hit { 0%{rotate:0deg} 30%{rotate:-7deg} 65%{rotate:5deg} 100%{rotate:0deg} }
   .dummy button { width:100%; min-height:44px; font-size:17px; font-weight:800; letter-spacing:.1em; border:2px solid #d9b45a; color:#ffe9a8; background:#2a2414; }
   .dummy button.ready { background:#d9b45a; color:#241c06; }
   .dummy .acc { font-size:12px; color:var(--dim); margin-top:2px; }
