@@ -207,6 +207,7 @@
    "skin": "#9a8a6a",
    "items": {
     "hair": "00",
+    "eyes": "00",
     "armor": "Fantasy_01_Male",
     "helmet": "Fantasy_00",
     "pants": "Fantasy_02_Male",
@@ -251,6 +252,7 @@
    "scale": 1.12,
    "items": {
     "hair": "00",
+    "eyes": "00",
     "facialhair": "01",
     "armor": "Fantasy_03_Male",
     "pants": "Fantasy_03_Male",

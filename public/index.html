@@ -1622,7 +1622,7 @@ function layoutBattle() {
   bfar.visible = false; if (corridor) drawCorridor(bsky, st.r - st.l, h, corridorP()); else drawArena(bsky, st.r - st.l, h); bsky.x = st.l;
   if (!fighters.length) return;
   const A = fighters[0], U = A.m.frame.height / (A.m.pixelsPerUnit || A.m.frame.height);      // высота кадра героя A в мировых единицах
-  const pxPerUnit = h * 0.6 * sceneK / U;                                         // bigger fighters: the scene fills the screen
+  const pxPerUnit = h * 0.46 * sceneK / U;                                         // bigger fighters: the scene fills the screen
   fighters.forEach((f, i) => {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
     f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
