@@ -23,6 +23,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
 
   const R = {
     'GET /api/me': (tx, c) => me.getMe(tx, content, c.pid, c.now),
+    'GET /api/nick/check': (tx, c) => require('./nick').available(tx, c.pid, String(c.query.nick || '')),
     'POST /api/hero/create': async (tx, c) => { await hero.create(tx, content, c.pid, c.body, allowedAppearance, c.now); return me.getMe(tx, content, c.pid, c.now); },
     'POST /api/hero/reset': async (tx, c) => { if (process.env.ALLOW_RESET !== '1') throw new GameError('forbidden', 'Недоступно', 403); await hero.reset(tx, content, c.pid); return me.getMe(tx, content, c.pid, c.now); },
     'GET /api/inventory': (tx, c) => items.inventory(tx, content, c.pid),
@@ -45,7 +46,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/battle': (tx, c) => combat.replay(tx, c.pid, c.query.id),
     'GET /api/history/battles': (tx, c) => combat.history(tx, c.pid),
     'GET /api/achievements': (tx, c) => ach.list(tx, content, c.pid),
-    'GET /api/leaderboard': async (tx) => (await tx.q('SELECT id, name, level, rating, power FROM players WHERE hero_created AND id>0 ORDER BY rating DESC, id ASC LIMIT 50')).map((r, i) => ({ rank: i + 1, ...r })),
+    'GET /api/leaderboard': async (tx) => (await tx.q('SELECT id, COALESCE(nick,name) AS name, level, rating, power FROM players WHERE hero_created AND id>0 ORDER BY rating DESC, id ASC LIMIT 50')).map((r, i) => ({ rank: i + 1, ...r })),
     'GET /api/market': (tx, c) => market.search(tx, content, c.query, c.pid),
     'POST /api/market/list': (tx, c) => market.list(tx, content, c.pid, str(c.body.itemId, 'itemId'), int(c.body.price, 'price'), c.now),
     'POST /api/market/cancel': async (tx, c) => { await market.cancel(tx, content, c.pid, int(c.body.listingId, 'listingId')); return { ok: true }; },

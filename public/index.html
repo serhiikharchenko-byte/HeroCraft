@@ -256,6 +256,7 @@
       </div>
       <div id="tab-face" hidden></div>
       <div id="tab-hair" hidden></div>
+      <div id="nickBox" hidden style="margin-top:12px"><input id="nickIn" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Ник героя (3–16 символов)" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:2px solid var(--edge);font:16px var(--fnt);background:#fffdf5"><div id="nickMsg" style="min-height:18px;font-size:13px;margin-top:4px;color:#a33"></div></div>
       <div class="row" style="margin-top:12px"><button id="btnRandomHero">🎲 Случайно</button><button class="primary" id="btnDone">Готово →</button></div>
     </div>
 
@@ -284,6 +285,7 @@
     <div id="stage"></div>
     <div id="inv">
       <div class="inv-top"><button id="invClose">←</button><b>Персонаж</b><span class="pw">БМ 🔥 <i id="invPow" style="font-style:normal">0</i></span></div>
+      <div id="invWho" style="text-align:center;font-size:13px;opacity:.8;margin-top:-4px"></div>
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
       <div class="inv-stats" id="invStats"></div>
       <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div></div>
@@ -838,6 +840,7 @@ function renderInv() {
   if (!srv) return;
   $('btnReset').hidden = !srv.canReset;
   $('invPow').textContent = srv.player.power;
+  $('invWho').textContent = srv.player.name + (srv.player.tgName ? '  ·  Telegram: ' + srv.player.tgName : '');
   const mk = (list, box) => { box.innerHTML = ''; for (const [slot, label, ic] of list) {
     const it = invOf(slot), b = document.createElement('button'); b.className = 'eq' + (it ? ' full' : '') + (invSlot === slot ? ' sel' : '');
     b.style.borderColor = it ? gcol(it.grade) : '';
@@ -1271,7 +1274,7 @@ $('btnBattle').onclick = enterBattle;
 window.__battle = { start: startBattle, fighters: () => fighters, strike };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
-function setMode(m) { document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }
+function setMode(m) { $('nickBox').hidden = !(srv && !srv.player.heroCreated); document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }
 function randomAppearance() {
   if (!manifest) return;
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -1281,15 +1284,33 @@ function randomAppearance() {
   buildAppearanceUI(); applyTints(); refreshLayers();
 }
 $('btnRandomHero').onclick = randomAppearance;
-$('btnDone').onclick = () => { saveHero(); setMode('game'); document.body.classList.remove('dev'); status(''); };
+$('btnDone').onclick = async () => {
+  if (srv && !srv.player.heroCreated) {
+    const e = nickLocal($('nickIn').value); if (e) { $('nickMsg').style.color = '#a33'; $('nickMsg').textContent = e; $('nickIn').focus(); return; }
+    const r = await api('POST', '/api/hero/create', heroJson());
+    if (!r.ok) { $('nickMsg').style.color = '#a33'; $('nickMsg').textContent = r.message || 'Не удалось создать героя'; $('nickIn').focus(); return; }
+    srv = r.data; srv.__t = Date.now(); tgUser = { name: srv.player.name }; serverHero = srv.hero; await applyHero(srv.hero); renderHud();
+    setMode('game'); document.body.classList.remove('dev'); status(''); return;
+  }
+  saveHero(); setMode('game'); document.body.classList.remove('dev'); status(''); };
 $('btnEditHero').onclick = () => { setMode('create'); };
 $('btnDev').onclick = () => document.body.classList.toggle('dev');
 
 // ------------------------------------------------------------------ hero save / load (for the game: inventory, battles…)
+// nickname (server mode, at creation): same rules as the server; the server stays authoritative (filter, uniqueness)
+const NICK_RE = /^[A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9]+(?:[ _-][A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9]+)*$/;
+function nickLocal(v) { v = v.trim().replace(/\s+/g, ' '); if (v.length < 3) return 'От 3 символов'; if (!NICK_RE.test(v)) return 'Только буквы, цифры и _ - без @, ссылок и эмодзи'; return ''; }
+let nickTimer = 0;
+$('nickIn').oninput = () => {
+  const v = $('nickIn').value, m = $('nickMsg'); clearTimeout(nickTimer); m.style.color = '#a33';
+  const e = v ? nickLocal(v) : ''; m.textContent = e; if (e || !v) return;
+  nickTimer = setTimeout(async () => { const r = await api('GET', '/api/nick/check?nick=' + encodeURIComponent(v)); if ($('nickIn').value !== v) return; const d = r.data; if (r.ok && d && d.ok) { m.style.color = '#2a7a2a'; m.textContent = '✓ Ник свободен'; } else m.textContent = (d && d.message) || r.message || ''; }, 350);
+};
 function heroJson() {
   const items = {}; for (const k of Object.keys(selected)) if (selected[k]) items[k] = selected[k];
   const o = { v: 2, cls: heroClass, body: manifest ? manifest.bodyType : null, skin: skinColor, colors: { ...slotColors }, items };
   if (Object.keys(bodySliders).length) o.sliders = JSON.parse(JSON.stringify(bodySliders));
+  if (srv && !srv.player.heroCreated) o.nick = $('nickIn').value.trim().replace(/\s+/g, ' ');
   return o;
 }
 async function applyHero(h) {

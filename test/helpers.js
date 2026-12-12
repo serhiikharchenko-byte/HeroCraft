@@ -16,5 +16,6 @@ async function boot() {
   }
   return { content, db, call, close: async () => { server.close(); await db.close(); } };
 }
-const HERO = (cls = 'guardian', body = 'Male') => ({ body, cls, skin: '#e0a97e', colors: { hair: '#4a2c17' }, items: { hair: '00', eyes: '00', armor: 'HACK_ARMOR' } });
+let nickN = 0;
+const HERO = (cls = 'guardian', body = 'Male') => ({ nick: 'Hero' + (++nickN) + 'x', body, cls, skin: '#e0a97e', colors: { hair: '#4a2c17' }, items: { hair: '00', eyes: '00', armor: 'HACK_ARMOR' } });
 module.exports = { boot, HERO };

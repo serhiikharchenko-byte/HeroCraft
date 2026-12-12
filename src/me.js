@@ -21,7 +21,7 @@ async function getMe(tx, content, pid, now) {
   const cur = players.energyNow(content, p, now), e = content.economy.energy;
   const next = cur >= e.max ? 0 : e.regenSec - Math.floor(((now - p.energy_at) / 1000) % e.regenSec);
   return {
-    player: { id: p.id, name: p.name, level: p.level, exp: p.exp, expNeed: expNeed(content, p.level), rating: p.rating, power: c.power, cls: p.cls, heroCreated: p.hero_created, premium: players.isPremium(p, now) },
+    player: { id: p.id, name: p.nick || p.name, tgName: p.name, level: p.level, exp: p.exp, expNeed: expNeed(content, p.level), rating: p.rating, power: c.power, cls: p.cls, heroCreated: p.hero_created, premium: players.isPremium(p, now) },
     balances: await economy.balances(tx, pid), stats: c.stats, hero: c.appearance, bodyType: (p.hero || {}).body,
     energy: { cur, max: e.max, regenSec: e.regenSec, nextIn: next, costs: { pve: e.pve, arena: e.arena } },
     inventory: inv, perks: { owned, slots, slotCount: content.economy.perkSlotsBase + (players.isPremium(p, now) ? content.economy.premium.perkSlots : 0), all: content.perks },

@@ -23,8 +23,11 @@ async function create(tx, content, pid, input, allowed, now) {
     if (ok && !(ok[slot] && ok[slot].has(id))) continue;                  // not an appearance slot / not in the export: ignored (equipment is NEVER taken from the client)
     app[slot] = id;
   }
+  const nick = require('./nick');
+  const nickName = nick.clean(input.nick).nick;                          // validated before anything is written
   const hero = { body: input.body, skin: input.skin, colors, items: app };
   const sl = normalizeSliders(content, input.sliders, 'player'); if (Object.keys(sl).length) hero.sliders = sl;
+  await nick.claim(tx, pid, nickName);
   await tx.q('UPDATE players SET hero=$1, cls=$2, hero_created=true WHERE id=$3', [JSON.stringify(hero), input.cls, pid]);
   const c = content.classes[input.cls];
   const starter = [c.mainhand === 'two' ? 'greatsword_ng' : 'sword_ng'];
@@ -41,7 +44,7 @@ async function reset(tx, content, pid) {
   await tx.q("DELETE FROM market_listings WHERE seller_id=$1 AND status='active'", [pid]);
   for (const t of ['equipped', 'perk_owned', 'perk_slots', 'boss_progress', 'achievements', 'balances', 'ledger', 'reward_grants', 'battles']) await tx.q(`DELETE FROM ${t} WHERE player_id=$1`, [pid]);
   await tx.q('DELETE FROM items WHERE owner_id=$1', [pid]);
-  await tx.q('UPDATE players SET cls=NULL, hero=NULL, hero_created=false, level=1, exp=0, rating=$2, power=0, energy=$3, energy_at=$4, collect_at=$4 WHERE id=$1',
+  await tx.q('UPDATE players SET nick=NULL, nick_key=NULL, cls=NULL, hero=NULL, hero_created=false, level=1, exp=0, rating=$2, power=0, energy=$3, energy_at=$4, collect_at=$4 WHERE id=$1',
     [pid, content.economy.arena.startRating, content.economy.energy.start, Date.now()]);
 }
 module.exports = { create, reset, appearanceFromManifests };

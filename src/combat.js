@@ -22,7 +22,7 @@ async function loadCombatant(tx, content, pid) {
   const rows = await items.equippedRows(tx, pid);
   const perks = (await tx.q('SELECT perk_id FROM perk_slots WHERE player_id=$1', [pid])).map(r => r.perk_id);
   const stats = computeStats(content, { level: p.level, cls: p.cls, itemStats: rows.map(r => r.stats), perks });
-  return { id: pid, name: p.name, level: p.level, cls: p.cls, stats, power: power(content, stats), appearance: visualOf(content, { ...(p.hero || {}), cls: p.cls }, rows) };
+  return { id: pid, name: p.nick || p.name, level: p.level, cls: p.cls, stats, power: power(content, stats), appearance: visualOf(content, { ...(p.hero || {}), cls: p.cls }, rows) };
 }
 async function refreshPower(tx, content, pid) {
   const c = await loadCombatant(tx, content, pid);
@@ -91,7 +91,7 @@ function readToken(token, pid, now) {
 }
 async function opponents(tx, content, pid, now) {
   const a = content.economy.arena, me = await loadCombatant(tx, content, pid), w = Math.max(10, Math.round(me.power * a.window));
-  const real = await tx.q(`SELECT id, name, level, rating, power FROM players WHERE hero_created AND id<>$1 AND id>0 AND power BETWEEN $2 AND $3 ORDER BY abs(rating - $4) LIMIT $5`,
+  const real = await tx.q(`SELECT id, COALESCE(nick,name) AS name, level, rating, power FROM players WHERE hero_created AND id<>$1 AND id>0 AND power BETWEEN $2 AND $3 ORDER BY abs(rating - $4) LIMIT $5`,
     [pid, me.power - w, me.power + w, (await tx.q('SELECT rating FROM players WHERE id=$1', [pid]))[0].rating, a.opponents]);
   const list = real.map(r => ({ token: signToken(pid, r.id, now + 600000), name: r.name, level: r.level, power: r.power, rating: r.rating, bot: false }));
   const myRating = (await tx.q('SELECT rating FROM players WHERE id=$1', [pid]))[0].rating;
