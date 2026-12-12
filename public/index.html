@@ -1865,7 +1865,7 @@ class RigFighter {
     const bi = bodies.findIndex(b => b.rig && b.manifest.bodyType === this.hero.body); this.body = bodies[bi < 0 ? bodies.findIndex(b => b.rig) : bi]; this.A = this.body.rig;
     this.caster = this.hero.style === 'caster'; this.magic = /^#[0-9a-f]{6}$/i.test(this.hero.magic || '') ? parseInt(this.hero.magic.slice(1), 16) : 0x8a5cff;   // enemy mages cast from range
     this.size = this.hero.scale > 0 ? this.hero.scale : 1;           // enemies / bosses may be bigger or smaller than a hero
-    this.rh = await Rig.RigHero.create(this.A, { items: this.hero.items || {}, skin: this.hero.skin, colors: this.hero.colors, itemColors: this.hero.itemColors, sliders: this.hero.sliders, scale: this.size });
+    const fl = faceFill(this.hero, this.name); this.rh = await Rig.RigHero.create(this.A, { items: fl.items, skin: this.hero.skin, colors: fl.colors, itemColors: this.hero.itemColors, sliders: this.hero.sliders, scale: this.size });
     const idle = this.idleName(); await this.rh.load(idle); await this.rh.play(idle); this.rh.ground(); this.rh.t = Math.random() * (this.rh.track.length || 1);        // fighters do not breathe in sync
     await Promise.all(this.combatClips().map(n => this.rh.load(n)));            // fetch + parse every clip the fight will use now, not in the middle of a swing
     this.root = new PIXI.Container(); this.view = this.rh.root; this.root.addChild(this.view);
@@ -1906,6 +1906,17 @@ class RigFighter {
   tick(dt) { if (performance.now() < hitStopUntil) return; this.rh.tick(dt * spd()); }
   flash(ms) { this.flt.matrix = [1, 0, 0, 0, .22, 0, .72, 0, 0, 0, 0, 0, .72, 0, 0, 0, 0, 0, 1, 0]; this.root.filters = [this.flt]; setTimeout(() => { this.root.filters = null; }, ms); }
   destroyBake() { try { this.rh.destroy(); } catch (e) { } }
+}
+// enemies and bots are defined with a hair and eyes at most: give them a proper face (nose, mouth, brows, ears) and sensible colours, stable per name
+function faceFill(h, name) {
+  let k = 7; for (const c of String(name || '')) k = (k * 31 + c.charCodeAt(0)) >>> 0;
+  const pk = (arr, o) => arr[(k + o * 7919) % arr.length], items = { ...(h.items || {}) }, colors = { ...(h.colors || {}) };
+  const ids = n => Array.from({ length: n }, (_, i) => String(i).padStart(2, '0'));
+  if (!items.eyes) items.eyes = pk(ids(8), 1); if (items.eyebrow == null) items.eyebrow = pk(ids(8), 2); if (items.mouth == null) items.mouth = pk(ids(6), 3);
+  if (items.nose == null) items.nose = pk(ids(6), 4); if (items.ear == null) items.ear = pk(ids(3), 5);
+  if (!colors.hair) colors.hair = pk(['#2b1a10', '#4a2c17', '#1b1b1f', '#6b4a2b', '#7a7a80'], 6);
+  if (!colors.eyebrow) colors.eyebrow = colors.hair; if (!colors.eyes) colors.eyes = pk(['#3b5bdb', '#2f8f4e', '#8a5a2b', '#b3392e', '#d9a21f'], 8);
+  return { items, colors };
 }
 const newFighter = (hero, mirror, name) => new RigFighter(hero, mirror, name);
 
