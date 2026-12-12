@@ -341,12 +341,13 @@
         <div class="pcard"><span class="av" id="btAv1">В</span><div class="pc-main"><b id="btName1">Вы</b><div class="hp"><i id="btHp1"></i><em id="btHpT1"></em></div></div><div class="pow">🔥 БМ <b id="btPow1">0</b></div></div>
         <div class="pcard right"><div class="pc-main"><b id="btName2">Противник</b><div class="hp"><i id="btHp2"></i><em id="btHpT2"></em></div></div><span class="av" id="btAv2">П</span><div class="pow">БМ <b id="btPow2">0</b> 🔥</div></div>
       </div>
-      <div class="bt-bottom"><button class="primary" id="btAtk">⚔️ Атака</button><button id="btSpeed" title="скорость боя">×1</button><button id="btFlee">Сбежать</button></div>
+      <div class="bt-bottom"><button class="primary" id="btAtk">⚔️ Атака</button><button id="btSpeed" title="скорость боя">×1</button><button id="btMute" title="звук" style="flex:none;width:54px">🔊</button><button id="btFlee">Сбежать</button></div>
       <div id="btResult" hidden><div class="card"><h2 id="btResTitle"></h2><div id="btResText"></div><div class="row"><button class="primary" id="btAgain">Ещё бой</button><button id="btInv" hidden>🎒 В инвентарь</button><button id="btHome">Продолжить</button></div></div></div>
       <div id="btLoading">Ищем соперника…</div>
     </div>
     <div id="sheetBar"><button id="btnSheetClose">← Назад</button></div>
     <button id="btnDev" title="Служебная панель">⚙</button>
+    <div id="fpsBox" hidden style="position:fixed;left:4px;top:4px;z-index:99;font:11px/1.25 monospace;color:#9f9;background:#000a;padding:3px 6px;border-radius:6px;pointer-events:none;white-space:pre"></div>
     <div id="hud">—</div>
     <div id="status"></div>
   </div>
@@ -1087,6 +1088,86 @@ function floatText(f, txt, crit) {                 // синяя «звезда�
   c.position.set(f.baseX + f.dx, top); bfx.addChild(c);
   const y0 = c.y; tween(900, p => { c.y = y0 - 40 * p; c.scale.set(p < .15 ? .6 + p * 2.7 : 1); c.alpha = p < .7 ? 1 : 1 - (p - .7) / .3; }).then(() => { bfx.removeChild(c); c.destroy({ children: true }); });
 }
+
+// ---- sound: synthesised with WebAudio (no files to download); starts after the first tap (browsers / Telegram block audio before a gesture)
+const Sfx = (() => {
+  let ctx = null, master = null, nbuf = null, muted = false;
+  try { muted = localStorage.getItem('hc_mute') === '1'; } catch (e) { }
+  function unlock() {
+    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = .55; master.connect(ctx.destination); const n = ctx.sampleRate * .5 | 0; nbuf = ctx.createBuffer(1, n, ctx.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; } catch (e) { ctx = null; } }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+  }
+  const ok = () => ctx && !muted && ctx.state === 'running';
+  function tone(type, f0, f1, dur, vol, at) {
+    const t = ctx.currentTime + (at || 0), o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+  }
+  function noise(ftype, f0, f1, dur, vol, at, q) {
+    const t = ctx.currentTime + (at || 0), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nbuf; f.type = ftype; f.Q.value = q || 1;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02);
+  }
+  const j = () => 1 + (Math.random() - .5) * .12;               // a little random pitch so repeated hits do not sound identical
+  return {
+    unlock, get muted() { return muted; },
+    toggle() { muted = !muted; try { localStorage.setItem('hc_mute', muted ? '1' : '0'); } catch (e) { } return muted; },
+    whoosh(heavy) { if (!ok()) return; noise('bandpass', 500 * j(), heavy ? 900 : 2200, heavy ? .26 : .17, heavy ? .35 : .28, 0, 1.2); },
+    step() { if (!ok()) return; noise('lowpass', 500 * j(), 120, .07, .18, 0, .7); },
+    hit(power) { if (!ok()) return; const p = power || 1; tone('sine', 170 * j(), 48, .14 + .05 * p, .7); noise('highpass', 2500, 900, .09, .35 * p, 0, .6); noise('bandpass', 900, 300, .1, .25, 0); },
+    crit() { if (!ok()) return; this.hit(1.5); tone('triangle', 880, 1480, .22, .25, .02); tone('triangle', 1320, 1980, .18, .12, .06); },
+    miss() { if (!ok()) return; noise('bandpass', 1800, 700, .12, .18, 0, 2); },
+    die() { if (!ok()) return; tone('sawtooth', 260, 50, .6, .25); noise('lowpass', 900, 100, .5, .3, .05); },
+    win() { if (!ok()) return; [523, 659, 784, 1047].forEach((f, i) => { tone('triangle', f, f, .26, .32, i * .11); tone('square', f * 2, f * 2, .2, .06, i * .11); }); },
+    lose() { if (!ok()) return; [392, 330, 262, 196].forEach((f, i) => tone('triangle', f, f * .98, .34, .3, i * .16)); },
+    click() { if (!ok()) return; tone('square', 660, 440, .05, .12); }
+  };
+})();
+document.addEventListener('pointerdown', () => Sfx.unlock(), { capture: true });
+const syncMute = () => { $('btMute').textContent = Sfx.muted ? '🔇' : '🔊'; };
+$('btMute').onclick = () => { Sfx.toggle(); syncMute(); Sfx.click(); }; syncMute();
+
+// ---- hidden fps meter: ?fps in the address, or tap the player's name 5 times. Shows fps, worst frame, renderer type, scene objects
+(() => {
+  const box = $('fpsBox'); let on = false, acc = 0, n = 0, worst = 0; const frames = [];
+  const set = v => { on = v; box.hidden = !v; try { localStorage.setItem('hc_fps', v ? '1' : '0'); } catch (e) { } };
+  try { if (/[?&]fps\b/.test(location.search) || localStorage.getItem('hc_fps') === '1') set(true); } catch (e) { }
+  let taps = [], nm = $('hdName'); nm.addEventListener('click', () => { const t = performance.now(); taps = taps.filter(x => t - x < 2000); taps.push(t); if (taps.length >= 5) { taps = []; set(!on); toast(on ? 'FPS: вкл' : 'FPS: выкл'); } });
+  app.ticker.add(() => {
+    if (!on) return; const d = app.ticker.deltaMS; acc += d; n++; if (d > worst) worst = d; frames.push(d);
+    if (acc >= 1000) { frames.sort((a, b) => a - b); const p95 = frames[Math.floor(frames.length * .95)] || 0;
+      box.textContent = Math.round(n * 1000 / acc) + ' fps  worst ' + Math.round(worst) + ' ms  p95 ' + Math.round(p95) + ' ms\n' + (app.renderer.type === 1 ? 'WebGL' : 'canvas') + ' ×' + app.renderer.resolution + '  ' + (battleOn ? 'battle' : 'home') + (battleSpeed !== 1 ? ' ×' + battleSpeed : '');
+      acc = 0; n = 0; worst = 0; frames.length = 0; }
+  });
+})();
+
+// ---- weapon trail: the blade tip is sampled every frame while a strike is swung and drawn as a fading, tapering ribbon
+const trailG = new PIXI.Graphics(); bfx.addChild(trailG);
+const trails = new Map();                                       // fighter -> { pts: [{x,y,t}], on, col }
+function trailStart(f, col) { trails.set(f, { pts: [], on: true, col: col || 0xdfeaff }); }
+function trailStop(f) { const t = trails.get(f); if (t) t.on = false; }
+function tipOf(f) {
+  const rh = f.rh; if (!rh) return null; let best = null;
+  for (const o of rh.objs) { const rd = rh.A.meta.renderers[o.__rid]; if (!rd || rd.slot !== 'mainhand' || !o.visible || o.__mesh) continue; best = o; break; }
+  if (!best) return null;
+  const tx = best.texture, w = tx.orig.width, h = tx.orig.height, ax = best.anchor.x, ay = best.anchor.y;     // sprite space: origin at the anchor (the grip)
+  let lx, ly;
+  if (h >= w) { lx = (0.5 - ax) * w; ly = Math.abs(-ay * h) > Math.abs((1 - ay) * h) ? -ay * h : (1 - ay) * h; }
+  else { ly = (0.5 - ay) * h; lx = Math.abs(-ax * w) > Math.abs((1 - ax) * w) ? -ax * w : (1 - ax) * w; }
+  const g = best.toGlobal(new PIXI.Point(lx * 0.92, ly * 0.92)); return { x: g.x, y: g.y };       // 92%: just inside the tip
+}
+app.ticker.add(() => {
+  if (!battleOn) { if (trails.size) { trails.clear(); trailG.clear(); } return; }
+  const now = performance.now(); trailG.clear();
+  for (const [f, t] of trails) {
+    if (t.on) { const g = tipOf(f); if (g) { const l = bfx.toLocal(new PIXI.Point(g.x, g.y)); t.pts.push({ x: l.x, y: l.y, t: now }); } }
+    while (t.pts.length && now - t.pts[0].t > 260) t.pts.shift();
+    if (!t.pts.length && !t.on) { trails.delete(f); continue; }
+    for (let i = 1; i < t.pts.length; i++) {
+      const a = t.pts[i - 1], b = t.pts[i], age = 1 - (now - b.t) / 260, w = 2 + 9 * (i / t.pts.length) * age;
+      trailG.lineStyle(w, t.col, Math.max(0, age) * .75).moveTo(a.x, a.y).lineTo(b.x, b.y);
+    }
+  }
+});
 // ---- боевая хореография: подбежал -> удар(ы) по экипировке -> реакция защитника (отброс по силе удара) -> отскок назад
 let hitStopUntil = 0;
 const easeOut = p => 1 - (1 - p) * (1 - p);
@@ -1140,6 +1221,8 @@ async function reactHit(a, d, dir, o) {
   shakeWorld(crit ? 16 : kill ? 18 : kind === 'two' ? 9 : 4, crit || kill ? 300 : 220);
   if (crit || kill) camPunch(kill ? 0.09 : 0.055, kill ? 520 : 340, hx, hy);
   if (kill) slowMo(0.3, 650);
+  if (crit) Sfx.crit(); else Sfx.hit(kill || kind === 'two' ? 1.4 : 1);
+  if (crit && a.rh) a.rh.emote('Attack', 900);
   tween(170, p => squash(d, -Math.sin(p * Math.PI) * (big ? 1.4 : .8))).then(() => squash(d, 0));      // the defender is squashed by the blow
   if (kill) startDeath(d);                       // the loser starts falling at the moment of the blow, not after the winner has walked back
   const hn = d.hitName(); if (hn && !kill) d.loadAnim(hn).then(() => { if (d.hp > 0) d.play(hn, true); });
@@ -1151,6 +1234,7 @@ async function reactHit(a, d, dir, o) {
   if (last) { await sleep(150); await tween(380, p => { const e = easeOut(p); d.dx = (x0 + dir * dist) * (1 - e); d.root.x = d.baseX + d.dx; d.root.rotation = tilt * (1 - e); }); d.dx = 0; d.root.x = d.baseX; d.root.rotation = 0; }
 }
 async function dodge(d, dir) {                    // промах: защитник отскакивает/уклоняется (со щитом — блок)
+  Sfx.miss();
   floatText(d, 'Мимо', false);
   const bl = d.blockName && d.blockName(); if (bl && d.loadout().off === 'shield') { await d.loadAnim(bl); d.play(bl, true); }
   const x0 = d.dx; await tween(140, p => { d.dx = x0 + dir * 34 * easeOut(p); d.root.x = d.baseX + d.dx; d.root.rotation = dir * (d.mirror ? -1 : 1) * .1 * p; });
@@ -1175,7 +1259,7 @@ async function strike(a, d, ev) {                      // a подбегает, 
   // 1) подбежать
   if (walk) { await a.loadAnim(walk); a.play(walk); }
   if (!caster) { let nd = 0; dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 3, 1);
-    await tween(Math.max(260, Math.min(520, Math.abs(goal) * 1.6)), p => { a.dx = goal * easeOut(p); a.root.x = a.baseX + a.dx; if (p * 5 > nd + 1) { nd++; dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 1, .8); } });
+    await tween(Math.max(260, Math.min(520, Math.abs(goal) * 1.6)), p => { a.dx = goal * easeOut(p); a.root.x = a.baseX + a.dx; if (p * 5 > nd + 1) { nd++; Sfx.step(); dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 1, .8); } });
     dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 4, 1.1); }
   // 2) удар(ы): момент попадания — в середине клипа
   const hits = combo ? 2 : 1, reacts = [];
@@ -1185,6 +1269,7 @@ async function strike(a, d, ev) {                      // a подбегает, 
     let ms = atk ? clipMs(atk) : 450; if (kind === 'two') ms *= 1.25;           // двуручное: долгий замах
     if (atk) { await a.loadAnim(atk); a.play(atk, true); }
     if (a.rh) a.rh.emote('Attack', 600);
+    Sfx.whoosh(kind === 'two'); trailStart(a, crit ? 0xffb347 : 0xdfeaff);
     const impactAt = kind === 'two' ? .62 : .5; let done = false;
     const part = combo ? (last ? dmg - Math.floor(dmg * .45) : Math.floor(dmg * .45)) : dmg;
     await tween(ms, p => {
@@ -1208,7 +1293,7 @@ async function strike(a, d, ev) {                      // a подбегает, 
       }
     });
   }
-  a.root.rotation = 0; squash(a, 0);
+  a.root.rotation = 0; squash(a, 0); trailStop(a);
   await Promise.all(reacts);
   // 3) отскок назад к своему месту (прыжок дугой)
   const back = !caster && a.backName && a.backName(); a.play(a.idleName()); await sleep(90);
@@ -1220,7 +1305,7 @@ async function strike(a, d, ev) {                      // a подбегает, 
 }
 const deathMs = (f, dn) => { const an = f.m.animations.find(x => x.name === dn); return an ? an.frames / (an.fps || 12) * 1000 : 600; };
 function startDeath(f) {
-  const dn = f.deathName(); if (!dn || f.dying) return;
+  const dn = f.deathName(); if (!dn || f.dying) return; Sfx.die();
   f.dying = performance.now(); f.dyingP = f.loadAnim(dn).then(() => f.play(dn, true, true));
 }
 async function dieAnim(f) {
@@ -1238,7 +1323,7 @@ async function attackTurn() {
   busy = false; $('btAtk').disabled = false;
 }
 function endBattle(win) {
-  busy = true;
+  busy = true; (win ? Sfx.win : Sfx.lose).call(Sfx);
   if (win) { hs.cups += BATTLE.rewardCups; saveHs(); }
   $('btResTitle').textContent = win ? 'Победа!' : 'Поражение'; $('btResTitle').className = win ? 'win' : 'lose';
   $('btResText').innerHTML = win ? '<div>Ваша награда</div><span class="rw">🏆 +' + BATTLE.rewardCups + '</span>' : '<div>Попробуйте ещё раз</div>';
@@ -1278,6 +1363,7 @@ async function showBattle(B) {
   setHp(0); setHp(1); layoutBattle(); $('btLoading').hidden = true;
   for (const ev of B.log) { if (token !== battleToken) return null; await strike(fighters[ev.a], fighters[1 - ev.a], ev); await sleep(350); }
   const win = B.winner === 0; await dieAnim(fighters[win ? 1 : 0]);
+  (win ? Sfx.win : Sfx.lose).call(Sfx); const w = fighters[win ? 0 : 1]; if (w && w.rh) w.rh.emote('Talk', 1400);
   return win;
 }
 let replayId = null;                                   // set while a saved battle is being replayed
@@ -1327,7 +1413,7 @@ $('btAgain').onclick = () => replayId ? replayBattle(replayId) : enterBattle();
 $('btSpeed').textContent = '×' + battleSpeed;
 $('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
 $('btnBattle').onclick = enterBattle;
-window.__battle = { start: startBattle, fighters: () => fighters, strike };
+window.__battle = { start: startBattle, fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
 function setMode(m) { $('nickBox').hidden = !(srv && !srv.player.heroCreated); document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }
