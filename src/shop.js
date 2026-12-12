@@ -1,0 +1,51 @@
+// Shop: packs, arena tokens, clan (empty for now) and the regular coin shop. Content = src/content/shop.json.
+const { GameError } = require('./errors');
+const economy = require('./economy');
+const players = require('./players');
+const { weighted } = require('./rng');
+
+const DAY = 86400000;
+const periodStart = (per, now) => per === 'week' ? Math.floor((now / DAY + 4) / 7) * 7 * DAY - 4 * DAY : Math.floor(now / DAY) * DAY;      // UTC day / ISO-like week (Monday)
+function findOffer(content, id) { for (const s of content.shop.sections) for (const o of s.offers) if (o.id === id) return { offer: o, section: s }; return null; }
+async function used(tx, pid, o, now) {
+  if (!o.limit) return 0;
+  return (await tx.q('SELECT count(*)::int AS n FROM shop_buys WHERE player_id=$1 AND offer_id=$2 AND ts >= $3', [pid, o.id, periodStart(o.limit.per, now)]))[0].n;
+}
+const oddsOf = (content, it) => { const sum = Object.values(it.grades).reduce((a, b) => a + b, 0); return Object.fromEntries(Object.entries(it.grades).filter(([g]) => content.order.includes(g)).map(([g, w]) => [g, Math.round(w / sum * 100)])); };
+async function list(tx, content, pid, now) {
+  const out = [];
+  for (const s of content.shop.sections) {
+    const offers = [];
+    for (const o of s.offers) {
+      const n = await used(tx, pid, o, now);
+      offers.push({ id: o.id, name: o.name, desc: o.desc || '', icon: o.icon || '📦', price: o.price, give: o.give || null, energy: o.energy || 0,
+        pack: o.pack ? o.pack.items.map(it => oddsOf(content, it)) : null, limit: o.limit ? { per: o.limit.per, n: o.limit.n, left: Math.max(0, o.limit.n - n) } : null });
+    }
+    out.push({ id: s.id, name: s.name, currency: s.currency || null, offers });
+  }
+  return { sections: out };
+}
+async function addEnergy(tx, content, pid, n, now) {
+  const p = await players.lock(tx, pid), e = content.economy.energy, cur = players.energyNow(content, p, now);
+  if (cur >= e.max) throw new GameError('energy_full', 'Энергия уже полная', 409);
+  const next = Math.min(e.max, cur + n), gained = Math.floor((now - p.energy_at) / 1000 / e.regenSec), at = next >= e.max ? now : p.energy_at + Math.max(0, gained) * e.regenSec * 1000;
+  await tx.q('UPDATE players SET energy=$1, energy_at=$2 WHERE id=$3', [next, at, pid]);
+}
+async function buy(tx, content, pid, offerId, now) {
+  const f = findOffer(content, offerId); if (!f) throw new GameError('no_offer', 'Такого товара нет', 404);
+  const { offer: o } = f, p = await players.lock(tx, pid); if (!p.hero_created) throw new GameError('no_hero', 'Сначала создайте героя', 409);
+  if (o.limit && await used(tx, pid, o, now) >= o.limit.n) throw new GameError('limit', 'Лимит покупок исчерпан', 409);
+  if (o.energy && players.energyNow(content, p, now) >= content.economy.energy.max) throw new GameError('energy_full', 'Энергия уже полная', 409);
+  const buyId = (await tx.q('INSERT INTO shop_buys (player_id,offer_id,ts) VALUES ($1,$2,$3) RETURNING id', [pid, o.id, now]))[0].id;
+  const [cur, amt] = Object.entries(o.price)[0];
+  await economy.debit(tx, pid, cur, amt, 'shop', 'buy', buyId, now);
+  const gained = { items: [], give: {}, energy: 0 };
+  if (o.give) for (const [k, v] of Object.entries(o.give)) { await economy.credit(tx, pid, k, v, 'shop_give', 'buy', buyId + ':' + k, now); gained.give[k] = v; }
+  if (o.energy) { await addEnergy(tx, content, pid, o.energy, now); gained.energy = o.energy; }
+  if (o.pack) {
+    const bundle = { items: o.pack.items.map(it => ({ grade: weighted(it.grades), cls: p.cls })) };
+    const g = await require('./grants').grant(tx, content, pid, 'shop:' + buyId, bundle, now); gained.items = g.applied.items;
+  }
+  return { offer: o.id, gained, left: o.limit ? o.limit.n - (await used(tx, pid, o, now)) : null };
+}
+module.exports = { list, buy };

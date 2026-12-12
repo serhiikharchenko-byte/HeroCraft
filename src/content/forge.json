@@ -1,0 +1,7 @@
+{
+  "_doc": "Blacksmith. enhance: +1..maxPlus, each + adds pctPerPlus % to all item stats; cost = baseCost[grade] * growth^plus coins; chance[plus] = success chance of going from +plus to +plus+1 (a failure only costs the coins). merge: N identical items (same template) -> 1 item of the next grade. salvage: coins = value * coinsPct%, plus paint parts by grade. reroll: new random bonus stats (grades with bonuses).",
+  "enhance": { "maxPlus": 10, "pctPerPlus": 4, "baseCost": { "NG": 120, "D": 400, "C": 1200, "B": 3500, "A": 9000, "S": 25000 }, "growth": 1.45, "chance": [1, 1, 1, 0.85, 0.7, 0.55, 0.45, 0.35, 0.25, 0.15] },
+  "merge": { "count": 3, "cost": { "NG": 150, "D": 600, "C": 2000, "B": 6000, "A": 15000 } },
+  "salvage": { "coinsPct": 45, "plusPct": 20, "parts": { "NG": 0, "D": 1, "C": 3, "B": 8, "A": 20, "S": 50 }, "max": 30 },
+  "reroll": { "cost": { "D": 500, "C": 1500, "B": 4000, "A": 10000, "S": 30000 } }
+}

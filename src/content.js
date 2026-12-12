@@ -8,7 +8,7 @@ function load(dir = path.join(__dirname, 'content')) {
   const read = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   const economy = read('economy.json'), gradesJson = read('grades.json'), classes = read('classes.json');
   const families = read('item_families.json').families, perks = read('perks.json').perks;
-  const dungeon = read('dungeon.json'), body = read('body.json'), stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
+  const dungeon = read('dungeon.json'), forge = read('forge.json'), shop = read('shop.json'), body = read('body.json'), stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
   const allOrder = gradesJson.order, grades = gradesJson.grades;
   // Only `active` grades are in the game for now (NG, D, C); B/A/S stay defined as future content: they never drop, never roll in rewards, and are hidden from the client's grade lists.
   const order = (gradesJson.active || allOrder).filter(g => grades[g]);
@@ -61,8 +61,12 @@ function load(dir = path.join(__dirname, 'content')) {
   const stat = new Set(['hp', 'attack', 'defense', 'speed', 'crit', 'dodge']);
   for (const t of Object.values(templates)) for (const k of Object.keys(t.stats)) if (!stat.has(k)) throw new Error(`item ${t.id}: unknown stat ${k}`);
 
-  const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perks, stages, achievements, body, dungeon])).digest('hex').slice(0, 10);
-  return { bonusPool: pool, dungeon, body, economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
+  for (const sec of shop.sections) for (const o of sec.offers) {                  // every offer must be buyable: known currency, real grades, positive prices
+    const cur = Object.keys(o.price || {}); if (cur.length !== 1 || !(o.price[cur[0]] > 0)) throw new Error(`shop ${o.id}: price must be one positive currency`);
+    for (const it of (o.pack && o.pack.items) || []) { live(it.grades); if (!Object.keys(it.grades).length) throw new Error(`shop ${o.id}: no active grades`); for (const g of Object.keys(it.grades)) if (!grades[g]) throw new Error(`shop ${o.id}: unknown grade ${g}`); }
+  }
+  const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perks, stages, achievements, body, dungeon, forge, shop])).digest('hex').slice(0, 10);
+  return { bonusPool: pool, dungeon, forge, shop, body, economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
     catalogueHas(tpl) { return !this.catalogue || require('./catalogue').has(this.catalogue, tpl); },
     catalogue: null,                                  // set by setCatalogue(): real exported variants per body / slot
     setCatalogue(manifests) { this.catalogue = require('./catalogue').build(manifests); },

@@ -123,7 +123,7 @@ async function arena(tx, content, pid, token, now) {
   const newRating = Math.max(0, p.rating + delta); delta = newRating - p.rating;
   await tx.q('UPDATE players SET rating=$1 WHERE id=$2', [newRating, pid]);
   await saveBattle(tx, content, { id, kind: 'arena', pid, opponent: opp, seed, snap, winner: res.winner, rounds: res.rounds, log: res.log, ratingDelta: delta, token, ts: now });
-  const g = await grant(tx, content, pid, 'battle:' + id, { coins: rollRange(win ? a.winCoins : a.loseCoins) }, now);
+  const g = await grant(tx, content, pid, 'battle:' + id, { coins: rollRange(win ? a.winCoins : a.loseCoins), tokens: rollRange(win ? a.winTokens : a.loseTokens) }, now);
   await tx.q('UPDATE battles SET rewards=$1 WHERE id=$2', [JSON.stringify(g.applied), id]);
   await ach.emit(tx, content, pid, 'battle', 1, now);
   if (win && !isBot) await ach.emit(tx, content, pid, 'arena_win', 1, now);

@@ -477,3 +477,56 @@ test('dungeon: a potion drunk in the middle of a live fight heals in the log, is
   assert.equal(fin.data.battle.id, f.data.battle.id); assert.equal(fin.data.battle.log.length, nl.length);
   assert.equal((await T.call(6401, 'POST', '/api/dungeon/finish')).error, 'no_fight');
 });
+
+test('shop: coin / gem purchases, packs mint items, limits, not enough money, arena tokens', async () => {
+  await mkHero(7001);
+  const fund = (cur, n) => T.db.tx(tx => economy.credit(tx, 7001, cur, n, 'test', 'fund', cur + Math.random(), 1));
+  const sh = await T.call(7001, 'GET', '/api/shop'); assert.equal(sh.ok, true, JSON.stringify(sh));
+  assert.deepEqual(sh.data.sections.map(s => s.id), ['packs', 'arena', 'clan', 'regular']); assert.equal(sh.data.sections[2].offers.length, 0);
+  assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_potion' })).error, 'insufficient_funds');
+  await fund('coins', 20000);
+  const inv0 = (await T.call(7001, 'GET', '/api/me')).data;
+  const p1 = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'pack_common' }); assert.equal(p1.ok, true, JSON.stringify(p1));
+  assert.equal(p1.data.gained.items.length, 1); assert.equal(p1.data.me.inventory.length, inv0.inventory.length + 1); assert.equal(p1.data.me.balances.coins, inv0.balances.coins - 400);
+  const s1 = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'pack_supply' }); assert.equal(s1.data.me.balances.potion, (inv0.balances.potion || 0) + 3);
+  for (let i = 0; i < 2; i++) { const rr = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_paint' }); assert.equal(rr.ok, true, JSON.stringify(rr)); }
+  const lim = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_paint' }); assert.equal(lim.error, 'limit');
+  assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'nope' })).status, 404);
+  await fund('gems', 100); const ep = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'pack_epic' }); assert.equal(ep.ok, true);
+  assert.equal(ep.data.gained.items.length, 3); assert.ok(ep.data.gained.items.some(i => i.grade === 'C'));
+  assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_potion' })).error, 'insufficient_funds');          // tokens only from the arena
+  await fund('tokens', 20); assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_potion' })).ok, true);
+  const en0 = (await T.call(7001, 'GET', '/api/me')).data.energy.cur, en = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_energy' });
+  assert.equal(en.ok, true, JSON.stringify(en)); assert.ok(en.data.me.energy.cur >= en0 + 29);
+});
+
+test('arena battles pay tokens', async () => {
+  await mkHero(7002); await T.db.q('UPDATE players SET energy=250, energy_at=$1 WHERE id=7002', [Date.now()]);
+  const ops = await T.call(7002, 'GET', '/api/arena'); if (!ops.ok) return;
+  const r = await T.call(7002, 'POST', '/api/battle/arena', { token: ops.data.opponents[0].token });
+  assert.equal(r.ok, true, JSON.stringify(r)); assert.ok(r.data.rewards.tokens >= 1);
+});
+
+test('blacksmith: enhance, merge three identical items, salvage, reroll', async () => {
+  await mkHero(7003);
+  await T.db.tx(tx => economy.credit(tx, 7003, 'coins', 200000, 'test', 'fund', 'f' + Math.random(), 1));
+  const mintN = (tplId, n) => T.db.tx(async tx => { const out = []; for (let i = 0; i < n; i++) out.push((await items.mint(tx, T.content, 7003, T.content.templates[tplId], 'ft:' + tplId + Math.random(), 1)).id); return out; });
+  const [a] = await mintN('sword_ng', 1);
+  let up, tries = 0, plus = 0; while (plus < 3 && tries++ < 6) { up = await T.call(7003, 'POST', '/api/forge/upgrade', { itemId: a }); assert.equal(up.ok, true, JSON.stringify(up)); plus = up.data.item.plus; }
+  assert.equal(plus, 3);                                                                       // +1..+3 are guaranteed
+  assert.ok(up.data.item.liftPct >= 12); assert.ok(up.data.item.power > 0);
+  const raw = await T.db.q('SELECT plus FROM items WHERE id=$1', [a]); assert.equal(raw[0].plus, 3);
+  const three = await mintN('dagger_ng', 3), m = await T.call(7003, 'POST', '/api/forge/merge', { itemIds: three });
+  assert.equal(m.ok, true, JSON.stringify(m)); assert.equal(m.data.item.grade, 'D'); assert.equal(m.data.item.family, 'dagger');
+  assert.equal((await T.db.q('SELECT count(*)::int n FROM items WHERE id = ANY($1) AND owner_id=7003', [three]))[0].n, 0);       // burned
+  const mix = await mintN('sword_ng', 2), mix2 = await mintN('dagger_ng', 1);
+  assert.equal((await T.call(7003, 'POST', '/api/forge/merge', { itemIds: [...mix, ...mix2] })).error, 'not_same');
+  const rr = await T.call(7003, 'POST', '/api/forge/reroll', { itemId: m.data.item.id }); assert.equal(rr.ok, true, JSON.stringify(rr)); assert.equal(Object.keys(rr.data.item.bonus).length, 1);
+  assert.equal((await T.call(7003, 'POST', '/api/forge/reroll', { itemId: a })).error, 'no_bonus');
+  const before = (await T.call(7003, 'GET', '/api/me')).data.balances.coins;
+  const sv = await T.call(7003, 'POST', '/api/forge/salvage', { itemIds: [...mix, ...mix2] }); assert.equal(sv.ok, true, JSON.stringify(sv)); assert.ok(sv.data.coins > 0);
+  assert.equal(sv.data.me.balances.coins, before + sv.data.coins);
+  const eq = (await T.call(7003, 'GET', '/api/me')).data.inventory.find(i => i.equipped);
+  assert.equal((await T.call(7003, 'POST', '/api/forge/salvage', { itemIds: [eq.id] })).error, 'equipped');
+  assert.equal((await T.call(7001, 'POST', '/api/forge/upgrade', { itemId: a })).error, 'not_owner');
+});

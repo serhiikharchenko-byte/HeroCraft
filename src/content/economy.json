@@ -2,6 +2,7 @@
  "currencies": [
   "coins",
   "gems",
+  "tokens",
   "potion",
   "rage",
   "ward"
@@ -67,7 +68,15 @@
    5,
    10
   ],
-  "startRating": 1000
+  "startRating": 1000,
+  "winTokens": [
+   3,
+   5
+  ],
+  "loseTokens": [
+   1,
+   2
+  ]
  },
  "premium": {
   "perkSlots": 1

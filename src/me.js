@@ -28,7 +28,7 @@ async function getMe(tx, content, pid, now) {
     inventory: inv, perks: { owned, slots, slotCount: content.economy.perkSlotsBase + (players.isPremium(p, now) ? content.economy.premium.perkSlots : 0), all: content.perks },
     classes: content.classes, grades: content.grades, order: content.order,
     collect: collectInfo(content, p, await afk.beaten(tx, pid), now),
-    paint: content.economy.paint,
+    paint: content.economy.paint, forge: content.forge, marketCfg: { feePct: content.economy.market.feePct, priceBand: content.economy.market.priceBand, maxActive: content.economy.market.maxActive, currency: content.economy.market.currency },
     contentVersion: content.version, canReset: process.env.ALLOW_RESET === '1', support: process.env.SUPPORT_URL || '',
   };
 }

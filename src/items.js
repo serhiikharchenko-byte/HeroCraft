@@ -36,7 +36,7 @@ function pickTemplate(content, grade, filter) {                    // filter: {s
   return all[crypto.randomInt(0, all.length)];
 }
 async function equippedRows(tx, pid) {
-  return tx.q(`SELECT e.slot, i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.colors, i.look, i.paints FROM equipped e JOIN items i ON i.id = e.item_id WHERE e.player_id=$1`, [pid]);
+  return tx.q(`SELECT e.slot, i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.colors, i.look, i.paints, i.plus FROM equipped e JOIN items i ON i.id = e.item_id WHERE e.player_id=$1`, [pid]);
 }
 async function equip(tx, content, pid, itemId, slot) {
   const r = await tx.q('SELECT * FROM items WHERE id=$1 FOR UPDATE', [itemId]);
@@ -55,7 +55,7 @@ async function equip(tx, content, pid, itemId, slot) {
 }
 async function unequip(tx, pid, slot) { await tx.q('DELETE FROM equipped WHERE player_id=$1 AND slot=$2', [pid, slot]); }
 async function inventory(tx, content, pid) {
-  const rows = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.colors, i.recolors, i.paints, i.look, i.locked_until, e.slot AS equipped_slot,
+  const rows = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.colors, i.recolors, i.paints, i.plus, i.look, i.locked_until, e.slot AS equipped_slot,
       (SELECT l.id FROM market_listings l WHERE l.item_id=i.id AND l.status='active') AS listing_id
     FROM items i LEFT JOIN equipped e ON e.item_id=i.id WHERE i.owner_id=$1 ORDER BY i.serial DESC`, [pid]);
   return rows.map(r => publicItem(content, r));
@@ -63,10 +63,12 @@ async function inventory(tx, content, pid) {
 const HEX = /^#[0-9a-fA-F]{6}$/;
 // Paint: every recolour burns 1 paint; the paints that ended up on the item (max 3) boost ALL its stats (+3% / +7% / +11%).
 const paintBonus = (content, n) => { const b = content.economy.paint.bonusPct; return b[Math.min(n || 0, b.length - 1)] || 0; };
-const boosted = (content, stats, n) => { const m = 1 + paintBonus(content, n) / 100, o = {}; for (const [k, v] of Object.entries(stats || {})) o[k] = v * m; return o; };      // fractional; the hero's total is rounded once
+// total % lift of an item: paints + blacksmith pluses
+const plusPct = (content, r) => (r.plus || 0) * content.forge.enhance.pctPerPlus, liftPct = (content, r) => paintBonus(content, r.paints) + plusPct(content, r);
+const boosted = (content, stats, pct) => { const m = 1 + pct / 100, o = {}; for (const [k, v] of Object.entries(stats || {})) o[k] = v * m; return o; };      // fractional; the hero's total is rounded once
 // everything an item adds to its wearer: main stats + bonus stats, both lifted by the paints on it
 function totalStats(content, r) {
-  const b = boosted(content, r.bonus, r.paints), t = boosted(content, r.stats, r.paints);
+  const pct = liftPct(content, r), b = boosted(content, r.bonus, pct), t = boosted(content, r.stats, pct);
   for (const [k, v] of Object.entries(b)) t[k] = (t[k] || 0) + v; return t;
 }
 const itemPower = (content, r) => Math.round(Object.entries(totalStats(content, r)).reduce((s, [k, v]) => s + v * (content.economy.power[k] || 0), 0));
@@ -91,8 +93,15 @@ async function recolor(tx, content, pid, itemId, colors, now) {
   return { cost: 1 };
 }
 function publicItem(content, r) {
-  const t = content.templates[r.template_id];
-  return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, paints: r.paints || 0, bonus: r.bonus || {}, power: itemPower(content, r), paintBonus: paintBonus(content, r.paints), beff: r.paints ? Object.fromEntries(Object.entries(boosted(content, r.bonus, r.paints)).map(([k, v]) => [k, Math.round(v * 10) / 10])) : (r.bonus || {}), eff: r.paints ? Object.fromEntries(Object.entries(boosted(content, r.stats, r.paints)).map(([k, v]) => [k, Math.round(v * 10) / 10])) : r.stats,
+  const t = content.templates[r.template_id], pct = liftPct(content, r), lifted = o => Object.fromEntries(Object.entries(boosted(content, o, pct)).map(([k, v]) => [k, Math.round(v * 10) / 10]));
+  return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, paints: r.paints || 0, plus: r.plus || 0, bonus: r.bonus || {}, power: itemPower(content, r), paintBonus: paintBonus(content, r.paints), liftPct: pct,
+    beff: pct ? lifted(r.bonus) : (r.bonus || {}), eff: pct ? lifted(r.stats) : r.stats,
     equipped: r.equipped_slot || null, listingId: r.listing_id || null, lockedUntil: Number(r.locked_until || 0) };
 }
-module.exports = { totalStats, itemPower, rollBonus, boosted, paintBonus, recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem };
+// one item of a player with its equipped slot / listing, as the client sees it
+async function one(tx, content, id) {
+  const r = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.colors, i.recolors, i.paints, i.plus, i.look, i.locked_until, e.slot AS equipped_slot,
+      (SELECT l.id FROM market_listings l WHERE l.item_id=i.id AND l.status='active') AS listing_id FROM items i LEFT JOIN equipped e ON e.item_id=i.id WHERE i.id=$1`, [id]);
+  return r.length ? publicItem(content, r[0]) : null;
+}
+module.exports = { one, liftPct, totalStats, itemPower, rollBonus, boosted, paintBonus, recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem };
