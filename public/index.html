@@ -1893,7 +1893,7 @@ class RigFighter {
   // names of the clips this fighter can play in a fight (by what it holds)
   combatClips() {
     const { main, off } = this.loadout(), has = re => this.A.meta.clips.filter(c => re.test(c.name)).map(c => c.name), out = new Set();
-    for (const n of [this.walkName(), this.backName(), this.hitName(), this.deathName()]) if (n) out.add(n);
+    for (const n of [this.walkName(), this.clip(/^walk$/i), this.clip(/^jump$/i), this.backName(), this.hitName(), this.deathName()]) if (n) out.add(n);
     if (this.caster) has(/^cast/i).forEach(n => out.add(n));
     else if (main === 'two') has(/^attack two handed/i).forEach(n => out.add(n));
     else if (main === 'one') { has(/^attack main hand/i).forEach(n => out.add(n)); if (off === 'one') has(/^attack off hand/i).forEach(n => out.add(n)); }
@@ -2202,11 +2202,20 @@ async function reactHit(a, d, dir, o) {
   if (kill) { await fitLoser(d); return; }
   if (last) { await sleep(150); await tween(380, p => { const e = easeOut(p); d.dx = (x0 + dir * dist) * (1 - e); d.root.x = d.baseX + d.dx; d.root.rotation = tilt * (1 - e); }); d.dx = 0; d.root.x = d.baseX; d.root.rotation = 0; }
 }
+async function feint(d, dir, ms) {                  // the target reacts too late: leans / steps back just before the blow lands (cosmetic, the hit still counts)
+  const x = d.baseX + d.dx, r = d.mirror ? -1 : 1; await tween(Math.max(90, ms), p => { d.root.x = x + dir * 12 * easeOut(p); d.root.rotation = dir * r * .12 * p; }); d.root.rotation = 0;
+}
 async function dodge(d, dir) {                    // промах: защитник отскакивает/уклоняется (со щитом — блок)
   Sfx.miss();
   floatText(d, tr('Мимо'), false);
   const bl = d.blockName && d.blockName(); if (bl && d.loadout().off === 'shield') { await d.loadAnim(bl); d.play(bl, true); }
-  const x0 = d.dx; await tween(140, p => { d.dx = x0 + dir * 34 * easeOut(p); d.root.x = d.baseX + d.dx; d.root.rotation = dir * (d.mirror ? -1 : 1) * .1 * p; });
+  const jn = !bl && d.clip && d.clip(/^jump$/i), x0 = d.dx;
+  if (jn && Math.random() < 0.45) {                                        // a hop out of the way
+    await d.loadAnim(jn); d.play(jn, true); const y0 = d.root.y;
+    await tween(420, p => { d.dx = x0 + dir * 46 * easeOut(p); d.root.x = d.baseX + d.dx; d.root.y = y0 - Math.sin(p * Math.PI) * 30; });
+    d.root.y = y0; d.play(d.idleName()); await sleep(80); await tween(240, p => { d.dx = x0 + dir * 46 * (1 - easeOut(p)); d.root.x = d.baseX + d.dx; }); d.dx = 0; d.root.x = d.baseX; return;
+  }
+  await tween(140, p => { d.dx = x0 + dir * 34 * easeOut(p); d.root.x = d.baseX + d.dx; d.root.rotation = dir * (d.mirror ? -1 : 1) * .1 * p; });
   await sleep(120); await tween(260, p => { d.dx = x0 + dir * 34 * (1 - easeOut(p)); d.root.x = d.baseX + d.dx; d.root.rotation = dir * (d.mirror ? -1 : 1) * .1 * (1 - p); }); d.dx = 0; d.root.x = d.baseX; d.root.rotation = 0;
 }
 function bolt(a, d, dir) {                        // magic orb flies from the caster to the target
@@ -2229,13 +2238,14 @@ async function strikeInner(a, d, ev) {
   miss = ev.t !== 'hit'; crit = !!ev.crit; dmg = ev.dmg || 0;
   const gap = app.screen.width * sceneK * (a.rh ? 0.38 * ((a.size || 1) + (d.size || 1)) / 2 : 0.13), goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
   // 1) подбежать
-  const inRange = Math.abs(goal) < 8;                                  // already face to face (dungeon): no running on the spot, straight to the swing
-  if (walk && !inRange) { await a.loadAnim(walk); a.play(walk); }
-  if (!caster && !inRange) { let nd = 0; dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 3, 1);
-    await tween(Math.max(260, Math.min(520, Math.abs(goal) * 1.6)), p => { a.dx = goal * easeOut(p); a.root.x = a.baseX + a.dx; if (p * 5 > nd + 1) { nd++; Sfx.step(); dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 1, .8); } });
+  const dist = Math.abs(goal), inRange = dist < Math.max(18, gap * 0.25);          // already face to face: no running on the spot, straight to the swing
+  const stroll = !inRange && dist < gap * 1.6 ? a.clip(/^walk$/i) : null, gait = stroll || walk;          // a few steps away: walk over; far away: run
+  if (gait && !inRange) { await a.loadAnim(gait); a.play(gait); }
+  if (!caster && !inRange) { let nd = 0; dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, stroll ? 1 : 3, 1);
+    await tween(stroll ? Math.max(380, Math.min(640, dist * 3.2)) : Math.max(260, Math.min(520, dist * 1.6)), p => { a.dx = goal * easeOut(p); a.root.x = a.baseX + a.dx; if (p * 5 > nd + 1) { nd++; Sfx.step(); dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 1, .8); } });
     dustFx(a.baseX + a.dx, a.groundY, goal > 0 ? 1 : -1, 4, 1.1); }
   // 2) удар(ы): момент попадания — в середине клипа
-  const hits = combo ? 2 : 1, reacts = [];
+  const hits = combo ? 2 : 1, reacts = [], tryDodge = !caster && !miss && Math.random() < 0.3;          // sometimes the target tries to slip away and is hit anyway
   const killing = !ev ? d.hp - dmg <= 0 : ev.hp[fighters.indexOf(d)] <= 0;
   for (let i = 0; i < hits; i++) {
     const atk = a.attackName(), last = i === hits - 1;
@@ -2243,7 +2253,7 @@ async function strikeInner(a, d, ev) {
     if (atk) { await a.loadAnim(atk); a.play(atk, true); }
     if (a.rh) a.rh.emote('Attack', 600);
     Sfx.whoosh(kind === 'two'); trailStart(a, crit ? 0xffb347 : 0xdfeaff);
-    const impactAt = kind === 'two' ? .62 : .5; let done = false;
+    const impactAt = kind === 'two' ? .62 : .5; let done = false, feinted = false;
     const part = combo ? (ev && ev.parts && ev.parts.length === 2 ? ev.parts[i] : last ? dmg - Math.floor(dmg * .45) : Math.floor(dmg * .45)) : dmg;
     await tween(ms, p => {
       if (!atk) a.root.rotation = dir * (a.mirror ? -1 : 1) * 0.28 * Math.sin(Math.min(1, p * 1.6) * Math.PI);
@@ -2253,8 +2263,9 @@ async function strikeInner(a, d, ev) {
         a.root.x = a.baseX + a.dx + dir * off * (dgWorld && a !== dgHero ? 0 : 1);      // dungeon: the enemy stays put, only the hero lunges
         squash(a, p < p1 ? -.5 * p / p1 : p < impactAt ? -.5 + 1.8 * easeIn((p - p1) / (impactAt - p1)) : 1.3 * (1 - easeOut((p - impactAt) / (1 - impactAt))));
       }
+      if (tryDodge && !feinted && p >= impactAt * 0.45) { feinted = true; feint(d, dir, ms * impactAt * 0.5); }
       if (!done && p >= impactAt) {
-        done = true;
+        done = true; d.root.x = d.baseX + d.dx;
         const land = () => {
         if (miss) return dodge(d, dir);
         else {
@@ -2270,9 +2281,10 @@ async function strikeInner(a, d, ev) {
   a.root.rotation = 0; squash(a, 0); trailStop(a);
   await Promise.all(reacts);
   // 3) отскок назад к своему месту (прыжок дугой)
-  const back = !caster && a.backName && a.backName(); a.play(a.idleName()); await sleep(90);
+  const dx0 = a.dx, lunge = a.root.x - (a.baseX + a.dx), retDist = Math.abs(dx0) + Math.abs(lunge);
+  const back = !caster && retDist > 45 && a.backName && a.backName();          // the backwards-run clip only for a real retreat, never on the spot
+  a.play(a.idleName()); await sleep(90);
   if (back) { await a.loadAnim(back); a.play(back); }
-  const dx0 = a.dx, lunge = a.root.x - (a.baseX + a.dx);
   await tween(back ? 420 : 360, p => { const e = easeOut(p); a.dx = dx0 * (1 - e); a.root.x = a.baseX + a.dx + lunge * (1 - e); a.root.y = y0 - (back ? 0 : Math.sin(p * Math.PI) * 16); });
   a.dx = 0; a.root.x = a.baseX; a.root.y = y0; a.play(a.idleName());
   if (!caster) dustFx(a.baseX, a.groundY, -dir, 3, .9);
@@ -2317,7 +2329,7 @@ async function playLog(B, token) {
     if (token !== battleToken) return false;
     await strike(fighters[ev.a], fighters[1 - ev.a], ev);
     if (foe && ev.t === 'hit' && fighters[ev.a] !== foe) { const left = ev.hp[1], mx = foe.maxHp || B.fighters[1].maxHp || 1; if (left > 0 && !low && left / mx < 0.3) { low = true; bark(foe, 'low'); } else if (left > 0 && Math.random() < 0.3) bark(foe, 'hit'); }
-    await sleep(350);
+    await sleep(260 + Math.random() * 260);                              // people do not strike on a metronome
   }
   if (foe && foe.lines) { bark(foe, B.winner === 0 ? 'die' : 'win'); await sleep(700); }
   return token === battleToken;
