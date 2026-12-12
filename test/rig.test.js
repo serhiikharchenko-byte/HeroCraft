@@ -141,3 +141,16 @@ test('facial emote swaps the sprite of the renderer for a moment and restores it
   h.emote(null); assert.equal(o.texture, before);
   assert.equal(h.emote('Nope', 0), false);
 });
+
+test('weapon FX: slash sprites follow the recorded sprite swaps and only appear in the loadouts that have them', async () => {
+  const A = assets(), h = await RigHero.create(A, look({ mainhand: 'Sword_00' }));
+  assert.equal(h.fx.length, 1);
+  await h.load('Attack Main Hand 1'); await h.play('Attack Main Hand 1', { fade: 0 });
+  h.pose(0); assert.equal(h.fx[0].visible, false);                                    // wind-up: no slash yet
+  const len = A.clipByName.get('Attack Main Hand 1').length;
+  h.pose(len * 0.5); assert.equal(h.fx[0].visible, true); const first = h.fx[0].texture;
+  h.pose(len * 0.7); assert.equal(h.fx[0].visible, true); assert.notEqual(h.fx[0].texture, first);   // sprite swapped
+  h.pose(len * 0.9); assert.equal(h.fx[0].visible, false);
+  const h2 = await RigHero.create(A, look({ mainhand: 'Great_00' })); await h2.play('Attack Main Hand 1', { fade: 0 }); h2.pose(len * 0.5);
+  assert.equal(h2.fx[0].visible, false);                                              // two-hander: this clip has no FX recorded for it
+});

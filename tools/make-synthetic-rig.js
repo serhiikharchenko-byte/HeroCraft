@@ -92,21 +92,27 @@ function build(outDir, body) {
   const tw = 56, th = 80, tt = new Uint8Array(tw * th * 4); for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) if (((x + y) >> 3) % 2 === 0) tt.set([255, 255, 255, 255], (y * tw + x) * 4);
   write('items/skindetails/Tattoo_00.png', png(tw, th, tt));
   slot('skindetails', 'Body accessory (tattoo/scar)', [{ id: 'Tattoo_00', name: 'Tattoo 00', package: 'Synth', weaponCategory: '', colorable: 1, defaultColors: ['#ffffff'], atlas: 'items/skindetails/Tattoo_00.png', mask: null, size: [tw, th], parts: { [ID.Body]: [0, 0, tw, th, 28, 40, PPU] } }]);
+  // weapon FX: two slash sprites, shown mid-swing in the 'one' / 'dual' loadouts of the attack clips
+  { const fa = makeAtlas([{ rid: 0, w: 24, h: 12, pv: [0, 6], fn: () => [255, 255, 255, 200] }, { rid: 1, w: 30, h: 8, pv: [0, 4], fn: () => [200, 230, 255, 200] }]);
+    write('fx/fx.png', png(fa.W, fa.H, fa.img)); rig.fx = { count: 1, item: { id: 'fx', name: 'FX', package: 'FX', weaponCategory: '', colorable: 0, defaultColors: [], atlas: 'fx/fx.png', mask: null, size: [fa.W, fa.H], parts: fa.parts } }; }
   // tracks
   const fps = 30;
   for (const [name, len, loop] of CLIPS) {
-    const n = Math.max(2, Math.round(len * fps)), m = [], bm = [], vis = {};
+    const n = Math.max(2, Math.round(len * fps)), m = [], bm = [], vis = {}, fxo = {};
+    const hasFx = /^Attack/.test(name);
     for (const lo of rig.loadouts) vis[lo] = [];
+    if (hasFx) for (const lo of ['one', 'dual']) fxo[lo] = [];
     for (let f = 0; f < n; f++) {
       const P = pose(name, f / n * len / (len) * (loop ? 1 : 1));         // phase 0..1 of the clip
       for (let i = 0; i < R.length; i++) m.push(...(P.M[i] || [1, 0, 0, 1, 0, 0]).map(v => +v.toFixed(4)));
       for (const b of P.bones) bm.push(...b.map(v => +v.toFixed(4)));
+      for (const lo of Object.keys(fxo)) { const ph = f / n, si = ph > 0.4 && ph < 0.7 ? (ph < 0.55 ? 0 : 1) : -1; fxo[lo].push(1, 0, 0, 1, +(0.5 + ph * 0.3).toFixed(3), 1.1, si); }
       for (const lo of rig.loadouts) vis[lo].push(R.map(r => {
         if (r.name === 'Weapon R') return lo === 'none' ? '0' : '1'; if (r.name === 'Weapon L') return lo === 'dual' ? '1' : '0'; if (r.name === 'Shield F') return lo === 'oneshield' ? '1' : '0'; return '1';
       }).join(''));
     }
     const file = 'tracks/' + name.replace(/[^A-Za-z0-9_-]/g, '_') + '.json';
-    write(file, JSON.stringify({ name, frames: n, length: len, loop, fps, m, bm, vis }));
+    write(file, JSON.stringify({ name, frames: n, length: len, loop, fps, m, bm, vis, ...(hasFx ? { fx: fxo } : {}) }));
     rig.clips.push({ name, frames: n, fps, length: len, loop, file });
   }
   write('rig.json', JSON.stringify(rig));

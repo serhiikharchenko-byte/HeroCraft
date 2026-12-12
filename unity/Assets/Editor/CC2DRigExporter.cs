@@ -23,7 +23,7 @@ namespace CC2DPixiExport
 {
     public class CC2DRigExporter : EditorWindow
     {
-        internal const string Build = "2026-12-12-rig4";
+        internal const string Build = "2026-12-12-rig5";
 
         sealed class SlotInfo
         {
@@ -331,6 +331,7 @@ namespace CC2DPixiExport
                 sb.Append(",\"base\":" + baseJson);
                 sb.Append(",\"slots\":[" + string.Join(",", slotsJson.ToArray()) + "]");
                 sb.Append(",\"emotes\":{" + string.Join(",", emoJson.ToArray()) + "}");
+                sb.Append(",\"fx\":" + fxJson);
                 sb.Append(",\"clips\":[" + string.Join(",", clipsJson.ToArray()) + "]");
                 sb.Append(",\"warnings\":[" + string.Join(",", warnings.Select(Q).ToArray()) + "]}");
                 File.WriteAllText(Path.Combine(dir, "rig.json"), sb.ToString(), new UTF8Encoding(false));
@@ -488,10 +489,14 @@ namespace CC2DPixiExport
             }
 
             // ---------------------------------------------------------- clips / tracks
-            sealed class Track { public string name; public int n; public float length; public bool loop; public List<float> m = new List<float>(), bm = new List<float>(); public Dictionary<string, List<string>> vis = new Dictionary<string, List<string>>(); public List<int> ids; }
+            sealed class Track { public string name; public int n; public float length; public bool loop; public Dictionary<string, List<float>> fx = new Dictionary<string, List<float>>(); public List<float> m = new List<float>(), bm = new List<float>(); public Dictionary<string, List<string>> vis = new Dictionary<string, List<string>>(); public List<int> ids; }
 
+            string fxJson = "null";
             List<string> ExportClips()
             {
+                // weapon FX (slash arcs): sprite swaps on SpriteRenderers under the FX links; recorded per frame as [a,b,c,d,tx,ty,spriteIndex(-1 = off)]
+                var fxR = new List<SpriteRenderer>(); var fxSp = new List<Sprite>(); var fxIdx = new Dictionary<Sprite, int>();
+                foreach (var fp in SetupData.weaponFXLinks.Values) { var ft = root.Find(fp); var fr = ft ? ft.GetComponent<SpriteRenderer>() : null; if (fr && !fxR.Contains(fr)) fxR.Add(fr); }
                 var an = v.GetComponent<Animator>();
                 var all = an && an.runtimeAnimatorController ? an.runtimeAnimatorController.animationClips.Where(c => c).Distinct().ToList() : new List<AnimationClip>();
                 Regex ex = string.IsNullOrEmpty(s.excludeClips) ? null : new Regex(s.excludeClips, RegexOptions.IgnoreCase);
@@ -531,15 +536,43 @@ namespace CC2DPixiExport
                             var sbv = new StringBuilder(rends.Count);
                             foreach (var rd in rends) sbv.Append(rd.r && rd.r.enabled && rd.r.gameObject.activeInHierarchy ? '1' : '0');
                             vlist.Add(sbv.ToString());
+                            var w2l = root.worldToLocalMatrix;
+                            if (fxR.Count > 0)
+                            {
+                                List<float> fl; if (!tr.fx.TryGetValue(lo, out fl)) tr.fx[lo] = fl = new List<float>();
+                                foreach (var fr in fxR)
+                                {
+                                    bool on = fr && fr.enabled && fr.gameObject.activeInHierarchy && fr.sprite != null; int si = -1;
+                                    if (on) { if (!fxIdx.TryGetValue(fr.sprite, out si)) { si = fxSp.Count; fxIdx[fr.sprite] = si; fxSp.Add(fr.sprite); } }
+                                    var fm = w2l * fr.transform.localToWorldMatrix; AddM(fl, fm); fl.Add(si);
+                                }
+                            }
                             if (firstPass)
                             {
-                                var w2l = root.worldToLocalMatrix;
                                 foreach (var rd in rends) AddM(tr.m, w2l * rd.r.transform.localToWorldMatrix);
                                 foreach (var b in bones) AddM(tr.bm, w2l * b.localToWorldMatrix);
                             }
                         }
                     }
                     firstPass = false;
+                }
+                if (fxSp.Count > 0)
+                {
+                    try
+                    {
+                        var fit = new ItemOut { id = "fx", name = "FX", pkg = "FX" };
+                        for (int i = 0; i < fxSp.Count; i++)
+                        {
+                            var sp = fxSp[i]; Rect tr0 = sp.textureRect; int fw, fh; var full = ReadTexture(sp.texture, false, out fw, out fh);
+                            int x = Mathf.RoundToInt(tr0.x), y = Mathf.RoundToInt(tr0.y), cw = Mathf.RoundToInt(tr0.width), ch = Mathf.RoundToInt(tr0.height); if (cw <= 0 || ch <= 0) continue;
+                            fit.crops.Add(new Crop2 { rid = i, px = Crop(full, fw, fh, x, y, cw, ch), w = cw, h = ch, pvx = sp.pivot.x - sp.textureRectOffset.x, pvy = sp.pivot.y - sp.textureRectOffset.y, ppu = sp.pixelsPerUnit });
+                        }
+                        Color32[] fa, fm2; int faw, fah; Pack(fit.crops, out fa, out fm2, out faw, out fah);
+                        string frel = "fx/fx.png"; WritePng(Path.Combine(dir, "fx", "fx.png"), fa, faw, fah);
+                        fit.atlas = frel; fit.aw = faw; fit.ah = fah;
+                        fxJson = "{\"count\":" + fxR.Count + ",\"item\":" + ItemJson(fit) + "}";
+                    }
+                    catch (Exception e) { warnings.Add("FX: " + e.GetType().Name + " " + e.Message); }
                 }
                 var res = new List<string>();
                 Directory.CreateDirectory(Path.Combine(dir, "tracks"));
@@ -550,6 +583,8 @@ namespace CC2DPixiExport
                     sb.Append("{\"name\":" + Q(tr.name) + ",\"frames\":" + tr.n + ",\"length\":" + F(tr.length, 4) + ",\"loop\":" + (tr.loop ? "true" : "false") + ",\"fps\":" + s.fps);
                     sb.Append(",\"m\":[" + string.Join(",", tr.m.Select(x => F(x, 4)).ToArray()) + "]");
                     sb.Append(",\"bm\":[" + string.Join(",", tr.bm.Select(x => F(x, 4)).ToArray()) + "]");
+                    var fxAny = tr.fx.Where(kv => { for (int q = 6; q < kv.Value.Count; q += 7) if (kv.Value[q] >= 0) return true; return false; }).ToList();
+                    if (fxAny.Count > 0) sb.Append(",\"fx\":{" + string.Join(",", fxAny.Select(kv => Q(kv.Key) + ":[" + string.Join(",", kv.Value.Select(x => F(x, 4)).ToArray()) + "]").ToArray()) + "}");
                     sb.Append(",\"vis\":{" + string.Join(",", tr.vis.Select(kv => Q(kv.Key) + ":[" + string.Join(",", kv.Value.Select(Q).ToArray()) + "]").ToArray()) + "}}");
                     File.WriteAllText(Path.Combine(dir, file.Replace('/', Path.DirectorySeparatorChar)), sb.ToString(), new UTF8Encoding(false));
                     res.Add("{\"name\":" + Q(tr.name) + ",\"frames\":" + tr.n + ",\"fps\":" + s.fps + ",\"length\":" + F(tr.length, 4) + ",\"loop\":" + (tr.loop ? "true" : "false") + ",\"file\":" + Q(file) + "}");

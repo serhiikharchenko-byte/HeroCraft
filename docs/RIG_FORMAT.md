@@ -26,6 +26,16 @@ rig/items/<slot>/<item>_m.png      colour-mask atlas, identical layout (recolour
 Matrices are 2×3 affine `a,b,c,d,tx,ty`, root-relative, Unity y-up units (full matrices so sheared sprites work).
 Visibility depends on the equipped weapon loadout (one-hand / two-hand / one+shield / dual / none).
 
+## Emotes and weapon FX (exporter rig4+/rig5+)
+- `emotes{ Blink|Attack|Hurt|Talk: { eyebrow|eyes|nose|mouth|ear: item } }` — the face parts CC2D swaps in for an expression (items in the normal item format). `RigHero.emote(name, ms)` swaps the sprites and restores them; the player blinks automatically and plays Hurt / Attack in battle.
+- `fx{count, item}` — atlas of weapon-FX sprites (`fx/fx.png`); tracks carry `fx{loadout:[frames*count*7]}` = `a,b,c,d,tx,ty,spriteIndex` (index -1 = hidden) for the loadouts where the effect appears.
+- Sprite pivot is stored relative to the trimmed texture rect (`sprite.pivot - textureRectOffset`); a validator error means an exporter older than rig3.
+
+## Player
+`RigHero.play(name, {fade})` cross-fades from the previous clip's last pose (default 0.12 s) so clip changes never pop.
+`public/rigmanifest.js` converts `rig.json` into the manifest shape used by the server catalogue (`src/app.js`) and the UI, so rig-only exports feed items / appearance / recolour data everywhere.
+Skin and hair textures are mid-grey: tint is applied with x2 gain (clamped).
+
 ## Player maths
 Unity y-up → Pixi y-down: `a=a·sc, b=−b·sc, c=−c·sc, d=d·sc, tx=tx·k, ty=−ty·k`, `k=rig.ppu`, `sc=k/spritePPU`.
 Sprite anchor `(pvx/w, 1−pvy/h)`. Skinned vertex = Σ w·(boneRel·bind)(v). Recolour: `out = base·(1+Σ m_k(c_k−1))`

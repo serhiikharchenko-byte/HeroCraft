@@ -37,6 +37,7 @@ function validateRig(dir) {
     if (t.m.length !== t.frames * R.length * 6) errors.push(`clip ${c.name}: m has ${t.m.length} numbers, expected ${t.frames * R.length * 6}`);
     if ((t.bm || []).length !== t.frames * B * 6) errors.push(`clip ${c.name}: bm has ${(t.bm || []).length} numbers, expected ${t.frames * B * 6}`);
     if (t.m.some(v => !isFinite(v))) errors.push(`clip ${c.name}: non-finite matrix value`);
+    for (const [lo, a] of Object.entries(t.fx || {})) { const F = (rig.fx && rig.fx.count) || 0; if (!F || a.length !== t.frames * F * 7) errors.push(`clip ${c.name}: fx track for ${lo} has ${a.length} numbers, expected frames*${F}*7`); else { const nsp = Object.keys(rig.fx.item.parts || {}).length; for (let q = 6; q < a.length; q += 7) if (a[q] >= nsp) { errors.push(`clip ${c.name}: fx sprite index ${a[q]} out of range`); break; } } }
     for (const lo of LO) { const v = (t.vis || {})[lo]; if (!v || v.length !== t.frames || v.some(s => s.length !== R.length)) errors.push(`clip ${c.name}: visibility for loadout ${lo} is malformed`); }
     if (t.frames > 1 && !(t.length > 0)) errors.push(`clip ${c.name}: length must be > 0`);
     if (c.frames !== t.frames) errors.push(`clip ${c.name}: rig.json says ${c.frames} frames, track has ${t.frames}`);
@@ -67,6 +68,8 @@ function validateRig(dir) {
     if (!(sl.items || []).length) (sl.required ? errors : warnings).push(`slot ${sl.id} has no items`);
   }
   for (const w of rig.warnings || []) warnings.push('exporter: ' + w);
+  const emo = Object.entries(rig.emotes || {}); info.push(`emotes: ${emo.length ? emo.map(([n, per]) => n + '(' + Object.keys(per).join('/') + ')').join(' ') : 'none (export with rig4+ to get blink / hurt / attack faces)'}`);
+  if (rig.fx) { const fa = rig.fx.item && rig.fx.item.atlas; if (!fa || !pngSize(path.join(dir, fa))) errors.push('fx atlas missing'); info.push('weapon FX sprites: ' + Object.keys((rig.fx.item || {}).parts || {}).length); } else info.push('weapon FX: none');
   if (pivotOut > crops * 0.15) errors.push(`${pivotOut} of ${crops} sprites have a pivot outside their rect: exported with an old exporter (before rig3), sprites would be misplaced - re-export`);
   info.push(`renderers: ${R.length}  bones: ${B}  clips: ${clipNames.length} (${frames} frames)  items: ${items}  sprites: ${crops}`, 'per slot: ' + Object.entries(bySlot).map(([k, v]) => k + '=' + v).join(' '));
   return { errors, warnings, info, rig, bodyType: rig.bodyType };

@@ -32,7 +32,7 @@
     track(name) {
       if (this.tracks.has(name)) return this.tracks.get(name);
       const c = this.clipByName.get(name); if (!c) return Promise.resolve(null);
-      const p = (this.opts.loadTrack ? this.opts.loadTrack(c) : jget(this.dir + c.file)).then(t => { t.mf = Float32Array.from(t.m); t.bmf = Float32Array.from(t.bm || []); this.ready.set(name, t); return t; });
+      const p = (this.opts.loadTrack ? this.opts.loadTrack(c) : jget(this.dir + c.file)).then(t => { t.mf = Float32Array.from(t.m); t.bmf = Float32Array.from(t.bm || []); t.fxf = {}; for (const [lo, a] of Object.entries(t.fx || {})) t.fxf[lo] = Float32Array.from(a); this.ready.set(name, t); return t; });
       this.tracks.set(name, p); return p;
     }
     // loadout of a set of equipped items: none | one | two | oneshield | dual
@@ -115,6 +115,16 @@
         }
         obj.__rest = bk; obj.visible = false; obj.__rid = rid; this.objs.push(obj); this.root.addChild(obj);        // renderers are already sorted back-to-front
       }
+      // weapon FX (slash arcs): sprite swaps recorded in the tracks; plain sprites (no tint) drawn on top of the hero
+      this.fx = [];
+      if (M.fx && M.fx.item && M.fx.item.atlas) {
+        const atlas = await A.atlasData(M.fx.item.atlas);
+        if (atlas) {
+          const sprites = [];
+          for (const [i, e] of Object.entries(M.fx.item.parts || {})) { const w = e[2], h = e[3], tex = PIXI.Texture.from(toCanvas(crop(atlas, e), w, h)); this.textures.push(tex); sprites[+i] = { tex, ax: e[4] / w, ay: 1 - e[5] / h, sc: k / e[6] }; }
+          for (let i = 0; i < M.fx.count; i++) { const o = new PIXI.Sprite(PIXI.Texture.EMPTY); o.visible = false; o.__fxs = sprites; this.fx.push(o); this.root.addChild(o); }
+        }
+      }
       // facial emotes: alternative sprites for the eyebrow / eyes / nose / mouth / ear renderers, swapped for a moment (blink, hurt, attack)
       this.emotes = {};
       for (const [name, per] of Object.entries(M.emotes || {})) {
@@ -181,6 +191,15 @@
         obj.transform.setFromMatrix((this._mx || (this._mx = new PIXI.Matrix())).set(cur[p] * sc, -cur[p + 1] * sc, -cur[p + 2] * sc, cur[p + 3] * sc, cur[p + 4] * k, -cur[p + 5] * k));
       }
       this.skin(curB);
+      const fxA = this.fx.length && T.fxf && T.fxf[this.loadout];
+      for (let i = 0; i < this.fx.length; i++) {
+        const o = this.fx[i]; if (!fxA) { o.visible = false; continue; }
+        const F = this.fx.length, p0 = (i0 * F + i) * 7, p1 = (i1 * F + i) * 7, si = fxA[p0 + 6], bk = si >= 0 && o.__fxs[si];
+        if (!bk) { o.visible = false; continue; }
+        const mix = j => fxA[p0 + j] + (fxA[p1 + j] - fxA[p0 + j]) * (fxA[p1 + 6] >= 0 ? a : 0), sc = bk.sc;
+        o.texture = bk.tex; o.anchor.set(bk.ax, bk.ay); o.visible = true;
+        o.transform.setFromMatrix((this._mx || (this._mx = new PIXI.Matrix())).set(mix(0) * sc, -mix(1) * sc, -mix(2) * sc, mix(3) * sc, mix(4) * k, -mix(5) * k));
+      }
     }
     skin(bm) {
       const M = this.A.meta, k = this.A.k, B = M.bones.length; if (!B) return;
