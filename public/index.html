@@ -502,6 +502,8 @@
   .rk-l { position:relative; min-height:0; flex:1; overflow:auto; display:flex; flex-direction:column; gap:5px; }
   .rk { display:flex; align-items:center; gap:10px; padding:7px 10px; border-radius:11px; background:#ffffff08; border:1px solid transparent; } .rk.me { background:#f2b84b1a; border-color:#f2b84b66; }
   .rk .n { width:24px; text-align:center; font:800 13px var(--fnt); color:var(--mut); font-variant-numeric:tabular-nums; } .rk .n.t1 { color:#ffd54a; } .rk .n.t2 { color:#d5dbe6; } .rk .n.t3 { color:#d9915c; }
+  .rk .pf { flex:none; width:38px; height:38px; border-radius:50%; display:grid; place-items:center; background:#1b2036; border:2px solid var(--lg,#c98a54); box-shadow:0 0 8px color-mix(in srgb, var(--lg,#c98a54) 55%, transparent); font:800 15px var(--fnt); color:var(--lg,#fff); background-size:cover; background-position:center; }
+  .rk .pf.pic { background-color:#cfe9f7; }
   .rk .nm { flex:1; min-width:0; } .rk .nm b { display:block; font:700 13px var(--fnt); color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .rk .nm small { font:500 10px var(--fnt); color:var(--mut); }
   .rk .cp { display:inline-flex; align-items:center; gap:4px; font:800 13px var(--fnt); color:#ffd98a; font-variant-numeric:tabular-nums; } .rk .cp .si { width:13px; height:13px; }
   /* =====================  v6: модульная сетка 8px, радиус 8, 4 размера шрифта (9/11/13/15)  ===================== */
@@ -1462,6 +1464,30 @@ function paintGoal() {
   $('goalT').textContent = (b.wins ? tr('Повторить · ') : tr('Цель · ')) + b.name; $('goalBar').style.width = Math.min(100, 100 * mine / need) + '%'; $('goalBar').parentNode.classList.toggle('ok', mine >= need);
   $('goalS').textContent = tr('Ур. ') + b.level + tr(' · БМ ') + mine + ' / ' + need + (pk ? tr(' · руна ') + pk.name : '');
 }
+// face icons for the rating list: drawn from the rig like the player's own avatar, only for the rows that scroll into view, one at a time, cached by look
+const iconCache = new Map(); let iconQ = Promise.resolve(), iconRT = null;
+async function drawIcon(look) {
+  const b = bodies.find(x => x.manifest.bodyType === look.body); if (!b) return null;
+  const h = await Rig.RigHero.create(b.rig, { items: look.items || {}, skin: look.skin, colors: look.colors || {}, itemColors: {}, sliders: look.sliders || {} });
+  try {
+    await h.load('Idle'); await h.play('Idle'); h.autoBlink = false; h.root.position.set(0, 0); h.setSliders(look.sliders || null);
+    const fr = h.faceRect(); if (!fr) return null; const S = 96; if (!iconRT) iconRT = PIXI.RenderTexture.create({ width: S, height: S });
+    const cx = fr.x + fr.w / 2, cy = fr.y + fr.h * 0.5, side = Math.max(fr.w / 1.7, fr.h / 1.75) * 1.28, k = S / side;
+    app.renderer.render(h.root, { renderTexture: iconRT, transform: new PIXI.Matrix(k, 0, 0, k, S / 2 - cx * k, S / 2 - cy * k), clear: true });
+    const c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').drawImage(app.renderer.extract.canvas(iconRT), 0, 0); return c.toDataURL('image/png');
+  } finally { h.destroy(); }
+}
+function heroIcon(look) {
+  const key = JSON.stringify(look); if (iconCache.has(key)) return iconCache.get(key);
+  const p = iconQ.then(() => drawIcon(look)).catch(e => { console.warn('[icon]', e); return null; }); iconQ = p.then(() => new Promise(r => setTimeout(r, 0))); iconCache.set(key, p); return p;
+}
+function rankIcons(box, rows) {
+  const io = new IntersectionObserver(es => es.forEach(en => {
+    if (!en.isIntersecting) return; const el = en.target; io.unobserve(el); const row = rows[+el.dataset.i]; if (!row || !row.look) return;
+    heroIcon(row.look).then(url => { if (url && el.isConnected) { el.classList.add('pic'); el.style.backgroundImage = 'url(' + url + ')'; el.firstChild.remove(); } });
+  }), { root: box, rootMargin: '120px' });
+  box.querySelectorAll('.pf').forEach(el => io.observe(el));
+}
 async function openRank() {
   if (document.querySelector('.rankw')) return; const w = document.createElement('div'); w.className = 'rankw';
   w.innerHTML = ('<div class="card"><div class="rk-h"><b>' + tr('Рейтинг арены') + '</b><button class="rk-x" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="rk-me" id="rkMe"></div><div class="rk-l" id="rkL"><div class="empty">' + tr('Загрузка…') + '</div></div></div>');
@@ -1469,7 +1495,8 @@ async function openRank() {
   const my = srv.player.rating, lg = leagueOf(my), i = LEAGUES.findIndex(l => l[0] === lg.name), nx = LEAGUES[i + 1];
   $('rkMe').innerHTML = '<div class="lgi" style="--lg:' + lg.c + '"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg></div><div class="rm"><b>' + lg.name + '</b><small>' + my + ' ' + (nx ? tr('кубков · до «{l}» ещё {d}', { l: nx[0], d: nx[2] - my }) : tr('кубков · высшая лига')) + '</small>' + (nx ? '<div class="xpb2"><i style="width:' + Math.max(0, Math.min(100, 100 * (my - LEAGUES[i][2]) / (nx[2] - LEAGUES[i][2]))) + '%"></i></div>' : '') + '</div>';
   const r = await api('GET', '/api/leaderboard'); if (!r.ok) { $('rkL').innerHTML = '<div class="empty">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
-  $('rkL').innerHTML = r.data.map(x => { const l = leagueOf(x.rating), me = srv && x.id === srv.player.id; return '<div class="rk' + (me ? ' me' : '') + '"><span class="n' + (x.rank <= 3 ? ' t' + x.rank : '') + '">' + x.rank + '</span><span class="lgi s" style="--lg:' + l.c + '"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg></span><span class="nm"><b>' + esc(x.name) + ('</b><small>' + tr('Ур. ')) + x.level + tr(' · БМ ') + x.power + '</small></span><span class="cp"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg>' + x.rating + '</span></div>'; }).join('') || ('<div class="empty">' + tr('Пока пусто') + '</div>');
+  $('rkL').innerHTML = r.data.map((x, n) => { const l = leagueOf(x.rating), me = srv && x.id === srv.player.id; return '<div class="rk' + (me ? ' me' : '') + '"><span class="n' + (x.rank <= 3 ? ' t' + x.rank : '') + '">' + x.rank + '</span><span class="pf" data-i="' + n + '" style="--lg:' + l.c + '" title="' + esc(l.name) + '"><b>' + esc(String(x.name).charAt(0).toUpperCase()) + '</b></span><span class="nm"><b>' + esc(x.name) + ('</b><small>' + tr('Ур. ')) + x.level + tr(' · БМ ') + x.power + '</small></span><span class="cp"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg>' + x.rating + '</span></div>'; }).join('') || ('<div class="empty">' + tr('Пока пусто') + '</div>');
+  rankIcons($('rkL'), r.data);
   const mine = $('rkL').querySelector('.me'); if (mine) $('rkL').scrollTop = Math.max(0, mine.offsetTop - $('rkL').clientHeight / 2);
 }
 $('hdRank').onclick = openRank;

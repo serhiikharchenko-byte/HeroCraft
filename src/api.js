@@ -14,6 +14,12 @@ const hero = require('./hero');
 const dungeon = require('./dungeon');
 const chat = require('./chat');
 
+const FACE_SLOTS = ['hair', 'eyes', 'eyebrow', 'mouth', 'nose', 'ear', 'facialhair'];
+function look(h) {                                          // just enough of a hero's appearance to draw a face icon (no gear, no stats)
+  if (!h || typeof h !== 'object') return null;
+  const items = {}; for (const k of FACE_SLOTS) if (h.items && h.items[k]) items[k] = h.items[k];
+  return { body: h.body, skin: h.skin, colors: h.colors || {}, items, sliders: h.sliders || {} };
+}
 function createApi({ db, content, allowedAppearance, botToken }) {
   const buckets = new Map();
   function rateOk(pid) {                                    // token bucket per player
@@ -62,7 +68,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/battle': (tx, c) => combat.replay(tx, c.pid, c.query.id),
     'GET /api/history/battles': (tx, c) => combat.history(tx, c.pid),
     'GET /api/achievements': (tx, c) => ach.list(tx, content, c.pid),
-    'GET /api/leaderboard': async (tx) => (await tx.q('SELECT id, COALESCE(nick,name) AS name, level, rating, power FROM players WHERE hero_created AND id>0 ORDER BY rating DESC, id ASC LIMIT 50')).map((r, i) => ({ rank: i + 1, ...r })),
+    'GET /api/leaderboard': async (tx) => (await tx.q('SELECT id, COALESCE(nick,name) AS name, level, rating, power, cls, hero FROM players WHERE hero_created AND id>0 ORDER BY rating DESC, id ASC LIMIT 50')).map(({ hero, ...r }, i) => ({ rank: i + 1, ...r, look: look(hero) })),
     'GET /api/chat': (tx, c) => chat.list(tx, c.pid, parseInt(c.query.after, 10)),
     'POST /api/chat': (tx, c) => chat.post(tx, c.pid, c.body.text, c.now),
     'GET /api/market': (tx, c) => market.search(tx, content, c.query, c.pid),
