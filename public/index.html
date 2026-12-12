@@ -369,12 +369,80 @@
   .it .ic { top:0; bottom:0; font-size:26px; } .it .icimg { height:76%; max-width:76%; } .it small { display:none; }
   .it.on { box-shadow:inset 0 0 0 1px #0009, 0 0 0 1px var(--g), 0 0 12px -2px var(--gb); }
   .it .gr { left:3px; top:3px; } .it .mk { right:3px; top:3px; width:15px; height:15px; line-height:15px; font-size:9px; } .it .newb { right:3px; top:3px; } .it .dots { left:4px; bottom:4px; }
+  /* =====================  v3: живой интерфейс — глубина, свет, движение  ===================== */
+  :root { --glass:rgba(19,21,38,.74); --glass2:rgba(26,28,48,.9); --hair:rgba(196,178,255,.16); --mut:#a3a9c4; }
+  .chip, .pcard, .stat, .sidemenu button, .inv-stats .sp { background-image:linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 55%); }
+  /* ambient motes floating over the home screen */
+  .amb { position:absolute; inset:0; pointer-events:none !important; overflow:hidden; z-index:0; }
+  .amb i { position:absolute; bottom:-10px; width:3px; height:3px; border-radius:50%; background:#ffd98a; box-shadow:0 0 8px 2px #ffc85c88; opacity:0; animation:mote var(--d,12s) linear var(--w,0s) infinite; }
+  @keyframes mote { 0% { transform:translate(0,0) scale(.6); opacity:0; } 10% { opacity:.9; } 50% { transform:translate(var(--x,20px), -45vh) scale(1); } 90% { opacity:.6; } 100% { transform:translate(calc(var(--x,20px) * -.6), -95vh) scale(.5); opacity:0; } }
+  /* gold call-to-action: slow gloss sweep + soft pulse */
+  .battlebtn { overflow:hidden; animation:ctaPulse 2.6s ease-in-out infinite; }
+  .battlebtn::after { content:''; position:absolute; top:0; bottom:0; width:40%; left:-60%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform:skewX(-18deg); animation:gloss 3.4s ease-in-out infinite; pointer-events:none; }
+  .battlebtn.low { animation:none; } .battlebtn.low::after { display:none; }
+  @keyframes ctaPulse { 0%,100% { box-shadow:0 4px 14px #e19a1c40, inset 0 1px 0 #fff6; } 50% { box-shadow:0 4px 26px #f2b84b99, inset 0 1px 0 #fff6; } }
+  @keyframes gloss { 0%,55% { left:-60%; } 100% { left:140%; } }
+  .dummy button.ready { animation:ctaPulse 1.8s ease-in-out infinite; }
+  .energy .eb i { position:relative; overflow:hidden; } .energy .eb i::after { content:''; position:absolute; inset:0; background:linear-gradient(100deg, transparent 20%, rgba(255,255,255,.45) 50%, transparent 80%); background-size:200% 100%; animation:sheen 2.4s linear infinite; }
+  @keyframes sheen { from { background-position:200% 0; } to { background-position:-100% 0; } }
+  .hp i { position:relative; overflow:hidden; } .hp i::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 50%); }
+  .bump { animation:bump .45s ease; display:inline-block; } @keyframes bump { 0% { transform:scale(1); } 35% { transform:scale(1.28); color:var(--gold); } 100% { transform:scale(1); } }
+  button { transition:transform .1s ease, filter .15s ease, background-color .15s; } button:active:not(:disabled):not(.battlebtn) { transform:scale(.97); }
+  /* entrance animations: every time a screen is shown its parts arrive one after another */
+  @keyframes inDown { from { opacity:0; transform:translateY(-14px); } to { opacity:1; transform:none; } }
+  @keyframes inUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+  @keyframes inRight { from { opacity:0; transform:translateX(18px); } to { opacity:1; transform:none; } }
+  @keyframes pop { 0% { opacity:0; transform:scale(.6); } 70% { transform:scale(1.07); } 100% { opacity:1; transform:none; } }
+  @keyframes slideUp { from { transform:translateY(100%); } to { transform:none; } }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  body.home .topbar > .chip { animation:inDown .45s cubic-bezier(.2,.8,.3,1) both; } body.home .topbar > .chip:nth-child(2) { animation-delay:.05s; } body.home .topbar > .chip:nth-child(3) { animation-delay:.1s; } body.home .topbar > .chip:nth-child(4) { animation-delay:.15s; }
+  body.home .sidemenu button { animation:inRight .45s cubic-bezier(.2,.8,.3,1) both; } body.home .sidemenu button:nth-child(2) { animation-delay:.06s; } body.home .sidemenu button:nth-child(3) { animation-delay:.12s; } body.home .sidemenu button:nth-child(4) { animation-delay:.18s; } body.home .sidemenu button:nth-child(5) { animation-delay:.24s; }
+  body.home .stats .stat { animation:inUp .45s cubic-bezier(.2,.8,.3,1) both; } body.home .stats .stat:nth-child(2) { animation-delay:.06s; } body.home .stats .stat:nth-child(3) { animation-delay:.12s; }
+  body.home .battlebtn { animation:popC .5s .2s cubic-bezier(.2,.8,.3,1) both, ctaPulse 2.6s 1s ease-in-out infinite; }
+  @keyframes popC { 0% { opacity:0; transform:translateX(-50%) scale(.6); } 70% { transform:translateX(-50%) scale(1.07); } 100% { opacity:1; transform:translateX(-50%); } }
+  body.inv .inv-panel { animation:slideUp .4s cubic-bezier(.2,.8,.3,1) both; }
+  body.inv .eqcol .eq { animation:pop .45s cubic-bezier(.2,.8,.3,1) both; } body.inv .eqcol .eq:nth-child(2) { animation-delay:.05s; } body.inv .eqcol .eq:nth-child(3) { animation-delay:.1s; } body.inv .eqcol .eq:nth-child(4) { animation-delay:.15s; } body.inv .eqcol .eq:nth-child(5) { animation-delay:.2s; }
+  body.inv .inv-stats .sp { animation:inUp .4s .15s both; }
+  .it { animation:inUp .35s calc(.18s + var(--i,0) * 28ms) both; }
+  #invDetail .card { animation:slideUp .28s cubic-bezier(.2,.8,.3,1) both; } #invDetail { animation:fadeIn .2s both; }
+  #btResult .card { animation:pop .45s cubic-bezier(.2,.8,.3,1) both; } #btResult { animation:fadeIn .25s both; }
+  #hist .row2 { animation:inRight .35s both; } #hist .row2:nth-child(2) { animation-delay:.05s; } #hist .row2:nth-child(3) { animation-delay:.1s; }
+  /* paper doll: glowing pedestal under the hero, high grades breathe */
+  .ped { position:absolute; left:50%; top:35.5%; width:min(52vw,230px); height:34px; transform:translate(-50%,-46%); pointer-events:none; z-index:0 !important; border-radius:50%; background:radial-gradient(ellipse at center, rgba(242,184,75,.38), rgba(242,184,75,.1) 55%, transparent 72%); }
+  .ped::before, .ped::after { content:''; position:absolute; inset:2px 8%; border-radius:50%; border:1px solid rgba(255,214,130,.55); animation:ring 3.2s ease-in-out infinite; } .ped::after { inset:7px 22%; border-color:rgba(255,214,130,.35); animation-delay:1.6s; }
+  @keyframes ring { 0%,100% { opacity:.35; transform:scale(.97); } 50% { opacity:1; transform:scale(1.03); } }
+  body:not(.inv) .ped { display:none; }
+  .eq.hi, .it.hi { animation-name:pop, glowPulse; animation-duration:.45s, 2.8s; animation-delay:0s, .6s; animation-iteration-count:1, infinite; animation-timing-function:ease, ease-in-out; animation-fill-mode:both, none; }
+  .it.hi { animation-name:inUp, glowPulse; animation-duration:.35s, 2.8s; animation-delay:calc(.18s + var(--i,0) * 28ms), .8s; }
+  @keyframes glowPulse { 0%,100% { box-shadow:inset 0 0 0 1px #0009, 0 0 10px -3px var(--gb), 0 3px 8px #0007; } 50% { box-shadow:inset 0 0 0 1px #0009, 0 0 20px -1px var(--gb), 0 3px 8px #0007; } }
+  .si { width:1em; height:1em; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; display:block; }
+  .eq .ic { color:#6f7a9c; } .eq .ic .si { width:calc(var(--slot) * .5); height:calc(var(--slot) * .5); } .eq.lock .ic .si { width:calc(var(--slot) * .36); height:calc(var(--slot) * .36); }
+  .inv-stats .sp i { display:flex; width:18px; height:18px; } .inv-stats .sp i .si { width:18px; height:18px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
   .icimg { width:68%; height:68%; object-fit:contain; display:block; filter:drop-shadow(0 2px 3px #0008); pointer-events:none; } .eq .icimg { width:62%; height:62%; } .eq.full .icimg { opacity:1; }
   .icbig { width:44px; height:44px; object-fit:contain; vertical-align:middle; margin-right:8px; filter:drop-shadow(0 2px 3px #0008); }
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:#ffffff22; border-radius:3px; }
 </style>
 </head>
 <body data-mode="create" class="dev">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-helmet" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3l-2.2 4H15v-3.5H9V19H6.2z"/><path d="M12 4v5"/></symbol>
+<symbol id="i-armor" viewBox="0 0 24 24"><path d="M8.5 3.5L3 6.5l2 5 3-1V21h8V10.5l3 1 2-5-5.5-3L14 5.5h-4z"/></symbol>
+<symbol id="i-gloves" viewBox="0 0 24 24"><path d="M7 21v-5L4.5 10a1.5 1.5 0 0 1 2.8-1L9 11.5V5a1.5 1.5 0 0 1 3 0v5.5V4a1.5 1.5 0 0 1 3 0v6.5V6a1.5 1.5 0 0 1 3 0v8.5L16.5 21z"/></symbol>
+<symbol id="i-pants" viewBox="0 0 24 24"><path d="M7 3h10l1.2 18h-4.2L12 10.5 10 21H5.8z"/><path d="M7 7h10"/></symbol>
+<symbol id="i-boots" viewBox="0 0 24 24"><path d="M8 3h6v8.5l5.5 3V19H4.5v-3.5L8 13z"/><path d="M4.5 16.5h15"/></symbol>
+<symbol id="i-sword" viewBox="0 0 24 24"><path d="M14.5 3.5L20.5 3l-.5 6L9.5 19.5l-5-5z"/><path d="M6.5 12.5l5 5M4 20l3-3"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v6c0 4.2-3.2 7.4-7.5 9-4.3-1.6-7.5-4.8-7.5-9V6z"/><path d="M12 7v10"/></symbol>
+<symbol id="i-cape" viewBox="0 0 24 24"><path d="M8 3.5h8L19.5 20 12 17 4.5 20z"/><path d="M8 3.5c1 2 7 2 8 0"/></symbol>
+<symbol id="i-rune" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.5l1.6 4 4 1.5-4 1.5L12 17.5l-1.6-4-4-1.5 4-1.5z"/></symbol>
+<symbol id="i-amulet" viewBox="0 0 24 24"><path d="M8 3c0 5 8 5 8 0"/><path d="M9 11.5h6l2.2 3.2L12 21l-5.2-6.3z"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-8-5-8-10.5A4.5 4.5 0 0 1 12 7.5 4.5 4.5 0 0 1 20 10c0 5.5-8 10.5-8 10.5z"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h6.5L10.5 21.5 19 10.5h-6.5z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></symbol>
+<symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8.5h10.5a2.5 2.5 0 1 0-2.5-2.5M3 12.5h15a2.5 2.5 0 1 1-2.5 2.5M3 16.5h7"/></symbol>
+</defs></svg>
+
 <div id="app">
   <div id="panel">
     <div class="dev">
@@ -432,6 +500,7 @@
     <div id="inv">
       <div class="inv-top"><button id="invClose">←</button><b>Персонаж</b><span class="pw">БМ 🔥 <i id="invPow" style="font-style:normal">0</i></span></div>
       <div id="invWho" style="text-align:center;font-size:13px;opacity:.8;margin-top:-4px"></div>
+      <div class="ped" aria-hidden="true"></div>
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
       <div class="inv-stats" id="invStats"></div>
       <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
@@ -447,6 +516,7 @@
         <div class="chip num"><b>💎 <span id="hdBal">0</span></b><small>Баланс</small></div>
       </div>
       <div class="energy chip" id="energyBox"><span class="ei">⚡</span><div class="eb"><i id="enBar"></i><em id="enTxt">0/0</em></div><small id="enTimer"></small></div>
+      <div class="amb" aria-hidden="true"></div>
       <div class="sidemenu" id="sideMenu"></div>
       <div class="stats" id="statRow">
         <div class="stat"><small>Атака</small><b id="stAtk">0</b></div>
@@ -927,16 +997,25 @@ function spendEnergy(n) {
   hs.energy = cur - n; hs.eAt = Date.now(); saveHs(); return true;
 }
 function enterBattle() { if (srv) return startBattleSrv(); if (spendEnergy(ENERGY.battle)) startBattle(); }
+// numbers in the header count up / down instead of jumping
+const numAnim = new WeakMap();
+function numTo(el, v) {
+  v = Math.round(+v || 0); const from = numAnim.has(el) ? numAnim.get(el).v : (parseInt(el.textContent, 10) || 0);
+  if (numAnim.has(el) && numAnim.get(el).to === v) return; if (from === v) { numAnim.set(el, { v, to: v }); el.textContent = v; return; }
+  const st = { v: from, to: v }; numAnim.set(el, st); const t0 = performance.now(), dur = Math.min(900, 250 + Math.abs(v - from) * 12);
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  const tk = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); st.v = Math.round(from + (v - from) * e); el.textContent = st.v; if (p < 1 && numAnim.get(el) === st) requestAnimationFrame(tk); }; requestAnimationFrame(tk);
+}
 function renderHud() {
   renderNavDot();
   const nm = (tgUser && tgUser.name) || 'Герой';
   $('hdName').textContent = nm; $('hdAv').textContent = nm.trim().charAt(0).toUpperCase() || 'Г';
   if (srv) syncHs(); else hs.power = powerOfItems(manifest, selected);
-  $('hdPower').textContent = hs.power;
+  numTo($('hdPower'), hs.power);
   const en = energyNow(); $('enBar').style.width = en / ENERGY.max * 100 + '%'; $('enTxt').textContent = en + ' / ' + ENERGY.max;
   $('enTimer').textContent = en >= ENERGY.max ? '' : '+1 через ' + (ENERGY.regenSec - Math.floor((Date.now() - hs.eAt) / 1000) % ENERGY.regenSec) + ' с';
   $('battleCost').textContent = ENERGY.battle + ' ⚡'; $('btnBattle').classList.toggle('low', en < ENERGY.battle);
-  $('stAtk').textContent = srv ? srv.stats.attack : Math.round(((BATTLE.dmg[0] + BATTLE.dmg[1]) / 2) * (.75 + hs.power / 400)); $('stPow').textContent = hs.power; $('stHp').textContent = srv ? srv.stats.hp : BATTLE.hp; $('hdCups').textContent = hs.cups; $('hdCoins').textContent = hs.coins; $('hdBal').textContent = hs.balance;
+  $('stAtk').textContent = srv ? srv.stats.attack : Math.round(((BATTLE.dmg[0] + BATTLE.dmg[1]) / 2) * (.75 + hs.power / 400)); $('stPow').textContent = hs.power; $('stHp').textContent = srv ? srv.stats.hp : BATTLE.hp; numTo($('hdCups'), hs.cups); numTo($('hdCoins'), hs.coins); numTo($('hdBal'), hs.balance);
   const a = accrued(), b = $('btnCollect');
   b.textContent = a > 0 ? 'СБОР +' + a : 'СБОР'; b.classList.toggle('ready', a > 0);
   $('accInfo').textContent = a >= HOME.cap ? 'Чучело полное' : 'копится…';
@@ -964,6 +1043,8 @@ $('btnSheetClose').onclick = () => document.body.classList.remove('sheet');
 // ------------------------------------------------------------------ экран персонажа: экипировка + инвентарь (данные только с сервера)
 const EQ_L = [['helmet', 'Шлем', '⛑️'], ['armor', 'Броня', '🥋'], ['gloves', 'Перчатки', '🧤'], ['pants', 'Штаны', '👖'], ['boots', 'Сапоги', '🥾']];
 const EQ_R = [['mainhand', 'Правая рука', '🗡️'], ['offhand', 'Левая рука', '🛡️'], ['cape', 'Плащ', '🧣'], ['skindetails', 'Тату', '🌀'], ['amulet', 'Амулет', '📿', true]];
+const ico = (n, c) => '<svg class="si" viewBox="0 0 24 24"' + (c ? ' style="color:' + c + '"' : '') + '><use href="#i-' + n + '"/></svg>';
+const SLOT_SVG = { helmet: 'helmet', armor: 'armor', gloves: 'gloves', pants: 'pants', boots: 'boots', mainhand: 'sword', offhand: 'shield', cape: 'cape', skindetails: 'rune', amulet: 'amulet' };
 const FAM_IC = { sword: '⚔️', dagger: '🗡️', greatsword: '🗡️', shield: '🛡️', helmet: '⛑️', armor: '🥋', pants: '👖', boots: '🥾', gloves: '🧤', tattoo: '🌀', cape: '🧣', scar: '🩹', dirt: '🎨' };
 const STAT_RU = { attack: 'Атака', defense: 'Защита', hp: 'Здоровье', speed: 'Скорость', crit: 'Крит', dodge: 'Уклонение' };
 const GRADE_ORDER = ['S', 'A', 'B', 'C', 'D', 'NG'];
@@ -1001,15 +1082,15 @@ function renderInv() {
   $('invPow').textContent = srv.player.power;
   $('invWho').textContent = srv.player.name + (srv.player.tgName ? '  ·  Telegram: ' + srv.player.tgName : '');
   const mk = (list, box) => { box.innerHTML = ''; for (const [slot, label, ic, locked] of list) {
-    if (locked) { const l = document.createElement('button'); l.className = 'eq lock'; l.disabled = true; l.title = label + ' (скоро)'; l.innerHTML = '<span class="ic">🔒</span>'; box.appendChild(l); continue; }
-    const it = invOf(slot), b = document.createElement('button'); b.className = 'eq' + (it ? ' full' : '') + (invSlot === slot ? ' sel' : '');
+    if (locked) { const l = document.createElement('button'); l.className = 'eq lock'; l.disabled = true; l.title = label + ' (скоро)'; l.innerHTML = '<span class="ic">' + ico('lock') + '</span>'; box.appendChild(l); continue; }
+    const it = invOf(slot), b = document.createElement('button'); b.className = 'eq' + (it ? ' full' : '') + (it && ['B', 'A', 'S'].includes(it.grade) ? ' hi' : '') + (invSlot === slot ? ' sel' : '');
     if (it) gradeVars(b, it.grade);
-    b.title = it ? it.name : label; b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ic) + '</span><small>' + (it ? it.name.replace(/ \[.*\]/, '') : label) + '</small>' + (it && it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '');
+    b.title = it ? it.name : label; b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ico(SLOT_SVG[slot] || 'sword')) + '</span><small>' + (it ? it.name.replace(/ \[.*\]/, '') : label) + '</small>' + (it && it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '');
     b.onclick = () => { if (it) showItem(it, slot); else { invSlot = invSlot === slot ? null : slot; renderInv(); } };
     if (it) putIcon(b, it, slot, 72);
     box.appendChild(b); } };
   mk(EQ_L, $('eqL')); mk(EQ_R, $('eqR'));
-  const STAT_IC = { attack: '⚔️', defense: '🛡️', hp: '❤️', speed: '⚡', crit: '🎯', dodge: '💨' };
+  const STAT_IC = { attack: ico('sword', '#ff8a6b'), defense: ico('shield', '#6bb6ff'), hp: ico('heart', '#ff6b81'), speed: ico('bolt', '#ffd166'), crit: ico('target', '#ff9f43'), dodge: ico('wind', '#7ee0c3') };
   $('invStats').innerHTML = Object.keys(STAT_RU).map(k => '<div class="sp"><i>' + (STAT_IC[k] || '') + '</i><span>' + STAT_RU[k] + '</span><b>' + (srv.stats[k] || 0) + '</b></div>').join('');
   const tabs = $('invTabs'); tabs.innerHTML = '';
   for (const [id, name] of INV_TABS) { const b = document.createElement('button'); b.textContent = name; b.className = invTab === id && !invSlot ? 'on' : ''; b.onclick = () => { invTab = id; invSlot = null; renderInv(); }; tabs.appendChild(b); }
@@ -1017,8 +1098,8 @@ function renderInv() {
   list.sort((a, b) => GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade) || (a.equipped ? -1 : 0) - (b.equipped ? -1 : 0) || b.serial - a.serial);
   const grid = $('invGrid'); grid.innerHTML = '';
   if (!list.length) grid.innerHTML = '<div class="inv-empty">' + (invSlot ? 'Нет подходящих предметов' : 'Пусто — побеждай боссов, чтобы получить предметы') + '</div>';
-  for (const it of list) {
-    const d = document.createElement('div'); d.className = 'it' + (it.equipped ? ' on' : ''); gradeVars(d, it.grade);
+  for (const [i, it] of list.entries()) {
+    const d = document.createElement('div'); d.className = 'it' + (it.equipped ? ' on' : '') + (['B', 'A', 'S'].includes(it.grade) ? ' hi' : ''); d.style.setProperty('--i', Math.min(i, 19)); gradeVars(d, it.grade);
     const dots = it.colors ? '<span class="dots">' + [it.colors.c1, it.colors.c2, it.colors.c3].filter(Boolean).map(c => '<i style="background:' + c + '"></i>').join('') + '</span>' : '';
     d.title = it.name; d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '');
     if ((it.serial || 0) > invSeen() && !it.equipped) d.insertAdjacentHTML('beforeend', '<span class="newb">NEW</span>');
@@ -1784,6 +1865,7 @@ async function duelStrike(att, def, dir, attBody, defBody) {
   setTimeout(() => { if (hit && !def.destroyed) def.play(hit, { once: true, onEnd: () => def.play(duelClip(defBody.rig, /^idle$/i) || 'Idle') }); }, 260);
   setTimeout(() => { if (gobApp) gobApp.view.style.transform = 'scaleX(-1)'; }, 700);
 }
+(() => { const a = document.querySelector('.amb'); if (!a) return; for (let n = 0; n < 16; n++) { const m = document.createElement('i'); m.style.left = (Math.random() * 100) + '%'; m.style.setProperty('--d', (9 + Math.random() * 9).toFixed(1) + 's'); m.style.setProperty('--w', (-Math.random() * 14).toFixed(1) + 's'); m.style.setProperty('--x', ((Math.random() - .5) * 90).toFixed(0) + 'px'); a.appendChild(m); } })();
 // ---- home screen life: damage numbers and speech bubbles over the goblin / the hero
 const PAIN = ['Ай, больно!', 'Ой-ой-ой!', 'Моя голова!', 'За что?!', 'Эй, аккуратнее!', 'Мамочки!', 'Ай! Мои монетки!', 'Потише, а?', 'Больно же!', 'Ууух!'];
 const TAUNT = ['Хе-хе!', 'Получай!', 'Моё!', 'Не отдам!', 'Иди сюда!', 'Бе-бе-бе!', 'Рррр!'];
