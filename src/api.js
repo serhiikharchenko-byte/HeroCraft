@@ -54,6 +54,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/dungeon': (tx, c) => dungeon.info(tx, content, c.pid),
     'POST /api/dungeon/start': (tx, c) => dungeon.start(tx, content, c.pid, c.now),
     'POST /api/dungeon/fight': (tx, c) => dungeon.fight(tx, content, c.pid, c.now),
+    'POST /api/dungeon/use': (tx, c) => dungeon.use(tx, content, c.pid, str(c.body.item, 'item'), c.now),
     'POST /api/dungeon/leave': (tx, c) => dungeon.leave(tx, content, c.pid, c.now),
     'GET /api/arena/opponents': (tx, c) => combat.opponents(tx, content, c.pid, c.now),
     'POST /api/battle/arena': (tx, c) => combat.arena(tx, content, c.pid, str(c.body.token, 'token', 300), c.now),

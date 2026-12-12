@@ -367,3 +367,24 @@ test('bonus stats: vampirism heals, crit damage hits harder, items expose БМ, 
   const eq = await T.call(6202, 'POST', '/api/equip', { itemId: it.id, slot: 'helmet' }); assert.equal(eq.ok, true, JSON.stringify(eq));
   assert.equal(eq.data.stats.vamp, 3); assert.equal(eq.data.stats.crit - base.stats.crit, 2); assert.equal(eq.data.stats.hp - base.stats.hp, 100);
 });
+
+test('dungeon consumables: starter potions, heal / boost / limit rules, spent from the stock, stats of the buff reach the fight', async () => {
+  await mkHero(6301);
+  const bal = async () => (await T.call(6301, 'GET', '/api/me')).data.balances;
+  assert.equal((await bal()).potion, 2);                                                   // starter kit
+  assert.equal((await T.call(6301, 'POST', '/api/dungeon/use', { item: 'potion' })).error, 'no_run');
+  await T.call(6301, 'POST', '/api/dungeon/start', {});
+  assert.equal((await T.call(6301, 'POST', '/api/dungeon/use', { item: 'potion' })).error, 'hp_full');
+  assert.equal((await T.call(6301, 'POST', '/api/dungeon/use', { item: 'nope' })).error, 'bad_item');
+  assert.equal((await T.call(6301, 'POST', '/api/dungeon/use', { item: 'rage' })).error, 'no_item');
+  await T.db.q('UPDATE dungeon_runs SET hp=50 WHERE player_id=$1', [6301]);
+  const u = await T.call(6301, 'POST', '/api/dungeon/use', { item: 'potion' }); assert.equal(u.ok, true, JSON.stringify(u));
+  const run = u.data.info.run; assert.ok(run.hp > 50 && run.hp <= run.maxHp); assert.equal(run.uses, 1); assert.equal(u.data.balances.potion, 1);
+  await T.db.tx(tx => economy.credit(tx, 6301, 'rage', 5, 'test', 'fund', 'r' + Math.random(), 1));
+  const r = await T.call(6301, 'POST', '/api/dungeon/use', { item: 'rage' }); assert.deepEqual(r.data.info.run.buffs.attack, { pct: 30, left: 2 });
+  const f = await T.call(6301, 'POST', '/api/dungeon/fight', {}); assert.equal(f.ok, true, JSON.stringify(f));
+  const base = (await T.call(6301, 'GET', '/api/me')).data.stats.attack; assert.equal(f.data.battle.fighters[0].stats.attack, Math.round(base * 1.3));
+  if (f.data.run) assert.equal(f.data.run.buffs.attack.left, 1);                             // lasts for 2 fights
+  await T.db.q('UPDATE dungeon_runs SET uses=3 WHERE player_id=$1', [6301]);
+  assert.equal((await T.call(6301, 'POST', '/api/dungeon/use', { item: 'rage' })).error, 'use_limit');
+});

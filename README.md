@@ -27,6 +27,8 @@ Game modes: boss fights, arena (PvP), AFK income, and the **tunnel dungeon** (`s
 
 **Item stats:** main stats roll randomly inside the range of the item family × grade; the grade also sets how many *bonus stats* an item gets (`grades.json` → `bonus.count`, ranges per stat in `bonus.ranges`; pool: crit, dodge, vamp, critdmg). Every item shows its own БМ and a green ▲ when it beats what you wear.
 
+**Dungeon consumables:** potion (heal), rage / ward (attack / defense boost for the next 2 fights) are stackable inventory materials (`economy.currencies`), dropped by floors, chests and the boss (`dungeon.json` → `consumables`); new heroes start with 2 potions. They are used between fights from quick slots (`POST /api/dungeon/use`, limit per run).
+
 Language: the RU|EN chip on the home screen switches the UI (the choice is stored in the browser). To add a string, write it in Russian
 in the code and add its English text to `EN` in `public/i18n.js`; unknown strings fall back to Russian and are listed in `I18n.missing`.
 

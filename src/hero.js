@@ -33,7 +33,7 @@ async function create(tx, content, pid, input, allowed, now) {
   const starter = [{ t: c.mainhand === 'two' ? 'warhammer_ng' : 'sword_ng', slot: 'mainhand' }];     // weapons by class + plain clothes, so a new hero is not bare
   if (c.offhand === 'one') starter.push({ t: 'sword_ng', slot: 'offhand' }); if (c.offhand === 'shield') starter.push({ t: 'shield_ng', slot: 'offhand' });
   starter.push({ t: 'armor_ng', slot: 'armor' }, { t: 'pants_ng', slot: 'pants' }, { t: 'boots_ng', slot: 'boots' });
-  const g = await grant(tx, content, pid, 'starter:' + pid, { coins: 100, items: starter.map(x => ({ templateId: x.t, min: true, plain: true })) }, now);
+  const g = await grant(tx, content, pid, 'starter:' + pid, { ...content.dungeon.consumables.starter, coins: 100, items: starter.map(x => ({ templateId: x.t, min: true, plain: true })) }, now);
   const placed = g.applied ? g.applied.items : []; for (let k = 0; k < placed.length; k++) await items.equip(tx, content, pid, placed[k].id, starter[k].slot);
   await require('./combat').refreshPower(tx, content, pid);
   return hero;

@@ -1,0 +1,3 @@
+ALTER TABLE dungeon_runs ADD COLUMN IF NOT EXISTS uses int NOT NULL DEFAULT 0;
+ALTER TABLE dungeon_runs ADD COLUMN IF NOT EXISTS buffs jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE dungeon_runs ADD COLUMN IF NOT EXISTS cons jsonb NOT NULL DEFAULT '{}'::jsonb;

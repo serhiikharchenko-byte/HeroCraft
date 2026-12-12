@@ -398,6 +398,11 @@
   .it .gr { border-radius:5px; box-shadow:0 1px 3px #000a; }
   .it:active { transform:scale(.95); }
   .pcard { cursor:pointer; }
+  #dgSlots { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(78px + env(safe-area-inset-bottom)); z-index:8; display:flex; gap:8px; }
+  #dgSlots button { position:relative; width:58px; height:58px; border-radius:12px; border:1px solid var(--hair); background:var(--glass); color:var(--txt); display:flex; flex-direction:column; align-items:center; justify-content:center; font:700 10px var(--fnt); padding:0; box-shadow:0 4px 14px #0006; }
+  #dgSlots button .e { font-size:24px; line-height:1; } #dgSlots button .n { position:absolute; right:5px; top:3px; font:800 11px var(--fnt); color:#fff; text-shadow:0 1px 0 #000; }
+  #dgSlots button:disabled { opacity:.38; } #dgSlots button.act { border-color:#f2b84b; box-shadow:0 0 10px #f2b84b88; } #dgSlots button small { font-size:9px; color:#f2b84b; }
+  #dgSlots .lim { align-self:center; font:600 10px var(--fnt); color:var(--mut); text-align:center; width:34px; }
   .stcmp { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; background:#05070dcc; -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); animation:fadeIn .15s both; }
   .stcmp .card { width:min(86vw,340px); background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; box-shadow:0 12px 40px #000a; }
   .stcmp .sc-h, .stcmp .sc-s, .stcmp .sc-r { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; padding:5px 0; } .stcmp .sc-h { font:800 14px var(--fnt); border-bottom:1px solid var(--hair); } .stcmp .sc-h span:last-child, .stcmp .sc-s span:last-child, .stcmp .sc-r span:last-child { text-align:right; }
@@ -685,6 +690,7 @@
       <div class="bt-bottom"><button class="primary" id="btAtk">⚔️ Атака</button><button id="btSpeed" title="скорость боя">×1</button><button id="btMute" title="звук" style="flex:none;width:54px">🔊</button><button id="btFlee">Сбежать</button></div>
       <div id="btResult" hidden><div class="card"><h2 id="btResTitle"></h2><div id="btResText"></div><div class="row"><button class="primary" id="btAgain">Ещё бой</button><button id="btInv" hidden>В инвентарь</button><button id="btHome">Продолжить</button></div></div></div>
       <div id="dgBanner" hidden></div>
+      <div id="dgSlots" hidden></div>
       <div id="btLoading">Ищем соперника…</div>
     </div>
     <div id="fpsBox" hidden style="position:fixed;left:4px;top:4px;z-index:99;font:11px/1.25 monospace;color:#9f9;background:#000a;padding:3px 6px;border-radius:6px;pointer-events:none;white-space:pre"></div>
@@ -1220,10 +1226,13 @@ function putIcon(host, it, slot, px) {
   invIconUrl(it, slot, px).then(u => { if (!u || !host.isConnected) return; const old = host.querySelector('.ic'); const im = new Image(); im.className = 'icimg'; im.src = u; im.alt = ''; if (old) old.replaceWith(im); });
 }
 // stackable materials: every kind collapses into ONE inventory slot with a counter
+const CONS = { potion: { ic: '🧪', name: tr('Зелье здоровья') }, rage: { ic: '🔥', name: tr('Эликсир ярости') }, ward: { ic: '🛡️', name: tr('Эликсир стойкости') } };
+const consDesc = id => { const c = ((dgInfo && dgInfo.consumables) || {}).items; const d = c && c[id]; return d ? (id === 'potion' ? tr('Лечит ') + Math.round(d.healPct * 100) + tr('% здоровья между боями подземелья.') : '+' + d.pct + '% ' + STAT_RU[d.stat] + tr(' на следующие бои: ') + d.fights + '.') : ''; };
 function stackCells() {
   const P = srv.paint, parts = srv.balances.paintparts || 0, n = srv.balances.paint || 0, out = [];
   if (n > 0) out.push({ ic: '🎨', n, name: tr('Краска'), desc: tr('Тратится на перекраску предмета; каждая краска на предмете даёт бонус к характеристикам (+3% / +7% / +11%).') });
-  if (parts > 0) out.push({ ic: '🧪', n: parts, name: tr('Части краски'), desc: tr('Падают в АФК-режиме. ') + P.perPaint + tr(' частей = 1 краска.'), craft: parts >= P.perPaint });
+  for (const id of Object.keys(CONS)) if ((srv.balances[id] || 0) > 0) out.push({ ic: CONS[id].ic, n: srv.balances[id], name: CONS[id].name, desc: consDesc(id) + ' ' + tr('Используется в подземелье.') });
+  if (parts > 0) out.push({ ic: '💧', n: parts, name: tr('Части краски'), desc: tr('Падают в АФК-режиме. ') + P.perPaint + tr(' частей = 1 краска.'), craft: parts >= P.perPaint });
   return out;
 }
 function showStack(st) {
@@ -2018,6 +2027,7 @@ async function dgLeave() {
 }
 const lootBits = w => { const b = []; if (w.coins) b.push(lootRow('coin', tr('Монеты'), '+' + w.coins)); if (w.exp) b.push(lootRow('star', tr('Опыт'), '+' + w.exp));
   for (const pid of w.perks || []) { const pk = srv && srv.perks.all[pid]; b.push(lootRow('rune', tr('Руна'), pk ? pk.name : pid, pk && pk.grade)); }
+  for (const id of Object.keys(CONS)) if (w[id]) b.push('<div class="lt"><i style="font-size:16px">' + CONS[id].ic + '</i><span>' + CONS[id].name + '</span><b>+' + w[id] + '</b></div>');
   for (const it of w.items || []) b.push(lootRow('gift', tr('Предмет'), (it.name || tr('предмет')).replace(/ \[.*\]/, ''), it.grade)); return b; };
 // ---- the run itself: ONE continuous scene. All enemies of the remaining floors wait in a row along a long corridor; the hero runs from one to the next
 const dgIdle = f => f.play(f.idleName());
@@ -2037,10 +2047,30 @@ function showFighterStats(side) {
   ov.onclick = e => { if (e.target === ov || e.target.tagName === 'BUTTON') ov.remove(); }; document.body.appendChild(ov);
 }
 $('btCard1').onclick = $('btCard2').onclick = () => showFighterStats();
+// ---- quick slots: consumables are used between two fights, taken from the player's stock; the server limits the uses per run
+function renderDgSlots() {
+  const box = $('dgSlots'); if (!dgWorld || !dgInfo || !dgInfo.run) { box.hidden = true; return; }
+  const R = dgInfo.run, C = dgInfo.consumables, free = R.useLimit - R.uses, calm = dgPhase === 'run' && !dgFightBusy;
+  box.hidden = false; box.innerHTML = '';
+  for (const id of Object.keys(CONS)) {
+    const n = srv.balances[id] || 0, b = document.createElement('button'), def = C.items[id], st = def.stat && R.buffs[def.stat];
+    b.className = st ? 'act' : ''; b.disabled = !calm || n < 1 || free < 1 || (id === 'potion' && R.hp >= R.maxHp);
+    b.title = CONS[id].name + ' — ' + consDesc(id); b.innerHTML = '<span class="e">' + CONS[id].ic + '</span><span class="n">' + n + '</span>' + (st ? '<small>' + st.left + '×</small>' : '');
+    b.onclick = () => useCons(id); box.appendChild(b);
+  }
+  const l = document.createElement('div'); l.className = 'lim'; l.textContent = free + '/' + R.useLimit; l.title = tr('Использований за забег'); box.appendChild(l);
+}
+let dgFightBusy = false;
+async function useCons(id) {
+  const r = await api('POST', '/api/dungeon/use', { item: id }); if (!r.ok) { toast(r.message || tr('Не удалось')); renderDgSlots(); return; }
+  dgInfo = r.data.info; srv.balances = r.data.balances; const hero = dgHero;
+  if (hero) { hero.hp = dgInfo.run.hp; setHp(0); if (r.data.healed > 0) { floatText(hero, '+' + r.data.healed, false, true); Sfx.win && Sfx.win(); } else { hero.flash && hero.flash(200); toast(CONS[id].name + ' ✓'); } }
+  renderDgSlots();
+}
 function dgHud(foe) {
   $('btAv2').textContent = foe.name.trim().charAt(0).toUpperCase(); $('btName2').textContent = foe.name; $('btPow2').textContent = foe.power;
   $('btHp2').style.width = Math.max(0, foe.hp / foe.maxHp * 100) + '%'; $('btHpT2').textContent = Math.max(0, Math.ceil(foe.hp)) + ' / ' + foe.maxHp;
-  const b = $('dgBanner'); b.hidden = false; b.innerHTML = '<div class="dgpips">' + dgInfo.preview.map(pv => '<i class="' + (pv.floor < foe.floor ? 'done' : pv.floor === foe.floor ? 'cur' : '') + (pv.boss ? ' boss' : pv.elite ? ' elite' : '') + '"></i>').join('') + '</div><span></span>'; b.lastChild.textContent = tr('Этаж ') + foe.floor + ' / ' + dgInfo.floors + ' · ' + foe.name;
+  renderDgSlots(); const b = $('dgBanner'); b.hidden = false; b.innerHTML = '<div class="dgpips">' + dgInfo.preview.map(pv => '<i class="' + (pv.floor < foe.floor ? 'done' : pv.floor === foe.floor ? 'cur' : '') + (pv.boss ? ' boss' : pv.elite ? ' elite' : '') + '"></i>').join('') + '</div><span></span>'; b.lastChild.textContent = tr('Этаж ') + foe.floor + ' / ' + dgInfo.floors + ' · ' + foe.name;
 }
 async function dgRunTo(x, token, onP) {
   const hero = dgHero, rn = hero.walkName(); hero.lock = (hero.lock || 0) + 1; dgPhase = 'run';
@@ -2086,13 +2116,13 @@ async function dgLoop(token) {
       if (token !== battleToken) return; ask(); const r = await fp; if (token !== battleToken) return;
       if (!r.ok) { toast(r.message || tr('Ошибка боя')); backFromBattle(); return; }
       const D = r.data, B = D.battle; hero.hp = B.fighters[0].hp; hero.maxHp = B.fighters[0].maxHp || hero.maxHp; foe.hp = B.fighters[1].hp; foe.maxHp = B.fighters[1].maxHp || foe.hp;
-      fighters = [hero, foe]; dgPhase = 'fight'; setHp(0); setHp(1); hero.driftK = foe.driftK = 0; hero.off0 = foe.off0 = 0; hero.homeX = hero.baseX; foe.homeX = foe.baseX;
+      dgFightBusy = true; renderDgSlots(); fighters = [hero, foe]; dgPhase = 'fight'; setHp(0); setHp(1); hero.driftK = foe.driftK = 0; hero.off0 = foe.off0 = 0; hero.homeX = hero.baseX; foe.homeX = foe.baseX;
       for (const ev of B.log) { if (token !== battleToken) return; await strike(fighters[ev.a], fighters[1 - ev.a], ev); await sleep(350); }
       const win = B.winner === 0; await dieAnim(fighters[win ? 1 : 0]); if (token !== battleToken) return;
       (win ? Sfx.win : Sfx.lose).call(Sfx); if (win && hero.rh) hero.rh.emote('Talk', 900);
-      dgInfo = D.info; await srvRefresh(); srv.__t = Date.now(); renderHud();
+      dgInfo = D.info; await srvRefresh(); srv.__t = Date.now(); renderHud(); dgFightBusy = false;
       if (!win || D.ended) { dgCard(D, win); return; }
-      fighters = [hero]; dgPhase = 'run'; toast('+' + D.loot.coins + ' 🪙 · +' + D.loot.exp + ' XP');
+      fighters = [hero]; dgPhase = 'run'; toast('+' + D.loot.coins + ' 🪙 · +' + D.loot.exp + ' XP' + Object.entries(D.loot.cons || {}).map(([k, v]) => ' · ' + CONS[k].ic + '+' + v).join('')); renderDgSlots();
       if (D.event) { await playEvent(D.event, hero, foe.baseX + w() * 0.65); if (token !== battleToken) return; dgIdle(hero); hero.homeX = hero.baseX; }
       const nextF = D.run && D.info.preview[D.run.floor - 1], low = D.run.hp < D.run.maxHp * 0.35;
       if (low || (nextF && (nextF.boss || nextF.elite))) { dgCard(D, true, low, nextF); return; }
@@ -2100,6 +2130,7 @@ async function dgLoop(token) {
   } finally { if (!wasRunning) dgBusy = false; }
 }
 function dgCard(D, win, low, nextF) {
+  dgFightBusy = false; renderDgSlots();
   const bits = []; let title, sub;
   if (D.ended === 'died') { title = tr('Вы погибли на этаже ') + D.floor; sub = tr('Сохранена половина монет и опыта'); bits.push(...lootBits(D.rewards || {})); }
   else if (D.ended === 'cleared') { title = tr('Подземелье пройдено!'); sub = tr('Вся добыча получена'); bits.push(...lootBits(D.rewards || {})); }
@@ -2136,7 +2167,7 @@ async function replayBattle(id) {
   $('btResText').innerHTML = ('<div>' + tr('Запись боя · ')) + fmtTs(r.data.ts) + '</div>'; $('btInv').hidden = true; $('btAgain').textContent = tr('▶ Ещё раз');
   $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
 }
-function leaveBattle() { dgWorld = false; corridor = false; sceneK = 1; $('dgBanner').hidden = true; battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
+function leaveBattle() { dgFightBusy = false; $('dgSlots').hidden = true; dgWorld = false; corridor = false; sceneK = 1; $('dgBanner').hidden = true; battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btInv').onclick = () => { leaveBattle(); openInv(); };
 const backFromBattle = () => { const was = replayId; leaveBattle(); if (dgMode) { dgMode = false; openDungeon(); } else if (was) { replayId = null; openHist(); } };
 $('btFlee').onclick = backFromBattle; $('btHome').onclick = backFromBattle;

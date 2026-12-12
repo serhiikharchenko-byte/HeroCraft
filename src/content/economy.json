@@ -1,7 +1,10 @@
 {
  "currencies": [
   "coins",
-  "gems"
+  "gems",
+  "potion",
+  "rage",
+  "ward"
  ],
  "energy": {
   "max": 250,
