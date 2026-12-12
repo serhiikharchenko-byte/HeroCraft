@@ -1457,10 +1457,30 @@ function drawCorridor(g, w, h, P) {
     const fy = h * 0.42; for (let i = 6; i >= 1; i--) g.beginFill(T.glow, .018 * (7 - i)).drawCircle(x + P * .12, fy, P * .06 * i).endFill();
     g.beginFill(0x2a2018).drawRect(x + P * .1, fy, P * .04, h * 0.03).endFill(); g.beginFill(T.fire).drawEllipse(x + P * .12, fy - h * 0.008, P * .028, h * 0.02).endFill(); g.beginFill(0xfff1b0).drawEllipse(x + P * .12, fy - h * 0.004, P * .013, h * 0.01).endFill();
   }
+  for (let x = 0; x < w; x += P) corridorDeco(g, corridorTheme, x, P, h, hor, false);
   skyStrips(g, w, hor, bot, T.fl);
   g.lineStyle(2, T.line, .6); g.moveTo(0, hor).lineTo(w, hor); for (let i = 1; i <= 7; i++) { const y = hor + (bot - hor) * Math.pow(i / 7, 1.6); g.moveTo(0, y).lineTo(w, y); }
   g.lineStyle(1.5, T.line, .5); for (let x = 0; x < w; x += P / 2) g.moveTo(x, hor).lineTo(x - P * .35, bot);
   g.lineStyle(2, T.edge, .35).moveTo(0, hor + 1).lineTo(w, hor + 1); g.lineStyle(0);
+  if (corridorTheme === 3) { g.beginFill(0x7a1830).drawRect(0, h * 0.66, w, h * 0.14).endFill(); g.lineStyle(3, 0xf2b84b, .8).moveTo(0, h * 0.66).lineTo(w, h * 0.66).moveTo(0, h * 0.8).lineTo(w, h * 0.8).lineStyle(0); }
+  for (let x = 0; x < w; x += P) corridorDeco(g, corridorTheme, x, P, h, hor, true);
+}
+// per-biome props (wall = hanging things behind the hero, floor = things underfoot); everything repeats every P px
+function corridorDeco(g, th, x, P, h, hor, floor) {
+  if (!floor) {
+    if (th === 0) { g.beginFill(0x6b1d2a).drawPolygon([x + P * .72, h * .2, x + P * .84, h * .2, x + P * .84, h * .38, x + P * .78, h * .34, x + P * .72, h * .38]).endFill(); g.beginFill(0xd9a441).drawRect(x + P * .72, h * .2, P * .12, h * .012).endFill(); }
+    else if (th === 1) { g.lineStyle(1, 0xcfe8da, .35); for (let i = 0; i < 5; i++) { g.moveTo(x + P * .05, h * .2).lineTo(x + P * (.05 + i * .045), h * (.2 + .02 * i + .05)); } g.moveTo(x + P * .05, h * .2).lineTo(x + P * .26, h * .2); g.lineStyle(0);
+      for (let i = 0; i < 3; i++) { g.beginFill(0xd8d8c8).drawCircle(x + P * (.5 + i * .05), hor - h * .02, P * .018).endFill(); g.beginFill(0x040806).drawRect(x + P * (.5 + i * .05) - 2, hor - h * .02, 1.5, 3).endFill(); } }
+    else if (th === 2) { g.lineStyle(2, 0x1a0a06, .9).moveTo(x + P * .62, -h * .3).lineTo(x + P * .62, h * .36).lineStyle(0); for (let y = h * .0; y < h * .36; y += h * .035) g.lineStyle(1.5, 0x4a2a1a, .9).drawCircle(x + P * .62, y, P * .012);
+      g.lineStyle(0).beginFill(0xff6a2a, .22).drawRect(x + P * .33, h * .445, P * .34, h * .026).endFill().beginFill(0xff8a3a, .9).drawRect(x + P * .36, h * .455, P * .28, h * .006).endFill(); }
+    else { g.beginFill(0x7a1830).drawRect(x + P * .62, h * .2, P * .16, h * .24).drawPolygon([x + P * .62, h * .44, x + P * .78, h * .44, x + P * .7, h * .5]).endFill(); g.lineStyle(2, 0xf2b84b, .9).drawRect(x + P * .64, h * .22, P * .12, h * .2).lineStyle(0).beginFill(0xf2b84b).drawCircle(x + P * .7, h * .32, P * .03).endFill(); }
+  } else {
+    if (th === 0) { g.beginFill(0x0a0d1c, .45).drawEllipse(x + P * .55, h * .78, P * .11, h * .014).endFill(); g.beginFill(0xffd98a, .12).drawEllipse(x + P * .55, h * .78, P * .05, h * .006).endFill(); }
+    else if (th === 1) { g.beginFill(0x7dffb0, .07).drawEllipse(x + P * .3, h * .72, P * .3, h * .03).drawEllipse(x + P * .8, h * .82, P * .26, h * .025).endFill(); g.lineStyle(2, 0xd8d8c8, .5).moveTo(x + P * .15, h * .86).lineTo(x + P * .22, h * .85).moveTo(x + P * .6, h * .9).lineTo(x + P * .66, h * .895).lineStyle(0); }
+    else if (th === 2) { const pts = [[.1, .62], [.2, .68], [.15, .75], [.3, .8], [.26, .88]]; for (const [lw, a] of [[10, .12], [4, .8]]) { g.lineStyle(lw, lw > 5 ? 0xff4a1a : 0xff9a3a, a); pts.forEach(([px, py], i) => i ? g.lineTo(x + P * px, h * py) : g.moveTo(x + P * px, h * py)); } g.lineStyle(0);
+      for (let i = 0; i < 4; i++) g.beginFill(0xffb347, .6).drawCircle(x + P * (.1 + i * .22), h * (.5 + (i % 2) * .08), 2).endFill(); }
+    else { g.beginFill(0xf2b84b, .9).drawCircle(x + P * .5, h * .73, h * .012).endFill(); g.lineStyle(1.5, 0xf2b84b, .6).moveTo(x, h * .73).lineTo(x + P * .45, h * .73).moveTo(x + P * .55, h * .73).lineTo(x + P, h * .73).lineStyle(0); }
+  }
 }
 // the gate between two tunnels: everything behind it is dark, it slides off to the left while the hero runs out of it
 function drawGate(g, h) {
@@ -1819,6 +1839,37 @@ async function showBattle(B, opts) {
   (win ? Sfx.win : Sfx.lose).call(Sfx); const w = fighters[win ? 0 : 1]; if (w && w.rh) w.rh.emote('Talk', 1400);
   return win;
 }
+// something lies on the path between two floors: a spike trap, a chest or a spring (the server already rolled and applied it; this only plays it)
+async function playEvent(ev, hero) {
+  const w = app.screen.width, token = battleToken, px = hero.baseX + hero.dx + w * 0.26, k = app.screen.height / 780;
+  const prop = new PIXI.Container(), g = new PIXI.Graphics(); prop.addChild(g); prop.position.set(px, hero.groundY + 6); bfx.addChild(prop);
+  const lid = new PIXI.Graphics(); let spikes = null;
+  if (ev.type === 'trap') { g.beginFill(0x2a2d3f).drawRect(-34 * k, -4 * k, 68 * k, 8 * k).endFill(); spikes = new PIXI.Graphics(); for (let i = -2; i <= 2; i++) spikes.beginFill(0xc9cfe0).drawPolygon([i * 13 * k - 6 * k, 0, i * 13 * k + 6 * k, 0, i * 13 * k, -34 * k]).endFill(); spikes.scale.y = 0.12; prop.addChild(spikes); }
+  else if (ev.type === 'chest') { g.beginFill(0x6b4423).drawRoundedRect(-30 * k, -30 * k, 60 * k, 30 * k, 4 * k).endFill().beginFill(0xd9a441).drawRect(-30 * k, -18 * k, 60 * k, 4 * k).drawRect(-4 * k, -22 * k, 8 * k, 10 * k).endFill();
+    lid.beginFill(0x7d5230).drawRoundedRect(0, -16 * k, 60 * k, 16 * k, 6 * k).endFill().beginFill(0xd9a441).drawRect(0, -8 * k, 60 * k, 3 * k).endFill(); lid.position.set(-30 * k, -30 * k); prop.addChild(lid); }
+  else { g.beginFill(0x3aa0ff, .35).drawEllipse(0, 0, 44 * k, 10 * k).endFill().beginFill(0x8fd0ff, .55).drawEllipse(0, 0, 28 * k, 6 * k).endFill().beginFill(0x4a4f66).drawRoundedRect(-8 * k, -46 * k, 16 * k, 40 * k, 4 * k).endFill(); }
+  hero.lock = (hero.lock || 0) + 1; camHold = true;
+  try {
+    const wn = hero.walkName(); if (wn) { await hero.loadAnim(wn); hero.play(wn); }
+    const x0 = hero.dx, goal = px - w * 0.1 - hero.baseX; let nd = 0;
+    await tween(650, p => { hero.dx = x0 + (goal - x0) * easeOut(p); hero.root.x = hero.baseX + hero.dx; if (p * 4 > nd + 1) { nd++; Sfx.step(); } });
+    if (token !== battleToken) return; hero.play(hero.idleName());
+    hero.hp = ev.hpBefore; setHp(0);
+    if (ev.type === 'trap') {
+      await tween(160, p => { spikes.scale.y = 0.12 + 0.88 * p; });
+      if (ev.dodged) { Sfx.miss(); floatText(hero, tr('Мимо')); }
+      else { Sfx.hit(1); hero.flash(260); const hn = hero.hitName(); if (hn) { await hero.loadAnim(hn); hero.play(hn, true); } floatText(hero, '-' + ev.dmg); shakeWorld(8, 260); hero.hp = ev.hpAfter; setHp(0); }
+      await sleep(550); await tween(200, p => { spikes.scale.y = 1 - 0.88 * p; });
+    } else if (ev.type === 'chest') {
+      await tween(260, p => { lid.rotation = -1.15 * p; }); Sfx.win();
+      const gl = new PIXI.Graphics().beginFill(0xffd86a, .5).drawEllipse(0, -34 * k, 40 * k, 26 * k).endFill(); prop.addChild(gl); floatText(hero, '+' + ev.coins);
+      if (ev.grade) { await sleep(450); floatText(hero, '🎁'); } await sleep(450); gl.destroy();
+    } else {
+      Sfx.click(); const gl = new PIXI.Graphics().beginFill(0x7dffb0, .4).drawEllipse(0, -30 * k, 52 * k, 40 * k).endFill(); prop.addChild(gl); floatText(hero, '+' + ev.heal);
+      hero.hp = ev.hpAfter; setHp(0); await tween(700, p => { gl.alpha = 1 - p; gl.y = -40 * k * p; });
+    }
+  } finally { bfx.removeChild(prop); prop.destroy({ children: true }); camHold = false; hero.lock--; }
+}
 // tunnel run: the hero runs in place while the floor scrolls and the next enemy comes running in from the right
 async function runIn(me, foe) {
   const w = app.screen.width, rn = me.walkName(), fw = foe.walkName(), far = w * 0.85, token = battleToken;
@@ -1896,13 +1947,14 @@ async function dgFight() {
   if (dgBusy) return; dgBusy = true; let again = false; try {
     if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
     const r = await api('POST', '/api/dungeon/fight'); if (!r.ok) { toast(r.message || tr('Ошибка боя')); await dgLoad(); return; }
-    const D = r.data, B = D.battle; dgMode = true; replayId = null; document.body.classList.remove('dg');
+    const D = r.data, B = D.battle, token0 = battleToken + 1; dgMode = true; replayId = null; document.body.classList.remove('dg');
     const win = await showBattle(B, { run: true, dungeon: true, floor: D.floor, banner: tr('Этаж ') + D.floor + ' / ' + dgInfo.floors + ' · ' + B.fighters[1].name }); if (win === null) return;
     dgInfo = D.info; const bits = [];
     if (D.ended === 'died') { $('btResTitle').textContent = tr('Вы погибли на этаже ') + D.floor; $('btResTitle').className = 'lose'; bits.push(...lootBits(D.rewards || {})); }
     else if (D.ended === 'cleared') { $('btResTitle').textContent = tr('Подземелье пройдено!'); $('btResTitle').className = 'win'; bits.push(...lootBits(D.rewards || {})); }
     else { $('btResTitle').textContent = tr('Этаж ') + D.floor + tr(' пройден'); $('btResTitle').className = 'win'; const L = D.loot; bits.push(lootRow('coin', tr('Монеты'), '+' + L.coins + (L.chest ? ' 🎁' : ''))); bits.push(lootRow('star', tr('Опыт'), '+' + L.exp)); }
     $('btResText').innerHTML = '<div class="rwt">' + (D.ended ? (D.ended === 'died' ? tr('Сохранена половина монет и опыта') : tr('Вся добыча получена')) : tr('Здоровье ') + D.run.hp + ' / ' + D.run.maxHp) + '</div><div class="lootl">' + bits.join('') + '</div>';
+    if (D.event && token0 === battleToken) await playEvent(D.event, fighters[0]);
     const nextF = D.run ? D.info.preview[D.run.floor - 1] : null, low = D.run && D.run.hp < D.run.maxHp * 0.35, risky = nextF && (nextF.boss || nextF.elite);
     if (D.run && !low && !risky) {                      // keep running: flash the loot, the hero dashes out and the next tunnel fades in
       toast('+' + D.loot.coins + ' 🪙 · +' + D.loot.exp + ' XP' + (D.loot.chest ? ' 🎁' : '')); await srvRefresh(); renderHud();
@@ -1950,7 +2002,7 @@ $('btAgain').onclick = () => dgMode ? dgAgain() : replayId ? replayBattle(replay
 $('btSpeed').textContent = '×' + battleSpeed;
 $('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
 $('btnBattle').onclick = enterBattle;
-window.__battle = { fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
+window.__battle = { setTheme: t => { corridorTheme = t; layoutBattle(); }, playEvent, fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
 function setMode(m) { $('nickBox').hidden = !(srv && !srv.player.heroCreated); document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }

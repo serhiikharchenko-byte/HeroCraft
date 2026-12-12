@@ -1,25 +1,143 @@
 {
-  "_doc": "Tunnel run: the hero runs through floors, one enemy per floor, HP carries over (no full heal). Stats of floor f: base * growth^(f-1); every `eliteEvery`-th floor is an elite (x eliteMult); the last floor is the boss. Add enemies / floors here, no code change.",
+  "_doc": "Tunnel run: the hero runs through floors, one enemy per floor, HP carries over (no full heal). Stats of floor f: base * growth^(f-1); every `eliteEvery`-th floor is an elite (x eliteMult); the last floor is the boss. Add enemies / floors here, no code change. events: after each cleared floor (not the boss) an event may roll on the way to the next one: trap (damage % of max HP, dodge stat can avoid it, never kills), chest (bonus coins, sometimes an item), spring (heal).",
   "floors": 10,
   "energy": 20,
   "healPct": 0.12,
   "loseKeep": 0.5,
   "eliteEvery": 5,
   "eliteMult": 1.35,
-  "base": { "hp": 62, "attack": 6, "defense": 1, "speed": 8, "crit": 3, "dodge": 2 },
-  "growth": { "hp": 1.17, "attack": 1.13, "defense": 1.15, "speed": 1.03, "crit": 1.04, "dodge": 1.03 },
-  "reward": { "coins": [6, 10], "coinsGrowth": 1.16, "exp": 5, "expGrowth": 1.15 },
-  "chest": { "chance": 0.25, "coinsMult": 2 },
+  "base": {
+    "hp": 62,
+    "attack": 6,
+    "defense": 1,
+    "speed": 8,
+    "crit": 3,
+    "dodge": 2
+  },
+  "growth": {
+    "hp": 1.17,
+    "attack": 1.13,
+    "defense": 1.15,
+    "speed": 1.03,
+    "crit": 1.04,
+    "dodge": 1.03
+  },
+  "reward": {
+    "coins": [
+      6,
+      10
+    ],
+    "coinsGrowth": 1.16,
+    "exp": 5,
+    "expGrowth": 1.15
+  },
   "enemies": [
-    { "name": "Гоблин-разведчик", "appearance": { "body": "Male", "skin": "#7aa05a", "items": { "hair": "00", "eyes": "00" } } },
-    { "name": "Лесной волк", "appearance": { "body": "Female", "skin": "#8a8a8a", "items": { "hair": "01", "eyes": "01" } } },
-    { "name": "Скелет-страж", "appearance": { "body": "Male", "skin": "#d8d8c8", "items": { "hair": "00", "armor": "Fantasy_01_Male" } } },
-    { "name": "Тёмная послушница", "appearance": { "body": "Female", "skin": "#6a5a7a", "style": "caster", "magic": "#8a5cff", "items": { "hair": "01", "eyes": "01" } } }
+    {
+      "name": "Гоблин-разведчик",
+      "appearance": {
+        "body": "Male",
+        "skin": "#7aa05a",
+        "items": {
+          "hair": "00",
+          "eyes": "00"
+        }
+      }
+    },
+    {
+      "name": "Лесной волк",
+      "appearance": {
+        "body": "Female",
+        "skin": "#8a8a8a",
+        "items": {
+          "hair": "01",
+          "eyes": "01"
+        }
+      }
+    },
+    {
+      "name": "Скелет-страж",
+      "appearance": {
+        "body": "Male",
+        "skin": "#d8d8c8",
+        "items": {
+          "hair": "00",
+          "armor": "Fantasy_01_Male"
+        }
+      }
+    },
+    {
+      "name": "Тёмная послушница",
+      "appearance": {
+        "body": "Female",
+        "skin": "#6a5a7a",
+        "style": "caster",
+        "magic": "#8a5cff",
+        "items": {
+          "hair": "01",
+          "eyes": "01"
+        }
+      }
+    }
   ],
-  "elite": { "name": "Страж туннеля", "appearance": { "body": "Male", "skin": "#9a8a6a", "items": { "hair": "00", "armor": "Fantasy_01_Male", "helmet": "Fantasy_00" } } },
+  "elite": {
+    "name": "Страж туннеля",
+    "appearance": {
+      "body": "Male",
+      "skin": "#9a8a6a",
+      "items": {
+        "hair": "00",
+        "armor": "Fantasy_01_Male",
+        "helmet": "Fantasy_00"
+      }
+    }
+  },
   "boss": {
     "name": "Король подземелья",
-    "appearance": { "body": "Male", "skin": "#c4552b", "scale": 1.12, "items": { "hair": "00", "facialhair": "01", "armor": "Fantasy_01_Male" } },
-    "mult": 1.5, "perk": "gladiator", "perkChance": 1, "drop": { "chance": 0.9, "grades": { "D": 55, "C": 35, "B": 10 } }
+    "appearance": {
+      "body": "Male",
+      "skin": "#c4552b",
+      "scale": 1.12,
+      "items": {
+        "hair": "00",
+        "facialhair": "01",
+        "armor": "Fantasy_01_Male"
+      }
+    },
+    "mult": 1.5,
+    "perk": "gladiator",
+    "perkChance": 1,
+    "drop": {
+      "chance": 0.9,
+      "grades": {
+        "D": 55,
+        "C": 35,
+        "B": 10
+      }
+    }
+  },
+  "events": {
+    "chance": 0.6,
+    "weights": {
+      "trap": 4,
+      "chest": 3,
+      "spring": 2
+    },
+    "trap": {
+      "hpPct": [
+        0.08,
+        0.16
+      ]
+    },
+    "chest": {
+      "coinsMult": 2.5,
+      "itemChance": 0.2,
+      "grades": {
+        "NG": 70,
+        "D": 30
+      }
+    },
+    "spring": {
+      "healPct": 0.3
+    }
   }
 }

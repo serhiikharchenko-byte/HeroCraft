@@ -6,6 +6,7 @@ const { GameError } = require('./errors');
 const { power } = require('./stats');
 const { simulate } = require('./battle');
 const { newSeed, randInt, weighted } = require('./rng');
+const rnd = (a, b) => a + Math.random() * (b - a);
 const players = require('./players');
 const combat = require('./combat');
 
@@ -65,18 +66,25 @@ async function fight(tx, content, pid, now) {
     out.rewards = await payout(tx, content, pid, run, d.loseKeep, now); out.ended = 'died'; out.run = null;
     out.info = await info(tx, content, pid); return out;
   }
-  const fr = floorReward(content, fi.floor), chest = Math.random() < d.chest.chance; if (chest) fr.coins = Math.round(fr.coins * d.chest.coinsMult);
-  const items = [...run.items], perks = [...run.perks], loot = { coins: fr.coins, exp: fr.exp, chest, items: [], perks: [] };
+  const fr = floorReward(content, fi.floor);
+  const items = [...run.items], perks = [...run.perks], loot = { coins: fr.coins, exp: fr.exp, items: [], perks: [] };
   if (fi.boss) {
     for (const it of rollBossDrop(d.boss)) { items.push({ ...it, cls: p.cls }); loot.items.push(it.grade); }
     if (d.boss.perk && Math.random() < (d.boss.perkChance ?? 1)) { perks.push(d.boss.perk); loot.perks.push(d.boss.perk); }
   }
   const next = { ...run, coins: run.coins + fr.coins, exp: run.exp + fr.exp, items, perks, hp: Math.min(maxHp, res.hp[0] + Math.round(maxHp * d.healPct)) };
+  if (!fi.boss && Math.random() < d.events.chance) {                       // something on the way to the next floor
+    const E = d.events, type = weighted(E.weights), hpBefore = next.hp; let ev = { type, hpBefore };
+    if (type === 'trap') { const dodged = Math.random() * 100 < me0.stats.dodge, dmg = dodged ? 0 : Math.max(1, Math.round(maxHp * rnd(E.trap.hpPct[0], E.trap.hpPct[1]))); next.hp = Math.max(1, next.hp - dmg); ev = { ...ev, dodged, dmg: hpBefore - next.hp }; }
+    else if (type === 'chest') { const coins = Math.round(fr.coins * E.chest.coinsMult); next.coins += coins; ev = { ...ev, coins }; if (Math.random() < E.chest.itemChance) { const g = weighted(E.chest.grades); next.items = [...items, { grade: g, cls: p.cls }]; ev.grade = g; } }
+    else { const heal = Math.round(maxHp * E.spring.healPct); next.hp = Math.min(maxHp, next.hp + heal); ev = { ...ev, heal: next.hp - hpBefore }; }
+    ev.hpAfter = next.hp; out.event = ev;
+  }
   await tx.q('UPDATE players SET dungeon_best=GREATEST(dungeon_best,$1) WHERE id=$2', [fi.floor, pid]);
   out.loot = loot;
   if (fi.boss) { out.rewards = await payout(tx, content, pid, next, 1, now); out.ended = 'cleared'; out.run = null; await ach.emit(tx, content, pid, 'boss_win', 1, now); }
   else {
-    await tx.q('UPDATE dungeon_runs SET floor=$1, hp=$2, max_hp=$3, coins=$4, exp=$5, items=$6, perks=$7 WHERE player_id=$8', [run.floor + 1, next.hp, maxHp, next.coins, next.exp, JSON.stringify(items), JSON.stringify(perks), pid]);
+    await tx.q('UPDATE dungeon_runs SET floor=$1, hp=$2, max_hp=$3, coins=$4, exp=$5, items=$6, perks=$7 WHERE player_id=$8', [run.floor + 1, next.hp, maxHp, next.coins, next.exp, JSON.stringify(next.items), JSON.stringify(perks), pid]);
     out.run = state(content, await getRun(tx, pid));
   }
   out.info = await info(tx, content, pid); return out;

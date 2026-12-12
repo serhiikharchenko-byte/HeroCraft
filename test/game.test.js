@@ -276,6 +276,7 @@ test('Dungeon: run state is server-side, HP carries over, loot is banked until t
   for (let i = 0; i < D.floors + 2; i++) {
     const r = await T.call(4100, 'POST', '/api/dungeon/fight'); if (!r.ok) break; last = r.data;
     assert.equal(r.data.battle.kind, 'dungeon'); assert.ok(r.data.battle.fighters[0].maxHp >= r.data.battle.fighters[0].hp);
+    if (r.data.event) { const e = r.data.event; assert.ok(['trap', 'chest', 'spring'].includes(e.type)); assert.ok(e.hpAfter >= 1 && e.hpAfter <= r.data.run.maxHp); }
     if (r.data.ended) break;
     if (i === 0) coins0 = (await T.call(4100, 'GET', '/api/me')).data.balances.coins;       // (the first-battle achievement pays once)
     assert.ok(r.data.run.floor === r.data.floor + 1 && r.data.run.coins > 0);
