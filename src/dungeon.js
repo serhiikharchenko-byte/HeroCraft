@@ -60,7 +60,7 @@ async function fight(tx, content, pid, now) {
   const { saveBattle, publicBattle } = combat;
   await saveBattle(tx, content, { id, kind: 'dungeon', pid, opponent: 'dungeon:' + fi.floor, seed, snap, winner: res.winner, rounds: res.rounds, log: res.log, ts: now });
   await ach.emit(tx, content, pid, 'battle', 1, now);
-  const out = { battle: publicBattle(id, 'dungeon', seed, res, snap), floor: fi.floor };
+  const out = { battle: { ...publicBattle(id, 'dungeon', seed, res, snap), floor: fi.floor }, floor: fi.floor };
   if (!win) {
     out.rewards = await payout(tx, content, pid, run, d.loseKeep, now); out.ended = 'died'; out.run = null;
     out.info = await info(tx, content, pid); return out;

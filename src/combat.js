@@ -139,6 +139,7 @@ async function replay(tx, pid, id) {
   if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) throw new GameError('bad_id', 'Неверный номер боя');
   const r = (await tx.q('SELECT * FROM battles WHERE id=$1 AND player_id=$2', [id, pid]))[0];
   if (!r) throw new GameError('no_battle', 'Бой не найден', 404);
-  return { battle: publicBattle(r.id, r.kind, r.seed, { winner: r.winner, rounds: r.rounds, log: r.log }, r.snap), rewards: r.rewards, ratingDelta: r.rating_delta, ts: Number(r.ts) };
+  const b = publicBattle(r.id, r.kind, r.seed, { winner: r.winner, rounds: r.rounds, log: r.log }, r.snap); if (r.kind === 'dungeon') b.floor = Number(String(r.opponent).slice(8));
+  return { battle: b, rewards: r.rewards, ratingDelta: r.rating_delta, ts: Number(r.ts) };
 }
 module.exports = { saveBattle, publicBattle, loadCombatant, refreshPower, pve, opponents, arena, history, replay };
