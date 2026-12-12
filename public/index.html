@@ -514,6 +514,23 @@
   body.home .stat { flex-direction:row; align-items:baseline; justify-content:center; gap:6px; padding:6px 8px; border-radius:10px; }
   body.home .stat small { font-size:9px; } body.home .stat b { font:800 14px/1 var(--fnt); font-variant-numeric:tabular-nums; }
   body.home .dummy button#btnCollect { height:30px; min-height:0; padding:0 14px; font:800 11px var(--fnt); letter-spacing:.08em; border-radius:15px; width:auto; left:50%; right:auto; transform:translateX(-50%); }
+  /* AFK card + goal card (home) */
+  body.home .stats, body.home .dummy .acc { display:none; }
+  body.home .goal { position:absolute; left:8px; right:8px; bottom:calc(116px + env(safe-area-inset-bottom)); height:44px; display:flex; align-items:center; gap:10px; padding:0 12px 0 8px; border-radius:12px; background:linear-gradient(180deg, rgba(34,38,64,.86), rgba(16,18,32,.86)); border:1px solid var(--hair); box-shadow:0 4px 12px #0007, inset 0 1px 0 #ffffff14; overflow:hidden; z-index:1; }
+  .goal .gi { width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; background:#ff6b8122; border:1px solid #ff6b8166; color:#ff8a9c; flex:none; } .goal .gi .si { width:16px; height:16px; }
+  .goal .gm { min-width:0; flex:1; } .goal .gm b { display:block; font:800 12.5px/1.15 var(--fnt); color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .goal .gm small { display:block; font:600 10px/1.2 var(--fnt); color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .goal .gbar { position:absolute; left:0; right:0; bottom:0; height:3px; background:#05070d; } .goal .gbar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#ef4444,#f59e0b); transition:width .4s; } .goal .gbar.ok i { background:linear-gradient(90deg,#22c55e,#86efac); }
+  body.home .afk { position:absolute; left:8px; right:8px; bottom:calc(166px + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:10px; padding:8px 8px 8px 12px; border-radius:14px; background:linear-gradient(180deg, rgba(34,38,64,.9), rgba(16,18,32,.9)); border:1px solid var(--hair); box-shadow:0 6px 18px #0008, inset 0 1px 0 #ffffff14; z-index:1; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+  .afk-m { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; } .afk-h { display:flex; justify-content:space-between; align-items:center; font:700 11px var(--fnt); }
+  .afk-t { display:inline-flex; align-items:center; gap:5px; color:#fff; letter-spacing:.04em; } .afk-t .si { width:14px; height:14px; } .afk-r { color:#ffd98a; font-variant-numeric:tabular-nums; }
+  .afk-bar { height:6px; border-radius:3px; background:#05070d; overflow:hidden; } .afk-bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#f59e0b,#fde68a); border-radius:3px; box-shadow:0 0 8px #f59e0b99; transition:width .5s; }
+  .afk.full .afk-bar i { background:linear-gradient(90deg,#ef4444,#f59e0b); animation:ctaPulse 1.4s ease-in-out infinite; }
+  .afk-f { display:flex; justify-content:space-between; font:600 10px var(--fnt); color:var(--mut); font-variant-numeric:tabular-nums; }
+  body.home #btnCollect { position:static; flex:none; width:auto; min-width:98px; height:38px; padding:0 12px; border-radius:11px; font:800 12px var(--fnt); letter-spacing:.04em; transform:none; border:1px solid #ffffff22; background:#ffffff12; color:#9aa3c4; }
+  body.home #btnCollect.ready { background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; border:0; box-shadow:0 3px 10px #e19a1c55, inset 0 1px 0 #fff7; }
+  .afkw { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; background:#05070dcc; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); animation:fadeIn .25s both; }
+  .afkw .card { width:min(86vw,320px); padding:20px 16px 14px; border-radius:18px; background:var(--glass2); border:1px solid var(--hair); box-shadow:0 20px 50px #000a; text-align:center; color:var(--txt); animation:pop .45s cubic-bezier(.2,.8,.3,1) both; }
+  .afkw h3 { margin:0 0 4px; font:800 20px var(--fnt); color:#ffd98a; } .afkw .sub { font:600 12px var(--fnt); color:var(--mut); margin-bottom:12px; } .afkw .row { margin-top:12px; } .afkw .row button { width:100%; min-height:44px; border-radius:12px; font:800 14px var(--fnt); background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; border:0; }
   .icimg { width:68%; height:68%; object-fit:contain; display:block; filter:drop-shadow(0 2px 3px #0008); pointer-events:none; } .eq .icimg { width:62%; height:62%; } .eq.full .icimg { opacity:1; }
   .icbig { width:44px; height:44px; object-fit:contain; vertical-align:middle; margin-right:8px; filter:drop-shadow(0 2px 3px #0008); }
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:#ffffff22; border-radius:3px; }
@@ -637,6 +654,8 @@
         <div class="stat"><small>БМ</small><b id="stPow">0</b></div>
         <div class="stat"><small>Здоровье</small><b id="stHp">0</b></div>
       </div>
+      <div class="goal" id="goalCard"><div class="gi"><svg class="si" viewBox="0 0 24 24"><use href="#i-target"/></svg></div><div class="gm"><b id="goalT">Цель</b><small id="goalS">—</small></div><div class="gbar"><i id="goalBar"></i></div></div>
+      <div class="afk" id="afkCard"><div class="afk-m"><div class="afk-h"><span class="afk-t"><svg class="si" style="color:#f2b84b" viewBox="0 0 24 24"><use href="#i-coin"/></svg>АФК-доход</span><span class="afk-r" id="afkRate">—</span></div><div class="afk-bar"><i id="afkBar"></i></div><div class="afk-f"><span id="afkTime">—</span><span id="afkExp"></span></div></div><button id="btnCollect">Забрать</button></div>
       <button class="battlebtn" id="btnBattle"><span>⚔️ БОЙ</span><small id="battleCost">25 ⚡</small></button>
       <div class="dummy" id="dummy">
         <svg viewBox="0 0 100 150" aria-label="гоблин">
@@ -657,7 +676,6 @@
           <path d="M36 62q14 10 28 0" stroke="#2f2210" stroke-width="3" fill="#3a1d12" stroke-linejoin="round"/>
           <path d="M41 63l3 6 3-5M53 64l3 5 3-6" fill="#fff" stroke="#fff" stroke-width="1"/>
         </svg>
-        <button id="btnCollect">СБОР</button>
         <div class="acc" id="accInfo"></div>
       </div>
       <div class="bottomnav" id="bottomNav">
@@ -1112,12 +1130,16 @@ const ENERGY = { max: 250, battle: 25, regenSec: 20 };      // 1 энергия 
 let hs = { coins: 0, cups: 0, balance: 0, power: 0, last: Date.now(), energy: 100, eAt: Date.now() };
 try { Object.assign(hs, JSON.parse(localStorage.getItem('hc_state') || '{}')); } catch (e) {}
 const saveHs = () => { try { localStorage.setItem('hc_state', JSON.stringify(hs)); } catch (e) {} };
-const accrued = () => srv ? Math.min(srv.collect.cap, srv.collect.ready + Math.floor(Math.max(0, (Date.now() - (srv.__t || Date.now())) / 1000) * srv.collect.perSec)) : Math.min(HOME.cap, Math.floor((Date.now() - hs.last) / 1000 * HOME.rate));
+const afkSec = () => srv ? Math.min(srv.collect.capSec, srv.collect.sec + Math.max(0, (Date.now() - (srv.__t || Date.now())) / 1000)) : 0;
+const accrued = () => srv ? Math.floor(afkSec() * srv.collect.perSec) : Math.min(HOME.cap, Math.floor((Date.now() - hs.last) / 1000 * HOME.rate));
+const fmtDur = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
+const fmtAway = t => { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60); return h ? h + ' ч ' + m + ' мин' : Math.max(1, m) + ' мин'; };
 let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1600); }
 const powerOfItems = (m, items) => 50 + 30 * (m ? m.slots.filter(s => !s.appearance && items && items[s.id]).length : 0);   // БМ: заглушка, потом считает сервер по характеристикам
 function energyNow() { if (srv) return Math.min(srv.energy.max, hs.energy + Math.floor((Date.now() - hs.eAt) / 1000 / srv.energy.regenSec)); return Math.min(ENERGY.max, hs.energy + Math.floor((Date.now() - hs.eAt) / 1000 / ENERGY.regenSec)); }
-async function srvRefresh() { const r = await api('GET', '/api/me'); if (r.ok) { srv = r.data; srv.__t = Date.now(); } }
+let goalT = 0;
+async function srvRefresh() { const r = await api('GET', '/api/me'); if (r.ok) { srv = r.data; srv.__t = Date.now(); goalT = 0; } }
 function syncHs() {
   hs.coins = srv.balances.coins || 0; hs.balance = srv.balances.gems || 0; hs.cups = srv.player.rating; hs.power = srv.player.power;
   hs.energy = srv.energy.cur; hs.eAt = Date.now() - (srv.energy.regenSec - (srv.energy.nextIn || srv.energy.regenSec)) * 1000;
@@ -1138,6 +1160,26 @@ function numTo(el, v) {
   el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
   const tk = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); st.v = Math.round(from + (v - from) * e); el.textContent = st.v; if (p < 1 && numAnim.get(el) === st) requestAnimationFrame(tk); }; requestAnimationFrame(tk);
 }
+let goalBusy = false, goalData = null;
+async function loadGoal() {
+  if (goalBusy || Date.now() - goalT < 20000) { if (goalData) paintGoal(); return; }
+  goalBusy = true; goalT = Date.now();
+  try { const r = await api('GET', '/api/bosses'); if (r.ok) { const all = r.data.flatMap(st => st.bosses); goalData = all.find(b => b.unlocked && !b.wins) || all.filter(b => b.unlocked).pop() || all[0]; } } catch (e) { }
+  goalBusy = false; paintGoal();
+}
+function paintGoal() {
+  const b = goalData; if (!b || !srv) return; const mine = srv.player.power, need = Math.max(1, b.power), pk = b.rewards && b.rewards.perk && !srv.perks.owned.includes(b.rewards.perk) ? srv.perks.all[b.rewards.perk] : null;
+  $('goalT').textContent = (b.wins ? 'Повторить · ' : 'Цель · ') + b.name; $('goalBar').style.width = Math.min(100, 100 * mine / need) + '%'; $('goalBar').parentNode.classList.toggle('ok', mine >= need);
+  $('goalS').textContent = 'Ур. ' + b.level + ' · БМ ' + mine + ' / ' + need + (pk ? ' · ✨ ' + pk.name : '');
+}
+let welcomed = false;
+function maybeWelcome() {
+  if (welcomed || !srv || !srv.player.heroCreated || !document.body.classList.contains('home')) return; welcomed = true;
+  const C = srv.collect; if (C.away < 300 || C.ready <= 0) return;
+  const w = document.createElement('div'); w.className = 'afkw'; const coins = Math.floor(Math.min(C.capSec, C.sec) * C.perSec), ex = Math.floor(Math.min(C.capSec, C.sec) * C.expPerSec);
+  w.innerHTML = '<div class="card"><h3>С возвращением!</h3><div class="sub">Пока вас не было ' + fmtAway(C.away) + '</div><div class="lootl">' + lootRow('🪙', 'Монеты', '+' + coins) + (ex ? lootRow('⭐', 'Опыт', '+' + ex) : '') + '</div><div class="row"><button class="primary" id="afkTake">Забрать</button></div></div>';
+  document.body.appendChild(w); $('afkTake').onclick = () => { w.remove(); $('btnCollect').click(); };
+}
 const LEAGUES = [['Бронза', '#c98a54', 0], ['Серебро', '#c5ccd8', 1100], ['Золото', '#f2b84b', 1300], ['Платина', '#6fe0d2', 1500], ['Алмаз', '#7dd3fc', 1800]];
 const leagueOf = r => { let l = LEAGUES[0]; for (const x of LEAGUES) if (r >= x[2]) l = x; return { name: l[0], c: l[1] }; };
 function renderHud() {
@@ -1152,8 +1194,14 @@ function renderHud() {
   $('battleCost').textContent = ENERGY.battle + ' ⚡'; $('btnBattle').classList.toggle('low', en < ENERGY.battle);
   $('stAtk').textContent = srv ? srv.stats.attack : Math.round(((BATTLE.dmg[0] + BATTLE.dmg[1]) / 2) * (.75 + hs.power / 400)); $('stPow').textContent = hs.power; $('stHp').textContent = srv ? srv.stats.hp : BATTLE.hp; numTo($('hdCups'), hs.cups); numTo($('hdCoins'), hs.coins); numTo($('hdBal'), hs.balance);
   const a = accrued(), b = $('btnCollect');
-  b.textContent = a > 0 ? 'СБОР +' + a : 'СБОР'; b.classList.toggle('ready', a > 0);
-  $('accInfo').textContent = a >= HOME.cap ? 'Чучело полное' : 'копится…';
+  b.textContent = a > 0 ? 'Забрать +' + a : 'Забрать'; b.classList.toggle('ready', a > 0);
+  if (srv) {
+    const C = srv.collect, sec = afkSec(), full = sec >= C.capSec;
+    $('afkRate').textContent = '+' + Math.round(C.perSec * 60) + ' / мин'; $('afkBar').style.width = Math.min(100, 100 * sec / C.capSec) + '%'; $('afkCard').classList.toggle('full', full);
+    $('afkTime').textContent = full ? 'Хранилище полное — заберите' : 'До заполнения ' + fmtDur(C.capSec - sec);
+    const ex = Math.floor(sec * C.expPerSec); $('afkExp').textContent = ex > 0 ? '⭐ +' + ex + ' опыта' : '';
+    maybeWelcome(); loadGoal();
+  } else { $('afkTime').textContent = 'копится…'; }
 }
 setInterval(() => { if (document.body.classList.contains('home')) renderHud(); }, 500);
 $('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.onclick = () => name === 'Записи боёв' ? openHist() : toast(name + ' — скоро'); $('sideMenu').appendChild(b); });
@@ -1161,7 +1209,7 @@ $('btnCollect').onclick = async () => {
   if (srv) {
     const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
     const r = await api('POST', '/api/collect'); if (!r.ok) { toast(r.message || 'Ошибка'); return; }
-    await srvRefresh(); renderHud(); toast(r.data.amount > 0 ? '+' + r.data.amount + ' монет' : 'Пока нечего собирать'); return;
+    await srvRefresh(); renderHud(); toast(r.data.amount > 0 ? '+' + r.data.amount + ' монет' + (r.data.exp ? ' · +' + r.data.exp + ' опыта' : '') : 'Пока нечего собирать'); return;
   }
   const a = accrued();
   const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
@@ -2062,7 +2110,6 @@ function layoutGoblin() {
   const gx = Math.min(home.width - W / 2 - 8, heroX + heroH * 0.55);
   const v = gobApp.view.style; v.width = W + 'px'; v.height = H + 'px'; v.left = Math.round(Math.max(W, 120) / 2 - W / 2) + 'px'; v.top = Math.round(feetY - H + 2) + 'px'; v.transform = 'scaleX(-1)';
   const d = $('dummy'), dw = Math.max(W, 120); d.style.width = dw + 'px'; d.style.left = Math.round(gx - dw / 2) + 'px'; d.style.transform = 'none';
-  $('btnCollect').style.top = Math.round(feetY + 10) + 'px'; $('accInfo').style.top = Math.round(feetY + 10 + 50) + 'px';
 }
 window.addEventListener('resize', () => setTimeout(layoutGoblin, 60));
 setInterval(() => { layoutGoblin(); if (gobApp) { const on = document.body.classList.contains('home') && !document.body.classList.contains('inv') && !battleOn; if (on && !gobApp.ticker.started) gobApp.start(); else if (!on && gobApp.ticker.started) gobApp.stop(); } }, 500);

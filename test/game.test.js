@@ -245,3 +245,21 @@ test('Boss win grants its rune once; every boss rune exists', async () => {
   }
   if (again) assert.deepEqual(again.data.rewards.perks, []);          // already owned -> no duplicate
 });
+
+test('AFK: rate grows with cleared bosses, window is capped, exp is paid, too-early claim pays nothing', async () => {
+  await mkHero(4010);
+  const afk = require('../src/afk'), c = T.content.economy.collect, t0 = Date.now();
+  const p = { level: 1, collect_at: t0, premium_until: 0 };
+  const r0 = afk.rate(T.content, p, 0, t0), r3 = afk.rate(T.content, { ...p, level: 10 }, 3, t0);
+  assert.ok(r3.coinsPerSec > r0.coinsPerSec && r3.expPerSec > r0.expPerSec);
+  const capd = afk.accrued(T.content, { ...p, collect_at: t0 - 10 * c.capSec * 1000 }, 0, t0); assert.equal(Math.round(capd.sec), c.capSec);
+  const prem = afk.rate(T.content, { ...p, premium_until: t0 + 1e9 }, 0, t0); assert.equal(prem.capSec, c.capSec * c.premiumCapMult);
+  clock.set(() => t0 + 5000);
+  try { const early = await T.call(4010, 'POST', '/api/collect'); assert.equal(early.data.amount, 0); } finally { clock.set(() => Date.now()); }
+  const t1 = Date.now(); clock.set(() => t1 + 3600 * 1000);
+  try {
+    const me = (await T.call(4010, 'GET', '/api/me')).data; assert.ok(me.collect.readyExp > 0 && me.collect.ready > 1000);
+    const got = await T.call(4010, 'POST', '/api/collect'); assert.ok(got.data.amount > 1000 && got.data.exp > 0);
+    const again = await T.call(4010, 'POST', '/api/collect'); assert.equal(again.data.amount, 0);
+  } finally { clock.set(() => Date.now()); }
+});

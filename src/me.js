@@ -1,4 +1,5 @@
 const players = require('./players');
+const afk = require('./afk');
 const economy = require('./economy');
 const items = require('./items');
 const combat = require('./combat');
@@ -26,9 +27,13 @@ async function getMe(tx, content, pid, now) {
     energy: { cur, max: e.max, regenSec: e.regenSec, nextIn: next, costs: { pve: e.pve, arena: e.arena } },
     inventory: inv, perks: { owned, slots, slotCount: content.economy.perkSlotsBase + (players.isPremium(p, now) ? content.economy.premium.perkSlots : 0), all: content.perks },
     classes: content.classes, grades: content.grades, order: content.order,
-    collect: { perSec: content.economy.collect.perSec, cap: content.economy.collect.cap, ready: Math.min(content.economy.collect.cap, Math.floor((now - Number(p.collect_at)) / 1000 * content.economy.collect.perSec)) },
+    collect: collectInfo(content, p, await afk.beaten(tx, pid), now),
     contentVersion: content.version, canReset: process.env.ALLOW_RESET === '1',
   };
+}
+function collectInfo(content, p, bosses, now) {
+  const a = afk.accrued(content, p, bosses, now);
+  return { perSec: a.coinsPerSec, expPerSec: a.expPerSec, capSec: a.capSec, cap: Math.floor(a.capSec * a.coinsPerSec), sec: a.sec, away: a.away, ready: a.coins, readyExp: a.exp, minSec: a.minSec };
 }
 const expNeed = (content, level) => expNeeded(content, level);
 module.exports = { getMe, bossList };

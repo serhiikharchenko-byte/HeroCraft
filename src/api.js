@@ -7,6 +7,7 @@ const items = require('./items');
 const combat = require('./combat');
 const market = require('./market');
 const perks = require('./perks');
+const afk = require('./afk');
 const ach = require('./achievements');
 const me = require('./me');
 const hero = require('./hero');
@@ -32,12 +33,12 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'POST /api/unequip': async (tx, c) => { await players.lock(tx, c.pid); await items.unequip(tx, c.pid, str(c.body.slot, 'slot')); await combat.refreshPower(tx, content, c.pid); return me.getMe(tx, content, c.pid, c.now); },
     'POST /api/perk/set': async (tx, c) => { await perks.setSlot(tx, content, c.pid, int(c.body.idx, 'idx'), c.body.perkId || null, c.now); return me.getMe(tx, content, c.pid, c.now); },
     'POST /api/collect': async (tx, c) => {
-      const p = await players.lock(tx, c.pid), cf = content.economy.collect;
-      const amount = Math.min(cf.cap, Math.floor((c.now - Number(p.collect_at)) / 1000 * cf.perSec));
-      if (amount <= 0) return { amount: 0 };
+      const p = await players.lock(tx, c.pid), a = afk.accrued(content, p, await afk.beaten(tx, c.pid), c.now);
+      if (a.sec < a.minSec || (a.coins <= 0 && a.exp <= 0)) return { amount: 0, exp: 0 };
       await tx.q('UPDATE players SET collect_at=$1 WHERE id=$2', [c.now, c.pid]);
-      await economy.credit(tx, c.pid, 'coins', amount, 'collect', 'collect', c.pid + ':' + c.now, c.now);
-      return { amount };
+      if (a.coins > 0) await economy.credit(tx, c.pid, 'coins', a.coins, 'collect', 'collect', c.pid + ':' + c.now, c.now);
+      let level = null; if (a.exp > 0) { level = await players.addExp(tx, content, c.pid, a.exp); await combat.refreshPower(tx, content, c.pid); }
+      return { amount: a.coins, exp: a.exp, level, sec: Math.round(a.sec) };
     },
     'GET /api/bosses': (tx, c) => me.bossList(tx, content, c.pid),
     'POST /api/battle/pve': (tx, c) => combat.pve(tx, content, c.pid, str(c.body.bossId, 'bossId'), c.now),
