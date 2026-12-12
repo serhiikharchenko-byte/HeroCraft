@@ -1680,65 +1680,28 @@ function skyStrips(g, w, y0, y1, stops, x0 = 0) {              // вертика
     g.beginFill(mixc(stops[k], stops[k + 1], seg - k)).drawRect(x0, y0 + (y1 - y0) * i / n, w, (y1 - y0) / n + 1).endFill();
   }
 }
-const DG_THEMES = [      // tunnel biomes by floor: stone halls -> crypt -> lava forge -> throne room
-  { ceil: [0x07080f, 0x12141f], wall: [0x1f2338, 0x2b3050, 0x23273f], brick: 0x131626, pillar: 0x3a4166, alc: 0x0a0b14, alc2: 0x161a2c, fl: [0x3b4064, 0x232845, 0x12152a], line: 0x0c0e1d, edge: 0x6b739c, fire: 0xffb347, glow: 0xff9a3a },
-  { ceil: [0x050a08, 0x0e1a14], wall: [0x16261f, 0x1f3a2e, 0x182b23], brick: 0x0c1712, pillar: 0x34594a, alc: 0x040806, alc2: 0x0d1a14, fl: [0x2f4a3d, 0x1b3027, 0x0d1713], line: 0x07100c, edge: 0x6bb08c, fire: 0x7dffb0, glow: 0x3ae08a },
-  { ceil: [0x120504, 0x2a0e08], wall: [0x3a1710, 0x5a2417, 0x3c1810], brick: 0x1f0b07, pillar: 0x6a2f1d, alc: 0x0e0403, alc2: 0x2a0f08, fl: [0x5a2a1b, 0x3a1810, 0x1d0b07], line: 0x140604, edge: 0xff8a4a, fire: 0xff5a1a, glow: 0xff4a1a },
-  { ceil: [0x0b0a14, 0x1c1830], wall: [0x2a2542, 0x3d3560, 0x2d2748], brick: 0x161226, pillar: 0x8a6a2a, alc: 0x0a0814, alc2: 0x1c1830, fl: [0x4a3d6a, 0x2c2446, 0x161228], line: 0x0e0a1c, edge: 0xf2b84b, fire: 0xffd86a, glow: 0xffc24a },
-];
 const themeOfFloor = f => f >= 10 ? 3 : f >= 7 ? 2 : f >= 4 ? 1 : 0;
 let corridorTheme = 0;
-let corridorThemeAt = () => corridorTheme;       // theme of the tunnel at a world x (a single theme for replays, per floor in the run)
-// dungeon corridor, drawn in chunks of one period P (so every chunk can have its own biome); a doorway marks the change from one biome to the next
+let corridorThemeAt = () => corridorTheme;       // theme (biome) at a world x (a single theme for replays, per floor in the run)
+// dungeon backdrop: Kenney's flat landscapes, one per biome (meadow -> pine forest -> autumn -> castle). The far layer scrolls slower than the floor (parallax)
+const DG_BG = ['grass', 'forest', 'fall', 'castles'], dgTex = {};
+const dgTexOf = th => dgTex[th] || (dgTex[th] = PIXI.Texture.from('assets/bg/dg_' + DG_BG[th] + '.png'));
 function drawCorridor(g, w, h, P, gw, kw) {
-  const far = !!gw && gw !== g; gw = gw || g; kw = far ? (kw || 1) : 1; g.clear(); if (far) gw.clear();
-  const hor = h * 0.56, top = -h * 0.35, bot = h * 1.35, wTot = far ? w * kw + app.screen.width : w, themeW = x => corridorThemeAt(x / kw);      // the wall layer is drawn compressed: local x = world x * kw
-  let prev = -1;
-  for (let cx = 0; cx < wTot; cx += P) {                                                // ---- walls, arches, pillars, torches, doorways
-    const th = themeW(cx + P / 2), T = DG_THEMES[th], cw = Math.min(P, wTot - cx), x = cx, W = gw;
-    skyStrips(W, cw, top, h * 0.26, T.ceil, cx); skyStrips(W, cw, h * 0.26, hor, T.wall, cx);
-    W.lineStyle(1, T.brick, .9);
-    const row = h * 0.045; for (let y = h * 0.26 + row, r = 0; y < hor; y += row, r++) { W.moveTo(cx, y).lineTo(cx + cw, y); for (let xx = cx + (r % 2) * P / 8; xx < cx + cw; xx += P / 4) W.moveTo(xx, y).lineTo(xx, Math.min(hor, y + row)); }
-    W.lineStyle(0);
-    W.beginFill(T.alc).drawRect(x + P * .27, h * 0.34, P * .46, hor - h * 0.34).drawCircle(x + P * .5, h * 0.34, P * .23).endFill();
-    W.beginFill(T.alc2).drawRect(x + P * .31, h * 0.37, P * .38, hor - h * 0.37).endFill();
-    W.beginFill(T.pillar).drawRect(x - P * .05, h * 0.2, P * .1, hor - h * 0.2).drawRect(x - P * .08, h * 0.19, P * .16, h * 0.025).drawRect(x - P * .08, hor - h * 0.03, P * .16, h * 0.03).endFill();
-    const fy = h * 0.42; for (let i = 6; i >= 1; i--) W.beginFill(T.glow, .018 * (7 - i)).drawCircle(x + P * .12, fy, P * .06 * i).endFill();
-    W.beginFill(0x2a2018).drawRect(x + P * .1, fy, P * .04, h * 0.03).endFill(); W.beginFill(T.fire).drawEllipse(x + P * .12, fy - h * 0.008, P * .028, h * 0.02).endFill(); W.beginFill(0xfff1b0).drawEllipse(x + P * .12, fy - h * 0.004, P * .013, h * 0.011).endFill();
-    corridorDeco(W, th, x, P, h, hor, false);
-    if (prev >= 0 && prev !== th) {                                                      // doorway between two tunnels
-      for (let i = 8; i >= 1; i--) W.beginFill(T.glow, .035).drawRect(cx - P * .1 - i * 7, h * 0.16, P * .2 + i * 14, hor - h * 0.16).endFill();
-      W.beginFill(0x04050a).drawRect(cx - P * .1, h * 0.16, P * .2, hor - h * 0.16).endFill();
-      W.beginFill(T.pillar).drawRect(cx - P * .14, h * 0.14, P * .05, hor - h * 0.14 + h * 0.04).drawRect(cx + P * .09, h * 0.14, P * .05, hor - h * 0.14 + h * 0.04).drawRect(cx - P * .14, h * 0.14, P * .28, h * 0.03).endFill();
-      W.beginFill(T.edge, .9).drawRect(cx - P * .14, h * 0.14, P * .28, h * 0.006).endFill();
-    }
-    prev = th;
+  const far = !!gw && gw !== g; gw = gw || g; kw = far ? (kw || 1) : 1; g.clear(); g.removeChildren().forEach(c => c.destroy());
+  if (far) { gw.clear(); gw.removeChildren().forEach(c => c.destroy()); }
+  const wTot = far ? w * kw + app.screen.width : w, S = h * 1.3 / 1024, segs = [];
+  for (let cx = 0; cx < wTot; cx += P) {                                              // runs of equal biome -> one tiling sprite each (local x = world x * kw on the far layer)
+    const th = corridorThemeAt((cx + P / 2) / kw), cw = Math.min(P, wTot - cx), last = segs[segs.length - 1];
+    if (last && last.th === th) last.w += cw; else segs.push({ th, x: cx, w: cw });
   }
-  for (let cx = 0; cx < w; cx += P) {                                                   // ---- the floor (scrolls 1:1 with the camera)
-    const th = corridorThemeAt(cx + P / 2), T = DG_THEMES[th], cw = Math.min(P, w - cx), x = cx;
-    skyStrips(g, cw, hor, bot, T.fl, cx);
-    g.lineStyle(2, T.line, .6); g.moveTo(cx, hor).lineTo(cx + cw, hor); for (let i = 1; i <= 7; i++) { const y = hor + (bot - hor) * Math.pow(i / 7, 1.6); g.moveTo(cx, y).lineTo(cx + cw, y); }
-    g.lineStyle(1.5, T.line, .5); for (let xx = cx; xx < cx + cw; xx += P / 2) g.moveTo(xx, hor).lineTo(xx - P * .35, bot);
-    g.lineStyle(2, T.edge, .35).moveTo(cx, hor + 1).lineTo(cx + cw, hor + 1); g.lineStyle(0);
-    if (th === 3) { g.beginFill(0x7a1830).drawRect(cx, h * 0.66, cw, h * 0.14).endFill(); g.lineStyle(3, 0xf2b84b, .8).moveTo(cx, h * 0.66).lineTo(cx + cw, h * 0.66).moveTo(cx, h * 0.8).lineTo(cx + cw, h * 0.8).lineStyle(0); }
-    corridorDeco(g, th, x, P, h, hor, true);
+  for (const sg of segs) {
+    const t = new PIXI.TilingSprite(dgTexOf(sg.th), sg.w, h * 1.3); t.tileScale.set(S); t.tilePosition.x = -sg.x; t.position.set(sg.x, h - h * 1.3); gw.addChild(t);
+    if (sg !== segs[0]) { const e = new PIXI.Graphics(); e.beginFill(0xffffff, .22).drawRect(sg.x - 2, h - h * 1.3, 4, h * 1.3).endFill(); gw.addChild(e); }          // a faint seam where one landscape hands over to the next
   }
-}
-// per-biome props (wall = hanging things behind the hero, floor = things underfoot); everything repeats every P px
-function corridorDeco(g, th, x, P, h, hor, floor) {
-  if (!floor) {
-    if (th === 0) { g.beginFill(0x6b1d2a).drawPolygon([x + P * .72, h * .2, x + P * .84, h * .2, x + P * .84, h * .38, x + P * .78, h * .34, x + P * .72, h * .38]).endFill(); g.beginFill(0xd9a441).drawRect(x + P * .72, h * .2, P * .12, h * .012).endFill(); }
-    else if (th === 1) { g.lineStyle(1, 0xcfe8da, .35); for (let i = 0; i < 5; i++) { g.moveTo(x + P * .05, h * .2).lineTo(x + P * (.05 + i * .045), h * (.2 + .02 * i + .05)); } g.moveTo(x + P * .05, h * .2).lineTo(x + P * .26, h * .2); g.lineStyle(0);
-      for (let i = 0; i < 3; i++) { g.beginFill(0xd8d8c8).drawCircle(x + P * (.5 + i * .05), hor - h * .02, P * .018).endFill(); g.beginFill(0x040806).drawRect(x + P * (.5 + i * .05) - 2, hor - h * .02, 1.5, 3).endFill(); } }
-    else if (th === 2) { g.lineStyle(2, 0x1a0a06, .9).moveTo(x + P * .62, -h * .3).lineTo(x + P * .62, h * .36).lineStyle(0); for (let y = h * .0; y < h * .36; y += h * .035) g.lineStyle(1.5, 0x4a2a1a, .9).drawCircle(x + P * .62, y, P * .012);
-      g.lineStyle(0).beginFill(0xff6a2a, .22).drawRect(x + P * .33, h * .445, P * .34, h * .026).endFill().beginFill(0xff8a3a, .9).drawRect(x + P * .36, h * .455, P * .28, h * .006).endFill(); }
-    else { g.beginFill(0x7a1830).drawRect(x + P * .62, h * .2, P * .16, h * .24).drawPolygon([x + P * .62, h * .44, x + P * .78, h * .44, x + P * .7, h * .5]).endFill(); g.lineStyle(2, 0xf2b84b, .9).drawRect(x + P * .64, h * .22, P * .12, h * .2).lineStyle(0).beginFill(0xf2b84b).drawCircle(x + P * .7, h * .32, P * .03).endFill(); }
-  } else {
-    if (th === 0) { g.beginFill(0x0a0d1c, .45).drawEllipse(x + P * .55, h * .78, P * .11, h * .014).endFill(); g.beginFill(0xffd98a, .12).drawEllipse(x + P * .55, h * .78, P * .05, h * .006).endFill(); }
-    else if (th === 1) { g.beginFill(0x7dffb0, .07).drawEllipse(x + P * .3, h * .72, P * .3, h * .03).drawEllipse(x + P * .8, h * .82, P * .26, h * .025).endFill(); g.lineStyle(2, 0xd8d8c8, .5).moveTo(x + P * .15, h * .86).lineTo(x + P * .22, h * .85).moveTo(x + P * .6, h * .9).lineTo(x + P * .66, h * .895).lineStyle(0); }
-    else if (th === 2) { const pts = [[.1, .62], [.2, .68], [.15, .75], [.3, .8], [.26, .88]]; for (const [lw, a] of [[10, .12], [4, .8]]) { g.lineStyle(lw, lw > 5 ? 0xff4a1a : 0xff9a3a, a); pts.forEach(([px, py], i) => i ? g.lineTo(x + P * px, h * py) : g.moveTo(x + P * px, h * py)); } g.lineStyle(0);
-      for (let i = 0; i < 4; i++) g.beginFill(0xffb347, .6).drawCircle(x + P * (.1 + i * .22), h * (.5 + (i % 2) * .08), 2).endFill(); }
-    else { g.beginFill(0xf2b84b, .9).drawCircle(x + P * .5, h * .73, h * .012).endFill(); g.lineStyle(1.5, 0xf2b84b, .6).moveTo(x, h * .73).lineTo(x + P * .45, h * .73).moveTo(x + P * .55, h * .73).lineTo(x + P, h * .73).lineStyle(0); }
+  g.lineStyle(0);                                                                      // ---- the floor layer (scrolls 1:1): soft ground marks so that running reads as motion
+  for (let x = 0, i = 0; x < w; x += P * 0.22, i++) {
+    const y = h * (0.78 + 0.15 * ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * 0.9), rw = P * (0.05 + 0.04 * (i % 3));
+    g.beginFill(0x000000, .1).drawEllipse(x, Math.min(h * 0.97, y), rw, h * 0.008).endFill();
   }
 }
 function drawSanctum(g, w, h) {                           // экран персонажа: тёмный зал с тёплым световым пятном и постаментом
@@ -2368,7 +2331,7 @@ $('btAgain').onclick = () => dgMode ? dgAgain() : replayId ? replayBattle(replay
 $('btSpeed').textContent = '×' + battleSpeed;
 $('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
 $('btnBattle').onclick = enterBattle;
-window.__battle = { setTheme: t => { corridorTheme = t; layoutBattle(); }, playEvent, dg: () => [dgHero, dgFoes, dgPhase], fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
+window.__battle = { setTheme: t => { corridorTheme = t; layoutBattle(); }, setCorridor: v => { corridor = v; layoutBattle(); }, playEvent, dg: () => [dgHero, dgFoes, dgPhase], fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
 function setMode(m) { $('nickBox').hidden = !(srv && !srv.player.heroCreated); document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }
