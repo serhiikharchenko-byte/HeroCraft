@@ -373,7 +373,7 @@
   #invWho b::before, #invWho b::after { content:''; position:absolute; top:50%; width:16px; height:1px; background:linear-gradient(90deg, transparent, #f2b84b); } #invWho b::before { left:0; } #invWho b::after { right:0; transform:scaleX(-1); }
   #invWho small { font:600 9.5px var(--fnt); color:#9aa3c4; letter-spacing:.08em; text-transform:uppercase; }
   .eqcol { top:calc(84px + env(safe-area-inset-top)); }
-  .eq, .eq.lock { border-radius:11px; border:1px solid #566087; background:linear-gradient(155deg,#2c3450,#111522 70%); }
+  .eq, .eq.lock { flex:none; aspect-ratio:1; border-radius:8px; border:1px solid #566087; background:linear-gradient(155deg,#2c3450,#111522 70%); }
   .eq::before { inset:3px; border:1px solid #ffffff10; border-radius:8px; }
   .eq::after { content:''; position:absolute; top:5px; bottom:5px; width:1px; opacity:.0; }
   .eqcol.left .eq:not(.lock)::after, .eqcol.right .eq:not(.lock)::after { opacity:1; top:50%; bottom:auto; height:1px; width:calc(var(--slot) * .42); background:linear-gradient(90deg, #f2b84b99, transparent); }
