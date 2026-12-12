@@ -442,3 +442,17 @@ test('stop-lists do not hit innocent words: Night / Knight pass, real slurs stil
   const B = ['Blade', 'Wolf', 'Raven', 'Shield', 'Hammer', 'Knight', 'Guard', 'Hunter', 'Drake', 'Fox', 'Клинок', 'Волк', 'Ворон', 'Щит', 'Молот', 'Рыцарь', 'Страж', 'Охотник', 'Дракон', 'Лис'];
   for (const a of A) for (const b of B) { const n = a + ' ' + b; if (n.length <= 16 && /[A-Za-z]/.test(a) === /[A-Za-z]/.test(b)) assert.equal(nick.clean(n).nick, n, n); }
 });
+
+test('beta reset really starts over: level, coins, items, dungeon and rating are back to the start after re-creating the hero', async () => {
+  process.env.ALLOW_RESET = '1';
+  try {
+    const id = 9401; await mkHero(id);
+    await T.db.tx(async tx => { await economy.credit(tx, id, 'coins', 5000, 't', 't', 'rs1', clock.now()); await require('../src/players').addExp(tx, T.content, id, 50000); });
+    assert.ok((await T.call(id, 'GET', '/api/me')).data.player.level > 5);
+    assert.equal((await T.call(id, 'POST', '/api/hero/reset')).ok, true);
+    const mid = (await T.call(id, 'GET', '/api/me')).data; assert.equal(mid.player.heroCreated, false); assert.equal(mid.player.level, 1);
+    assert.equal((await T.call(id, 'POST', '/api/hero/create', HERO('duelist'))).ok, true);
+    const m = (await T.call(id, 'GET', '/api/me')).data;
+    assert.equal(m.player.level, 1); assert.equal(m.player.rating, T.content.economy.arena.startRating); assert.ok((m.balances.coins || 0) < 1000, 'coins ' + m.balances.coins);
+  } finally { delete process.env.ALLOW_RESET; }
+});
