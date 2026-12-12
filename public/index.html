@@ -393,6 +393,7 @@
   .it::after { content:''; position:absolute; left:18%; right:18%; bottom:0; height:3px; border-radius:3px 3px 0 0; background:var(--g); box-shadow:0 0 8px var(--g); opacity:.9; }
   .it .gr { border-radius:5px; box-shadow:0 1px 3px #000a; }
   .it:active { transform:scale(.95); }
+  .icimg.ghost { opacity:.5; filter:grayscale(1); }
   .it.void { background:none; border:1px dashed #ffffff1c; box-shadow:none; pointer-events:none; animation:none; } .it.void::before, .it.void::after { display:none; }
   .ped { top:44%; width:min(58vw,250px); height:40px; background:radial-gradient(ellipse at center, rgba(242,184,75,.3), rgba(242,184,75,.08) 55%, transparent 72%); }
   .ped::before { border:1px dashed rgba(255,214,130,.6); inset:0 2%; }
@@ -1166,6 +1167,12 @@ async function invIconUrl(it, slot, px) {
   for (const sl of tries) { const u = await A.itemIcon(sl, it.look, it.colors, px || 96); if (u) return u; }
   return null;
 }
+// empty equipment slot: the same rendered icon as a real item (a typical piece for that slot), dimmed, instead of a flat SVG glyph
+function ghostIcon(host, slot, px) {
+  const A = rigView && rigView.A, sl = manifest && manifest.slots.find(x => x.id === slot); if (!A || !A.itemIcon || !sl || !sl.items.length) return;
+  const want = { mainhand: /sword/i, offhand: /shield/i }[slot], pick = (want && sl.items.find(i => want.test(i.id))) || sl.items[0];
+  A.itemIcon(slot, pick.id, null, px || 72).then(u => { if (!u || !host.isConnected || host.classList.contains('full')) return; const old = host.querySelector('.ic'); const im = new Image(); im.className = 'icimg ghost'; im.src = u; im.alt = ''; if (old) old.replaceWith(im); }).catch(() => { });
+}
 function putIcon(host, it, slot, px) {
   invIconUrl(it, slot, px).then(u => { if (!u || !host.isConnected) return; const old = host.querySelector('.ic'); const im = new Image(); im.className = 'icimg'; im.src = u; im.alt = ''; if (old) old.replaceWith(im); });
 }
@@ -1201,7 +1208,7 @@ function renderInv() {
     if (it) gradeVars(b, it.grade);
     b.title = it ? it.name : label; b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ico(SLOT_SVG[slot] || 'sword')) + '</span><small>' + (it ? it.name.replace(/ \[.*\]/, '') : label) + '</small>' + (it && it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '');
     b.onclick = () => { if (it) showItem(it, slot); else { invSlot = invSlot === slot ? null : slot; renderInv(); } };
-    if (it) putIcon(b, it, slot, 72);
+    if (it) putIcon(b, it, slot, 72); else ghostIcon(b, slot, 72);
     box.appendChild(b); } };
   mk(EQ_L, $('eqL')); mk(EQ_R, $('eqR'));
   const STAT_C = { attack: '#ff8a6b', defense: '#6bb6ff', hp: '#ff6b81', speed: '#ffd166', crit: '#ff9f43', dodge: '#7ee0c3' };
