@@ -43,6 +43,9 @@ function load(dir = path.join(__dirname, 'content')) {
   for (const g of Object.keys(ev.chest.grades)) if (!grades[g]) throw new Error(`dungeon chest: unknown grade ${g}`);
   if (dungeon.boss.perk && !perks[dungeon.boss.perk]) throw new Error(`dungeon boss: unknown perk ${dungeon.boss.perk}`);
   for (const g of Object.keys(dungeon.boss.drop.grades)) if (!grades[g]) throw new Error(`dungeon boss: unknown grade ${g}`);
+  const KINDS = ['intro', 'hit', 'low', 'win', 'die'], chkLines = (who, l) => { if (l === undefined) return; for (const [k, a] of Object.entries(l)) if (!KINDS.includes(k) || !Array.isArray(a) || !a.length || !a.every(x => typeof x === 'string' && x.length <= 80)) throw new Error(`${who}: bad lines.${k}`); };
+  for (const b of Object.values(bossById)) chkLines('boss ' + b.id, b.lines);
+  for (const e of [...dungeon.enemies, dungeon.elite, dungeon.boss]) chkLines('dungeon ' + e.name, e.lines);
   const pool = gradesJson.bonusPool || [];
   for (const g of order) { const b = grades[g].bonus || { count: 0, ranges: {} }; grades[g].bonus = b;
     if (!(b.count >= 0 && b.count <= pool.length)) throw new Error(`grade ${g}: bonus.count must be 0..${pool.length}`);

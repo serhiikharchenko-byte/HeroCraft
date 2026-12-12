@@ -27,6 +27,8 @@ Game modes: boss fights, arena (PvP), AFK income, and the **tunnel dungeon** (`s
 
 **Item stats:** main stats roll randomly inside the range of the item family × grade; the grade also sets how many *bonus stats* an item gets (`grades.json` → `bonus.count`, ranges per stat in `bonus.ranges`; pool: crit, dodge, vamp, critdmg). Every item shows its own БМ and a green ▲ when it beats what you wear.
 
+**Enemy lines:** bosses and dungeon enemies have their own phrases (`lines` in `bosses.json` / `dungeon.json`: intro, hit, low, win, die) shown as speech bubbles in battles.
+
 **Dungeon events:** after a cleared floor a chest (bonus coins, sometimes an item or a consumable) or a healing spring may appear on the path.
 
 **Dungeon consumables:** potion (heal), rage / ward (attack / defense boost for the next 2 fights) are stackable inventory materials (`economy.currencies`), dropped by floors, chests and the boss (`dungeon.json` → `consumables`); new heroes start with 2 potions. They are used between fights from quick slots (`POST /api/dungeon/use`, limit per run).

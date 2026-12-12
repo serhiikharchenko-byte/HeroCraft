@@ -31,7 +31,7 @@ async function refreshPower(tx, content, pid) {
 }
 function bossCombatant(content, boss) {
   const stats = { ...boss.stats };
-  return { id: boss.id, name: boss.name, level: boss.level, cls: null, stats, power: power(content, stats), appearance: { v: 2, ...boss.appearance, colors: boss.appearance.colors || {} } };
+  return { id: boss.id, name: boss.name, lines: boss.lines || null, level: boss.level, cls: null, stats, power: power(content, stats), appearance: { v: 2, ...boss.appearance, colors: boss.appearance.colors || {} } };
 }
 function makeBot(content, seed, me) {
   const rng = mulberry32(seed), f = 0.9 + 0.2 * rng(), b = content.bots;
@@ -43,12 +43,12 @@ function makeBot(content, seed, me) {
 }
 
 // ---------------------------------------------------------------- shared
-const snapOf = c => ({ id: c.id, name: c.name, level: c.level, cls: c.cls, stats: c.stats, power: c.power, appearance: c.appearance });      // (dungeon snapshots add maxHp)
+const snapOf = c => ({ id: c.id, name: c.name, lines: c.lines || null, level: c.level, cls: c.cls, stats: c.stats, power: c.power, appearance: c.appearance });      // (dungeon snapshots add maxHp)
 async function saveBattle(tx, content, row) {
   await tx.q(`INSERT INTO battles (id,kind,player_id,opponent,seed,snap,winner,rounds,log,rating_delta,token,content_ver,ts) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
     [row.id, row.kind, row.pid, String(row.opponent), row.seed, JSON.stringify(row.snap), row.winner, row.rounds, JSON.stringify(row.log), row.ratingDelta || 0, row.token || null, content.version, row.ts]);
 }
-const publicBattle = (id, kind, seed, res, snap) => ({ id, kind, seed, winner: res.winner, rounds: res.rounds, log: res.log, fighters: snap.map(s => ({ name: s.name, level: s.level, power: s.power, hp: s.stats.hp, maxHp: s.maxHp || s.stats.hp, stats: s.stats, cls: s.cls || null, appearance: s.appearance })) });
+const publicBattle = (id, kind, seed, res, snap) => ({ id, kind, seed, winner: res.winner, rounds: res.rounds, log: res.log, fighters: snap.map(s => ({ name: s.name, level: s.level, power: s.power, hp: s.stats.hp, maxHp: s.maxHp || s.stats.hp, stats: s.stats, cls: s.cls || null, lines: s.lines || null, appearance: s.appearance })) });
 
 // ---------------------------------------------------------------- PvE
 async function pve(tx, content, pid, bossId, now) {

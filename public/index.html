@@ -200,6 +200,7 @@
   @keyframes hrise { 0% { opacity:0; transform:translate(-50%,-30%) scale(.5); } 15% { opacity:1; transform:translate(-50%,-70%) scale(1.25); } 30% { transform:translate(-50%,-90%) scale(1); } 100% { opacity:0; transform:translate(-50%,-260%) scale(1); } }
   .say { position:absolute; z-index:7; pointer-events:none; transform:translate(-50%,-100%); background:#fff; color:#1b1f2b; font:700 12px/1.15 var(--fnt); padding:6px 10px; border-radius:12px; box-shadow:0 4px 12px #0006; white-space:nowrap; animation:spop 1.7s ease forwards; transform-origin:50% 100%; }
   .say::after { content:''; position:absolute; left:50%; bottom:-5px; width:10px; height:10px; background:#fff; transform:translateX(-50%) rotate(45deg); border-radius:2px; }
+  .say.foe { position:absolute; white-space:normal; max-width:210px; text-align:center; background:#2a1219; color:#ffd98a; border:1px solid #7a2e3a; animation-duration:2.3s; z-index:9; } .say.foe::after { background:#2a1219; border:0; }
   .say.me { background:#e9f0ff; } .say.me::after { background:#e9f0ff; }
   @keyframes spop { 0% { opacity:0; transform:translate(-50%,-80%) scale(.6); } 12% { opacity:1; transform:translate(-50%,-100%) scale(1.08); } 20% { transform:translate(-50%,-100%) scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-110%) scale(.98); } }
   /* =====================  ТЕМА v2: чистый современный интерфейс (тёмное стекло, тонкие линии, один акцент)  ===================== */
@@ -1916,6 +1917,29 @@ async function dieAnim(f) {
   const s = f.mirror ? 1 : -1; await tween(500, p => { f.root.rotation = s * 1.45 * p; f.root.alpha = 1 - .45 * p; });
 }
 // plays one battle log (live or saved): sets the stage, strikes in order, the loser falls; resolves true when the player won, null when the fight was abandoned
+// ---- enemy lines: bosses and dungeon enemies speak in bubbles (an intro, comments on blows, a plea at low HP, a victory cry, last words)
+const barkBag = {};
+function bark(f, kind) {
+  const list = f && f.lines && f.lines[kind]; if (!list || !list.length || document.hidden) return;
+  const key = (f.name || '') + kind; let b = barkBag[key]; if (!b || !b.length) { b = barkBag[key] = list.map((_, i) => i).sort(() => Math.random() - .5); }
+  const text = tr(list[b.pop()]), host = $('battle'), vr = app.view.getBoundingClientRect(), hr = host.getBoundingClientRect();
+  const top = f.headTop > 0 ? f.headTop : f.groundY - app.screen.height * 0.3, g = bworld.toGlobal(new PIXI.Point(f.root.x, top));
+  const e = document.createElement('div'); e.className = 'say foe'; e.textContent = text; host.appendChild(e);
+  const half = e.offsetWidth / 2 + 8, x = Math.max(half, Math.min(hr.width - half, vr.left - hr.left + g.x));
+  e.style.left = x + 'px'; e.style.top = Math.max(70, vr.top - hr.top + g.y - 6) + 'px'; setTimeout(() => e.remove(), 2300);
+}
+async function playLog(B, token) {
+  const foe = fighters[1]; let low = false;
+  if (foe && foe.lines) { bark(foe, 'intro'); await sleep(900); }
+  for (const ev of B.log) {
+    if (token !== battleToken) return false;
+    await strike(fighters[ev.a], fighters[1 - ev.a], ev);
+    if (foe && ev.t === 'hit' && fighters[ev.a] !== foe) { const left = ev.hp[1], mx = foe.maxHp || B.fighters[1].maxHp || 1; if (left > 0 && !low && left / mx < 0.3) { low = true; bark(foe, 'low'); } else if (left > 0 && Math.random() < 0.3) bark(foe, 'hit'); }
+    await sleep(350);
+  }
+  if (foe && foe.lines) { bark(foe, B.winner === 0 ? 'die' : 'win'); await sleep(700); }
+  return token === battleToken;
+}
 async function showBattle(B) {
   const token = ++battleToken; camReset(); timeK = 1; dgWorld = false; corridor = B.kind === 'dungeon'; sceneK = corridor ? 0.58 : 1; corridorTheme = themeOfFloor(B.floor || 1); corridorThemeAt = () => corridorTheme; dgDestroy();
   document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
@@ -1923,7 +1947,7 @@ async function showBattle(B) {
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
   fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx); layoutBattle();
   const me = newFighter(B.fighters[0].appearance, false, B.fighters[0].name), foe = newFighter(B.fighters[1].appearance, true, B.fighters[1].name);
-  me.info = B.fighters[0]; foe.info = B.fighters[1]; btInfo = [me.info, foe.info];
+  me.info = B.fighters[0]; foe.info = B.fighters[1]; btInfo = [me.info, foe.info]; foe.lines = B.fighters[1].lines || null;
   for (const [f, i] of [[me, 0], [foe, 1]]) { f.hp = B.fighters[i].hp; f.maxHp = B.fighters[i].maxHp || f.hp; f.power = B.fighters[i].power; }
   await Promise.all([me.init(), foe.init()]);
   if (token !== battleToken) return null;
@@ -1932,7 +1956,7 @@ async function showBattle(B) {
   $('btName1').textContent = me.name; $('btName2').textContent = foe.name;
   setHp(0); setHp(1); layoutBattle();
   $('btLoading').hidden = true;
-  for (const ev of B.log) { if (token !== battleToken) return null; await strike(fighters[ev.a], fighters[1 - ev.a], ev); await sleep(350); }
+  if (!(await playLog(B, token))) return null;
   const win = B.winner === 0; await dieAnim(fighters[win ? 1 : 0]);
   (win ? Sfx.win : Sfx.lose).call(Sfx); const w = fighters[win ? 0 : 1]; if (w && w.rh) w.rh.emote('Talk', 1400);
   return win;
@@ -2087,7 +2111,7 @@ async function dgEnter() {
     $('btResult').hidden = true; $('btLoading').hidden = false; $('btLoading').textContent = tr('Загрузка подземелья…'); $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
     for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); } fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx);
     const hero = newFighter(srv.hero, false, srv.player.name); hero.hp = run.hp; hero.maxHp = run.maxHp; hero.power = srv.player.power;
-    const foes = dgInfo.preview.slice(run.floor - 1).map(pv => { const f = newFighter(pv.appearance, true, pv.name); f.hp = f.maxHp = pv.hp; f.power = pv.power; f.floor = pv.floor; f.info = { name: pv.name, level: pv.level, power: pv.power, stats: pv.stats, hp: pv.hp, maxHp: pv.hp }; return f; });
+    const foes = dgInfo.preview.slice(run.floor - 1).map(pv => { const f = newFighter(pv.appearance, true, pv.name); f.hp = f.maxHp = pv.hp; f.power = pv.power; f.floor = pv.floor; f.info = { name: pv.name, level: pv.level, power: pv.power, stats: pv.stats, hp: pv.hp, maxHp: pv.hp }; f.lines = pv.lines || null; return f; });
     await Promise.all([hero.init(), ...foes.map(f => f.init())]);
     if (token !== battleToken) { hero.destroyBake(); foes.forEach(f => f.destroyBake()); return; }
     dgHero = hero; dgFoes = foes; fighters = [hero]; hero.baseX = hero.homeX = dgFoeX(run.floor) - w * 1.15;
@@ -2111,7 +2135,7 @@ async function dgLoop(token) {
       if (!r.ok) { toast(r.message || tr('Ошибка боя')); backFromBattle(); return; }
       const D = r.data, B = D.battle; hero.hp = B.fighters[0].hp; hero.maxHp = B.fighters[0].maxHp || hero.maxHp; foe.hp = B.fighters[1].hp; foe.maxHp = B.fighters[1].maxHp || foe.hp;
       dgFightBusy = true; renderDgSlots(); fighters = [hero, foe]; dgPhase = 'fight'; setHp(0); setHp(1); hero.driftK = foe.driftK = 0; hero.off0 = foe.off0 = 0; hero.homeX = hero.baseX; foe.homeX = foe.baseX;
-      for (const ev of B.log) { if (token !== battleToken) return; await strike(fighters[ev.a], fighters[1 - ev.a], ev); await sleep(350); }
+      if (!(await playLog(B, token))) return;
       const win = B.winner === 0; await dieAnim(fighters[win ? 1 : 0]); if (token !== battleToken) return;
       (win ? Sfx.win : Sfx.lose).call(Sfx); if (win && hero.rh) hero.rh.emote('Talk', 900);
       dgInfo = D.info; await srvRefresh(); srv.__t = Date.now(); renderHud(); dgFightBusy = false;
