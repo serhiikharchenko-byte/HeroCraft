@@ -2098,16 +2098,17 @@ async function buildGoblin() {
 }
 // the goblin stands on the same floor line as the hero, facing him, at striking distance; everything is sized from the hero's on-screen height
 function layoutGoblin() {
-  if (!gobApp || !gobHero || !rigView || rigView.destroyed || !document.body.classList.contains('home')) return;
+  if (!gobApp || !gobHero || !rigView || rigView.destroyed || !document.body.classList.contains('home') || document.body.classList.contains('inv') || zoomT > 0.001 || zoomGoal > 0 || battleOn || Math.abs(world.scale.x - viewFull.sc) > viewFull.sc * 0.02) return;      // not while the hero camera is zooming (creator -> home) or on other screens
   const home = $('home').getBoundingClientRect(), vr = app.view.getBoundingClientRect(), hp = rigView.root.getGlobalPosition();
   const heroH = rigView.height * Math.abs(rigView.root.worldTransform.d); if (!(heroH > 20)) return;
   const feetY = vr.top - home.top + hp.y, heroX = vr.left - home.left + hp.x;
-  const gh = heroH * (gobSl ? 0.62 : 0.55), W = Math.round(gh * 1.15), H = Math.round(gh * 1.15), key = [W, H, Math.round(feetY), Math.round(heroX)].join();
+  const gh = Math.min(heroH * (gobSl ? 0.62 : 0.55), home.height * 0.3, home.width * 0.55), W = Math.round(gh * 1.15), H = Math.round(gh * 1.15), key = [W, H, Math.round(feetY), Math.round(heroX)].join();
   if (key === gobApp._key) return; gobApp._key = key;
   gobApp.renderer.resize(W, H);
   if (gobShadow) { gobShadow.clear().beginFill(0x000000, .32).drawEllipse(W / 2, H - 3, W * 0.27, Math.max(3, W * 0.045)).endFill().beginFill(0x000000, .22).drawEllipse(W / 2, H - 3, W * 0.17, Math.max(2, W * 0.026)).endFill(); }
   const k = gh / gobHero.height; gobHero.root.scale.set(k * (gobSl ? 1 : GOBLIN.stretch), k); gobHero.root.position.set(W / 2, H - 2);
-  const gx = Math.min(home.width - W / 2 - 8, heroX + heroH * 0.55);
+  if (!isFinite(feetY + heroX + W)) return;
+  const gx = Math.max(W / 2 + 8, Math.min(home.width - W / 2 - 8, heroX + heroH * 0.55));
   const v = gobApp.view.style; v.width = W + 'px'; v.height = H + 'px'; v.left = Math.round(Math.max(W, 120) / 2 - W / 2) + 'px'; v.top = Math.round(feetY - H + 2) + 'px'; v.transform = 'scaleX(-1)';
   const d = $('dummy'), dw = Math.max(W, 120); d.style.width = dw + 'px'; d.style.left = Math.round(gx - dw / 2) + 'px'; d.style.transform = 'none';
 }
