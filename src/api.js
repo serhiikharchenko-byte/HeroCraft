@@ -12,6 +12,7 @@ const ach = require('./achievements');
 const me = require('./me');
 const hero = require('./hero');
 const dungeon = require('./dungeon');
+const chat = require('./chat');
 
 function createApi({ db, content, allowedAppearance, botToken }) {
   const buckets = new Map();
@@ -62,6 +63,8 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/history/battles': (tx, c) => combat.history(tx, c.pid),
     'GET /api/achievements': (tx, c) => ach.list(tx, content, c.pid),
     'GET /api/leaderboard': async (tx) => (await tx.q('SELECT id, COALESCE(nick,name) AS name, level, rating, power FROM players WHERE hero_created AND id>0 ORDER BY rating DESC, id ASC LIMIT 50')).map((r, i) => ({ rank: i + 1, ...r })),
+    'GET /api/chat': (tx, c) => chat.list(tx, c.pid, parseInt(c.query.after, 10)),
+    'POST /api/chat': (tx, c) => chat.post(tx, c.pid, c.body.text, c.now),
     'GET /api/market': (tx, c) => market.search(tx, content, c.query, c.pid),
     'POST /api/market/list': (tx, c) => market.list(tx, content, c.pid, str(c.body.itemId, 'itemId'), int(c.body.price, 'price'), c.now),
     'POST /api/market/cancel': async (tx, c) => { await market.cancel(tx, content, c.pid, int(c.body.listingId, 'listingId')); return { ok: true }; },

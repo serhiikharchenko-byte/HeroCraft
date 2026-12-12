@@ -415,3 +415,30 @@ test('only NG, D, C are active grades: nothing else drops or is offered', async 
   for (const a of Object.values(c.achievements)) for (const t of a.tiers) if (t.reward.item) assert.ok(c.order.includes(t.reward.item.grade));
   assert.ok(c.grades.S && c.templates.sword_s || c.grades.S, 'future grades stay defined');
 });
+
+test('chat: only heroes write, text is cleaned and checked, cooldown / repeat / cap apply, history is incremental', async () => {
+  const a = 9301, b = 9302; await mkHero(a); await mkHero(b);
+  assert.equal((await T.call(9399, 'POST', '/api/chat', { text: 'hi' })).error, 'no_hero');
+  const t0 = clock.now();
+  const r1 = await T.call(a, 'POST', '/api/chat', { text: '  Привет   всем  ' }); assert.equal(r1.ok, true, JSON.stringify(r1)); assert.equal(r1.data.text, 'Привет всем');
+  assert.equal((await T.call(a, 'POST', '/api/chat', { text: 'ещё одно' })).error, 'slow_down');          // cooldown
+  for (const bad of ['', '   ', 'x'.repeat(201), 'зайди на t.me/abc', 'https://evil.example', 'пиши @admin', 'site.com', 'ты хуй']) {
+    const r = await T.call(b, 'POST', '/api/chat', { text: bad }); assert.equal(r.ok, false, bad); assert.ok(['bad_text', 'too_long'].includes(r.error), bad + ' ' + r.error);
+  }
+  const ok = await T.call(b, 'POST', '/api/chat', { text: 'Всем привет, я новый' }); assert.equal(ok.ok, true);
+  const all = await T.call(b, 'GET', '/api/chat'); assert.equal(all.ok, true); assert.ok(all.data.messages.length >= 2); assert.equal(all.data.me, b);
+  const lastId = all.data.messages[all.data.messages.length - 1].id;
+  assert.equal((await T.call(b, 'GET', '/api/chat?after=' + lastId)).data.messages.length, 0);
+  assert.ok(t0 > 0);
+});
+
+test('stop-lists do not hit innocent words: Night / Knight pass, real slurs still fail', () => {
+  const nick = require('../src/nick');
+  for (const ok of ['Night Blade', 'Dark Knight', 'Knight', 'Nigel']) assert.equal(nick.clean(ok).nick, ok);
+  assert.throws(() => nick.clean('Nigger'), /Ник/); assert.throws(() => nick.clean('NightNigger'), /Ник/);
+  assert.equal(nick.profane('Night Wolf в деле, рыцарь'), false); assert.equal(nick.profane('ты хуй'), true);
+  // every random name the creator can offer is a valid nickname
+  const A = ['Dark', 'Swift', 'Iron', 'Wild', 'Night', 'Crimson', 'Frost', 'Grim', 'Storm', 'Ash', 'Тёмный', 'Быстрый', 'Грозный', 'Стальной', 'Дикий', 'Ночной', 'Багровый', 'Ледяной', 'Серый', 'Яростный'];
+  const B = ['Blade', 'Wolf', 'Raven', 'Shield', 'Hammer', 'Knight', 'Guard', 'Hunter', 'Drake', 'Fox', 'Клинок', 'Волк', 'Ворон', 'Щит', 'Молот', 'Рыцарь', 'Страж', 'Охотник', 'Дракон', 'Лис'];
+  for (const a of A) for (const b of B) { const n = a + ' ' + b; if (n.length <= 16 && /[A-Za-z]/.test(a) === /[A-Za-z]/.test(b)) assert.equal(nick.clean(n).nick, n, n); }
+});

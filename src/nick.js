@@ -18,6 +18,9 @@ const RESERVED = ['admin', 'administrator', 'moderator', 'support', 'telegram', 
 const fold = list => list.map(w => flat(w));
 const BAD = [...new Set([...fold(BAD_RU), ...fold(BAD_EN)])];
 const RES = RESERVED.map(key);
+// innocent words that contain a stop-list stem after folding ("night" / "knight" contain the stem "nig"): cut out before the check
+const SAFE = ['knight', 'night', 'nigel', 'nigeria', 'nigella'];
+const strip = f => SAFE.reduce((a, w) => a.split(w).join(' '), f);
 
 function problem(raw) {
   const s = String(raw == null ? '' : raw).normalize('NFC').trim().replace(/\s+/g, ' ');
@@ -28,7 +31,7 @@ function problem(raw) {
   if (/(https?|www|t\.me|com|ru|net)$/i.test(s.replace(/[ _-]/g, '')) && /\d|www|http/i.test(s)) return 'Ссылки в нике запрещены';
   const k = key(s), f = flat(s);
   if (RES.includes(k)) return 'Этот ник зарезервирован';
-  if (BAD.some(w => w.length >= 3 && f.includes(w))) return 'Ник содержит недопустимые слова';
+  const sf = strip(f); if (BAD.some(w => w.length >= 3 && sf.includes(w))) return 'Ник содержит недопустимые слова';
   return null;
 }
 function clean(raw) { const p = problem(raw); if (p) throw new GameError('bad_nick', p); const s = String(raw).normalize('NFC').trim().replace(/\s+/g, ' '); return { nick: s, key: key(s) }; }
@@ -45,4 +48,11 @@ async function available(tx, pid, raw) {
   const taken = (await tx.q('SELECT 1 FROM players WHERE nick_key=$1 AND id<>$2', [k, pid])).length > 0;
   return taken ? { ok: false, message: 'Этот ник уже занят' } : { ok: true };
 }
-module.exports = { clean, claim, available, key };
+// free text (chat): every word is folded like a nickname and checked against the same stop-lists; long stems are also checked across the whole message without spaces
+function profane(text) {
+  const words = String(text).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (words.some(w => { const f = strip(flat(w)); return BAD.some(b => b.length >= 3 && f.includes(b)); })) return true;
+  const all = strip(flat(words.join('')));
+  return BAD.some(b => b.length >= 5 && all.includes(b));
+}
+module.exports = { clean, claim, available, key, profane };

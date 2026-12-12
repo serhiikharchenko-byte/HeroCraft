@@ -621,6 +621,21 @@
   #pick.leave { animation:pickOut .35s ease-in both; } @keyframes pickOut { to { opacity:0; transform:translateY(-14px) scale(.98); } }
   body.picking #panel { visibility:hidden; } body.picked #classCards, body.picked #lblClass, body.picked #tabs [data-t=class] { display:none; } #secCreator { position:relative; } #btnRepick { position:fixed; left:10px; top:calc(10px + env(safe-area-inset-top)); z-index:20; width:auto; min-height:0 !important; padding:5px 10px !important; font-size:11px !important; border-radius:14px !important; }
 
+
+  /* ===== chat ===== */
+  #chat { display:none; position:absolute; inset:0; z-index:5; flex-direction:column; padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom)); font-family:var(--fnt); background:linear-gradient(#0d1224,#080b16); color:var(--txt); }
+  body.chat #chat { display:flex; } body.chat #home { display:none; }
+  #chat .top { display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:16px; font-weight:700; } #chat .top b { flex:1; } #chat .top button { flex:none; width:36px; height:36px; font:18px var(--fnt); background:var(--glass); color:var(--txt); border:1px solid var(--hair); border-radius:10px; padding:0; }
+  #chatOn { font:600 11px var(--fnt); color:var(--mut); }
+  #chatList { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:7px; padding:4px 2px 8px; -webkit-overflow-scrolling:touch; }
+  #chatList .empty { margin:auto; color:#fff9; text-align:center; font-size:13px; }
+  .cm { max-width:86%; align-self:flex-start; padding:6px 10px 7px; border-radius:4px 14px 14px 14px; background:#ffffff14; border:1px solid #ffffff18; animation:wizIn .2s ease both; }
+  .cm.me { align-self:flex-end; border-radius:14px 4px 14px 14px; background:linear-gradient(#3a6fd8aa,#2b53a8aa); border-color:#7fa6ff55; }
+  .cm .h { display:flex; align-items:baseline; gap:6px; font:700 12px var(--fnt); } .cm .h i { font:600 10px var(--fnt); font-style:normal; color:#f2b84b; background:#f2b84b22; padding:0 5px; border-radius:6px; } .cm .h time { margin-left:auto; font:500 10px var(--fnt); color:#fff7; }
+  .cm .t { font:500 14px/1.3 var(--fnt); word-break:break-word; white-space:pre-wrap; margin-top:2px; }
+  #chatForm { display:flex; gap:8px; margin-top:6px; } #chatIn { flex:1; min-width:0; padding:11px 12px; border-radius:12px; border:1px solid var(--hair); background:#ffffff12; color:var(--txt); font:500 16px var(--fnt); outline:none; } #chatIn:focus { border-color:#f2b84b99; }
+  #chatSend { flex:none; width:48px; border-radius:12px; border:0; background:linear-gradient(#8bd24a,#5aa82a); color:#fff; font:20px var(--fnt); } #chatErr { min-height:16px; font:600 12px var(--fnt); color:#ffb4a8; margin:4px 2px 0; }
+  .sidemenu button { position:relative; } .sidemenu button .bdg { position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e0493a; color:#fff; font:800 10px/16px var(--fnt); text-align:center; box-shadow:0 1px 0 #0006; }
   /* ===== character creator, cartoon skin (matches the pick screen) ===== */
   body[data-mode=create] #panel { background:linear-gradient(#7a5a45, #5f4332) !important; border-top:5px solid #3b2112 !important; border-radius:22px 22px 0 0; box-shadow:0 -4px 0 #a8693a inset; padding:14px 14px 16px !important; color:#fff; }
   body.battle.arena #stage { background:url(assets/bg/forest.png) center bottom / auto 130% no-repeat, #1fbf9f; }
@@ -682,6 +697,7 @@
 <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10c0-1 1.1-1.6 2.5-1.6s2.5.6 2.5 1.6-1.1 1.4-2.5 1.8-2.5.8-2.5 1.8 1.1 1.6 2.5 1.6 2.5-.6 2.5-1.6"/></symbol>
 <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4l-2 6 5 11 5-11-2-6"/></symbol>
 <symbol id="i-door" viewBox="0 0 24 24"><path d="M5 21V10a7 7 0 0114 0v11zM3 21h18M12 21v-7"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5"/></symbol>
 <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M7 4h11a2 2 0 012 2v1H9M7 4a2 2 0 00-2 2v11a3 3 0 003 3h9a3 3 0 003-3V7M9 10h7M9 14h6"/></symbol>
 <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h3l2 11h10l2-8H7M9 20a1 1 0 100-.01M17 20a1 1 0 100-.01"/></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
@@ -758,6 +774,8 @@
       <div id="invToast"></div>
     </div>
     <div id="dg"><div class="top"><button id="dgClose">←</button><b>Подземелье</b><span id="dgBest"></span></div><div id="dgBody"></div></div>
+    <div id="chat"><div class="top"><button id="chatClose" type="button">←</button><b>Чат</b><span id="chatOn"></span></div><div id="chatList"></div>
+      <form id="chatForm" autocomplete="off"><input id="chatIn" maxlength="200" placeholder="Написать в чат…" enterkeyhint="send"><button id="chatSend" type="submit" aria-label="Send">➤</button></form><div id="chatErr"></div></div>
     <div id="hist"><div class="top"><button id="histClose">←</button><b>Записи боёв</b></div><div id="histList"></div></div>
     <div id="home">
       <div class="topbar">
@@ -1411,7 +1429,7 @@ setInterval(saveDraft, 2500); addEventListener('pagehide', saveDraft); document.
 
 
 // ------------------------------------------------------------------ главный экран
-const HOME = { icons: ['door', 'scroll', 'cart', 'star', 'replay'], menu: [[tr('Данжи'), 'dungeons'], [tr('События'), 'events'], [tr('Рынок'), 'market'], [tr('АТП'), 'atp'], [tr('Бои'), 'log']] };
+const HOME = { icons: ['door', 'scroll', 'cart', 'star', 'replay', 'chat'], menu: [[tr('Данжи'), 'dungeons'], [tr('События'), 'events'], [tr('Рынок'), 'market'], [tr('АТП'), 'atp'], [tr('Бои'), 'log'], [tr('Чат'), 'chat']] };
 const afkSec = () => Math.min(srv.collect.capSec, srv.collect.sec + Math.max(0, (Date.now() - (srv.__t || Date.now())) / 1000));
 const accrued = () => Math.floor(afkSec() * srv.collect.perSec);
 const fmtDur = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
@@ -1485,7 +1503,54 @@ function renderHud() {
   maybeWelcome(); loadGoal();
 }
 setInterval(() => { if (document.body.classList.contains('home')) renderHud(); }, 500);
-$('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.onclick = () => name === 'log' ? openHist() : name === 'dungeons' ? openDungeon() : toast(txt + tr(' — скоро')); $('sideMenu').appendChild(b); });
+$('sideMenu').innerHTML = ''; HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.dataset.n = name; b.onclick = () => name === 'log' ? openHist() : name === 'dungeons' ? openDungeon() : name === 'chat' ? openChat() : toast(txt + tr(' — скоро')); $('sideMenu').appendChild(b); });
+// ------------------------------------------------------------------ global chat
+let chatLast = 0, chatTimer = 0, chatBusy = false, chatMsgs = [];
+const CHAT_SEEN = 'hc_chat_seen', chatSeen = () => +(localStorage.getItem(CHAT_SEEN) || 0);
+const nickHue = n => { let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+const fmtHm = ts => new Date(ts).toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' });
+function chatRender(msgs, replace) {
+  const box = $('chatList'), near = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+  if (replace) { box.innerHTML = ''; chatMsgs = []; }
+  if (box.querySelector('.empty')) box.innerHTML = '';
+  for (const m of msgs) {
+    if (chatMsgs.some(x => x.id === m.id)) continue; chatMsgs.push(m);
+    const d = document.createElement('div'); d.className = 'cm' + (srv && m.pid === srv.player.id ? ' me' : '');
+    const h = document.createElement('div'); h.className = 'h'; const n = document.createElement('span'); n.textContent = m.nick; n.style.color = 'hsl(' + nickHue(m.nick) + ' 80% 72%)';
+    const lv = document.createElement('i'); lv.textContent = tr('Ур. ') + m.level; const tm = document.createElement('time'); tm.textContent = fmtHm(m.ts); h.append(n, lv, tm);
+    const t = document.createElement('div'); t.className = 't'; t.textContent = m.text; d.append(h, t); box.appendChild(d); chatLast = Math.max(chatLast, m.id);
+  }
+  if (!box.children.length) box.innerHTML = '<div class="empty">' + tr('Пока тихо. Напиши первым!') + '</div>';
+  if (near || replace) box.scrollTop = box.scrollHeight;
+}
+async function chatPoll(first) {
+  if (chatBusy) return; chatBusy = true;
+  try {
+    const r = await api('GET', '/api/chat' + (first ? '' : '?after=' + chatLast));
+    if (!r.ok) { if (first) $('chatList').innerHTML = '<div class="empty">' + (r.message || tr('Ошибка')) + '</div>'; return; }
+    if (first || r.data.messages.length) chatRender(r.data.messages, first);
+    if (chatLast) localStorage.setItem(CHAT_SEEN, String(chatLast));
+  } finally { chatBusy = false; }
+}
+function openChat() {
+  if (battleOn || document.body.classList.contains('battle')) return;
+  document.body.classList.add('chat'); chatLast = 0; $('chatErr').textContent = ''; $('chatList').innerHTML = '<div class="empty">' + tr('Загрузка…') + '</div>'; setChatBadge(0);
+  chatPoll(true); clearInterval(chatTimer); chatTimer = setInterval(() => { if (!document.body.classList.contains('chat')) { clearInterval(chatTimer); return; } if (!document.hidden) chatPoll(false); }, 3000);
+}
+$('chatClose').onclick = () => { document.body.classList.remove('chat'); clearInterval(chatTimer); };
+$('chatForm').onsubmit = async e => {
+  e.preventDefault(); const inp = $('chatIn'), text = inp.value.trim(); if (!text) return;
+  $('chatSend').disabled = true; $('chatErr').textContent = '';
+  const r = await api('POST', '/api/chat', { text }); $('chatSend').disabled = false;
+  if (!r.ok) { $('chatErr').textContent = r.message || tr('Не отправлено'); return; }
+  inp.value = ''; chatRender([r.data], false); localStorage.setItem(CHAT_SEEN, String(chatLast)); inp.focus();
+};
+function setChatBadge(n) { const b = document.querySelector('#sideMenu button[data-n=chat]'); if (!b) return; let x = b.querySelector('.bdg'); if (!n) { if (x) x.remove(); return; } if (!x) { x = document.createElement('b'); x.className = 'bdg'; b.appendChild(x); } x.textContent = n > 99 ? '99+' : n; }
+let badgeBusy = false;
+setInterval(async () => {                                   // unread counter on the menu button, only while the home screen is shown
+  if (badgeBusy || document.hidden || !document.body.classList.contains('home') || document.body.classList.contains('chat') || !srv || !srv.player.heroCreated) return; badgeBusy = true;
+  try { const seen = chatSeen(); const r = await api('GET', '/api/chat' + (seen ? '?after=' + seen : '')); if (r.ok) { if (!seen) { const ms = r.data.messages; if (ms.length) localStorage.setItem(CHAT_SEEN, String(ms[ms.length - 1].id)); setChatBadge(0); } else setChatBadge(r.data.messages.filter(m => m.pid !== srv.player.id).length); } } finally { badgeBusy = false; }
+}, 12000);
 $('btnCollect').onclick = async () => {
   const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
   const r = await api('POST', '/api/collect'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
@@ -1528,7 +1593,7 @@ const invSeen = () => +localStorage.getItem('hc_inv_seen') || 0;                
 const invMax = () => (srv ? srv.inventory : []).reduce((m, i) => Math.max(m, i.serial || 0), 0);
 const invNew = () => (srv ? srv.inventory : []).filter(i => (i.serial || 0) > invSeen() && !i.equipped);
 // one screen at a time: entering a fight closes inventory / dungeon / history, and none of them can open over a fight
-const closeScreens = () => { const b = document.body; for (const c of ['inv', 'dg', 'hist', 'sheet']) b.classList.remove(c); $('invDetail').hidden = true; };
+const closeScreens = () => { const b = document.body; for (const c of ['inv', 'dg', 'hist', 'chat', 'sheet']) b.classList.remove(c); $('invDetail').hidden = true; };
 function openInv() { if (battleOn || document.body.classList.contains('battle')) return; invSlot = null; invTab = 'all'; document.body.classList.add('inv'); layout(); renderInv(); if (rigView && !rigView.destroyed) rigView.play('Idle'); }
 function closeInv() { $('invDetail').hidden = true; document.body.classList.remove('inv'); layout(); try { localStorage.setItem('hc_inv_seen', String(invMax())); } catch (e) { } renderNavDot(); }
 function renderNavDot() {

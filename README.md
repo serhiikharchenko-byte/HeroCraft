@@ -73,3 +73,6 @@ Four steps with a progress bar: **1 Hero** (pick screen: gender + class) → **2
 
 ### Hero pick screen
 New players first see a cartoon "Choose your hero" screen: three class cards (portrait rendered from the real rig with the class' starter weapon, bar ratings for damage / armor / health from `classes.json` → `rating`, 1–6 segments) and a START button; then the looks editor (gender, skin, face, hair, nickname). "← Change class" returns to the cards.
+
+### Chat
+One global room (`GET /api/chat?after=<id>`, `POST /api/chat`). The server keeps the last 500 messages (`chat_messages`), accepts text only from players with a created hero, strips control characters, limits a message to 200 characters, rejects links / `@mentions` / obscenity (same stop-lists as nicknames) and rate limits each player (2 s cooldown, 15 messages per minute, no identical message within 30 s). The client polls every 3 s while the chat is open and every 12 s on the home screen for the unread badge on the side-menu button.
