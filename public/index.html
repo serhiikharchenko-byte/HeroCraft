@@ -643,6 +643,28 @@
   body[data-mode=create] #btnRepick { background:linear-gradient(#e0568f, #a82a63) !important; border-color:#6d1440 !important; box-shadow:0 3px 0 #6d1440 !important; }
   body[data-mode=create] #bodyExtra, body[data-mode=create] #bodyExtra span, body[data-mode=create] #bodyExtra label, body[data-mode=create] #bodyExtra div { color:#ffe9c4 !important; text-shadow:0 1px 2px #000a; }
   body[data-mode=create] #nickMsg { font-weight:700; text-shadow:0 1px 0 #0008; } body[data-mode=create] #nickBox { margin-top:10px; }
+
+  /* ===== creator wizard: 4 steps (hero · look · body · name) ===== */
+  #wizDots { display:flex; margin:0 0 12px; } body:not([data-mode=create]) #wizDots { display:none; }
+  #wizDots i { flex:1; position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; font:800 10px var(--fnt); font-style:normal; letter-spacing:.05em; text-transform:uppercase; color:#d9c3a0; }
+  #wizDots i + i::before { content:''; position:absolute; top:11px; right:50%; width:100%; height:4px; background:#3b2112; border-radius:2px; transition:background .3s; }
+  #wizDots i b { position:relative; z-index:1; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:#3b2112; border:2px solid #2a170c; color:#d9c3a0; font:800 12px var(--fnt); transition:background .3s, transform .3s; }
+  #wizDots i.on b { background:linear-gradient(#ffe08a,#f2b84b); color:#3a2208; transform:scale(1.12); box-shadow:0 0 0 3px #f2b84b55; } #wizDots i.on { color:#ffe9c4; }
+  #wizDots i.dn b { background:#5aa82a; color:#fff; border-color:#2c5a16; } #wizDots i.dn::before, #wizDots i.on::before { background:#5aa82a; }
+  #secCreator.anim > div:not([hidden]) { animation:wizIn .32s ease both; } @keyframes wizIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  #bodyPresets { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:6px 0 10px; }
+  #bodyPresets button.bp { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 2px 7px !important; min-height:0 !important; font-size:11px !important; } #bodyPresets .bp svg { width:30px; height:42px; fill:currentColor; }
+  body[data-mode=create] #panel #bodyPresets button.bp.on { background:linear-gradient(#ffe08a, #f2b84b) !important; color:#3a2208 !important; text-shadow:none; }
+  #btnFine { width:100%; min-height:30px !important; background:none !important; border:2px dashed #ffe9c466 !important; box-shadow:none !important; color:#ffe9c4 !important; font-size:12px !important; }
+  #nickBox, #tab-name .nickrow { display:flex; gap:8px; } #tab-name .nickrow input { flex:1; min-width:0; box-sizing:border-box; padding:11px 12px; border-radius:11px; border:3px solid #2a170c; background:#fff7e3; color:#2a170c; font:700 16px var(--fnt); }
+  #btnRandName { flex:none; width:52px; min-height:0 !important; font-size:22px !important; background:linear-gradient(#5fb6ff, #2f7fd6) !important; border-color:#12356a !important; box-shadow:0 3px 0 #12356a !important; }
+  #nickMsg { min-height:18px; font:700 12px var(--fnt); margin:6px 2px 2px; color:#ffb4a8; }
+  #heroSum { display:flex; align-items:center; gap:10px; padding:9px 10px; margin:2px 0 12px; border-radius:14px; border:3px solid var(--bd); background:linear-gradient(135deg, var(--c1), var(--c2)); box-shadow:0 3px 0 var(--bd); color:#fff; }
+  #heroSum .emb { width:34px; height:34px; border-radius:50%; background:#ffffff30; border:2px solid #ffffff90; display:grid; place-items:center; font-size:17px; flex:none; }
+  #heroSum .tx { flex:1; min-width:0; } #heroSum .tx b { display:block; font:800 16px var(--fnt); } #heroSum .tx small { display:block; font:600 11px var(--fnt); opacity:.9; }
+  #heroSum .rt { display:flex; flex-direction:column; gap:3px; flex:none; } #heroSum .rw { display:flex; gap:2px; } #heroSum .rw i { width:9px; height:9px; border-radius:2px; background:#00000055; } #heroSum .rw.a i.on { background:#ef4a3c; } #heroSum .rw.d i.on { background:#3d8bff; } #heroSum .rw.h i.on { background:#52d05a; }
+  #heroSum.duelist { --c1:#e0568f; --c2:#a82a63; --bd:#6d1440; } #heroSum.guardian { --c1:#4fbf4b; --c2:#2f8a35; --bd:#1c5a22; } #heroSum.berserker { --c1:#e0493a; --c2:#a52a2a; --bd:#5e1414; }
+  #wizNav { position:sticky; bottom:-16px; z-index:5; margin:12px -14px -16px; padding:10px 14px 16px; background:linear-gradient(#5f433200, #5f4332 24%); } #wizNav > button { flex:1; } #wizNav > button[hidden] { display:none !important; }
   body[data-mode=boot] #panel, body[data-mode=boot] .mode-create { visibility:hidden; }
 </style>
 </head>
@@ -691,12 +713,13 @@
   <div id="panel">
     <!-- ===== создание персонажа (один раз) ===== -->
     <div class="mode-create" id="secCreator">
-      <h3>Создание персонажа</h3>
-      <button id="btnRepick" type="button">← Сменить класс</button>
+      <h3 id="wizTitle">Создание персонажа</h3>
+      <div id="wizDots"></div>
+      <button id="btnRepick" type="button">← Назад</button>
       <div class="tabs" id="tabs">
-        <button data-t="class" class="on">Герой</button><button data-t="body">Тело</button><button data-t="face">Лицо</button><button data-t="hair">Причёска</button>
+        <button data-t="skin">Кожа</button><button data-t="face">Лицо</button><button data-t="hair">Причёска</button>
       </div>
-      <div id="tab-class">
+      <div id="tab-class" hidden>
         <div class="lbl">Пол</div><div class="seg" id="segBody"></div>
         <div class="hint" id="bodyHint"></div>
         <div class="lbl" id="lblClass">Класс</div>
@@ -704,14 +727,21 @@
         <div id="classWeapons"></div>
         <div class="hint" id="classHint"></div>
       </div>
-      <div id="tab-body" hidden>
-        <div id="skinBox"><div class="lbl">Цвет кожи</div><div class="sw" id="swSkin"></div></div>
-        <div id="bodyExtra"></div>
-      </div>
+      <div id="tab-skin"><div id="skinBox"><div class="lbl">Цвет кожи</div><div class="sw" id="swSkin"></div></div></div>
       <div id="tab-face" hidden></div>
       <div id="tab-hair" hidden></div>
-      <div id="nickBox" hidden style="margin-top:12px"><input id="nickIn" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Ник героя (3–16 символов)" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:2px solid var(--edge);font:16px var(--fnt);background:#fffdf5"><div id="nickMsg" style="min-height:18px;font-size:13px;margin-top:4px;color:#a33"></div></div>
-      <div class="row" style="margin-top:12px"><button id="btnRandomHero">🎲 Случайно</button><button class="primary" id="btnDone">Готово →</button></div>
+      <div id="tab-body" hidden>
+        <div class="lbl">Телосложение</div><div id="bodyPresets"></div>
+        <button id="btnFine" type="button">Тонкая настройка ▾</button>
+        <div id="bodyExtra" hidden></div>
+      </div>
+      <div id="tab-name" hidden>
+        <div id="heroSum"></div>
+        <div class="lbl">Имя героя</div>
+        <div class="nickrow"><input id="nickIn" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Ник героя (3–16 символов)"><button id="btnRandName" type="button" aria-label="Random name">🎲</button></div>
+        <div id="nickMsg"></div>
+      </div>
+      <div class="row" id="wizNav"><button id="btnRandomHero">🎲 Случайно</button><button class="primary" id="btnNext">Далее →</button><button class="primary" id="btnDone">В бой!</button></div>
     </div>
 
   </div>
@@ -1008,7 +1038,7 @@ function buildSliderUI(box) {
       const i = document.createElement('input'); i.type = 'range'; i.min = SLIDER_RANGE[0]; i.max = SLIDER_RANGE[1]; i.step = 0.01; i.value = cur[axis]; i.title = title; i.dataset.seg = sg.type; i.dataset.axis = axis;
       i.oninput = () => {
         const c = bodySliders[sg.type] ? [...bodySliders[sg.type]] : [0.5, 0.5]; c[axis] = +i.value; if (sg.symmetrical) { c[1 - axis] = +i.value; row.querySelectorAll('input').forEach(x => { x.value = i.value; }); }
-        if (c[0] === 0.5 && c[1] === 0.5) delete bodySliders[sg.type]; else bodySliders[sg.type] = c; applySliders();
+        if (c[0] === 0.5 && c[1] === 0.5) delete bodySliders[sg.type]; else bodySliders[sg.type] = c; if (typeof markPreset === 'function') markPreset(''); applySliders();
       };
       return i;
     };
@@ -1136,6 +1166,10 @@ async function startWithBodies() {
   await authReady; Boot.set(.82);
   if (!srv) { status(tr('Нет связи с сервером. Откройте игру через Telegram.'), true); Boot.finish(); return; }
   if (serverHero) { try { await applyHero(serverHero); Boot.set(.95); setMode('game'); Boot.finish(heroIntro); return; } catch (e) { console.warn(e); } }
+  let draft = null; try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { }
+  if (draft && draft.uid === srv.player.id && !srv.player.heroCreated) {          // the player left in the middle of the wizard: continue where they stopped
+    try { await applyHero(draft); if (draft.nick) $('nickIn').value = draft.nick; pickSel = heroClass; setMode('create'); Boot.finish(); document.body.classList.add('picked'); wizGo(Math.min(4, Math.max(2, draft.step || 2))); return; } catch (e) { console.warn(e); clearDraft(); }
+  }
   setMode('create'); Boot.finish(); openPick();
 }
 
@@ -1215,12 +1249,11 @@ function renderPick() {
   const lg = document.createElement('button'); lg.type = 'button'; lg.className = 'lang'; lg.textContent = '🌐 ' + (I18n.lang === 'en' ? 'EN' : 'RU'); lg.setAttribute('aria-label', 'Language');
   lg.onclick = () => I18n.setLang(I18n.lang === 'en' ? 'ru' : 'en'); g.appendChild(lg);
 }
-function openPick() { document.body.classList.add('picking'); document.body.classList.remove('picked'); renderPick(); }
+function openPick() { cStep = 1; document.body.classList.add('picking'); document.body.classList.remove('picked'); renderPick(); }
 $('pickStart').onclick = () => {
   if (!pickSel) return; setClass(pickSel); const p = $('pick'); p.classList.add('leave');
-  setTimeout(() => { p.classList.remove('leave'); document.body.classList.remove('picking'); document.body.classList.add('picked'); showTab('body'); }, 340);
+  setTimeout(() => { p.classList.remove('leave'); document.body.classList.remove('picking'); document.body.classList.add('picked'); wizGo(2, 'skin'); }, 340);
 };
-$('btnRepick').onclick = () => { pickSel = heroClass; openPick(); };
 
 async function applyBody(i) {
   bodyIdx = i;
@@ -1289,16 +1322,79 @@ function buildAppearanceUI() {
       swatches(sw, HAIR_PRESETS, () => slotColors[slot.id], c => { slotColors[slot.id] = c; applyTints(); });
     }
   }
+  document.querySelector('#tabs [data-t=skin]').style.display = hasSkin ? '' : 'none';
   document.querySelector('#tabs [data-t=face]').style.display = face.children.length ? '' : 'none';
   document.querySelector('#tabs [data-t=hair]').style.display = hair.children.length ? '' : 'none';
-  showTab('class');
+  buildBodyPresets();
+  if (document.body.classList.contains('picked')) wizGo(cStep, cSub);
 }
-function showTab(t) {
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  for (const k of ['class', 'body', 'face', 'hair']) $('tab-' + k).hidden = k !== t;
-  zoomGoal = ((t === 'face' || t === 'hair') && document.body.dataset.mode === 'create') ? 1 : 0;
+
+// ------------------------------------------------------------------ creator wizard: 1 hero (pick screen) · 2 look · 3 body · 4 name
+let cStep = 1, cSub = 'skin';
+const WIZ = [tr('Герой'), tr('Облик'), tr('Тело'), tr('Имя')], WIZ_TITLE = { 2: tr('Внешность'), 3: tr('Телосложение'), 4: tr('Имя героя') };
+function wizGo(step, sub) {
+  cStep = step; if (sub) cSub = sub;
+  const have = t => t === 'skin' ? $('skinBox').style.display !== 'none' : $('tab-' + t).children.length > 0;
+  if (!have(cSub)) cSub = ['skin', 'face', 'hair'].find(have) || 'skin';
+  document.body.dataset.cstep = step;
+  $('wizTitle').textContent = WIZ_TITLE[step] || tr('Создание персонажа');
+  $('wizDots').innerHTML = WIZ.map((n, i) => '<i class="' + (i + 1 < step ? 'dn' : i + 1 === step ? 'on' : '') + '"><b>' + (i + 1 < step ? '✓' : i + 1) + '</b><span>' + n + '</span></i>').join('');
+  $('tabs').style.display = step === 2 ? '' : 'none';
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === cSub));
+  for (const t of ['skin', 'face', 'hair']) $('tab-' + t).hidden = !(step === 2 && cSub === t);
+  $('tab-class').hidden = true; $('tab-body').hidden = step !== 3; $('tab-name').hidden = step !== 4;
+  $('btnNext').hidden = step === 4; $('btnDone').hidden = step !== 4; $('btnRandomHero').hidden = step === 4;
+  $('btnRepick').textContent = tr('← Назад');
+  zoomGoal = (step === 2 && (cSub === 'face' || cSub === 'hair') && document.body.dataset.mode === 'create') ? 1 : 0;
+  if (step === 4) { renderSummary(); if (!$('nickIn').value) { $('nickIn').value = randName(); $('nickIn').dispatchEvent(new Event('input')); } }
+  const sc = $('secCreator'); sc.classList.remove('anim'); void sc.offsetWidth; sc.classList.add('anim');
+  requestAnimationFrame(() => { if (document.body.dataset.mode === 'create') layout(); });
+  try { if (rigView && rigView.emotes && rigView.emotes.Smile) rigView.emote('Smile', 900); } catch (e) { }
+  saveDraft();
 }
-document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => showTab(b.dataset.t); });
+document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => wizGo(2, b.dataset.t); });
+$('btnNext').onclick = () => wizGo(Math.min(4, cStep + 1));
+$('btnRepick').onclick = () => { if (cStep > 2) wizGo(cStep - 1); else { pickSel = heroClass; cStep = 1; openPick(); } };
+$('btnFine').onclick = () => { const x = $('bodyExtra'); x.hidden = !x.hidden; $('btnFine').textContent = tr(x.hidden ? tr('Тонкая настройка ▾') : tr('Тонкая настройка ▴')); requestAnimationFrame(layout); };
+
+const BODY_PRESETS = [['slim', tr('Стройный'), 13, { Body: .3, UpperArm: .32, LowerArm: .34, Neck: .34, UpperLeg: .34, LowerLeg: .36 }], ['norm', tr('Обычный'), 17, {}],
+  ['ath', tr('Атлет'), 23, { Body: .6, UpperArm: .66, LowerArm: .6, Neck: .58, UpperLeg: .56 }], ['big', tr('Крепыш'), 29, { Body: .7, UpperArm: .7, LowerArm: .66, Neck: .68, UpperLeg: .7, LowerLeg: .64 }]];
+function applyBodyPreset(map) {
+  for (const k of Object.keys(bodySliders)) delete bodySliders[k];
+  for (const sg of manifest.segments || []) { const w = map[sg.type]; if (w !== undefined) bodySliders[sg.type] = sg.symmetrical ? [w, w] : [w, 0.5]; }
+  document.querySelectorAll('#bodyExtra input[type=range]').forEach(i => { const v = bodySliders[i.dataset.seg]; i.value = v ? v[+i.dataset.axis] : 0.5; });
+  applySliders();
+}
+function buildBodyPresets() {
+  const box = $('bodyPresets'); box.innerHTML = ''; $('tab-body').querySelector('.lbl').style.display = (manifest.segments || []).length ? '' : 'none';
+  for (const [id, name, w, map] of BODY_PRESETS) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'bp'; b.dataset.id = id;
+    b.innerHTML = '<svg viewBox="0 0 40 56"><circle cx="20" cy="8" r="6"/><rect x="' + (20 - w / 2) + '" y="16" width="' + w + '" height="22" rx="6"/><rect x="' + (20 - w / 2 + 1) + '" y="37" width="' + (w / 2 - 1.5) + '" height="17" rx="3"/><rect x="' + (20 + 0.5) + '" y="37" width="' + (w / 2 - 1.5) + '" height="17" rx="3"/></svg><span>' + name + '</span>';
+    b.onclick = () => { applyBodyPreset(map); markPreset(id); try { Sfx.step(); } catch (e) { } };
+    box.appendChild(b);
+  }
+  markPreset(Object.keys(bodySliders).length ? '' : 'norm');
+}
+window.__wiz = { go: wizGo, sliders: () => JSON.stringify(bodySliders), segs: () => JSON.stringify((manifest.segments || []).map(x => [x.type, !!x.symmetrical])) };
+const markPreset = id => document.querySelectorAll('#bodyPresets button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+function randomPreset() { const [id, , , map] = BODY_PRESETS[Math.floor(Math.random() * BODY_PRESETS.length)]; applyBodyPreset(map); markPreset(id); }
+
+const NAME_A = I18n.lang === 'en' ? ['Dark', 'Swift', 'Iron', 'Wild', 'Night', 'Crimson', 'Frost', 'Grim', 'Storm', 'Ash'] : [tr('Тёмный'), tr('Быстрый'), tr('Грозный'), tr('Стальной'), tr('Дикий'), tr('Ночной'), tr('Багровый'), tr('Ледяной'), tr('Серый'), tr('Яростный')];
+const NAME_B = I18n.lang === 'en' ? ['Blade', 'Wolf', 'Raven', 'Shield', 'Hammer', 'Knight', 'Guard', 'Hunter', 'Drake', 'Fox'] : [tr('Клинок'), tr('Волк'), tr('Ворон'), tr('Щит'), tr('Молот'), tr('Рыцарь'), tr('Страж'), tr('Охотник'), tr('Дракон'), tr('Лис')];
+function randName() { const r = a => a[Math.floor(Math.random() * a.length)]; for (let i = 0; i < 30; i++) { const n = r(NAME_A) + ' ' + r(NAME_B); if (n.length <= 16) return n; } return r(NAME_B); }
+$('btnRandName').onclick = () => { $('nickIn').value = randName(); $('nickIn').dispatchEvent(new Event('input')); try { Sfx.step(); } catch (e) { } };
+function renderSummary() {
+  const c = CLASSES.find(x => x.id === heroClass) || { icon: '', name: '', desc: '' }, r = ratingOf(heroClass), box = $('heroSum'); box.className = heroClass;
+  box.innerHTML = '<span class="emb">' + c.icon + '</span><div class="tx"><b>' + c.name + '</b><small>' + c.desc + '</small></div><div class="rt">' +
+    [['a', 'attack'], ['d', 'defense'], ['h', 'hp']].map(([cl, k]) => '<div class="rw ' + cl + '">' + Array.from({ length: 6 }, (_, i) => '<i' + (i < (r[k] || 0) ? ' class="on"' : '') + '></i>').join('') + '</div>').join('') + '</div>';
+}
+// the look is kept on the device while the player is still in the wizard: closing the app does not lose it
+const DRAFT_KEY = 'hc_draft';
+function saveDraft() {
+  try { if (!srv || srv.player.heroCreated || !manifest || document.body.dataset.mode !== 'create' || cStep < 2) return; localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...heroJson(), step: cStep, uid: srv.player.id })); } catch (e) { }
+}
+const clearDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch (e) { } };
+setInterval(saveDraft, 2500); addEventListener('pagehide', saveDraft); document.addEventListener('visibilitychange', () => { if (document.hidden) saveDraft(); });
 
 
 // ------------------------------------------------------------------ главный экран
@@ -1619,6 +1715,7 @@ function showRecolor(it) {
 }
 $('invClose').onclick = closeInv;
 $('btnReset').onclick = async () => {
+  clearDraft();
   if (!confirm(tr('Удалить персонажа, предметы и весь прогресс и создать нового? Это нельзя отменить.'))) return;
   const r = await api('POST', '/api/hero/reset'); if (!r.ok) { itoast(r.message || tr('Недоступно')); return; }
   try { localStorage.removeItem('hc_inv_seen'); localStorage.removeItem('hc_boot_hero2'); localStorage.removeItem('hc_boot_uid'); localStorage.removeItem('cc2d_hero'); localStorage.removeItem('hc_state'); } catch (e) { }
@@ -2367,7 +2464,7 @@ $('btnBattle').onclick = enterBattle;
 window.__battle = { setTheme: t => { corridorTheme = t; layoutBattle(); }, setCorridor: v => { corridor = v; layoutBattle(); }, playEvent, dg: () => [dgHero, dgFoes, dgPhase], fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
-function setMode(m) { $('nickBox').hidden = !(srv && !srv.player.heroCreated); document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }
+function setMode(m) { document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }
 function randomAppearance() {
   if (!manifest) return;
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -2376,13 +2473,13 @@ function randomAppearance() {
   for (const k of Object.keys(slotColors)) slotColors[k] = pick(HAIR_PRESETS);
   buildAppearanceUI(); applyTints(); refreshLayers();
 }
-$('btnRandomHero').onclick = randomAppearance;
+$('btnRandomHero').onclick = () => { if (cStep === 3) randomPreset(); else randomAppearance(); };
 $('btnDone').onclick = async () => {
   if (srv && !srv.player.heroCreated) {
-    const e = nickLocal($('nickIn').value); if (e) { $('nickMsg').style.color = '#a33'; $('nickMsg').textContent = e; $('nickIn').focus(); return; }
+    const e = nickLocal($('nickIn').value); if (e) { $('nickMsg').style.color = ''; $('nickMsg').textContent = e; $('nickIn').focus(); return; }
     const r = await api('POST', '/api/hero/create', heroJson());
-    if (!r.ok) { $('nickMsg').style.color = '#a33'; $('nickMsg').textContent = r.message || tr('Не удалось создать героя'); $('nickIn').focus(); return; }
-    srv = r.data; srv.__t = Date.now(); serverHero = srv.hero; await applyHero(srv.hero); renderHud();
+    if (!r.ok) { $('nickMsg').style.color = ''; $('nickMsg').textContent = r.message || tr('Не удалось создать героя'); $('nickIn').focus(); return; }
+    clearDraft(); srv = r.data; srv.__t = Date.now(); serverHero = srv.hero; await applyHero(srv.hero); renderHud();
     setMode('game'); status('');
   }
 };
@@ -2393,9 +2490,9 @@ const NICK_RE = /^[A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9]+(?:[ _-][A-Za-zА-Я
 function nickLocal(v) { v = v.trim().replace(/\s+/g, ' '); if (v.length < 3) return tr('От 3 символов'); if (!NICK_RE.test(v)) return tr('Только буквы, цифры и _ - без @, ссылок и эмодзи'); return ''; }
 let nickTimer = 0;
 $('nickIn').oninput = () => {
-  const v = $('nickIn').value, m = $('nickMsg'); clearTimeout(nickTimer); m.style.color = '#a33';
+  const v = $('nickIn').value, m = $('nickMsg'); clearTimeout(nickTimer); m.style.color = '';
   const e = v ? nickLocal(v) : ''; m.textContent = e; if (e || !v) return;
-  nickTimer = setTimeout(async () => { const r = await api('GET', '/api/nick/check?nick=' + encodeURIComponent(v)); if ($('nickIn').value !== v) return; const d = r.data; if (r.ok && d && d.ok) { m.style.color = '#2a7a2a'; m.textContent = tr('✓ Ник свободен'); } else m.textContent = (d && d.message) || r.message || ''; }, 350);
+  nickTimer = setTimeout(async () => { const r = await api('GET', '/api/nick/check?nick=' + encodeURIComponent(v)); if ($('nickIn').value !== v) return; const d = r.data; if (r.ok && d && d.ok) { m.style.color = '#b6f08a'; m.textContent = tr('✓ Ник свободен'); } else m.textContent = (d && d.message) || r.message || ''; }, 350);
 };
 function heroJson() {
   const items = {}; for (const k of Object.keys(selected)) if (selected[k]) items[k] = selected[k];

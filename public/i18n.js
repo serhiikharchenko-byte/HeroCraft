@@ -68,6 +68,8 @@
     'Сначала загрузите экспорт': 'Load the export first',
     // ---- creator
     'Создание персонажа': 'Create your character', 'Класс': 'Class', 'Тело': 'Body', 'Лицо': 'Face', 'Причёска': 'Hair', 'Пол': 'Gender', 'Цвет кожи': 'Skin colour',
+    'Облик': 'Look', 'Имя': 'Name', 'Внешность': 'Appearance', 'Телосложение': 'Build', 'Имя героя': 'Hero name', 'Кожа': 'Skin', 'Далее →': 'Next →', '← Назад': '← Back', 'В бой!': 'To battle!',
+    'Стройный': 'Slim', 'Обычный': 'Average', 'Атлет': 'Athletic', 'Крепыш': 'Stocky', 'Тонкая настройка ▾': 'Fine tuning ▾', 'Тонкая настройка ▴': 'Fine tuning ▴',
     '🎲 Случайно': '🎲 Random', 'Готово →': 'Done →', 'Ник героя (3–16 символов)': 'Hero nickname (3–16 characters)',
     'Не удалось создать героя': 'Could not create the hero', 'От 3 символов': 'At least 3 characters', 'Только буквы, цифры и _ - без @, ссылок и эмодзи': 'Letters, digits and _ - only; no @, links or emoji',
     '✓ Ник свободен': '✓ Nickname is available',
