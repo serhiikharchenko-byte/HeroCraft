@@ -61,3 +61,6 @@ See `docs/ARCHITECTURE.md`.
 - **Duelist (two swords):** 2 blows per turn at 60% damage each; every blow rolls its own damage and crit, and armor is subtracted from each blow, so it shines against light armor.
 - **Guardian (sword + shield):** block chance = 12% + 0.12 × defense (cap 45%); a block cuts the blow by 55% and triggers a counter-blow (40% attack).
 - **Berserker (two-hander):** ignores 40% of enemy armor, +25% crit damage, but acts later (speed ×0.85 for turn order).
+
+### Active grades
+`grades.json` → `active` lists the grades in the game now: **NG** (first minutes), **D** and **C** (first weeks). B/A/S stay defined as future content: they never drop, are stripped from drop tables and reward items (clamped to the top active grade) and are hidden from client grade lists. Add a grade to `active` to launch it.

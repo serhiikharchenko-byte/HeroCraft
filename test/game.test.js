@@ -406,3 +406,12 @@ test('weapon styles: dual blades strike twice, shield blocks and counters, two-h
   // two-hander acts later than an equally fast hero
   assert.equal(simulate(content, { cls: 'berserker', stats: st() }, { cls: null, stats: st() }, 3).log[0].a, 1);
 });
+
+test('only NG, D, C are active grades: nothing else drops or is offered', async () => {
+  const c = T.content;
+  assert.deepEqual(c.order, ['NG', 'D', 'C']);
+  const tables = [...Object.values(c.bossById).map(b => b.drop.grades), c.dungeon.events.chest.grades, c.dungeon.boss.drop.grades];
+  for (const t of tables) for (const g of Object.keys(t)) assert.ok(c.order.includes(g), 'inactive grade ' + g + ' in a drop table');
+  for (const a of Object.values(c.achievements)) for (const t of a.tiers) if (t.reward.item) assert.ok(c.order.includes(t.reward.item.grade));
+  assert.ok(c.grades.S && c.templates.sword_s || c.grades.S, 'future grades stay defined');
+});

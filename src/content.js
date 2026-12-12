@@ -9,11 +9,15 @@ function load(dir = path.join(__dirname, 'content')) {
   const economy = read('economy.json'), gradesJson = read('grades.json'), classes = read('classes.json');
   const families = read('item_families.json').families, perks = read('perks.json').perks;
   const dungeon = read('dungeon.json'), body = read('body.json'), stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
-  const order = gradesJson.order, grades = gradesJson.grades;
+  const allOrder = gradesJson.order, grades = gradesJson.grades;
+  // Only `active` grades are in the game for now (NG, D, C); B/A/S stay defined as future content: they never drop, never roll in rewards, and are hidden from the client's grade lists.
+  const order = (gradesJson.active || allOrder).filter(g => grades[g]);
+  if (!order.length) throw new Error('grades: no active grades');
+  const live = t => { for (const g of Object.keys(t)) if (!order.includes(g) && grades[g]) delete t[g]; return t; };       // drop weights of grades that are not active yet
 
   const templates = {};
   for (const fam of families) {
-    order.forEach((g, gi) => {
+    allOrder.forEach((g, gi) => {
       const m = grades[g].statMult, stats = {};
       for (const [k, [a, b]] of Object.entries(fam.stats)) stats[k] = [Math.max(1, Math.round(a * m)), Math.max(1, Math.round(b * m))];
       const id = fam.id + '_' + g.toLowerCase();
@@ -25,6 +29,10 @@ function load(dir = path.join(__dirname, 'content')) {
   stages.forEach((st, si) => st.bosses.forEach(b => { bossById[b.id] = { ...b, stage: st.id, stageIdx: si }; bossOrder.push(b.id); }));
 
   // ---- validation (fail fast on broken content)
+  for (const b of Object.values(bossById)) live(b.drop.grades);
+  live(dungeon.events.chest.grades); live(dungeon.boss.drop.grades);
+  for (const a of Object.values(achievements)) for (const t of a.tiers) if (t.reward.item && grades[t.reward.item.grade] && !order.includes(t.reward.item.grade)) t.reward.item.grade = order[order.length - 1];
+  for (const b of Object.values(bossById)) if (!Object.keys(b.drop.grades).length) throw new Error(`boss ${b.id}: no active drop grades`);
   for (const [id, a] of Object.entries(achievements)) for (const t of a.tiers) {
     if (t.reward.perk && !perks[t.reward.perk]) throw new Error(`achievement ${id}: unknown perk ${t.reward.perk}`);
     if (t.reward.item && !grades[t.reward.item.grade]) throw new Error(`achievement ${id}: unknown grade`);
@@ -47,7 +55,7 @@ function load(dir = path.join(__dirname, 'content')) {
   for (const b of Object.values(bossById)) chkLines('boss ' + b.id, b.lines);
   for (const e of [...dungeon.enemies, dungeon.elite, dungeon.boss]) chkLines('dungeon ' + e.name, e.lines);
   const pool = gradesJson.bonusPool || [];
-  for (const g of order) { const b = grades[g].bonus || { count: 0, ranges: {} }; grades[g].bonus = b;
+  for (const g of allOrder) { const b = grades[g].bonus || { count: 0, ranges: {} }; grades[g].bonus = b;
     if (!(b.count >= 0 && b.count <= pool.length)) throw new Error(`grade ${g}: bonus.count must be 0..${pool.length}`);
     if (b.count) for (const k of pool) { const r = b.ranges[k]; if (!r || !(r[0] >= 0 && r[1] >= r[0])) throw new Error(`grade ${g}: bonus range for ${k}`); } }
   const stat = new Set(['hp', 'attack', 'defense', 'speed', 'crit', 'dodge']);
