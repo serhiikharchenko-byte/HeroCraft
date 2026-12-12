@@ -2831,8 +2831,17 @@ function gobBehind(on) {
     Object.assign(v.style, { position: '', zIndex: '', left: b.left, top: b.top, bottom: '', transformOrigin: '', pointerEvents: b.pe });
   }
 }
+let duelN = 0;
+function homeAttack(A, items) {                       // the swing that matches what is held: two-hander / one-hander / dual wield / fists (same rules as in fights)
+  const kind = slot => { const it = A.item(slot, (items || {})[slot]), c = it && it.weaponCategory; return c === 'TwoHanded' ? 'two' : c === 'OneHanded' ? 'one' : c === 'Shield' ? 'shield' : null; };
+  const main = kind('mainhand'), off = kind('offhand'), n = ++duelN, v = ((n - 1) % 3) + 1, has = re => duelClip(A, re);
+  if (main === 'two') return has(new RegExp('^attack two handed ' + v + '$', 'i')) || has(/^attack two handed/i) || has(/^attack both hand/i);
+  if (main === 'one' && off === 'one') return has(new RegExp('^attack ' + (n % 2 ? 'main' : 'off') + ' hand ' + v + '$', 'i')) || has(/^attack main hand/i);
+  if (main === 'one') return has(new RegExp('^attack main hand ' + v + '$', 'i')) || has(/^attack main hand/i);
+  return has(new RegExp('^attack punch ' + v + '$', 'i')) || has(/^attack punch/i) || has(/^attack/i);
+}
 async function duelStrike(att, def, dir, attBody, defBody) {
-  const a = duelClip(attBody.rig, /^attack main hand 1$/i) || duelClip(attBody.rig, /^attack/i), hit = duelClip(defBody.rig, /^hit$/i), idle = duelClip(attBody.rig, /^idle$/i);
+  const a = homeAttack(attBody.rig, att === gobHero ? GOBLIN.items : (srv && srv.hero && srv.hero.items)) || duelClip(attBody.rig, /^attack main hand 1$/i) || duelClip(attBody.rig, /^attack/i), hit = duelClip(defBody.rig, /^hit$/i), idle = duelClip(attBody.rig, /^idle$/i);
   if (!a) return;
   await att.load(a); if (hit) await def.load(hit);
   if (!document.body.classList.contains('home') || document.body.classList.contains('inv')) return;
