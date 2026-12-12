@@ -615,7 +615,7 @@
   #pickStart:active:not(:disabled) { transform:translateY(3px); box-shadow:0 2px 0 #2c5a16; } #pickStart:disabled { filter:grayscale(.55) brightness(.8); cursor:default; }
   #pickStart span { -webkit-text-stroke:5px #2c5a16; paint-order:stroke fill; }
   #pick.leave { animation:pickOut .35s ease-in both; } @keyframes pickOut { to { opacity:0; transform:translateY(-14px) scale(.98); } }
-  body.picking #panel { visibility:hidden; } body.picked #classCards, body.picked #lblClass { display:none; } #secCreator { position:relative; } #btnRepick { position:fixed; left:10px; top:calc(10px + env(safe-area-inset-top)); z-index:20; width:auto; min-height:0 !important; padding:5px 10px !important; font-size:11px !important; border-radius:14px !important; }
+  body.picking #panel { visibility:hidden; } body.picked #classCards, body.picked #lblClass, body.picked #tabs [data-t=class] { display:none; } #secCreator { position:relative; } #btnRepick { position:fixed; left:10px; top:calc(10px + env(safe-area-inset-top)); z-index:20; width:auto; min-height:0 !important; padding:5px 10px !important; font-size:11px !important; border-radius:14px !important; }
 
   /* ===== character creator, cartoon skin (matches the pick screen) ===== */
   body[data-mode=create] #panel { background:linear-gradient(#7a5a45, #5f4332) !important; border-top:5px solid #3b2112 !important; border-radius:22px 22px 0 0; box-shadow:0 -4px 0 #a8693a inset; padding:14px 14px 16px !important; color:#fff; }
@@ -637,6 +637,7 @@
   body[data-mode=create] #btnRandomHero { background:linear-gradient(#5fb6ff, #2f7fd6) !important; border-color:#12356a !important; box-shadow:0 3px 0 #12356a; }
   body[data-mode=create] #panel button.primary, body[data-mode=create] #btnDone { background:linear-gradient(#8bd24a, #5aa82a) !important; border:4px solid #2c5a16 !important; box-shadow:0 5px 0 #2c5a16, inset 0 2px 0 #c8f08a99 !important; color:#fff !important; font:800 20px var(--fnt) !important; text-transform:uppercase; -webkit-text-stroke:4px #2c5a16; paint-order:stroke fill; text-shadow:0 2px 0 #2c5a16 !important; min-height:48px; }
   body[data-mode=create] #btnRepick { background:linear-gradient(#e0568f, #a82a63) !important; border-color:#6d1440 !important; box-shadow:0 3px 0 #6d1440 !important; }
+  body[data-mode=create] #bodyExtra, body[data-mode=create] #bodyExtra span, body[data-mode=create] #bodyExtra label, body[data-mode=create] #bodyExtra div { color:#ffe9c4 !important; text-shadow:0 1px 0 #2a170c; }
   body[data-mode=create] #nickMsg { font-weight:700; text-shadow:0 1px 0 #0008; } body[data-mode=create] #nickBox { margin-top:10px; }
   body[data-mode=boot] #panel, body[data-mode=boot] .mode-create { visibility:hidden; }
 </style>
@@ -1193,7 +1194,7 @@ function renderPick() {
 function openPick() { document.body.classList.add('picking'); document.body.classList.remove('picked'); renderPick(); }
 $('pickStart').onclick = () => {
   if (!pickSel) return; setClass(pickSel); const p = $('pick'); p.classList.add('leave');
-  setTimeout(() => { p.classList.remove('leave'); document.body.classList.remove('picking'); document.body.classList.add('picked'); showTab('class'); }, 340);
+  setTimeout(() => { p.classList.remove('leave'); document.body.classList.remove('picking'); document.body.classList.add('picked'); showTab('body'); }, 340);
 };
 $('btnRepick').onclick = () => { pickSel = heroClass; openPick(); };
 
