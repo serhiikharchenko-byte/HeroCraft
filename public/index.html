@@ -887,7 +887,7 @@ function applyFrame() { if (manifest) rigRebuildSoon(); }       // colour previe
 const CLASSES = [
   { id: 'duelist',   name: tr('Дуэлянт'),  icon: '⚔️', desc: tr('Два одноручных меча'), main: 'one', off: 'one' },
   { id: 'guardian',  name: tr('Страж'),    icon: '🛡️', desc: tr('Меч и щит'),           main: 'one', off: 'shield' },
-  { id: 'berserker', name: tr('Берсерк'),  icon: '🗡️', desc: tr('Боевой топор'),         main: 'two', off: null },
+  { id: 'berserker', name: tr('Берсерк'),  icon: '🗡️', desc: tr('Боевой молот'),         main: 'two', off: null },
 ];
 let heroClass = 'guardian';
 const curClass = () => CLASSES.find(c => c.id === heroClass) || CLASSES[0];
@@ -906,14 +906,14 @@ function weaponKind(it) {
 function allowedItems(slot) {
   if (slot.id !== 'mainhand' && slot.id !== 'offhand') return slot.items;
   const need = curClass()[slot.id === 'mainhand' ? 'main' : 'off'];
-  if (slot.id === 'mainhand' && need === 'two') return slot.items.filter(it => /axe|hatchet/i.test(it.id));       // the berserker's battle axe
+  if (slot.id === 'mainhand' && need === 'two') return slot.items.filter(it => /hammer/i.test(it.id));       // the berserker's war hammer (the export's two-handed weapon with a two-handed attack animation)
   return need ? slot.items.filter(it => weaponKind(it) === need) : [];
 }
 function enforceClass() {
   if (!manifest) return;
   for (const id of ['mainhand', 'offhand']) {
     const slot = manifest.slots.find(s => s.id === id); if (!slot) continue;
-    const ok = allowedItems(slot), want = id === 'mainhand' && curClass().main === 'two' ? /axe/i : /sword/i;      // the preview shows what the server hands out: a sword / greatsword / shield by class
+    const ok = allowedItems(slot), want = id === 'mainhand' && curClass().main === 'two' ? /hammer/i : /sword/i;      // the preview shows what the server hands out: a sword / greatsword / shield by class
     const best = ok.find(it => want.test(it.id)) || ok[0]; selected[id] = best ? best.id : '';
   }
   for (const id of ['armor', 'pants', 'boots']) { const slot = manifest.slots.find(x => x.id === id); selected[id] = slot && slot.items.length ? slot.items[0].id : ''; }          // plain starter clothes
@@ -929,7 +929,7 @@ function buildClassUI() {
     b.innerHTML = `<span class="ic">${c.icon}</span><b>${c.name}</b><small>${c.desc}</small>`;
     b.onclick = () => setClass(c.id); box.appendChild(b);
   }
-  const c = curClass(), kit = [c.main === 'two' ? tr('Боевой топор') : tr('Меч'), c.off === 'shield' ? tr('Щит') : c.off === 'one' ? tr('Меч') : null, tr('Броня'), tr('Штаны'), tr('Сапоги')].filter(Boolean);
+  const c = curClass(), kit = [c.main === 'two' ? tr('Боевой молот') : tr('Меч'), c.off === 'shield' ? tr('Щит') : c.off === 'one' ? tr('Меч') : null, tr('Броня'), tr('Штаны'), tr('Сапоги')].filter(Boolean);
   $('classWeapons').innerHTML = '<div class="lbl">' + tr('Стартовый комплект') + '</div><div class="kit">' + kit.map(k => '<span>' + k + '</span>').join('') + '</div>';
   $('classHint').textContent = '';
 }
@@ -1132,7 +1132,7 @@ const EQ_L = [['helmet', tr('Шлем'), '⛑️'], ['armor', tr('Броня'), 
 const EQ_R = [['mainhand', tr('Правая рука'), '🗡️'], ['offhand', tr('Левая рука'), '🛡️'], ['cape', tr('Плащ'), '🧣'], ['skindetails', tr('Тату'), '🌀'], ['amulet', tr('Амулет'), '📿', true]];
 const ico = (n, c) => '<svg class="si" viewBox="0 0 24 24"' + (c ? ' style="color:' + c + '"' : '') + '><use href="#i-' + n + '"/></svg>';
 const SLOT_SVG = { helmet: 'helmet', armor: 'armor', gloves: 'gloves', pants: 'pants', boots: 'boots', mainhand: 'sword', offhand: 'shield', cape: 'cape', skindetails: 'rune', amulet: 'amulet' };
-const FAM_IC = { sword: '⚔️', dagger: '🗡️', greatsword: '🗡️', waraxe: '🪓', shield: '🛡️', helmet: '⛑️', armor: '🥋', pants: '👖', boots: '🥾', gloves: '🧤', tattoo: '🌀', cape: '🧣', scar: '🩹', dirt: '🎨' };
+const FAM_IC = { sword: '⚔️', dagger: '🗡️', greatsword: '🗡️', waraxe: '🪓', warhammer: '🔨', shield: '🛡️', helmet: '⛑️', armor: '🥋', pants: '👖', boots: '🥾', gloves: '🧤', tattoo: '🌀', cape: '🧣', scar: '🩹', dirt: '🎨' };
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STAT_RU = { attack: tr('Атака'), defense: tr('Защита'), hp: tr('Здоровье'), speed: tr('Скорость'), crit: tr('Крит'), dodge: tr('Уклонение') };
 const GRADE_ORDER = ['S', 'A', 'B', 'C', 'D', 'NG'];

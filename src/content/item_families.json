@@ -87,6 +87,34 @@
       }
     },
     {
+      "id": "warhammer",
+      "name": "Боевой молот",
+      "slots": [
+        "mainhand"
+      ],
+      "weapon": "two",
+      "match": "Hammer",
+      "colorable": 3,
+      "stats": {
+        "attack": [
+          9,
+          12
+        ]
+      },
+      "visual": {
+        "Male": [
+          "War_Hammer_00",
+          "War_Hammer_01",
+          "War_Hammer_02"
+        ],
+        "Female": [
+          "War_Hammer_00",
+          "War_Hammer_01",
+          "War_Hammer_02"
+        ]
+      }
+    },
+    {
       "id": "waraxe",
       "name": "Боевой топор",
       "slots": [
@@ -113,7 +141,8 @@
           "Axe_01",
           "Axe_02"
         ]
-      }
+      },
+      "noDrop": true
     },
     {
       "id": "greatsword",
@@ -178,7 +207,7 @@
         "mainhand"
       ],
       "weapon": "two",
-      "match": "Staff|Spear|Hammer",
+      "match": "Staff|Spear",
       "colorable": 3,
       "stats": {
         "attack": [
