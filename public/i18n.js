@@ -416,6 +416,7 @@
   'Падают в АФК и при зачистке. ': 'Drop in AFK and sweeps. ',
   ' кусков одного грейда = сундук этого грейда (кузница → Сундуки).': ' pieces of one grade = a chest of that grade (Forge → Chests).',
   'В кузницу': 'To the forge',
+  'Босс': 'Boss',
   'Скуу-у-уль...': 'Whiiine...',
   'Зачистка': 'Sweep',
   'Сразу весь доход АФК за ': 'All AFK income for ',
