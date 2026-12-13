@@ -889,9 +889,11 @@
   .hsh .hd b { flex:1; min-width:0; font:800 19px var(--fnt); color:#ffd98a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hsh .hd .x { flex:none; width:34px; height:34px; border:0; border-radius:10px; background:#ffffff14; color:#cfd6f0; font-size:14px; padding:0; }
   .hsh .bd { overflow:auto; } .hsh .lead { margin:0 0 6px; font:600 12px var(--fnt); color:#aeb6d4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .hsh h4 { margin:12px 0 5px; font:800 11px var(--fnt); letter-spacing:.07em; text-transform:uppercase; color:#8d97bd; white-space:nowrap; }
-  .hsh .r { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 10px; margin-bottom:4px; border-radius:10px; background:#ffffff0b; font:700 13px var(--fnt); white-space:nowrap; } .hsh .r span { min-width:0; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:7px; color:#cfd6f0; } .hsh .r span i { flex:none; display:inline-flex; } .hsh .r span .si { width:16px; height:16px; } .hsh .r b { flex:none; color:#fff; } .hsh .r b.g { color:#7ee787; } .hsh .r b.y { color:#ffd98a; }
+  .hsh .r { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 10px; margin-bottom:4px; border-radius:10px; background:#ffffff0b; font:700 13px var(--fnt); white-space:nowrap; } .hsh .r span { min-width:0; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:7px; color:#cfd6f0; } .hsh .r span i { flex:none; display:inline-flex; } .hsh .r span .si { width:16px; height:16px; } .hsh .r b { flex:none; color:#fff; } .hsh .r b.bad { color:#ff8a9c; } .tHead > div.tap { cursor:pointer; } .hsh .r b.g { color:#7ee787; } .hsh .r b.y { color:#ffd98a; }
   .hsh .acts { display:flex; gap:8px; margin-top:12px; } .hsh .acts button { flex:1; min-height:44px; border-radius:12px; border:1px solid var(--hair); background:var(--glass); color:#e8ecff; font:800 13px var(--fnt); } .hsh .acts button.primary { border:0; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; }
+  .hsh .r.tap { cursor:pointer; } .hsh .r.tap::after { content:'›'; color:#8d97bd; margin-left:6px; flex:none; } .hsh .acts button.danger { color:#ff9aa6; border-color:#ff9aa655; } .hsh .acts button:disabled { opacity:.45; }
   .hsh .bar { height:8px; margin:2px 0 6px; border-radius:6px; background:#0008; overflow:hidden; } .hsh .bar i { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#f2b84b,#ffd98a); }
+  .cNote.tap { cursor:pointer; color:#ffd98a !important; margin:8px 2px; font:700 12px var(--fnt); }
   .svcNote.tap, .sub.tap { cursor:pointer; color:#ffd98a !important; } .svcNote.tap:active, .sub.tap:active { opacity:.7; }
   .chips.scroll { flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; } .chips.scroll::-webkit-scrollbar { display:none; } .chips.scroll button { flex:none; white-space:nowrap; }
   .hsh .hd .ib img { width:30px; height:30px; object-fit:contain; }
@@ -2027,6 +2029,7 @@ function svcTalents() {
   const spent = Object.keys(b.nodes).reduce((t, n) => t + (T.ranks[n] || 0), 0);
   const head = document.createElement('div'); head.className = 'tHead'; head.innerHTML = '<div><b>' + tr('Очки талантов') + ': ' + T.free + '</b><small>' + tr('Уровень героя даёт очки, а не характеристики. Всего ') + T.total + tr(', потрачено ') + T.spent + '</small></div><button type="button" class="tReset"' + (T.spent ? '' : ' disabled') + '>' + tr('Сбросить таланты') + ' · ' + (T.resetCost ? T.resetCost : tr('бесплатно')) + '</button>';
   body.appendChild(head);
+  head.firstElementChild.classList.add('tap'); head.firstElementChild.onclick = () => talentsInfo();
   head.querySelector('.tReset').onclick = async () => { const r = await api('POST', '/api/talent/reset', {}); if (!r.ok) { svcToast(r.message || tr('Не удалось')); return; } svcSet(r.data.me); svcToast(tr('Таланты сброшены')); renderSvc(); };
   const note = document.createElement('div'); note.className = 'svcNote'; note.style.color = b.color; note.textContent = b.blurb + ' · ' + tr('в ветке очков: ') + spent; body.appendChild(note);
   for (let tier = 1; tier <= T.tree.gates.length; tier++) {
@@ -2037,7 +2040,7 @@ function svcTalents() {
       const r = T.ranks[id] || 0, maxed = r >= n.max, blocked = (n.excl || []).some(x => T.ranks[x] > 0), can = open && !maxed && !blocked && T.free > 0;
       const c = document.createElement('button'); c.type = 'button'; c.className = 'tNode' + (r ? ' has' : '') + (maxed ? ' max' : '') + (can ? ' can' : '') + (blocked ? ' blk' : '') + (n.max === 1 ? ' key' : ''); c.style.setProperty('--tc', b.color);
       c.innerHTML = '<b>' + esc(n.name) + '</b><span class="pips">' + Array.from({ length: n.max }, (_, i) => '<i class="' + (i < r ? 'on' : '') + '"></i>').join('') + '</span><small class="bon">' + esc(tmods(n.mods)) + (n.max > 1 ? tr(' за ранг') : '') + '</small>' + (n.curse ? '<small class="cur">' + esc(tmods(n.curse)) + '</small>' : '') + (blocked ? '<small class="cur">' + tr('несовместимо с выбранным') + '</small>' : '');
-      c.onclick = async () => { if (!can) { svcToast(!open ? tr('Нужно ') + gate + tr(' очков в этой ветке') : blocked ? tr('Нельзя вместе с выбранным талантом') : maxed ? tr('Талант изучен полностью') : tr('Нет свободных очков')); return; } const x = await api('POST', '/api/talent/learn', { node: id }); if (!x.ok) { svcToast(x.message || tr('Не удалось')); return; } svcSet(x.data); renderSvc(); };
+      c.onclick = () => talentNode(id, n, b, { r, maxed, blocked, can, open, gate, spent });
       grid.appendChild(c);
     }
     row.appendChild(grid); body.appendChild(row);
@@ -2169,7 +2172,7 @@ function chatTabUi() {
 }
 async function chatSwitch(tab, peer) {
   chatTab = tab; chatPeer = tab === 'dm' ? (peer || null) : null; chatGen++; chatBusy = false; chatLast = 0; clearInterval(chatTimer); const box = $('chatList'); box.innerHTML = '<div class="empty">' + tr('Загрузка…') + '</div>'; delete box.dataset.day; const my = chatGen;
-  if (tab === 'clan') { const r = await api('GET', '/api/clan'); if (my !== chatGen) return; chatClan = r.ok ? r.data.clan : null; chatTabUi(); if (!chatClan) return chatClanHub(r.ok ? r.data.createCost : 0); }
+  if (tab === 'clan') { const r = await api('GET', '/api/clan'); if (my !== chatGen) return; chatClan = r.ok ? r.data.clan : null; if (r.ok) chatClanCfg = r.data.cfg; chatTabUi(); if (!chatClan) return chatClanHub(r.ok ? r.data.createCost : 0, r.ok ? r.data.cfg : null); }
   else if (tab === 'dm' && !chatPeer) { chatTabUi(); return chatDmThreads(); }
   else chatTabUi();
   chatPoll(true); chatTimer = setInterval(() => { if (!document.body.classList.contains('chat')) { clearInterval(chatTimer); return; } if (!document.hidden) chatPoll(false); }, 3000);
@@ -2181,19 +2184,28 @@ async function chatDmThreads() {
   if (!r.data.length) { box.innerHTML = '<div class="empty">' + tr('Нажми на ник в чате, чтобы написать') + '</div>'; return; }
   box.innerHTML = ''; for (const t of r.data) { const d = document.createElement('div'); d.className = 'cThread'; d.innerHTML = '<span class="cav" style="background:linear-gradient(145deg,hsl(' + nickHue(t.nick) + ' 70% 62%),hsl(' + nickHue(t.nick) + ' 55% 36%))">' + esc(t.nick.slice(0, 1).toUpperCase()) + '</span><div class="cinf"><b>' + esc(t.nick) + ' <i>' + tr('Ур. ') + t.level + '</i></b><small>' + (t.mine ? tr('Вы: ') : '') + esc(t.text) + '</small></div><time>' + fmtHm(t.ts) + '</time>' + (t.unread ? '<u>' + t.unread + '</u>' : ''); d.onclick = () => chatSwitch('dm', { pid: t.pid, nick: t.nick }); box.appendChild(d); }
 }
-function chatClanInfo() {
-  const c = chatClan, w = document.createElement('div'); w.className = 'profw';
-  w.innerHTML = '<div class="card"><div class="pf-h"><b>[' + esc(c.tag) + '] ' + esc(c.name) + ' · ' + c.members.length + '/' + c.max + '</b><button class="rk-x">✕</button></div><div class="pf-b">' + c.members.map(m => '<div class="pfRow" data-p="' + m.pid + '" data-n="' + esc(m.nick) + '"><span>' + (m.role === 'owner' ? '👑 ' : '') + esc(m.nick) + ' <small>' + tr('Ур. ') + m.level + '</small></span></div>').join('') + '<div class="row"><button data-a="lv">' + tr('Покинуть клан') + '</button></div></div></div>';
-  document.body.appendChild(w); const close = () => w.remove(); w.querySelector('.rk-x').onclick = close;
-  w.onclick = async e => { if (e.target === w) return close(); const row = e.target.closest('[data-p]'); if (row) { close(); openMsgMenu(+row.dataset.p, row.dataset.n); return; }
-    if (e.target.dataset.a === 'lv') { close(); const ok = await gameDialog({ icon: '🚪', title: tr('Покинуть клан?'), lines: [tr('Вы потеряете доступ к чату клана.')], ok: tr('Покинуть'), cancel: tr('Отмена'), danger: true }); if (!ok) return; const r = await api('POST', '/api/clan/leave'); if (!r.ok) return toast(r.message || tr('Не удалось')); chatSwitch('clan'); } };
+const clanSums = c => ({ rating: c.members.reduce((t, m) => t + (m.rating || 0), 0), power: c.members.reduce((t, m) => t + (m.power || 0), 0), avg: Math.round(c.members.reduce((t, m) => t + (m.level || 0), 0) / Math.max(1, c.members.length)) });
+const clanRules = cfg => [tr('Создание: ') + cfg.createCost.toLocaleString() + tr(' монет, один раз.'), tr('Название ') + cfg.nameMin + '–' + cfg.nameMax + tr(', тег ') + cfg.tagMin + '–' + cfg.tagMax + tr(' символов.')];
+function clanMembersRows(c, me) { return c.members.map(m => [(m.role === 'owner' ? '👑 ' : '') + m.nick, tr('Ур. ') + m.level + ' · ' + tr('БМ ') + m.power + ' · ' + m.rating, null, m.role === 'owner' ? 'y' : '', m.pid === me ? null : () => openMsgMenu(m.pid, m.nick)]); }
+function clanSheet(c, o) {                      // o.mine: my own clan (rules, leave) · else a clan seen before joining (join button)
+  const S = clanSums(c), cfg = o.cfg || {}, me = srv.player.id, mineRole = o.mine && (c.members.find(m => m.pid === me) || {}).role;
+  infoSheet({ icon: '<b style="font:800 14px var(--fnt);color:#ffd98a">' + esc(c.tag) + '</b>', title: c.name, lead: [o.mine ? tr('Ваш клан. Общий чат и рейтинг участников.') : tr('Посмотрите состав, прежде чем вступить.')],
+    sections: [
+      { h: tr('Клан'), rows: [[tr('Участников'), c.members.length + ' / ' + c.max, ico('user'), c.members.length >= c.max ? 'y' : ''], [tr('Общий рейтинг'), S.rating.toLocaleString(), ico('cup', '#f2b84b'), 'y'], [tr('Общая мощь'), S.power.toLocaleString(), ico('sword', '#ff8a6b')], [tr('Средний уровень'), String(S.avg), ico('star', '#ffd166')]].concat(o.mine ? [[tr('Ваша роль'), mineRole === 'owner' ? tr('лидер') : tr('участник'), ico('best'), 'g']] : []) },
+      { h: tr('Состав · по рейтингу'), rows: clanMembersRows(c, me) },
+      ...(o.mine ? [{ h: tr('Правила'), lines: [tr('Лидер ушёл — лидером станет старейший участник.'), tr('Ушёл последний — клан удаляется вместе с чатом.'), tr('В чате клана хранится ') + (cfg.keep || 300) + tr(' сообщений.'), tr('Клановые войны — скоро.')] }] : [])],
+    acts: o.mine ? [{ t: tr('Покинуть клан'), danger: true, fn: async () => { const ok = await gameDialog({ icon: '🚪', title: tr('Покинуть клан?'), lines: [tr('Вы потеряете доступ к чату клана.')], ok: tr('Покинуть'), cancel: tr('Отмена'), danger: true }); if (!ok) return; const r = await api('POST', '/api/clan/leave'); if (!r.ok) return toast(r.message || tr('Не удалось')); chatSwitch('clan'); } }]
+      : [{ t: tr('Вступить'), primary: true, disabled: c.members.length >= c.max, fn: async () => { const j = await api('POST', '/api/clan/join', { id: c.id }); if (!j.ok) { toast(j.message || tr('Не удалось')); return; } chatSwitch('clan'); } }] });
 }
-async function chatClanHub(cost) {
+function chatClanInfo() { clanSheet(chatClan, { mine: true, cfg: chatClanCfg }); }
+let chatClanCfg = null;
+async function chatClanHub(cost, cfg) {
   const box = $('chatList'), my = chatGen, r = await api('GET', '/api/clans'); if (my !== chatGen) return; box.innerHTML = '';
   const form = document.createElement('div'); form.className = 'cHub'; form.innerHTML = '<h4>' + tr('Создать клан') + '</h4><div class="cRow"><input id="clName" maxlength="16" placeholder="' + tr('Название') + '"><input id="clTag" maxlength="4" placeholder="' + tr('Тег') + '" style="flex:none;width:72px"></div><button type="button" class="pfBtn" id="clMake">' + tr('Создать за ') + cost.toLocaleString() + ' ' + curI('coins') + '</button><div id="clErr" class="cErr"></div>';
-  box.appendChild(form); const h = document.createElement('h4'); h.className = 'cHubH'; h.textContent = tr('Кланы'); box.appendChild(h);
+  box.appendChild(form); if (cfg) { const rn = document.createElement('div'); rn.className = 'cNote tap'; rn.textContent = tr('Правила клана ›'); rn.onclick = () => infoSheet({ icon: ico('user', '#f2b84b'), title: tr('Кланы'), lead: [tr('Клан — общий чат и рейтинг участников.'), tr('Вступить можно в один клан.')], sections: [{ h: tr('Создание'), rows: [[tr('Цена'), cfg.createCost.toLocaleString(), ico('coin', '#f2b84b'), 'y'], [tr('Название'), cfg.nameMin + '–' + cfg.nameMax + tr(' симв.'), ico('scroll')], [tr('Тег'), cfg.tagMin + '–' + cfg.tagMax + tr(' симв.'), ico('best')], [tr('Мест в клане'), String(cfg.maxMembers), ico('user')]] }, { h: tr('Правила'), lines: [tr('Лидер ушёл — лидером станет старейший участник.'), tr('Ушёл последний — клан удаляется вместе с чатом.'), tr('В чате клана хранится ') + cfg.keep + tr(' сообщений.')] }] }); box.appendChild(rn); }
+  const h = document.createElement('h4'); h.className = 'cHubH'; h.textContent = tr('Кланы'); box.appendChild(h);
   const list = r.ok ? r.data : []; if (!list.length) { const e = document.createElement('div'); e.className = 'cNone'; e.textContent = tr('Кланов пока нет — создай первый!'); box.appendChild(e); }
-  for (const c of list) { const d = document.createElement('div'); d.className = 'cThread'; d.innerHTML = '<span class="cav">' + esc(c.tag) + '</span><div class="cinf"><b>' + esc(c.name) + '</b><small>👥 ' + c.members + '/' + c.max + ' · ' + tr('рейтинг ') + c.score + '</small></div><button type="button" class="cJoin">' + tr('Вступить') + '</button>'; d.querySelector('.cJoin').onclick = async e => { e.target.disabled = true; const j = await api('POST', '/api/clan/join', { id: c.id }); if (!j.ok) { e.target.disabled = false; toast(j.message || tr('Не удалось')); return; } chatSwitch('clan'); }; box.appendChild(d); }
+  for (const c of list) { const d = document.createElement('div'); d.className = 'cThread'; d.innerHTML = '<span class="cav">' + esc(c.tag) + '</span><div class="cinf"><b>' + esc(c.name) + '</b><small>👥 ' + c.members + '/' + c.max + ' · ' + tr('рейтинг ') + c.score + '</small></div><button type="button" class="cJoin">' + tr('Вступить') + '</button>'; d.onclick = async e => { if (e.target.closest('.cJoin')) return; const v = await api('GET', '/api/clan/view?id=' + c.id); if (!v.ok) { toast(v.message || tr('Не удалось')); return; } clanSheet(v.data, { mine: false, cfg }); }; d.querySelector('.cJoin').onclick = async e => { e.target.disabled = true; const j = await api('POST', '/api/clan/join', { id: c.id }); if (!j.ok) { e.target.disabled = false; toast(j.message || tr('Не удалось')); return; } chatSwitch('clan'); }; box.appendChild(d); }
   $('clMake').onclick = async e => { const b = e.target; b.disabled = true; $('clErr').textContent = ''; const j = await api('POST', '/api/clan/create', { name: $('clName').value.trim(), tag: $('clTag').value.trim() }); if (!j.ok) { b.disabled = false; $('clErr').textContent = j.message || tr('Не удалось'); return; } chatSwitch('clan'); };
 }
 function openChat() {
@@ -2292,14 +2304,35 @@ function wbInfoSheet(I) {
       { h: tr('Правила боя'), rows: [[tr('Попыток за событие'), String(I.attempts), ico('replay')], [tr('Длительность боя'), I.maxSec ? I.maxSec + tr(' с') : '—', ico('bolt', '#ffd166')], [tr('Ярость босса'), '+' + Math.round(I.rageStep * 100) + tr('% каждые ') + I.rageEverySec + tr(' с'), ico('target', '#ff9f43')]] },
       { h: tr('Усиление за кристаллы'), rows: [[tr('Шаг'), '+' + B.stepPct + '%', ico('star', '#ffd166')], [tr('Максимум на стат'), '+' + B.max * B.stepPct + '%', ico('best')], [tr('Цены покупок'), B.gems.join(' / '), ico('gem', '#7dd3fc')]], lines: [tr('Действует только на бои этого события.')] }] });
 }
+// ---- talents explained: the points rules, and a sheet for every node (what a rank gives, what it needs, what it excludes) before the point is spent
+const tScale = (m, k) => Object.fromEntries(Object.entries(m || {}).map(([s, v]) => [s, { add: v.add ? v.add * k : 0, mul: v.mul ? v.mul * k : 0 }]));
+function talentsInfo() {
+  const T = srv.talents, B = T.tree.branches, G = T.tree.gates, spentIn = b => Object.keys(b.nodes).reduce((t, n) => t + (T.ranks[n] || 0), 0);
+  infoSheet({ icon: ico('star', '#ffd166'), title: tr('Таланты'), lead: [tr('Уровень даёт очки, а не характеристики.'), tr('Очки тратятся на таланты трёх веток.')],
+    sections: [{ h: tr('Очки'), rows: [[tr('Свободно'), String(T.free), ico('star', '#ffd166'), T.free ? 'y' : ''], [tr('Всего'), T.total + ' (' + T.tree.pointsPerLevel + tr(' за уровень)'), ico('replay')], [tr('Потрачено'), String(T.spent), ico('target', '#ff9f43')]] },
+      { h: tr('Ступени ветки'), rows: G.map((g, i) => [tr('Ступень ') + (i + 1), g ? g + tr(' очков в ветке') : tr('открыта'), g ? ico('lock') : ico('best'), g ? '' : 'g']) },
+      { h: tr('Ветки'), rows: Object.values(B).map(b => [b.name, spentIn(b) + tr(' очков'), ico('star', b.color)]) },
+      { h: tr('Сброс'), rows: [[tr('Цена'), T.resetCost ? T.resetCost.toLocaleString() + ' ' + tr('монет') : tr('бесплатно'), ico('coin', '#f2b84b'), T.resetCost ? 'y' : 'g']], lines: [tr('Первый сброс бесплатный, дальше за монеты.'), tr('Цена растёт с уровнем героя.'), tr('Ключевые таланты: бонус, штраф, исключают друг друга.')] }] });
+}
+function talentNode(id, n, b, c) {
+  const T = srv.talents, name = x => { for (const br of Object.values(T.tree.branches)) if (br.nodes[x]) return br.nodes[x].name; return x; };
+  const why = c.maxed ? tr('Талант изучен полностью') : !c.open ? tr('Нужно ') + c.gate + tr(' очков в ветке') : c.blocked ? tr('Несовместим с изученным') : T.free <= 0 ? tr('Нет свободных очков') : '';
+  const rows = [[tr('Ранг'), c.r + ' / ' + n.max, ico('star', b.color), c.maxed ? 'g' : ''], [n.max > 1 ? tr('За ранг') : tr('Бонус'), tmods(n.mods), null, 'g']];
+  if (n.max > 1) { rows.push([tr('Сейчас'), c.r ? tmods(tScale(n.mods, c.r)) : tr('нет'), null, c.r ? 'y' : '']); rows.push([tr('На максимуме'), tmods(tScale(n.mods, n.max)), null]); }
+  if (n.curse) rows.push([tr('Штраф'), tmods(n.curse), ico('target', '#ff6b81'), 'bad']);
+  infoSheet({ icon: ico('star', b.color), title: n.name, lead: [n.max === 1 ? tr('Ключевой талант: изучается один раз.') : tr('Каждый ранг стоит одно очко.'), why ? why + '.' : tr('Можно изучить сейчас.')],
+    sections: [{ h: tr('Эффект'), rows }, { h: tr('Требования'), rows: [[tr('Ступень ') + n.tier, c.spent + ' / ' + c.gate + tr(' очков'), c.open ? ico('best') : ico('lock'), c.open ? 'g' : ''], [tr('Свободных очков'), String(T.free), ico('star', '#ffd166'), T.free ? '' : 'bad']].concat((n.excl || []).map(x => [tr('Исключает'), name(x), ico('lock'), 'bad'])) }],
+    acts: [{ t: c.can ? tr('Изучить · 1 очко') : why, primary: c.can, disabled: !c.can, fn: async () => { const x = await api('POST', '/api/talent/learn', { node: id }); if (!x.ok) { svcToast(x.message || tr('Не удалось')); return; } svcSet(x.data); renderSvc(); } }] });
+}
 function infoSheet(o) {
   const w = document.createElement('div'), close = () => w.remove(); w.className = 'profw hsh';
-  const rows = r => r.map(x => '<div class="r"><span>' + (x[2] ? '<i>' + x[2] + '</i>' : '') + esc(String(x[0])) + '</span><b' + (x[3] ? ' class="' + x[3] + '"' : '') + '>' + esc(String(x[1])) + '</b></div>').join('');
+  const fns = []; const rows = r => r.map(x => { if (x[4]) fns.push(x[4]); return '<div class="r' + (x[4] ? ' tap' : '') + '"' + (x[4] ? ' data-f="' + (fns.length - 1) + '"' : '') + '><span>' + (x[2] ? '<i>' + x[2] + '</i>' : '') + esc(String(x[0])) + '</span><b' + (x[3] ? ' class="' + x[3] + '"' : '') + '>' + esc(String(x[1])) + '</b></div>'; }).join('');
   w.innerHTML = '<div class="card"><div class="hd"><span class="ib">' + (o.icon || '') + '</span><b>' + esc(o.title) + '</b><button class="x" type="button" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="bd">'
     + (o.lead || []).map(l => '<p class="lead">' + esc(l) + '</p>').join('') + (o.bar !== undefined ? '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, o.bar)) + '%"></i></div>' : '')
     + (o.sections || []).map(sc => '<h4>' + esc(sc.h) + '</h4>' + (sc.lines || []).map(l => '<p class="lead">' + esc(l) + '</p>').join('') + rows(sc.rows || [])).join('')
     + '</div>' + (o.acts && o.acts.length ? '<div class="acts"></div>' : '') + '</div>';
-  const acts = w.querySelector('.acts'); for (const a of o.acts || []) { const b = document.createElement('button'); b.type = 'button'; b.textContent = a.t; if (a.primary) b.className = 'primary'; b.onclick = () => { close(); if (a.fn) a.fn(); }; acts.appendChild(b); }
+  const acts = w.querySelector('.acts'); for (const a of o.acts || []) { const b = document.createElement('button'); b.type = 'button'; b.textContent = a.t; if (a.primary) b.className = 'primary'; if (a.danger) b.classList.add('danger'); if (a.disabled) b.disabled = true; b.onclick = () => { close(); if (a.fn) a.fn(); }; acts.appendChild(b); }
+  w.querySelectorAll('.r[data-f]').forEach(r => { r.onclick = () => { close(); fns[+r.dataset.f](); }; });
   w.querySelector('.x').onclick = close; w.onclick = e => { if (e.target === w) close(); }; document.body.appendChild(w); return w;
 }
 const fx = v => v >= 100 ? Math.round(v).toLocaleString() : v >= 10 ? String(Math.round(v)) : v >= 1 ? String(Math.round(v * 10) / 10) : String(Math.round(v * 100) / 100);
@@ -2513,11 +2546,21 @@ function renderInv() {
     const cnt = {}; for (const i of Object.keys(by)) { const pk = srv.perks.all[by[i]]; if (pk && pk.school) cnt[pk.school] = (cnt[pk.school] || 0) + 1; }
     return Object.entries(srv.perks.schools).map(([id, sc]) => { const n = cnt[id] || 0, ks = Object.keys(sc.sets).map(Number).sort((a, b) => a - b), top = ks.filter(k => n >= k).pop(), nxt = ks.find(k => n < k); return '<div class="sset' + (top ? ' on' : '') + '" style="--sc:' + SCHOOL_C[id] + '"><b>' + esc(sc.name) + ' ' + n + '</b><span>' + (top ? esc(modTxt(sc.sets[top])) + (nxt ? ' · ' + tr('далее ') + nxt + ': ' + esc(modTxt(sc.sets[nxt])) : '') : tr('с ') + ks[0] + tr(' рун: ') + esc(modTxt(sc.sets[ks[0]]))) + '</span></div>'; }).join('');
   };
+  async function runesInfo() {                     // overview: slots, school sets, the catalogue of every rune and where it comes from
+    const P = srv.perks, src = {}; try { const r = await api('GET', '/api/achievements'); if (r.ok) for (const a of r.data) for (const t of a.tiers) if (t.reward.perk) src[t.reward.perk] = a.name + ' · ' + t.target; } catch (e) { }
+    const owned = new Set(P.owned), all = Object.entries(P.all).sort((a, b) => GRADE_ORDER.indexOf(a[1].grade) - GRADE_ORDER.indexOf(b[1].grade));
+    const detail = (id, pk) => () => infoSheet({ icon: ico('rune', gcol(pk.grade)), title: pk.name, lead: [owned.has(id) ? tr('Руна у вас.') : tr('Руны нет: её дают за достижение.')],
+      sections: [{ h: tr('Руна'), rows: [[tr('Грейд'), gname(pk.grade), ico('best', gcol(pk.grade))], [tr('Школа'), (P.schools[pk.school] || {}).name || '—', ico('rune', SCHOOL_C[pk.school])], [tr('Бонус'), modTxt(pk.mods), null, 'g'], [tr('Штраф'), modTxt(pk.curse), null, 'bad'], [tr('Где взять'), src[id] || '—', ico('target', '#ff9f43')]] }] });
+    infoSheet({ icon: ico('rune', '#c9a7ff'), title: tr('Руны'), lead: [tr('Сильный бонус и штраф у каждой руны.'), tr('Руны одной школы в ячейках дают бонус сета.'), tr('Руны выдают только за достижения.')],
+      sections: [{ h: tr('Ячейки'), rows: [[tr('Открыто'), String(P.slotCount), ico('rune', '#c9a7ff'), 'y'], srv.player.premium ? null : [tr('С Premium'), '+1', ico('lock')]].filter(Boolean) },
+        ...Object.entries(P.schools).map(([id, sc]) => ({ h: tr('Школа · ') + sc.name, rows: Object.entries(sc.sets).sort((a, b) => a[0] - b[0]).map(([k, m]) => [k + tr(' руны'), modTxt(m), ico('rune', SCHOOL_C[id]), 'g']) })),
+        { h: tr('Каталог рун'), rows: all.map(([id, pk]) => [(owned.has(id) ? '✓ ' : '') + pk.name, src[id] || gname(pk.grade), ico('rune', gcol(pk.grade)), owned.has(id) ? 'g' : '', detail(id, pk)]) }] });
+  }
   let runeSel = null;
   function showRunes() {
     const P = srv.perks, card = $('invCard'), by = {}; for (const r of P.slots) by[r.idx] = r.perk_id;
     const total = P.slotCount + (srv.player.premium ? 0 : 1), sel = runeSel != null && runeSel < P.slotCount ? runeSel : (() => { for (let i = 0; i < P.slotCount; i++) if (!by[i]) return i; return 0; })();
-    let h = ('<h3>' + tr('Руны') + '</h3><div class="sub">' + tr('Сильный бонус и штраф у каждой руны. Руны одной школы в ячейках дают бонус сета. Руны выдают за достижения.') + '</div><div class="rslots">');
+    let h = ('<h3>' + tr('Руны') + '</h3><div class="sub tap" data-ri="1">' + tr('Бонус и штраф · сеты школ · каталог') + ' ›</div><div class="rslots">');
     for (let i = 0; i < total; i++) {
       const pk = by[i] && P.all[by[i]];
       if (i >= P.slotCount) { h += '<div class="rs lock"><span class="ri">' + ico('lock') + '</span><small>Premium</small></div>'; continue; }
@@ -2534,6 +2577,7 @@ function renderInv() {
     h += ('</div><div class="row"><button data-x="1">' + tr('Закрыть') + '</button></div>');
     card.innerHTML = h; $('invDetail').hidden = false;
     card.onclick = async e => {
+      if (e.target.closest('[data-ri]')) { runesInfo(); return; }
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.x) { $('invDetail').hidden = true; return; }
       if (t.dataset.i) { runeSel = +t.dataset.i; showRunes(); return; }

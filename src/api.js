@@ -98,6 +98,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'POST /api/chat/dms': (tx, c) => chat.threads(tx, c.pid, c.body && c.body.seen),
     'GET /api/clan': (tx, c) => clans.mine(tx, content, c.pid),
     'GET /api/clans': (tx) => clans.list(tx, content),
+    'GET /api/clan/view': (tx, c) => clans.view(tx, content, parseInt(c.query.id, 10)),
     'POST /api/clan/create': async (tx, c) => { await clans.create(tx, content, c.pid, c.body, c.now); return clans.mine(tx, content, c.pid); },
     'POST /api/clan/join': async (tx, c) => { await clans.join(tx, content, c.pid, parseInt(c.body.id, 10), c.now); return clans.mine(tx, content, c.pid); },
     'POST /api/clan/leave': async (tx, c) => { await clans.leave(tx, content, c.pid); return clans.mine(tx, content, c.pid); },
