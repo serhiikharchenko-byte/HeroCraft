@@ -632,6 +632,7 @@
   body.reclass #tab-name .lbl, body.reclass #tab-name .nickrow, body.reclass #nickMsg { display:none; } body.reclass #btnRandName { display:none; }
   .it.cl { opacity:.5; } .it.cl::after { content:'🔒'; position:absolute; left:4px; top:3px; font-size:11px; }
   .clnote { margin:6px 0; padding:7px 9px; border-radius:9px; background:#b8306e26; border:1px solid #b8306e66; color:#ffc2da; font:600 12px/1.35 var(--fnt); }
+  .mkref { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:6px 0 0; padding:8px 12px; border-radius:10px; background:#f2b84b1a; border:1px solid #f2b84b44; color:#ffe28a; font:700 13px var(--fnt); white-space:nowrap; } .mkref b { color:#fff; } .mkref.sm { margin-top:4px; background:#ffffff0d; border-color:#ffffff18; color:#aeb7d0; font-weight:600; }
   #boot .fig { position:relative; z-index:1; width:min(70vw,300px); height:min(52vh,520px); } #boot .fig:empty, #boot .fig:not(.has) { display:none; }
   #boot .embers { display:none; }
   @keyframes ember { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.85; } 100% { transform:translate(var(--dx),-82vh); opacity:0; } }
@@ -1982,18 +1983,18 @@ async function svcMarket() {
     for (const l of r.data) {
       const b = document.createElement('button'); b.type = 'button';
       if (mine) { b.className = 'no'; b.textContent = tr('Снять'); b.onclick = async () => { b.disabled = true; const x = await api('POST', '/api/market/cancel', { listingId: l.listingId }); if (!x.ok) svcToast(x.message || tr('Не удалось')); else { await srvRefresh(); svcSet(); svcToast(tr('Лот снят')); } renderSvc(); }; }
-      else { b.textContent = CUR_IC[l.currency] + ' ' + l.price; b.disabled = (srv.balances[l.currency] || 0) < l.price; b.onclick = async () => { b.disabled = true; const x = await api('POST', '/api/market/buy', { listingId: l.listingId }); if (!x.ok) { svcToast(x.message || tr('Не удалось')); renderSvc(); return; } svcSet(x.data.me); svcToast(tr('Куплено: ') + svcPlainName(l.item)); renderSvc(); }; }
-      body.appendChild(row(l.item, b, mine ? tr('Цена: ') + CUR_IC[l.currency] + ' ' + l.price + tr(' (получишь ') + (l.price - Math.floor(l.price * M.feePct / 100)) + ')' : ''));
+      else { const tot = l.price + (l.fee || 0); b.textContent = CUR_IC[l.currency] + ' ' + tot; b.title = tr('Цена ') + l.price + ' + ' + tr('комиссия ') + (l.fee || 0); b.disabled = (srv.balances[l.currency] || 0) < tot; b.onclick = async () => { b.disabled = true; const x = await api('POST', '/api/market/buy', { listingId: l.listingId }); if (!x.ok) { svcToast(x.message || tr('Не удалось')); renderSvc(); return; } svcSet(x.data.me); svcToast(tr('Куплено: ') + svcPlainName(l.item)); renderSvc(); }; }
+      body.appendChild(row(l.item, b, mine ? tr('Цена: ') + CUR_IC[l.currency] + ' ' + l.price + tr(' (получишь всю сумму)') : tr('цена ') + l.price + ' + ' + tr('комиссия ') + (l.fee || 0)));
     }
   } else {
-    body.innerHTML = ''; const n = document.createElement('div'); n.className = 'svcNote'; n.textContent = tr('Комиссия рынка ') + M.feePct + tr('%. Надетые предметы и только что купленные продать нельзя.'); body.appendChild(n);
+    body.innerHTML = ''; const n = document.createElement('div'); n.className = 'svcNote'; n.textContent = tr('Комиссию ') + M.feePct + tr('% платит покупатель сверху — вы получаете всю цену. Надетые и только что купленные предметы продать нельзя.'); body.appendChild(n);
     const now = Date.now(), list = freeItems().filter(i => (i.lockedUntil || 0) <= now).sort((a, b) => GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade) || b.serial - a.serial);
     if (!list.length) { const e = document.createElement('div'); e.className = 'svcEmpty'; e.textContent = tr('Подходящих предметов нет'); body.appendChild(e); return; }
     const grid = document.createElement('div'); grid.className = 'svcGrid'; for (const it of list) grid.appendChild(svcTile(it, { sel: SVC.sel === it.id, click: () => { SVC.sel = it.id; renderSvc(); } })); body.appendChild(grid);
     const it = list.find(x => x.id === SVC.sel); if (it) {
       const base = srv.grades[it.grade].value, lo = Math.ceil(base * M.priceBand[0]), hi = Math.floor(base * M.priceBand[1]);
       const f = svcFoot('<h4>' + esc(it.name) + (it.plus ? ' +' + it.plus : '') + '</h4><div class="row2"><span>' + esc(statTxt(it)) + '</span></div><div class="row2"><span>' + tr('Допустимая цена') + '</span><b>' + lo + ' – ' + hi + '</b></div><input id="svcPrice" type="number" inputmode="numeric" min="' + lo + '" max="' + hi + '" value="' + base + '"><div class="row2"><span>' + tr('Получишь') + '</span><b id="svcNet">—</b></div><button class="go">' + tr('Выставить') + '</button>');
-      const inp = f.querySelector('#svcPrice'), net = () => { const v = parseInt(inp.value, 10) || 0; $('svcNet').textContent = '🪙 ' + (v - Math.floor(v * M.feePct / 100)); }; inp.oninput = net; net();
+      const inp = f.querySelector('#svcPrice'), net = () => { const v = parseInt(inp.value, 10) || 0; $('svcNet').textContent = '🪙 ' + v; }; inp.oninput = net; net();
       f.querySelector('.go').onclick = async () => { const price = parseInt(inp.value, 10); const x = await api('POST', '/api/market/list', { itemId: it.id, price }); if (!x.ok) { svcToast(x.message || tr('Не удалось')); return; } await srvRefresh(); svcSet(); SVC.sel = null; svcToast(tr('Выставлено на рынок')); renderSvc(); };
     }
   }
@@ -3121,7 +3122,7 @@ async function openFriends(I) {
   const list = I.friends.map(f => '<div class="f"><div><b>' + esc(f.name) + '</b><span>' + tr('Ур. ') + f.level + '</span></div><div class="st">' + f.steps.map(s => '<i class="' + (s.claimed ? 'done' : s.ready ? 'ready' : '') + '">' + (s.claimed ? '✓ ' : '') + (s.join ? tr('вход') : s.lvl + tr(' ур.')) + '</i>').join('') + '</div></div>').join('') || '<div class="sub" style="margin:10px 0">' + tr('Пока никто не пришёл. Отправьте ссылку другу!') + '</div>';
   const pend = bd(I.pending);
   w.innerHTML = '<div class="card"><h3>👥 ' + tr('Друзья') + '</h3><div class="sub">' + tr('Приглашено: ') + I.total + '</div>' + rewards
-    + (I.market ? '<div class="sub" style="margin:6px 0;color:#ffe28a">🏪 ' + tr('Рынок: вы получаете ') + I.market.pct + tr('% с каждой продажи друга · заработано ') + '<b>' + I.market.earned + ' 🪙</b></div>' : '')
+    + (I.market ? '<div class="mkref"><span>🏪 ' + tr('С покупок друга на рынке') + '</span><b>' + I.market.pct + '%</b></div><div class="mkref sm"><span>' + tr('Заработано с рынка') + '</span><b>' + I.market.earned + ' 🪙</b></div>' : '')
     + (link ? '<div class="lnk"><input readonly value="' + esc(link) + '" id="frLink"><button id="frCopy">' + tr('Копировать') + '</button></div>' : '<div class="sub" style="margin:8px 0">' + tr('Ссылка появится, когда бот будет подключён') + '</div>')
     + (pend ? '<div class="sub" style="margin:8px 0 0;color:#9dffc0">' + tr('К получению: ') + pend + '</div>' : '') + '<div class="fl">' + list + '</div><div class="row" style="margin-top:10px">' + (pend ? '<button class="primary" id="frClaim">' + tr('Забрать') + '</button>' : '') + (link ? '<button class="primary" id="frShare">' + tr('Пригласить') + '</button>' : '') + '<button id="frNo">' + tr('Закрыть') + '</button></div></div>';
   document.body.appendChild(w); $('frNo').onclick = () => w.remove();

@@ -43,11 +43,11 @@ async function buy(tx, content, pid, listingId, now) {
   if (wash[0].n >= cfg.washLimit24h) throw new GameError('wash_trade', 'Слишком много сделок с этим игроком', 429);
   const it = (await tx.q('SELECT * FROM items WHERE id=$1 FOR UPDATE', [l.item_id]))[0];
   if (!it || it.owner_id !== l.seller_id) throw new GameError('gone', 'Предмет недоступен', 409);
-  const fee = Math.floor(l.price * cfg.feePct / 100), payout = l.price - fee;
-  const ref = (await tx.q('SELECT referrer FROM players WHERE id=$1', [l.seller_id]))[0], referrer = ref && ref.referrer && ref.referrer !== l.seller_id && ref.referrer !== pid ? Number(ref.referrer) : null;
-  const refReward = referrer ? Math.floor(fee * cfg.refSharePct / 100) : 0;                  // the seller's inviter gets half of the fee (the rest stays with the game); fixed per trade
-  await debit(tx, pid, l.currency, l.price, 'market_buy', 'listing', l.id, now);
-  await credit(tx, l.seller_id, l.currency, payout, 'market_sell', 'listing', l.id, now);
+  const fee = Math.floor(l.price * cfg.feePct / 100), total = l.price + fee;                 // the commission is paid by the BUYER on top of the price; the seller receives the whole price
+  const ref = (await tx.q('SELECT referrer FROM players WHERE id=$1', [pid]))[0], referrer = ref && ref.referrer && ref.referrer !== pid && ref.referrer !== l.seller_id ? Number(ref.referrer) : null;
+  const refReward = referrer ? Math.floor(fee * cfg.refSharePct / 100) : 0;                  // the buyer's inviter gets half of the fee (the rest stays with the game); fixed per trade
+  await debit(tx, pid, l.currency, total, 'market_buy', 'listing', l.id, now);
+  await credit(tx, l.seller_id, l.currency, l.price, 'market_sell', 'listing', l.id, now);
   if (fee - refReward > 0) await credit(tx, 0, l.currency, fee - refReward, 'market_fee', 'listing', l.id, now);
   if (refReward > 0) await credit(tx, referrer, l.currency, refReward, 'market_ref', 'listing', l.id, now);
   const moved = await tx.q('UPDATE items SET owner_id=$1, locked_until=$2 WHERE id=$3 AND owner_id=$4 RETURNING id', [pid, now + cfg.relistCooldownSec * 1000, l.item_id, l.seller_id]);
@@ -55,7 +55,7 @@ async function buy(tx, content, pid, listingId, now) {
   await tx.q(`UPDATE market_listings SET status='sold', buyer_id=$1, fee=$2, closed_at=$3 WHERE id=$4`, [pid, fee, now, l.id]);
   await tx.q('INSERT INTO trades (listing_id,item_id,seller_id,buyer_id,currency,price,fee,ts,referrer,ref_reward) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [l.id, l.item_id, l.seller_id, pid, l.currency, l.price, fee, now, referrer, refReward]);
   await require('./achievements').emit(tx, content, pid, 'item_gain', 1, now);
-  return { itemId: l.item_id, price: l.price, fee };
+  return { itemId: l.item_id, price: l.price, fee, total };
 }
 async function search(tx, content, q, pid) {
   const cond = [`l.status='active'`], par = [];
@@ -72,7 +72,7 @@ async function search(tx, content, q, pid) {
   par.push(post ? 1000 : lim); par.push(post ? 0 : off);
   const rows = await tx.q(`SELECT l.id AS listing_id, l.price, l.currency, l.seller_id, l.created_at, i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.paints, i.plus
     FROM market_listings l JOIN items i ON i.id = l.item_id WHERE ${cond.join(' AND ')} ORDER BY ${sort} LIMIT $${par.length - 1} OFFSET $${par.length}`, par);
-  let out = rows.map(r => ({ listingId: r.listing_id, price: r.price, currency: r.currency, mine: r.seller_id === pid, createdAt: Number(r.created_at), item: items.publicItem(content, r) }));
+  let out = rows.map(r => ({ listingId: r.listing_id, price: r.price, currency: r.currency, fee: Math.floor(r.price * content.economy.market.feePct / 100), mine: r.seller_id === pid, createdAt: Number(r.created_at), item: items.publicItem(content, r) }));
   if (post) { if (minQ) out = out.filter(l => l.item.q >= minQ); if (byQ) out.sort((a, b) => b.item.q - a.item.q || a.price - b.price); out = out.slice(off, off + lim); }
   return out;
 }
