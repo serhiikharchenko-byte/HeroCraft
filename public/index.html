@@ -2685,7 +2685,7 @@ function layoutBattle() {
   bworld.sortableChildren = true; drawArena(); camSnap();
 }
 app.ticker.add(() => {
-  if (!battleOn) return; const dt = app.ticker.deltaMS / 1000; fighters.forEach(f => f.tick(dt)); camTick(dt); drawFoeBars();
+  if (!battleOn) return; const dt = app.ticker.deltaMS / 1000; fighters.forEach(f => { f.tick(dt); if (f.shadow && f.root) f.shadow.x = f.root.x; }); camTick(dt); drawFoeBars();          // the shadow stays under the body: lunges, knock-backs and falls carry it along
   if (arenaGeo && arenaGeo.n && dgWorld) { const k = Math.floor(cam.x / arenaGeo.cw * 2) + '/' + cam.z.toFixed(2); if (k !== arenaGeo.seen) { arenaGeo.seen = k; drawArena(); } }
   if (dgWorld) dgFoes.forEach(f => { const near = Math.abs(f.baseX - cam.x) < app.screen.width * 1.1; f.root.visible = f.shadow.visible = near; if (near && !fighters.includes(f)) f.tick(dt); });
   // footwork between blows: the fighters shift their weight back and forth (small, out of phase), eased in after every exchange
@@ -2694,7 +2694,7 @@ app.ticker.add(() => {
     if (!f.rh || !(f.homeX > 0) || f.lock || f.hp <= 0 || f.dying) return;
     f.driftK = Math.min(1, (f.driftK || 0) + dt * 1.6);
     const toward = i === 0 ? 1 : -1, amp = arenaGeo ? 0 : app.screen.width * 0.022;
-    f.baseX = f.homeX + (f.off0 || 0) * (1 - f.driftK) + toward * amp * f.driftK * Math.sin(T * 1.7 + i * 2.1); f.root.x = f.baseX + f.dx; f.shadow.x = f.baseX;
+    f.baseX = f.homeX + (f.off0 || 0) * (1 - f.driftK) + toward * amp * f.driftK * Math.sin(T * 1.7 + i * 2.1); f.root.x = f.baseX + f.dx; f.shadow.x = f.root.x;
   });
 });
 
@@ -3003,6 +3003,7 @@ async function fitLoser(d) {
 function startDeath(f) {
   const dn = f.deathName(); if (!dn || f.dying) return; Sfx.die();
   f.dying = performance.now(); f.dyingP = f.loadAnim(dn).then(() => f.play(dn, true, true));
+  if (f.shadow) { const sh = f.shadow, a0 = sh.alpha; tween(320, p => { sh.alpha = a0 * (1 - easeOut(p)); }); }          // the cell shadow belongs to a standing figure: it fades as he falls, so nothing is left behind when the body is thrown back
 }
 async function dieAnim(f) {
   const dn = f.deathName();
