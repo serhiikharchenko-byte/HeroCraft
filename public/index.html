@@ -676,8 +676,7 @@
   #boot .fig.has::before { content:''; position:absolute; left:50%; bottom:-6px; width:70%; height:16px; margin-left:-35%; border-radius:50%; background:radial-gradient(ellipse at center, #000a 0%, transparent 70%); pointer-events:none; }
   #boot .fig.has::after { content:none; }
   @media (prefers-reduced-motion:reduce) { #boot .fig > img, #boot .fig.has::before, #boot .fig.has::after { animation:none; } }
-  #boot .fig > img.bw { filter:grayscale(1) brightness(.62) contrast(1.05); }
-  #boot .fig > img.col { opacity:0; will-change:opacity; }
+  #boot .fig > img.col { opacity:1; }          /* the hero is shown in full colour from the first frame (no black-and-white fill) */
   #boot svg.fill, #boot svg.ghost { color:#f2b84b; } #boot svg.fill { filter:drop-shadow(0 0 10px #f2b84b99); } #boot svg.ghost { filter:none; opacity:.16; }
   #boot .fig > .floor { inset:auto auto -8px 50%; width:120%; height:22px; transform:translateX(-50%); background:radial-gradient(ellipse at center, #000a 0%, transparent 70%); }
   #boot .load { position:relative; z-index:1; width:min(56vw,230px); display:flex; flex-direction:column; gap:8px; }
@@ -1122,7 +1121,7 @@ async function api(method, path, body) {
 }
 async function srvLoad() {
   const r = await api('GET', '/api/me'); if (!r.ok) return false;
-  srv = r.data; srv.__t = Date.now(); serverHero = srv.player.heroCreated ? srv.hero : null; try { if (!serverHero || localStorage.getItem('hc_boot_uid') !== String(srv.player.id)) localStorage.removeItem('hc_boot_hero2'); } catch (e) { }          // no hero on the server (reset / new account): forget the boot picture
+  srv = r.data; srv.__t = Date.now(); serverHero = srv.player.heroCreated ? srv.hero : null; try { localStorage.removeItem('hc_boot_hero2'); if (!serverHero || localStorage.getItem('hc_boot_uid') !== String(srv.player.id)) localStorage.removeItem('hc_boot_hero3'); } catch (e) { }          // no hero on the server (reset / new account): forget the boot picture
   return true;
 }
 const authReady = new Promise(resolve => {
@@ -1189,10 +1188,10 @@ const Boot = (() => {
   let target = 0.06, v0 = 0, vTo = 0, t0 = performance.now(), dur = 1, done = false, intro = null, ended = false; $('bootSub').textContent = tr('Выкуй свою легенду');
   const bez = (x1, y1, x2, y2) => t => { if (t <= 0) return 0; if (t >= 1) return 1; let u = t; for (let i = 0; i < 8; i++) { const x = 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u - t, d = 3 * (1 - u) * (1 - u) * x1 + 6 * (1 - u) * u * (x2 - x1) + 3 * u * u * (1 - x2); if (Math.abs(d) < 1e-6) break; u -= x / d; } return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u; };
   const EASE = [0.2, 0.6, 0.3, 1], ease = bez(...EASE), vNow = () => v0 + (vTo - v0) * ease(Math.min(1, (performance.now() - t0) / dur));
-  let own = null; try { own = localStorage.getItem('hc_boot_hero2'); } catch (e) { }
+  let own = null; try { own = localStorage.getItem('hc_boot_hero3'); } catch (e) { }
   const bar = el.querySelector('.ham .hl'); let col = null;
-  if (own) { const f = $('bootFig'); f.classList.add('has'); const bw = document.createElement('img'); bw.className = 'bw'; bw.src = own; bw.alt = ''; col = document.createElement('img'); col.className = 'col'; col.id = 'bootF'; col.src = own; col.alt = ''; f.appendChild(bw); f.appendChild(col); }          // only a returning player sees a hero (their own); a newcomer sees just the logo
-  const parts = [[bar, v => ({ clipPath: 'inset(0 ' + ((1 - v) * 100).toFixed(2) + '% 0 0)' })], col && [col, v => ({ opacity: v })]].filter(Boolean);
+  if (own) { const f = $('bootFig'); f.classList.add('has'); col = document.createElement('img'); col.className = 'col'; col.id = 'bootF'; col.src = own; col.alt = ''; col.decoding = 'sync'; f.appendChild(col); }          // only a returning player sees a hero (their own); a newcomer sees just the logo
+  const parts = [[bar, v => ({ clipPath: 'inset(0 ' + ((1 - v) * 100).toFixed(2) + '% 0 0)' })]];
   function go(to, ms) {                                           // one smooth move of every visual from where it is now to `to` (transforms on the compositor)
     const from = vNow(); v0 = from; vTo = Math.max(from, to); t0 = performance.now(); dur = ms;
     for (const [e, tf] of parts) {
@@ -1235,10 +1234,10 @@ function captureBootHero(n = 0) {          // the hero's own picture for the nex
   try {
     if (!rigView || rigView.destroyed || document.hidden) return;
     if (!/^idle/i.test(rigView.clip || '')) { if (n < 12) setTimeout(() => captureBootHero(n + 1), 700); return; }
-    const c = app.renderer.extract.canvas(rigView.root), H = 320, k = H / c.height, o = document.createElement('canvas'); o.height = H; o.width = Math.max(1, Math.round(c.width * k));
+    const c = app.renderer.extract.canvas(rigView.root), H = Math.min(c.height, 1000), k = H / c.height, o = document.createElement('canvas'); o.height = H; o.width = Math.max(1, Math.round(c.width * k));
     const x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, o.width, o.height);
     const px = x.getImageData(0, 0, o.width, o.height), d = px.data; for (let i = 3; i < d.length; i += 4) if (d[i] < 40) d[i] = 0; x.putImageData(px, 0, 0);          // clean transparent edges (no visible frame)
-     localStorage.setItem('hc_boot_hero2', o.toDataURL('image/png')); if (srv) localStorage.setItem('hc_boot_uid', String(srv.player.id));
+     localStorage.setItem('hc_boot_hero3', o.toDataURL('image/png')); if (srv) localStorage.setItem('hc_boot_uid', String(srv.player.id));
   } catch (e) { }
 }
 let bootCapT = 0;
@@ -2846,7 +2845,7 @@ $('btnReset').onclick = async () => {
   clearDraft();
   if (!await gameDialog({ icon: '⚠️', title: tr('Начать заново?'), lines: [tr('Герой, предметы и прогресс удалятся'), tr('Отменить это нельзя')], ok: tr('Удалить'), cancel: tr('Отмена'), danger: true })) return;
   const r = await api('POST', '/api/hero/reset'); if (!r.ok) { itoast(r.message || tr('Недоступно')); return; }
-  try { localStorage.removeItem('hc_inv_seen'); localStorage.removeItem('hc_boot_hero2'); localStorage.removeItem('hc_boot_uid'); localStorage.removeItem('cc2d_hero'); localStorage.removeItem('hc_state'); } catch (e) { }
+  try { localStorage.removeItem('hc_inv_seen'); localStorage.removeItem('hc_boot_hero3'); localStorage.removeItem('hc_boot_uid'); localStorage.removeItem('cc2d_hero'); localStorage.removeItem('hc_state'); } catch (e) { }
   location.reload();
 };
 window.__inv = { open: openInv, close: closeInv };
