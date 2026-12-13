@@ -585,3 +585,14 @@ test('Dungeon groups: some floors bring helpers; the hero hits helpers first, al
   assert.ok([1, 2, 3].every(k => r.log.some(e => e.a === k)), 'every enemy took part');
   assert.ok(r.hp.slice(1).every(x => x === 0));
 });
+
+test('Dungeon roster: every floor has its own enemy, creatures have complete sprite atlases', async () => {
+  const dg = require('../src/dungeon'), C = T.content, fs = require('fs'), path = require('path');
+  const names = Array.from({ length: C.dungeon.floors }, (_, i) => dg.floorInfo(C, i + 1).name);
+  assert.ok(new Set(names).size >= 8, 'the floors are not all the same enemy: ' + names.join(', '));
+  assert.deepEqual(dg.floorInfo(C, 5).helpers.map(h => h.appearance.beast), ['wolf', 'wolf']);
+  for (const e of C.dungeon.enemies) if (e.appearance.beast) {
+    const a = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'assets', 'beasts', e.appearance.beast + '.json'), 'utf8')), png = path.join(__dirname, '..', 'public', 'assets', 'beasts', e.appearance.beast + '.png');
+    assert.ok(fs.existsSync(png)); for (const c of ['idle', 'walk', 'attack', 'hit', 'die']) assert.ok(a.clips[c] && a.clips[c].f.length, e.id + ' needs clip ' + c);
+  }
+});

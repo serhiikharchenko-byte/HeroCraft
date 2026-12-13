@@ -2320,10 +2320,10 @@ class BeastFighter extends RigFighter {
     this.sp = new PIXI.Sprite(B.frames[0]); this.sp.anchor.set(0.5, B.feet / B.h); this.sp.scale.x = -1;          // the art looks left; the root's mirror turns it to the hero
     this.root = new PIXI.Container(); this.view = this.root; this.root.addChild(this.sp);
     this.cn = 'idle'; this.ct = Math.random(); this.once = false; this.hold = false;
-    const k = (this.hero.beastK || 0.4) * this.size;                                    // body height as a share of a hero's
+    const k = (this.hero.beastK || B.k) * this.size; this.sp.y = -(B.hover || 0) * B.bodyH;      // the standing body's height as a share of a hero's (set per creature in tools/beasts.json); flyers hover above their shadow
     this.rh = { emote() { }, fx: [], objs: [], track: { length: 1 }, t: 0, pose() { }, root: this.root, height: B.h, A: { meta: { renderers: {} } }, destroy: () => { try { this.sp.destroy(); } catch (e) { } } };
     this.A = { meta: { clips: Object.keys(B.clips).map(n => ({ name: n })) } };
-    this.m = { frame: { height: B.h * 1.25 / k }, pixelsPerUnit: 0, bodyType: 'beast', animations: Object.entries(B.clips).map(([n, c]) => ({ name: n, frames: c.f.length, fps: c.fps })) };
+    this.m = { frame: { height: B.bodyH * 1.25 / k }, pixelsPerUnit: 0, bodyType: 'beast', animations: Object.entries(B.clips).map(([n, c]) => ({ name: n, frames: c.f.length, fps: c.fps })) };
     this.flt = new PIXI.ColorMatrixFilter(); this.shadow = new PIXI.Graphics();
   }
   clip(re) { return Object.keys(this.B.clips).find(n => re.test(n)) || null; }
@@ -2414,22 +2414,22 @@ function drawTown(g, w, h) {                             // главный эк�
   g.lineStyle(0);
 }
 const corridorP = () => app.screen.width * 0.15;
-const dgSpace = () => app.screen.width * 2.7, dgCw = () => app.screen.width * 0.3;          // the corridor floor is a hex board too: a cell is 0.3 screen widths (a hero is about 2.4 cells tall, as in the arena)
-const dgFoeX = f => { const cw = dgCw(), raw = app.screen.width * 1.4 + (f - 1) * dgSpace(); return (Math.round(raw / cw - 0.5) + 0.5) * cw; };      // enemy f stands in the middle of a cell
+const dgSpace = () => app.screen.width * 2.7, dgCw = () => app.screen.width * 0.16, dgX0 = () => app.screen.width * 0.1;          // the corridor floor is the same hex board as the home screen
+const dgFoeX = f => { const cw = dgCw(), x0 = dgX0(), raw = app.screen.width * 1.4 + (f - 1) * dgSpace(); return x0 + (Math.round((raw - x0) / cw - 0.5) + 0.5) * cw; };      // enemy f stands in the middle of a middle-row cell
 function dgLayout() {                                 // the run scene: one long corridor, all enemies standing in a row
   const w = app.screen.width, h = app.screen.height, hero = dgHero; if (!hero || !hero.m) return;
   dgTotal = dgFoeX(dgInfo.floors) + w * 1.4;
   corridorThemeAt = x => themeOfFloor(Math.max(1, Math.min(dgInfo.floors, Math.round((x - dgFoeX(1)) / dgSpace()) + 1)));
   bfar.visible = true; drawCorridor(bsky, dgTotal, h, corridorP(), bfar, KFAR); bsky.x = 0;
   bworld.sortableChildren = true; bfar.zIndex = -3e6; bsky.zIndex = -2e6;          // the hex board is drawn over the landscape, under the fighters
-  const U = hero.m.frame.height / (hero.m.pixelsPerUnit || hero.m.frame.height), pxPerUnit = h * 0.6 * sceneK / U, groundY = h * 0.72;
-  const cw = dgCw(); arenaGeo = { cw, ry: cw * 0.42, x0: 0, gy: groundY, n: Math.ceil(dgTotal / cw) + 1 };
+  const U = hero.m.frame.height / (hero.m.pixelsPerUnit || hero.m.frame.height), pxPerUnit = BF_HERO * w / U, groundY = h * 0.64;
+  const cw = dgCw(), x0 = dgX0(); arenaGeo = bfGeo(w, groundY, Math.ceil(dgTotal / cw) + 1);
   for (const f of [hero, ...dgFoes]) {
-    const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
     if (f !== hero) {                                 // the main enemy stands in a middle-row cell; helpers in the cells beside it, on the near / far row (k = 0: near row, 1: far row, 2: one cell further back ...)
-      const C = Math.round(dgFoeX(f.floor) / cw - 0.5); f.row = 1;
-      if (f.helper) { f.row = f.k % 2 === 0 ? 0 : 2; f.baseX = f.homeX = (C - Math.floor(f.k / 2)) * cw; } else f.baseX = f.homeX = dgFoeX(f.floor);
+      const C = Math.round((dgFoeX(f.floor) - x0) / cw - 0.5); f.row = 1;
+      if (f.helper) { f.row = f.k % 2 === 0 ? 0 : 2; f.baseX = f.homeX = x0 + (C - Math.floor(f.k / 2)) * cw; } else f.baseX = f.homeX = dgFoeX(f.floor);
     }
+    const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U) * rowK(f.row === undefined ? 1 : f.row);
     const gy = groundY - arenaGeo.ry * ((f.row === undefined ? 1 : f.row) - 1); if (f !== hero) f.root.zIndex = 2 + (1 - f.row) * 0.1;
     f.groundY = gy; f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, gy);
     const rw = w * .08; f.shadow.clear().beginFill(0x000000, .3).moveTo(0, -arenaGeo.ry * .35).lineTo(rw, 0).lineTo(0, arenaGeo.ry * .35).lineTo(-rw, 0).closePath().endFill(); f.shadow.position.set(f.baseX, gy + 2);
@@ -2439,9 +2439,11 @@ function dgLayout() {                                 // the run scene: one long
   camSnap();
 }
 // ---- the arena fight stands on the same hex board as the home screen: both fighters stand in cell centres of the middle row; the attacker runs cell by cell to a cell near the target (steps are numbered only going forward)
-const ARENA_C = 6;
+const ARENA_C = 6, BF_HERO = 1.25 * 0.85 * 0.371;          // identical to the home board (GRID_C columns, cell 0.16w, rows 0.0928w apart); BF_HERO: pxPerUnit = BF_HERO * w / U gives a middle-row hero as tall as the home hero
+const bfGeo = (w, gy, n) => ({ cw: w * 0.16, ry: w * 0.0928, x0: w * 0.1, gy, n });
+const rowK = r => (1 - 0.3 * (r / 2)) / 0.85;          // the home perspective: the near row is bigger, the far row smaller (DEPTH_K = 0.3)
 let arenaG = null, arenaT = [], arenaHi = { path: [], cur: null, foe: null }, arenaGeo = null;
-const arenaOn = () => battleOn && (dgWorld || !corridor);
+const arenaOn = () => battleOn;
 const arenaX = c => arenaGeo.x0 + (c + 0.5) * arenaGeo.cw, arenaCol = x => Math.max(0, Math.min((arenaGeo.n || ARENA_C) - 1, Math.round((x - arenaGeo.x0) / arenaGeo.cw - 0.5)));
 function drawArena() {
   if (!arenaG || arenaG.destroyed) { arenaG = new PIXI.Graphics(); arenaG.zIndex = -1e6; }
@@ -2451,25 +2453,24 @@ function drawArena() {
   let c0 = 0, c1 = ARENA_C - 1; if (arenaGeo.n) { const half = app.screen.width / (2 * Math.max(.3, cam.z)) + cw * 2; c0 = Math.max(0, Math.floor((cam.x - half) / cw)); c1 = Math.min(arenaGeo.n - 1, Math.ceil((cam.x + half) / cw)); arenaGeo.lo = c0; }          // the long corridor: only the cells in view
   for (let r = 0; r < 3; r++) for (let c = c0; c <= c1; c++) {
     const x = arenaGeo.x0 + (c + (r === 1 ? 0.5 : 0)) * cw, y = gy - ry * (r - 1), mid = r === 1, hot = mid && path.has(c), cur = mid && arenaHi.cur === c, tgt = mid && arenaHi.foe === c;
-    cells.push({ x, y, c, r, hl: hot || cur || tgt, fill: tgt ? [0xff5b4d, .36] : cur ? [0x4be0d0, .4] : hot ? [0xffd34d, .3] : [0xffffff, .09], line: tgt ? [0xff8a7d, .9] : cur ? [0xb9fff6, .95] : hot ? [0xffe28a, .85] : [0xffffff, .4] });
+    cells.push({ x, y, c, r, hl: hot || cur || tgt, fill: tgt ? [0xff5b4d, .38] : cur ? [0x4be0d0, .42] : hot ? [0xffd34d, .3] : [0xffffff, .1], line: tgt ? [0xff8a7d, .9] : cur ? [0xb9fff6, .95] : hot ? [0xffe28a, .85] : [0xffffff, .55] });
   }
   const hex = (x, y) => g.moveTo(x, y - hh).lineTo(x + hw, y - hh / 2).lineTo(x + hw, y + hh / 2).lineTo(x, y + hh).lineTo(x - hw, y + hh / 2).lineTo(x - hw, y - hh / 2).closePath();
   for (const q of cells) { g.lineStyle(0).beginFill(q.fill[0], q.fill[1]); hex(q.x, q.y); g.endFill(); }
   for (const hl of [false, true]) for (const q of cells) if (q.hl === hl) { g.lineStyle(2, q.line[0], q.line[1]); hex(q.x, q.y); }
-  let n = 0; for (const [c, st] of path) { let t = arenaT[n]; if (!t || t.destroyed) { t = arenaT[n] = new PIXI.Text('', { fontFamily: 'Russo One, sans-serif', fontSize: 18, fill: 0xffe28a, stroke: 0x3d2a05, strokeThickness: 3, align: 'center' }); t.anchor.set(0.5); t.zIndex = -1e6 + 1; }
-    if (t.parent !== bworld) bworld.addChild(t); t.text = String(st); t.visible = true; t.position.set(arenaX(c), gy + hh * 0.25); n++; }
+  let n = 0; for (const [c, st] of path) { let t = arenaT[n]; if (!t || t.destroyed) { t = arenaT[n] = new PIXI.Text('', { fontFamily: 'Russo One, sans-serif', fontSize: 15, fill: 0xffe28a, stroke: 0x0b3d36, strokeThickness: 3, align: 'center' }); t.anchor.set(0.5); t.zIndex = -1e6 + 1; }
+    if (t.parent !== bworld) bworld.addChild(t); t.text = String(st); t.visible = true; t.scale.set(Math.max(0.5, hw / 31)); t.position.set(arenaX(c), gy + hh * 0.28); n++; }
 }
 function layoutBattle() {
   document.body.classList.toggle('arena', !corridor && !dgWorld);
   if (dgWorld) return dgLayout();
   const w = app.screen.width, h = app.screen.height;
-  const groundY = h * (corridor || dgWorld ? 0.72 : 0.64), st = stageBox();
+  const groundY = h * 0.64, st = stageBox();
   bfar.visible = false; if (corridor) drawCorridor(bsky, st.r - st.l, h, corridorP()); else bsky.clear(); bsky.x = st.l;          // arena: the CSS forest backdrop (body.arena) instead of a drawn sky
   if (!fighters.length) return;
   const A = fighters[0], U = A.m.frame.height / (A.m.pixelsPerUnit || A.m.frame.height);      // высота кадра героя A в мировых единицах
-  const arenaK = corridor ? 1 : 0.55;                    // the arena: fighters as small as on the home board (about two cells tall)
-  const pxPerUnit = h * 0.46 * arenaK * sceneK / U;                                         // bigger fighters: the scene fills the screen
-  arenaGeo = arenaOn() ? { cw: w / ARENA_C, ry: w / ARENA_C * 0.42, x0: 0, gy: groundY } : null;
+  const pxPerUnit = BF_HERO * w / U;                                                         // fighters exactly as big as on the home board
+  arenaGeo = arenaOn() ? bfGeo(w, groundY) : null;
   fighters.forEach((f, i) => {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
     f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1); if (f.helper) f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) - (f.nh - (i - 2)) * w * (arenaGeo ? 0.17 : 0.2); if (arenaGeo) f.homeX = f.baseX = arenaX(i === 0 ? 0 : f.helper ? ARENA_C - 2 - (f.nh - (i - 2)) : ARENA_C - 2);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
@@ -3112,7 +3113,12 @@ $('btAgain').onclick = () => dgMode ? dgAgain() : replayId ? replayBattle(replay
 $('btSpeed').textContent = '×' + battleSpeed;
 $('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
 $('btnBattle').onclick = enterBattle;
-window.__battle = { drawBody, setTheme: t => { corridorTheme = t; layoutBattle(); }, setCorridor: v => { corridor = v; layoutBattle(); }, playEvent, dg: () => [dgHero, dgFoes, dgPhase], fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
+window.__battle = { lineup: async (names, mirror) => {            // debug: every creature of the list standing in a grid next to a hero (size / anchor check)
+    battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true; document.body.classList.add('battle', 'arena'); for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
+    const hero = newFighter(srv.hero, false, 'hero'), row = names.map(n => newFighter({ beast: n }, !!mirror, n)); await Promise.all([hero.init(), ...row.map(f => f.init())]);
+    fighters = [hero, ...row]; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx, ...fighters.flatMap(f => [f.shadow, f.root])); layoutBattle();
+    const w = app.screen.width, h = app.screen.height; fighters.forEach((f, i) => { f.lock = 1; f.baseX = f.homeX = w * (0.14 + 0.24 * (i % 4)); f.groundY = h * (0.3 + 0.17 * Math.floor(i / 4)); f.root.position.set(f.baseX, f.groundY); f.shadow.position.set(f.baseX, f.groundY + 2); f.shadow.clear().beginFill(0, .3).drawEllipse(0, 0, w * .06, h * .008).endFill(); }); arenaGeo = null; drawArena();
+  }, drawBody, home: () => ({ w: app.screen.width, h: app.screen.height, grid: { ...grid }, heroU: heroUnit(), hb: rigView.root.getBounds().height, sy: rigView.root.scale.y, k: depthK(.5), arena: arenaGeo, hp: rigView.root.getGlobalPosition(), gb: gridG.getBounds(), cs: character.scale.x }), setTheme: t => { corridorTheme = t; layoutBattle(); }, setCorridor: v => { corridor = v; layoutBattle(); }, playEvent, dg: () => [dgHero, dgFoes, dgPhase], fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
 function setMode(m) { document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }

@@ -47,7 +47,10 @@ function load(dir = path.join(__dirname, 'content')) {
   }
   for (const k of ['hp', 'attack', 'defense', 'speed', 'crit', 'dodge']) if (!(dungeon.base[k] > 0) || !(dungeon.growth[k] >= 1)) throw new Error(`dungeon: base/growth.${k} missing`);
   if (!(dungeon.floors >= 2) || !dungeon.enemies.length) throw new Error('dungeon: floors >= 2 and at least one enemy required');
-  for (const [f, hs] of Object.entries(dungeon.groups.floors)) { if (!(+f >= 1 && +f <= dungeon.floors) || !Array.isArray(hs) || hs.length < 1 || hs.length > 3 || hs.some(i => !dungeon.enemies[i])) throw new Error('dungeon groups: bad floor ' + f); }
+  const ids = new Set(); for (const e of dungeon.enemies) { if (!e.id || ids.has(e.id)) throw new Error(`dungeon enemy ${e.name}: unique id required`); ids.add(e.id);
+    const bs = (e.appearance || {}).beast; if (bs !== undefined && (!/^[a-z]+$/.test(bs) || !require('fs').existsSync(require('path').join(__dirname, '..', 'public', 'assets', 'beasts', bs + '.json')))) throw new Error(`dungeon enemy ${e.name}: unknown beast ${bs} (run tools/make-beast.py)`); }
+  for (const [f, id] of Object.entries(((dungeon.roster || {}).floors) || {})) if (!(+f >= 1 && +f < dungeon.floors) || !ids.has(id)) throw new Error(`dungeon roster: bad floor ${f} / enemy ${id}`);
+  for (const [f, hs] of Object.entries(dungeon.groups.floors)) { if (!(+f >= 1 && +f <= dungeon.floors) || !Array.isArray(hs) || hs.length < 1 || hs.length > 3 || hs.some(i => !ids.has(i))) throw new Error(`dungeon groups: bad floor ${f}`); }
   const ev = dungeon.events; if (!(ev.chance >= 0 && ev.chance <= 1) || !Object.keys(ev.weights).every(k => ['chest', 'spring'].includes(k))) throw new Error('dungeon: bad events');
   for (const g of Object.keys(ev.chest.grades)) if (!grades[g]) throw new Error(`dungeon chest: unknown grade ${g}`);
   if (dungeon.boss.perk && !perks[dungeon.boss.perk]) throw new Error(`dungeon boss: unknown perk ${dungeon.boss.perk}`);

@@ -16,9 +16,10 @@ function floorInfo(content, f) {
   const mult = boss ? d.boss.mult : elite ? d.eliteMult : 1;
   const stats = {}; for (const k of Object.keys(d.base)) stats[k] = scale(d, f, k);
   for (const k of ['hp', 'attack']) stats[k] = Math.round(stats[k] * mult);
-  const def = boss ? d.boss : elite ? d.elite : d.enemies[(f - 1) % d.enemies.length];
+  const byId = id => d.enemies.find(e => e.id === id), R = d.roster && d.roster.floors;
+  const def = boss ? d.boss : elite ? d.elite : (R && byId(R[f])) || d.enemies[(f - 1) % d.enemies.length];
   const G = d.groups, helpers = ((G && G.floors[f]) || []).map((ei, k) => {          // helpers fight beside the main enemy: the floor's stats, weakened
-    const e = d.enemies[ei], hs = {}; for (const key of Object.keys(d.base)) hs[key] = Math.max(1, Math.round(scale(d, f, key) * (G.helperMult[key] || 1)));
+    const e = byId(ei), hs = {}; for (const key of Object.keys(d.base)) hs[key] = Math.max(1, Math.round(scale(d, f, key) * (G.helperMult[key] || 1)));
     return { id: 'dungeon:' + f + ':h' + k, name: e.name, lines: e.lines || null, level: f, stats: hs, power: power(content, hs), appearance: { v: 2, ...e.appearance, colors: e.appearance.colors || {} } };
   });
   return { floor: f, boss, elite, name: def.name, lines: def.lines || null, stats, power: power(content, stats), appearance: { v: 2, ...def.appearance, colors: def.appearance.colors || {} }, level: f, helpers };
