@@ -1872,8 +1872,11 @@ function svcTile(it, o = {}) {
 }
 const statTxt = it => (it.q !== undefined ? it.q + '% · ' : '') + Object.entries(it.eff || it.stats || {}).map(([k, v]) => STAT_RU[k] + ' ' + v).join(' · ') + Object.entries(it.beff || it.bonus || {}).map(([k, v]) => ' · ' + STAT_RU[k] + ' +' + v + '%').join('');
 const svcFoot = html => { const f = $('svcFoot'); f.innerHTML = html; f.className = html ? 'on' : ''; return f; };
-function svcModal(title, inner) { const m = $('svcModal'); m.innerHTML = '<div class="card"><h3>' + title + '</h3>' + inner + '<button class="okb" id="svcOk">OK</button></div>'; m.hidden = false; $('svcOk').onclick = () => { m.hidden = true; }; return m; }
-const itemsOf = list => { const g = document.createElement('div'); g.className = 'svcGrid'; for (const it of list) g.appendChild(svcTile(it)); return g.outerHTML; };
+function svcModal(title, inner) { const m = $('svcModal'); m.innerHTML = '<div class="card"><h3>' + title + '</h3>' + inner + '<button class="okb" id="svcOk">OK</button></div>'; m.hidden = false; $('svcOk').onclick = () => { m.hidden = true; };
+  m.querySelectorAll('.it[data-iid]').forEach(t => { const it = SVC_ITEMS[t.dataset.iid]; if (it) putIcon(t, it, null, 96); });          // the tiles came in as HTML: draw the real item icons now
+  return m; }
+const SVC_ITEMS = {};
+const itemsOf = list => { const g = document.createElement('div'); g.className = 'svcGrid'; for (const it of list) { const t = svcTile(it); if (it.id) { SVC_ITEMS[it.id] = it; t.dataset.iid = it.id; } g.appendChild(t); } return g.outerHTML; };
 $('svcClose').onclick = () => document.body.classList.remove('svc');
 
 // ---- shop
@@ -1889,7 +1892,7 @@ async function svcShop() {
   const buy = async o => {
     const r = await api('POST', '/api/shop/buy', { offer: o.id }); if (!r.ok) { svcToast(r.message || tr('Не удалось')); SVC.shop = null; renderSvc(); return; }
     svcSet(r.data.me); SVC.shop = null; const g = r.data.gained; let h = '';
-    if (g.items.length) h += itemsOf(g.items.map(i => ({ ...i, family: (srv.inventory.find(x => x.id === i.id) || {}).family, name: i.name, plus: 0 })));
+    if (g.items.length) h += itemsOf(g.items.map(i => ({ ...i, ...(srv.inventory.find(x => x.id === i.id) || {}), plus: 0 })));
     for (const [k, v] of Object.entries(g.give)) h += '<p>' + ({ potion: picI('🧪') + ' ' + tr('Зелье здоровья'), rage: picI('🔥') + ' ' + tr('Ярость'), ward: picI('🛡') + ' ' + tr('Защита'), paint: picI('🎨') + ' ' + tr('Краска'), paintparts: picI('💧') + ' ' + tr('Части краски'), scrolls: picI('📜') + ' ' + tr('Свиток заточки') }[k] || k) + ' ×' + v + (CONS[k] ? '<br><small style="color:var(--mut)">' + consDesc(k) + '</small>' : '') + '</p>';
     if (g.energy) h += '<p><img class="ci" src="assets/ui/ic_energy.png" alt=""> ' + tr('Энергия') + ' +' + g.energy + '</p>';
     svcModal(tr('Покупка!'), h); renderSvc();
@@ -1939,7 +1942,7 @@ function svcForge() {
     const g = groups[SVC.sel]; if (g) {
       const it = g[0], cost = F.reforge.cost[it.grade], can = g.length >= 2 && cost && (srv.balances.coins || 0) >= cost;
       const f = svcFoot('<h4>2× ' + esc(svcPlainName(it)) + ' [' + it.grade + '] → 1</h4><div class="row2"><span>' + tr('Есть') + '</span><b>' + g.length + ' / 2</b></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + (cost || '—') + '</b></div><button class="go"' + (can ? '' : ' disabled') + '>' + tr('Перековать') + '</button>');
-      f.querySelector('.go').onclick = () => { const ids = g.slice().sort((a, b) => a.plus - b.plus || a.serial - b.serial).slice(0, 2).map(x => x.id); run('/api/forge/reforge', { itemIds: ids }, d => svcModal(tr('Новый предмет'), itemsOf([d.item]) + '<p>' + esc(statTxt(d.item)) + '</p>')).then(() => { SVC.sel = null; renderSvc(); }); };
+      f.querySelector('.go').onclick = () => { const ids = g.slice().sort((a, b) => a.plus - b.plus || a.serial - b.serial).slice(0, 2).map(x => x.id); run('/api/forge/reforge', { itemIds: ids }, d => svcModal(tr('Новый предмет'), itemsOf([d.item]) + '<p><b style="color:' + gcol(d.item.grade) + '">' + esc(d.item.name) + '</b></p><p>' + esc(statTxt(d.item)) + '</p>')).then(() => { SVC.sel = null; renderSvc(); }); };
     }
   } else if (SVC.tab === 'salv') {
     note(tr('Разбор превращает ненужные предметы в монеты, части краски и куски для крафта. Надетые и выставленные на рынок не показываются.'));
@@ -1962,7 +1965,7 @@ function svcForge() {
       const have = srv.balances['piece_' + g] || 0, need = F.craft.need, odds = Object.entries(F.craft.chests[g]).map(([k, w]) => w + '% ' + nm(k)).join(' · '), can = have >= need;
       const c = document.createElement('div'); c.className = 'lrow'; c.innerHTML = '<div class="lm"><b>' + tr('Сундук ') + g + '</b><small>' + puzzleSvg(g, 12) + ' ' + have + ' / ' + need + '</small><small>' + esc(odds) + '</small></div>';
       const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Открыть'); b.disabled = !can;
-      b.onclick = () => { b.disabled = true; run('/api/forge/craft', { grade: g }, d => svcModal(tr('Сундук ') + d.chest, itemsOf([d.item]) + '<p>' + esc(statTxt(d.item)) + '</p>')).then(() => renderSvc()); };
+      b.onclick = () => { b.disabled = true; run('/api/forge/craft', { grade: g }, d => svcModal(tr('Сундук ') + d.chest, itemsOf([d.item]) + '<p><b style="color:' + gcol(d.item.grade) + '">' + esc(d.item.name) + '</b></p><p>' + esc(statTxt(d.item)) + '</p>')).then(() => renderSvc()); };
       c.appendChild(b); body.appendChild(c);
     }
   }
