@@ -72,7 +72,15 @@
      "Ох... моя шапка..."
     ]
    },
-   "id": "scout"
+   "id": "scout",
+   "mods": {
+    "hp": 0.89,
+    "attack": 0.9,
+    "defense": 1.07,
+    "speed": 0.99,
+    "crit": 1.06,
+    "dodge": 1.11
+   }
   },
   {
    "name": "Лесной волк",
@@ -116,7 +124,15 @@
      "Скуу-у-уль..."
     ]
    },
-   "id": "wolf"
+   "id": "wolf",
+   "mods": {
+    "hp": 0.89,
+    "attack": 0.99,
+    "defense": 0.95,
+    "speed": 1.22,
+    "crit": 1.14,
+    "dodge": 1.21
+   }
   },
   {
    "name": "Скелет-страж",
@@ -158,7 +174,15 @@
      "Смена закончилась..."
     ]
    },
-   "id": "guard"
+   "id": "guard",
+   "mods": {
+    "hp": 1.2,
+    "attack": 0.9,
+    "defense": 1.78,
+    "speed": 0.72,
+    "crit": 0.7,
+    "dodge": 0.61
+   }
   },
   {
    "name": "Тёмная послушница",
@@ -202,7 +226,15 @@
      "Тьма... отпускает..."
     ]
    },
-   "id": "acolyte"
+   "id": "acolyte",
+   "mods": {
+    "hp": 0.8,
+    "attack": 1.17,
+    "defense": 0.83,
+    "speed": 0.9,
+    "crit": 1.14,
+    "dodge": 1.01
+   }
   },
   {
    "id": "rat",
@@ -228,6 +260,14 @@
     "die": [
      "Пи..."
     ]
+   },
+   "mods": {
+    "hp": 0.6,
+    "attack": 0.72,
+    "defense": 0.71,
+    "speed": 1.18,
+    "crit": 0.88,
+    "dodge": 1.52
    }
   },
   {
@@ -254,6 +294,14 @@
     "die": [
      "Кр-р..."
     ]
+   },
+   "mods": {
+    "hp": 0.54,
+    "attack": 0.81,
+    "defense": 0.59,
+    "speed": 1.36,
+    "crit": 1.06,
+    "dodge": 2.53
    }
   },
   {
@@ -280,6 +328,14 @@
     "die": [
      "Ярх... мой клад..."
     ]
+   },
+   "mods": {
+    "hp": 0.8,
+    "attack": 0.94,
+    "defense": 0.95,
+    "speed": 1.09,
+    "crit": 1.32,
+    "dodge": 1.21
    }
   },
   {
@@ -306,6 +362,14 @@
     "die": [
      "Плюх..."
     ]
+   },
+   "mods": {
+    "hp": 1.49,
+    "attack": 0.54,
+    "defense": 1.43,
+    "speed": 0.54,
+    "crit": 0.44,
+    "dodge": 0.3
    }
   },
   {
@@ -332,6 +396,14 @@
     "die": [
      "Щёлк..."
     ]
+   },
+   "mods": {
+    "hp": 1.09,
+    "attack": 0.76,
+    "defense": 2.14,
+    "speed": 0.63,
+    "crit": 0.44,
+    "dodge": 0.51
    }
   },
   {
@@ -359,6 +431,14 @@
     "die": [
      "Мой кошелёк..."
     ]
+   },
+   "mods": {
+    "hp": 0.75,
+    "attack": 0.9,
+    "defense": 0.83,
+    "speed": 1.13,
+    "crit": 1.41,
+    "dodge": 1.31
    }
   },
   {
@@ -385,6 +465,14 @@
     "die": [
      "Кьяф..."
     ]
+   },
+   "mods": {
+    "hp": 0.99,
+    "attack": 0.99,
+    "defense": 1.07,
+    "speed": 1.18,
+    "crit": 1.06,
+    "dodge": 1.01
    }
   },
   {
@@ -411,6 +499,14 @@
     "die": [
      "Сс... вода зовёт..."
     ]
+   },
+   "mods": {
+    "hp": 1.09,
+    "attack": 1.03,
+    "defense": 1.19,
+    "speed": 0.9,
+    "crit": 1.06,
+    "dodge": 1.21
    }
   },
   {
@@ -437,6 +533,14 @@
     "die": [
      "Хе... стая отомстит..."
     ]
+   },
+   "mods": {
+    "hp": 1.3,
+    "attack": 1.08,
+    "defense": 1.19,
+    "speed": 0.81,
+    "crit": 1.14,
+    "dodge": 0.81
    }
   },
   {
@@ -463,6 +567,14 @@
     "die": [
      "Клац... рассыпаюсь в прах..."
     ]
+   },
+   "mods": {
+    "hp": 0.99,
+    "attack": 0.99,
+    "defense": 1.55,
+    "speed": 0.86,
+    "crit": 0.88,
+    "dodge": 0.81
    }
   },
   {
@@ -489,6 +601,14 @@
     "die": [
      "Ух... наконец..."
     ]
+   },
+   "mods": {
+    "hp": 1.59,
+    "attack": 0.81,
+    "defense": 0.95,
+    "speed": 0.5,
+    "crit": 0.35,
+    "dodge": 0.2
    }
   },
   {
@@ -515,6 +635,14 @@
     "die": [
      "Ау... наконец покой..."
     ]
+   },
+   "mods": {
+    "hp": 1.3,
+    "attack": 1.21,
+    "defense": 1.19,
+    "speed": 1.18,
+    "crit": 1.41,
+    "dodge": 1.21
    }
   },
   {
@@ -541,6 +669,14 @@
     "die": [
      "Ы-ы... молот... тяжёлый..."
     ]
+   },
+   "mods": {
+    "hp": 1.99,
+    "attack": 1.17,
+    "defense": 1.78,
+    "speed": 0.54,
+    "crit": 0.7,
+    "dodge": 0.2
    }
   }
  ],
@@ -745,5 +881,6 @@
    "8": "guard",
    "9": "werewolf"
   }
- }
+ },
+ "_doc2": "enemies[].mods: per-creature multipliers of the floor stats (hp, attack, defense, speed, crit, dodge): a bat is fast, hard to hit and brittle, a troll slow and tough. They apply to the main enemy and to a helper alike."
 }

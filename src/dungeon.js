@@ -17,12 +17,15 @@ function floorInfo(content, f) {
   const stats = {}; for (const k of Object.keys(d.base)) stats[k] = scale(d, f, k);
   for (const k of ['hp', 'attack']) stats[k] = Math.round(stats[k] * mult);
   const byId = id => d.enemies.find(e => e.id === id), R = d.roster && d.roster.floors;
+  const mod = (st, e) => { const o = { ...st }; for (const [k, m] of Object.entries((e && e.mods) || {})) if (o[k] !== undefined) o[k] = Math.max(1, Math.round(o[k] * m)); return o; };          // the creature's own character on top of the floor's stats
   const def = boss ? d.boss : elite ? d.elite : (R && byId(R[f])) || d.enemies[(f - 1) % d.enemies.length];
+  const base = mod(stats, def);
   const G = d.groups, helpers = ((G && G.floors[f]) || []).map((ei, k) => {          // helpers fight beside the main enemy: the floor's stats, weakened
-    const e = byId(ei), hs = {}; for (const key of Object.keys(d.base)) hs[key] = Math.max(1, Math.round(scale(d, f, key) * (G.helperMult[key] || 1)));
+    const e = byId(ei); let hs = {}; for (const key of Object.keys(d.base)) hs[key] = Math.max(1, Math.round(scale(d, f, key) * (G.helperMult[key] || 1)));
+    hs = mod(hs, e);
     return { id: 'dungeon:' + f + ':h' + k, name: e.name, lines: e.lines || null, level: f, stats: hs, power: power(content, hs), appearance: { v: 2, ...e.appearance, colors: e.appearance.colors || {} } };
   });
-  return { floor: f, boss, elite, name: def.name, lines: def.lines || null, stats, power: power(content, stats), appearance: { v: 2, ...def.appearance, colors: def.appearance.colors || {} }, level: f, helpers };
+  return { floor: f, boss, elite, name: def.name, lines: def.lines || null, stats: base, power: power(content, base), appearance: { v: 2, ...def.appearance, colors: def.appearance.colors || {} }, level: f, helpers };
 }
 const floorReward = (content, f) => { const r = content.dungeon.reward, k = 1 + content.dungeon.groups.rewardPerHelper * (((content.dungeon.groups.floors[f]) || []).length); return { coins: Math.round(randInt(r.coins[0], r.coins[1]) * Math.pow(r.coinsGrowth, f - 1) * k), exp: Math.round(r.exp * Math.pow(r.expGrowth, f - 1) * k) }; };
 

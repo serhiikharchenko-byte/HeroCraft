@@ -48,6 +48,7 @@ function load(dir = path.join(__dirname, 'content')) {
   for (const k of ['hp', 'attack', 'defense', 'speed', 'crit', 'dodge']) if (!(dungeon.base[k] > 0) || !(dungeon.growth[k] >= 1)) throw new Error(`dungeon: base/growth.${k} missing`);
   if (!(dungeon.floors >= 2) || !dungeon.enemies.length) throw new Error('dungeon: floors >= 2 and at least one enemy required');
   const ids = new Set(); for (const e of dungeon.enemies) { if (!e.id || ids.has(e.id)) throw new Error(`dungeon enemy ${e.name}: unique id required`); ids.add(e.id);
+    for (const [k, m] of Object.entries(e.mods || {})) if (!(k in dungeon.base) || !(m >= 0.1 && m <= 3)) throw new Error(`dungeon enemy ${e.name}: bad mod ${k}`);
     const bs = (e.appearance || {}).beast; if (bs !== undefined && (!/^[a-z]+$/.test(bs) || !require('fs').existsSync(require('path').join(__dirname, '..', 'public', 'assets', 'beasts', bs + '.json')))) throw new Error(`dungeon enemy ${e.name}: unknown beast ${bs} (run tools/make-beast.py)`); }
   for (const [f, id] of Object.entries(((dungeon.roster || {}).floors) || {})) if (!(+f >= 1 && +f < dungeon.floors) || !ids.has(id)) throw new Error(`dungeon roster: bad floor ${f} / enemy ${id}`);
   for (const [f, hs] of Object.entries(dungeon.groups.floors)) { if (!(+f >= 1 && +f <= dungeon.floors) || !Array.isArray(hs) || hs.length < 1 || hs.length > 3 || hs.some(i => !ids.has(i))) throw new Error(`dungeon groups: bad floor ${f}`); }

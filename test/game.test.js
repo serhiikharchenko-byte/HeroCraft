@@ -596,3 +596,10 @@ test('Dungeon roster: every floor has its own enemy, creatures have complete spr
     assert.ok(fs.existsSync(png)); for (const c of ['idle', 'walk', 'attack', 'hit', 'die']) assert.ok(a.clips[c] && a.clips[c].f.length, e.id + ' needs clip ' + c);
   }
 });
+
+test('Creatures have their own character: bats are fast and brittle, trolls slow and tough', async () => {
+  const dg = require('../src/dungeon'), C = T.content, h9 = dg.floorInfo(C, 9).helpers, h10 = dg.floorInfo(C, 10).helpers;
+  const bat = h9.find(h => h.appearance.beast === 'bat'), shep = h9.find(h => h.appearance.beast === 'shepherd'), troll = h10.find(h => h.appearance.beast === 'troll'), aco = h10.find(h => !h.appearance.beast);
+  assert.ok(bat.stats.speed > shep.stats.speed && bat.stats.hp < shep.stats.hp && bat.stats.dodge > shep.stats.dodge);
+  assert.ok(troll.stats.speed < aco.stats.speed && troll.stats.hp > aco.stats.hp * 2);
+});
