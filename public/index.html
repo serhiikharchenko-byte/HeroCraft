@@ -611,12 +611,10 @@
   @keyframes ember { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.85; } 100% { transform:translate(var(--dx),-82vh); opacity:0; } }
   #boot .fig > * { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; }
   #boot .ghost { opacity:.2; filter:brightness(0) invert(.75) drop-shadow(0 0 6px #f2b84b88); }
-  /* the hero is revealed bottom-up by moving a window (transforms only, driven by the Web Animations API: it keeps running smoothly even while the main thread is busy loading) */
-  #boot .fig > .rv { overflow:hidden; transform:translateY(100%); will-change:transform; }
-  #boot .fig > .rv > img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; transform:translateY(-100%); will-change:transform; }
-  #boot .fig > .rvs { transform:translateY(100%); will-change:transform; pointer-events:none; }
+  /* the hero starts black-and-white and turns into colour as the game loads (opacity only: runs on the compositor, driven by the Web Animations API) */
+  #boot .fig > img.bw { filter:grayscale(1) brightness(.62) contrast(1.05); }
+  #boot .fig > img.col { opacity:0; will-change:opacity; }
   #boot svg.fill, #boot svg.ghost { color:#f2b84b; } #boot svg.fill { filter:drop-shadow(0 0 10px #f2b84b99); } #boot svg.ghost { filter:none; opacity:.16; }
-  #boot .fig > .rvs > .scan { position:absolute; left:-14%; right:-14%; top:-2px; height:3px; background:linear-gradient(90deg, transparent, #ffe9a8, transparent); box-shadow:0 0 16px 4px #f2b84baa; border-radius:3px; }
   #boot .fig > .floor { inset:auto auto -8px 50%; width:120%; height:22px; transform:translateX(-50%); background:radial-gradient(ellipse at center, #000a 0%, transparent 70%); }
   #boot .load { position:relative; z-index:1; width:min(64vw,260px); display:flex; flex-direction:column; gap:9px; }
   #boot .bar { height:8px; border-radius:8px; background:#ffffff12; box-shadow:inset 0 1px 2px #0008, 0 0 0 1px #ffffff12; overflow:hidden; }
@@ -1073,14 +1071,14 @@ const Boot = (() => {
   const bez = (x1, y1, x2, y2) => t => { if (t <= 0) return 0; if (t >= 1) return 1; let u = t; for (let i = 0; i < 8; i++) { const x = 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u - t, d = 3 * (1 - u) * (1 - u) * x1 + 6 * (1 - u) * u * (x2 - x1) + 3 * u * u * (1 - x2); if (Math.abs(d) < 1e-6) break; u -= x / d; } return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u; };
   const EASE = [0.2, 0.6, 0.3, 1], ease = bez(...EASE), vNow = () => v0 + (vTo - v0) * ease(Math.min(1, (performance.now() - t0) / dur));
   let own = null; try { own = localStorage.getItem('hc_boot_hero2'); } catch (e) { }
-  const bar = el.querySelector('.bar i'); let rv = null, rvi = null, rvs = null;
-  if (own) { const f = $('bootFig'); f.classList.add('has'); rv = document.createElement('div'); rv.className = 'rv'; rvi = document.createElement('img'); rvi.id = 'bootF'; rvi.src = own; rvi.alt = ''; rv.appendChild(rvi); rvs = document.createElement('div'); rvs.className = 'rvs'; const sc = document.createElement('div'); sc.className = 'scan'; rvs.appendChild(sc); f.appendChild(rv); f.appendChild(rvs); }          // only a returning player sees a hero (their own); a newcomer sees just the logo
-  const parts = [[bar, v => 'scaleX(' + v + ')'], rv && [rv, v => 'translateY(' + (1 - v) * 100 + '%)'], rvi && [rvi, v => 'translateY(' + -(1 - v) * 100 + '%)'], rvs && [rvs, v => 'translateY(' + (1 - v) * 100 + '%)']].filter(Boolean);
+  const bar = el.querySelector('.bar i'); let col = null;
+  if (own) { const f = $('bootFig'); f.classList.add('has'); const bw = document.createElement('img'); bw.className = 'bw'; bw.src = own; bw.alt = ''; col = document.createElement('img'); col.className = 'col'; col.id = 'bootF'; col.src = own; col.alt = ''; f.appendChild(bw); f.appendChild(col); }          // only a returning player sees a hero (their own); a newcomer sees just the logo
+  const parts = [[bar, v => ({ transform: 'scaleX(' + v + ')' })], col && [col, v => ({ opacity: v })]].filter(Boolean);
   function go(to, ms) {                                           // one smooth move of every visual from where it is now to `to` (transforms on the compositor)
     const from = vNow(); v0 = from; vTo = Math.max(from, to); t0 = performance.now(); dur = ms;
     for (const [e, tf] of parts) {
-      if (e.animate) { const old = e._an; e._an = e.animate([{ transform: tf(v0) }, { transform: tf(vTo) }], { duration: ms, easing: 'cubic-bezier(' + EASE.join(',') + ')', fill: 'forwards' }); if (old) old.cancel(); }
-      else e.style.transform = tf(vTo);
+      if (e.animate) { const old = e._an; e._an = e.animate([tf(v0), tf(vTo)], { duration: ms, easing: 'cubic-bezier(' + EASE.join(',') + ')', fill: 'forwards' }); if (old) old.cancel(); }
+      else Object.assign(e.style, tf(vTo));
     }
   }
   for (let i = 0; i < 16; i++) { const e = document.createElement('span'); e.style.cssText = '--x:' + (Math.random() * 100).toFixed(1) + '%;--s:' + (2 + Math.random() * 3).toFixed(1) + 'px;--d:' + (5 + Math.random() * 5).toFixed(1) + 's;--w:-' + (Math.random() * 8).toFixed(1) + 's;--dx:' + ((Math.random() - .5) * 90).toFixed(0) + 'px'; $('bootEmb').appendChild(e); }
