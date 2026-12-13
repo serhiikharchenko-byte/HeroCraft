@@ -829,6 +829,7 @@
   body.home .battlebtn { width:50px !important; height:38px !important; right:12px; bottom:calc(75px + env(safe-area-inset-bottom)); padding:3px 2px 2px !important; background:linear-gradient(180deg,#ffe38f 0%,#f1b13e 55%,#e0932a 100%) !important; color:#3a2400 !important; box-shadow:0 2px 8px #f1b13e4d, inset 0 1px 0 #fff9 !important; }
   body.home .battlebtn span { margin-top:0 !important; gap:2px !important; } body.home .battlebtn span svg { width:14px !important; height:14px !important; } body.home .battlebtn small { top:2px !important; right:3px !important; font-size:7px !important; font-weight:700; color:#5a3a00 !important; } body.home .battlebtn small svg { width:6px !important; height:6px !important; }
   body.home .battlebtn::after { display:none !important; } body.home .goal { padding-right:72px !important; }
+.arlog{max-height:60vh;overflow:auto}.arlog .op button{min-width:0;width:auto;padding:5px 9px;font-size:11px;flex:none;margin-left:4px}.arlog .op .m small{white-space:nowrap}.arlog .op .m{min-width:0;flex:1}
 </style>
 </head>
 <body data-mode="boot">
@@ -3086,6 +3087,7 @@ function openFights() {
     + '<button class="md" data-m="hist"><span class="mi">📜</span><div><b>' + tr('История боёв') + '</b><small>' + tr('Записи боёв, можно пересмотреть') + '</small></div></button>'
     + '<div class="row" style="margin-top:8px"><button id="fgNo">' + tr('Закрыть') + '</button></div></div>';
   document.body.appendChild(w); $('fgNo').onclick = () => w.remove();
+  api('GET', '/api/arena/log').then(r => { const n = r.ok ? r.data.filter(e => e.revenge).length : 0, g = w.querySelector('.md.arena .go'); if (n && g) { g.textContent = '🔥 ' + n + ' ' + tr('реванш'); g.style.color = '#ff9a5a'; } });
   w.onclick = e => { const m = e.target.closest('.md'); if (!m || m.disabled) return; const k = m.dataset.m; if (k === 'arena') openArena(); else { w.remove(); if (k === 'rank') openRank(); else if (k === 'hist') openHist(); } };
 }
 async function openArena() {
@@ -3094,13 +3096,22 @@ async function openArena() {
   const my = srv.player.power, cost = (srv.energy && srv.energy.arena) || 25;
   w.innerHTML = '<div class="card"><h3>🏟 ' + tr('Арена') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px">' + tr('Ваш БМ ') + my + ' · 🏆 ' + srv.player.rating + ' · ⚡' + cost + tr(' за бой') + '</div>'
     + r.data.map((o, i) => '<div class="op ' + (o.power > my * 1.15 ? 'hard' : o.power < my * .85 ? 'easy' : '') + '"><span class="av">' + esc(String(o.name).trim().charAt(0).toUpperCase()) + '</span><div class="m"><b>' + esc(o.name) + '</b><small>' + tr('Ур. ') + o.level + ' · ' + tr('БМ ') + o.power + ' · 🏆 ' + o.rating + '</small></div><button class="primary" data-i="' + i + '">' + tr('В бой') + '</button></div>').join('')
-    + '<div class="row" style="margin-top:8px"><button id="arBack">' + tr('Назад') + '</button><button id="arRef">' + tr('Обновить') + '</button></div></div>';
-  $('arBack').onclick = () => openFights(); $('arRef').onclick = () => openArena();
+    + '<div class="row" style="margin-top:8px"><button id="arBack">' + tr('Назад') + '</button><button id="arLog">📜 ' + tr('Журнал') + '</button><button id="arRef">' + tr('Обновить') + '</button></div></div>';
+  $('arBack').onclick = () => openFights(); $('arRef').onclick = () => openArena(); $('arLog').onclick = () => openArenaLog();
   w.onclick = async e => { const b = e.target.closest('button[data-i]'); if (!b) return; b.disabled = true; await arenaFight(r.data[+b.dataset.i], w); };
+}
+async function openArenaLog() {
+  const r = await api('GET', '/api/arena/log'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
+  const w = document.querySelector('.fgw') || document.createElement('div'); if (!w.parentNode) { w.className = 'afkw fgw'; document.body.appendChild(w); }
+  w.innerHTML = '<div class="card"><h3>📜 ' + tr('Журнал арены') + '</h3><div class="arlog">' + (r.data.length ? r.data.map((e, i) => '<div class="op ' + (e.win ? 'easy' : 'hard') + '"><span class="av">' + (e.dir === 'in' ? '🛡' : '⚔') + '</span><div class="m"><b>' + esc(e.name) + '</b><small>' + (e.dir === 'in' ? '🛡 ' : '⚔ ') + (e.win ? tr('победа') : tr('поражение')) + ' · 🏆' + (e.delta > 0 ? '+' : '') + e.delta + ' · ' + fmtTs(e.ts) + '</small></div>'
+    + (e.revenge ? '<button class="primary" data-rv="' + i + '" title="' + tr('бесплатно') + '">' + tr('Реванш') + '</button>' : '') + '<button data-pl="' + i + '" title="' + tr('Воспроизвести') + '">▶</button></div>').join('') : '<div class="empty">' + tr('Боёв на арене пока нет') + '</div>')
+    + '</div><div class="row" style="margin-top:8px"><button id="arBack">' + tr('Назад') + '</button></div></div>';
+  $('arBack').onclick = () => openArena();
+  w.onclick = async e => { const b = e.target.closest('button[data-rv],button[data-pl]'); if (!b) return; if (b.dataset.pl !== undefined) { w.remove(); replayBattle(r.data[+b.dataset.pl].id); return; } b.disabled = true; const en = r.data[+b.dataset.rv]; await arenaFight({ name: en.name, revenge: en.id }, w); };
 }
 async function arenaFight(o, w) {
   if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
-  const r = await api('POST', '/api/battle/arena', { token: o.token });
+  const r = await api('POST', '/api/battle/arena', o.revenge ? { revenge: o.revenge } : { token: o.token });
   if (!r.ok) { toast(r.error === 'no_energy' ? tr('Не хватает энергии') : (r.message || tr('Ошибка боя'))); openArena(); return; }
   w.remove(); replayId = null; dgMode = false; wbMode = false; arMode = true; $('btHome').textContent = tr('К арене'); $('btAgain').textContent = tr('Ещё бой');
   const win = await showBattle(r.data.battle); if (win === null) return;
@@ -3356,7 +3367,7 @@ $('histClose').onclick = () => document.body.classList.remove('hist');
 async function replayBattle(id) {
   const r = await api('GET', '/api/battle?id=' + encodeURIComponent(id)); if (!r.ok) { toast(r.message || tr('Запись не найдена')); return; }
   document.body.classList.remove('hist'); replayId = id; dgMode = false; wbMode = false; arMode = false; $('btHome').textContent = tr('Продолжить');
-  const win = await showBattle(r.data.battle); if (win === null) return;
+  const win0 = await showBattle(r.data.battle); if (win0 === null) return; const win = r.data.incoming ? !win0 : win0;
   $('btResTitle').textContent = win ? tr('Победа!') : tr('Поражение'); $('btResTitle').className = win ? 'win' : 'lose';
   $('btResText').innerHTML = ('<div>' + tr('Запись боя · ')) + fmtTs(r.data.ts) + '</div>'; $('btInv').hidden = true; $('btAgain').textContent = tr('▶ Ещё раз');
   $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');

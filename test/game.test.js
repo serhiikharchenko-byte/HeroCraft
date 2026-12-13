@@ -697,3 +697,23 @@ test('Friends: invited only when brand-new, self/unknown inviter ignored; welcom
     assert.equal((await T.call(4050, 'POST', '/api/friends/claim')).data.claimed, 1);
   } finally { Object.assign(R, R0); }
 });
+
+test('arena: journal shows attacks on us; a lost defence gives one free revenge', async () => {
+  await mkHero(3101); await mkHero(3102);
+  await T.db.q('UPDATE players SET energy=200, energy_at=$1 WHERE id IN (3101,3102)', [Date.now()]);
+  const l = (await T.call(3101, 'GET', '/api/arena/opponents')).data, real = l.filter(o => !o.bot);
+  assert.ok(real.length, 'a real opponent exists');
+  const r = await T.call(3101, 'POST', '/api/battle/arena', { token: real[0].token }); assert.equal(r.ok, true, JSON.stringify(r));
+  const row = (await T.db.q('SELECT * FROM arena_log WHERE battle_id=$1', [r.data.battle.id]))[0]; assert.ok(row);
+  const vid = Number(row.defender), vlog = (await T.call(vid, 'GET', '/api/arena/log')).data;
+  assert.equal(vlog.length >= 1, true); const inc = vlog.find(x => x.id === r.data.battle.id); assert.equal(inc.dir, 'in');
+  assert.equal(inc.revenge, r.data.battle.winner === 0);
+  assert.ok((await T.call(vid, 'GET', '/api/battle?id=' + r.data.battle.id)).ok, 'defender can replay');
+  if (inc.revenge) {
+    const e0 = Number((await T.db.q('SELECT energy FROM players WHERE id=$1', [vid]))[0].energy);
+    const rv = await T.call(vid, 'POST', '/api/battle/arena', { revenge: r.data.battle.id }); assert.equal(rv.ok, true, JSON.stringify(rv));
+    assert.equal(Number((await T.db.q('SELECT energy FROM players WHERE id=$1', [vid]))[0].energy), e0, 'revenge is free');
+    const again = await T.call(vid, 'POST', '/api/battle/arena', { revenge: r.data.battle.id }); assert.equal(again.error, 'no_revenge');
+  } else assert.equal((await T.call(vid, 'POST', '/api/battle/arena', { revenge: r.data.battle.id })).error, 'no_revenge');
+  const stranger = await T.call(3101, 'POST', '/api/battle/arena', { revenge: r.data.battle.id }); assert.equal(stranger.error, 'no_revenge');
+});

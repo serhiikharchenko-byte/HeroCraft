@@ -55,6 +55,7 @@
   "minSec": 30
  },
  "arena": {
+  "revengeSec": 86400,
   "window": 0.35,
   "k": 24,
   "opponents": 5,

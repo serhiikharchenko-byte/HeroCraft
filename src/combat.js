@@ -102,13 +102,20 @@ async function opponents(tx, content, pid, now) {
   }
   return list;
 }
-async function arena(tx, content, pid, token, now) {
+async function arena(tx, content, pid, token, now, revengeId) {
   const { grant, rollRange } = require('./grants'), ach = require('./achievements');
-  const opp = readToken(token, pid, now), a = content.economy.arena;
+  const a = content.economy.arena;
+  let opp, rv = null;
+  if (revengeId) {                                                                                 // free revenge on whoever beat us in defence: once, for a day
+    if (!/^[0-9a-f-]{36}$/i.test(String(revengeId))) throw new GameError('bad_id', 'Неверный реванш', 400);
+    rv = (await tx.q('SELECT * FROM arena_log WHERE battle_id=$1 AND defender=$2 FOR UPDATE', [revengeId, pid]))[0];
+    if (!rv || !rv.att_won || rv.revenge_used || Number(rv.ts) + a.revengeSec * 1000 < now) throw new GameError('no_revenge', 'Реванш недоступен', 409);
+    opp = String(rv.attacker); token = 'rv:' + revengeId;
+  } else opp = readToken(token, pid, now);
   const p = await players.lock(tx, pid);
   if (!p.hero_created) throw new GameError('no_hero', 'Сначала создайте героя', 409);
   if ((await tx.q('SELECT 1 FROM battles WHERE token=$1', [token])).length) throw new GameError('used', 'Этот бой уже сыгран', 409);
-  await players.spendEnergy(tx, content, p, content.economy.energy.arena, now);
+  if (!rv) await players.spendEnergy(tx, content, p, content.economy.energy.arena, now);
   const me = await loadCombatant(tx, content, pid);
   let foe, oppRating, isBot = opp.startsWith('bot:');
   if (isBot) { const seed = Number(opp.slice(4)); foe = makeBot(content, seed, me); oppRating = Math.max(0, p.rating + Math.round((mulberry32(seed + 7)() - .5) * 100)); }
@@ -124,6 +131,8 @@ async function arena(tx, content, pid, token, now) {
   const newRating = Math.max(0, p.rating + delta); delta = newRating - p.rating;
   await tx.q('UPDATE players SET rating=$1 WHERE id=$2', [newRating, pid]);
   if (!isBot) await tx.q('UPDATE players SET rating=GREATEST(0, rating-$1) WHERE id=$2', [delta, Number(opp)]);   // zero-sum: the defeated defender loses what the attacker won (and gains it when they hold)
+  if (!isBot) await tx.q('INSERT INTO arena_log (battle_id, attacker, defender, att_won, att_delta, ts) VALUES ($1,$2,$3,$4,$5,$6)', [id, pid, Number(opp), win, delta, now]);
+  if (rv) await tx.q('UPDATE arena_log SET revenge_used=true WHERE battle_id=$1', [revengeId]);
   await saveBattle(tx, content, { id, kind: 'arena', pid, opponent: opp, seed, snap, winner: res.winner, rounds: res.rounds, log: res.log, ratingDelta: delta, token, ts: now });
   const g = await grant(tx, content, pid, 'battle:' + id, { coins: rollRange(win ? a.winCoins : a.loseCoins), tokens: rollRange(win ? a.winTokens : a.loseTokens) }, now);
   await tx.q('UPDATE battles SET rewards=$1 WHERE id=$2', [JSON.stringify(g.applied), id]);
@@ -136,12 +145,22 @@ async function history(tx, pid, limit = 30) {
   return (await tx.q(`SELECT id, kind, opponent, winner, rounds, rating_delta, rewards, snap, ts FROM battles WHERE player_id=$1 ORDER BY ts DESC LIMIT $2`, [pid, limit]))
     .map(r => ({ id: r.id, kind: r.kind, win: r.winner === 0, rounds: r.rounds, ratingDelta: r.rating_delta, rewards: r.rewards, opponent: r.snap[1].name, ts: Number(r.ts) }));
 }
+// the arena journal: our attacks and the attacks on us (with the free-revenge flag)
+async function arenaLog(tx, content, pid, now, limit = 40) {
+  const out = await tx.q(`SELECT id, winner, rating_delta, snap, ts FROM battles WHERE player_id=$1 AND kind='arena' ORDER BY ts DESC LIMIT $2`, [pid, limit]);
+  const inc = await tx.q(`SELECT l.battle_id, l.att_won, l.att_delta, l.revenge_used, l.ts, b.snap FROM arena_log l JOIN battles b ON b.id=l.battle_id WHERE l.defender=$1 ORDER BY l.ts DESC LIMIT $2`, [pid, limit]);
+  const ttl = content.economy.arena.revengeSec * 1000;
+  const list = out.map(r => ({ id: r.id, dir: 'out', name: r.snap[1].name, win: r.winner === 0, delta: r.rating_delta, ts: Number(r.ts) }))
+    .concat(inc.map(r => ({ id: r.battle_id, dir: 'in', name: r.snap[0].name, win: !r.att_won, delta: -r.att_delta, ts: Number(r.ts), revenge: r.att_won && !r.revenge_used && Number(r.ts) + ttl >= now, until: Number(r.ts) + ttl })));
+  return list.sort((x, y) => y.ts - x.ts).slice(0, limit);
+}
 // one saved battle of the player, in the same shape the live battle was delivered in (seed + log + fighter snapshot with their gear at that time): enough to play it again
 async function replay(tx, pid, id) {
   if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) throw new GameError('bad_id', 'Неверный номер боя');
-  const r = (await tx.q('SELECT * FROM battles WHERE id=$1 AND player_id=$2', [id, pid]))[0];
+  let r = (await tx.q('SELECT * FROM battles WHERE id=$1 AND player_id=$2', [id, pid]))[0], incoming = false;
+  if (!r && (await tx.q('SELECT 1 FROM arena_log WHERE battle_id=$1 AND defender=$2', [id, pid])).length) { r = (await tx.q('SELECT * FROM battles WHERE id=$1', [id]))[0]; incoming = true; }
   if (!r) throw new GameError('no_battle', 'Бой не найден', 404);
   const b = publicBattle(r.id, r.kind, r.seed, { winner: r.winner, rounds: r.rounds, log: r.log }, r.snap); if (r.kind === 'dungeon') b.floor = Number(String(r.opponent).slice(8));
-  return { battle: b, rewards: r.rewards, ratingDelta: r.rating_delta, ts: Number(r.ts) };
+  return { battle: b, rewards: incoming ? null : r.rewards, ratingDelta: incoming ? -r.rating_delta : r.rating_delta, incoming, ts: Number(r.ts) };
 }
-module.exports = { saveBattle, publicBattle, loadCombatant, refreshPower, pve, opponents, arena, history, replay };
+module.exports = { saveBattle, publicBattle, loadCombatant, refreshPower, pve, opponents, arena, arenaLog, history, replay };
