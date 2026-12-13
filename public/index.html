@@ -1157,6 +1157,7 @@ let manifest = null;
 let bodies = [];                  // [{key, dir, manifest}]  one per gender / body type
 let bodyIdx = 0;
 let skinColor = '#e0b090';
+const LIP = '#c98a80';
 const slotColors = {};            // slotId -> '#rrggbb'
 const SKIN_PRESETS = ['#fde3d0','#f3c9a0','#e0a97e','#c98e5e','#a8693f','#7a4a2b','#4f2f1c','#f6d5d5'];
 const HAIR_PRESETS = ['#1b1b1b','#4a2c17','#8a5a2b','#c9a24a','#e8d9a0','#b5361f','#7a7a7a','#f0f0f0','#3b5bdb','#a63fd0','#2e9b57'];
@@ -1234,7 +1235,20 @@ function captureBootHero(n = 0) {          // the hero's own picture for the nex
   try {
     if (!rigView || rigView.destroyed || document.hidden) return;
     if (!/^idle/i.test(rigView.clip || '')) { if (n < 12) setTimeout(() => captureBootHero(n + 1), 700); return; }
-    const c = app.renderer.extract.canvas(rigView.root), H = Math.min(c.height, 1000), k = H / c.height, o = document.createElement('canvas'); o.height = H; o.width = Math.max(1, Math.round(c.width * k));
+    const cur = rigView, look = rigLook(); look.items = { ...look.items, mouth: '11' };          // the boot picture has a calm, closed mouth
+    Rig.RigHero.create(bodies[bodyIdx].rig, look).then(async t => {
+      try {
+        await t.load('Idle'); await t.play('Idle'); t.setSliders(bodySliders);
+        t.root.position.copyFrom(cur.root.position); t.root.scale.copyFrom(cur.root.scale); t.root.rotation = cur.root.rotation; t.pose(cur.t);
+        bootSnap(app.renderer.extract.canvas(t.root));
+      } catch (e) { try { bootSnap(app.renderer.extract.canvas(cur.root)); } catch (e2) { } }
+      t.destroy();
+    }).catch(() => { });
+  } catch (e) { }
+}
+function bootSnap(c) {
+  try {
+    const H = Math.min(c.height, 1000), k = H / c.height, o = document.createElement('canvas'); o.height = H; o.width = Math.max(1, Math.round(c.width * k));
     const x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, o.width, o.height);
     const px = x.getImageData(0, 0, o.width, o.height), d = px.data; for (let i = 3; i < d.length; i += 4) if (d[i] < 40) d[i] = 0; x.putImageData(px, 0, 0);          // clean transparent edges (no visible frame)
      localStorage.setItem('hc_boot_hero3', o.toDataURL('image/png')); if (srv) localStorage.setItem('hc_boot_uid', String(srv.player.id));
@@ -1245,7 +1259,8 @@ let rigView = null, rigToken = 0, rigTimer = 0, rigKey = '';
 const bodySliders = {};          // segment -> [width, length] (0..1, 0.5 = default): CC2D body sliders, set in the creator, stored on the server
 function rigLook() {
   const items = {}; for (const [k, v] of Object.entries(selected)) if (v) items[k] = v;
-  return { items, skin: skinColor, colors: { ...slotColors }, itemColors: { ...itemCol }, sliders: { ...bodySliders } };
+  const colors = { ...slotColors }; if (!colors.mouth || /^#?(f{3}|f{6})$/i.test(colors.mouth) || /^white$/i.test(colors.mouth)) colors.mouth = LIP;          // lips are a natural tone, not white
+  return { items, skin: skinColor, colors, itemColors: { ...itemCol }, sliders: { ...bodySliders } };
 }
 function rigRebuildSoon() { clearTimeout(rigTimer); rigTimer = setTimeout(rigRebuild, 40); }
 async function rigRebuild() {
@@ -1621,7 +1636,7 @@ function buildAppearanceUI() {
 
     if (manifest.layers.some(l => l.slot === slot.id && l.tint === 'slot')) {
       const sw = document.createElement('div'); sw.className = 'sw'; box.appendChild(sw);
-      if (!slotColors[slot.id]) slotColors[slot.id] = { hair: '#4a2c17', eyebrow: '#4a2c17', facialhair: '#4a2c17', eyes: '#3b5bdb' }[slot.id] || '#ffffff';          // sensible starting colours instead of white
+      if (!slotColors[slot.id]) slotColors[slot.id] = { hair: '#4a2c17', eyebrow: '#4a2c17', facialhair: '#4a2c17', eyes: '#3b5bdb', mouth: LIP }[slot.id] || '#ffffff';          // sensible starting colours instead of white
       swatches(sw, HAIR_PRESETS, () => slotColors[slot.id], c => { slotColors[slot.id] = c; applyTints(); });
     }
   }
@@ -1680,6 +1695,7 @@ function buildBodyPresets() {
   }
   markPreset(Object.keys(bodySliders).length ? '' : 'norm');
 }
+window.__app = () => app;
 window.__rig = () => rigView;
 window.__wiz = { go: wizGo, slots: () => JSON.stringify(manifest.slots.filter(x => x.appearance).map(x => [x.id, x.items.map(i => i.id + '|' + i.name)])), pick: async (i) => { await applyBody(i); }, sliders: () => JSON.stringify(bodySliders), segs: () => JSON.stringify((manifest.segments || []).map(x => [x.type, !!x.symmetrical])) };
 const markPreset = id => document.querySelectorAll('#bodyPresets button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
