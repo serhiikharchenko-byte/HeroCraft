@@ -677,3 +677,21 @@ test('Timed events: sales discount shop prices only inside their window (charged
     assert.equal(r.data.me.balances.gems, b0 - 15, 'the discounted price is charged');
   } finally { clock.set(() => Date.now()); Object.assign(R, R0); }
 });
+
+test('Friends: invited only when brand-new, self/unknown inviter ignored; welcome bonus; inviter claims join + level milestones once', async () => {
+  const R = T.content.economy.rate, R0 = { ...R }; R.burst = 1000; const cfg = T.content.referral;
+  try {
+    await mkHero(4050);
+    const c = (await T.call(4051, 'POST', '/api/hero/create', HERO('guardian'), { 'X-Ref': '4050' })); assert.equal(c.ok, true, JSON.stringify(c));
+    assert.equal(c.data.balances.coins >= cfg.friend.coins, true, 'welcome bonus for the friend');
+    await T.call(4052, 'GET', '/api/me', null, { 'X-Ref': '4052' }); await T.call(4053, 'GET', '/api/me', null, { 'X-Ref': '999999' });       // self / unknown inviter
+    await T.call(4054, 'POST', '/api/hero/create', HERO('guardian')); await T.call(4054, 'GET', '/api/me', null, { 'X-Ref': '4050' });                 // an existing player cannot be invited later
+    const i0 = (await T.call(4050, 'GET', '/api/friends')).data; assert.equal(i0.total, 1); assert.equal(i0.friends[0].id, 4051); assert.ok(i0.code === 'ref_4050');
+    const s0 = i0.friends[0].steps; assert.equal(s0[0].ready, true, 'the hero was created: join bonus'); assert.equal(s0.slice(1).every(s => !s.ready), true);
+    const b0 = (await T.call(4050, 'GET', '/api/me')).data.balances; const r1 = await T.call(4050, 'POST', '/api/friends/claim'); assert.equal(r1.ok, true); assert.equal(r1.data.claimed, 1);
+    assert.equal(r1.data.me.balances.gems, (b0.gems || 0) + cfg.inviter.join.gems); assert.equal((await T.call(4050, 'POST', '/api/friends/claim')).data.claimed, 0, 'second claim pays nothing');
+    await T.db.tx(tx => tx.q('UPDATE players SET level=$1 WHERE id=4051', [cfg.inviter.milestones[0].lvl]));
+    const i1 = (await T.call(4050, 'GET', '/api/friends')).data; assert.equal(i1.friends[0].steps[1].ready, true); assert.equal(i1.pending.gems, cfg.inviter.milestones[0].gems);
+    assert.equal((await T.call(4050, 'POST', '/api/friends/claim')).data.claimed, 1);
+  } finally { Object.assign(R, R0); }
+});

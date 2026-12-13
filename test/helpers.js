@@ -10,8 +10,8 @@ async function boot() {
   const handler = createApp({ db, content, botToken: '', publicDir: __dirname });
   const server = http.createServer(handler); await new Promise(r => server.listen(0, r));
   const base = 'http://127.0.0.1:' + server.address().port;
-  async function call(user, method, path, body) {
-    const r = await fetch(base + path, { method, headers: { 'X-Dev-User': String(user), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  async function call(user, method, path, body, extra) {
+    const r = await fetch(base + path, { method, headers: { 'X-Dev-User': String(user), 'Content-Type': 'application/json', ...(extra || {}) }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json(); return { status: r.status, ...j };
   }
   return { content, db, call, close: async () => { server.close(); await db.close(); } };

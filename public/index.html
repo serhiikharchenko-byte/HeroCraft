@@ -577,6 +577,11 @@
   #evRow .ev i { font-style:normal; font-size:10px; line-height:1; } #evRow .ev b { font-weight:600; } #evRow .ev small { color:#ffd98a; font:600 8px var(--fnt); font-variant-numeric:tabular-nums; } #evRow .ev.boss { border-color:#ff8a5c88; background:linear-gradient(90deg,#4a1f1f99,var(--glass)); } #evRow .ev.sale { border-color:#7dffb088; background:linear-gradient(90deg,#1f4a3399,var(--glass)); } #evRow .ev.sale em { font-style:normal; color:#7dffb0; font-size:9px; }
   @keyframes evin { from { opacity:0; transform:translateY(-6px); } }
   .tile i.sale { position:absolute; top:3px; left:3px; font-style:normal; font-size:9px; padding:1px 5px; border-radius:7px; background:#2f9e44; color:#fff; } .tile em s { opacity:.55; margin-right:3px; font-size:.85em; }
+  .frw .card { max-width:420px; width:calc(100% - 24px); max-height:88vh; overflow:auto; text-align:left; } .frw h3 { text-align:center; margin:0 0 2px; } .frw .sub { text-align:center; }
+  .frw .lnk { display:flex; gap:6px; margin:10px 0 6px; } .frw .lnk input { flex:1; min-width:0; background:#0007; color:#fff; border:1px solid var(--hair); border-radius:8px; padding:0 8px; font-size:11px; height:34px; }
+  .frw .lnk button, .frw .row button { min-height:34px; padding:0 12px; white-space:nowrap; } .frw .rw { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; font-size:11px; color:var(--dim); } .frw .rw span { background:#ffffff0f; border-radius:8px; padding:3px 8px; } .frw .rw b { color:#ffd98a; }
+  .frw .fl { margin-top:8px; font-size:12px; } .frw .fl .f { padding:6px 8px; border-radius:9px; background:#ffffff0a; margin-bottom:4px; } .frw .fl .f > div { display:flex; justify-content:space-between; gap:8px; } .frw .fl .f b { color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .frw .st { display:flex; gap:4px; margin-top:4px; } .frw .st i { flex:1; font-style:normal; text-align:center; font-size:9px; padding:2px 0; border-radius:6px; background:#ffffff10; color:var(--dim); } .frw .st i.ready { background:#2f9e4466; color:#b8ffd0; } .frw .st i.done { background:#ffd98a22; color:#ffd98a; }
   .dgc { background:var(--glass); border:1px solid var(--hair); border-radius:8px; padding:12px; margin-bottom:8px; }
   .dgc h4 { margin:0 0 8px; font:700 11px var(--fnt); color:var(--mut); letter-spacing:.08em; text-transform:uppercase; }
   .dgs { display:flex; gap:4px; } .dgs i { flex:1; aspect-ratio:1; max-width:34px; border-radius:6px; border:1px solid var(--hair); background:#ffffff0a; display:flex; align-items:center; justify-content:center; font:700 11px var(--fnt); font-style:normal; color:var(--mut); }
@@ -901,7 +906,7 @@
     <div id="inv">
       <div class="inv-top"><button id="invClose">←</button><b>Персонаж</b><span class="pw">БМ <i id="invPow" style="font-style:normal">0</i></span></div>
       <div id="invWho" style="text-align:center;font-size:13px;opacity:.8;margin-top:-4px"></div>
-      <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg></button><button id="btnRune" class="hb" type="button" title="Руны" aria-label="Руны"><svg class="si" viewBox="0 0 24 24"><use href="#i-rune"/></svg></button><button id="btnBest" class="hb" type="button" title="Надеть лучшее" aria-label="Надеть лучшее"><svg class="si" viewBox="0 0 24 24"><use href="#i-best"/></svg></button></div>
+      <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg></button><button id="btnRune" class="hb" type="button" title="Руны" aria-label="Руны"><svg class="si" viewBox="0 0 24 24"><use href="#i-rune"/></svg></button><button id="btnTal" class="hb" type="button" title="Таланты" aria-label="Таланты"><svg class="si" viewBox="0 0 24 24"><use href="#i-star"/></svg></button><button id="btnBest" class="hb" type="button" title="Надеть лучшее" aria-label="Надеть лучшее"><svg class="si" viewBox="0 0 24 24"><use href="#i-best"/></svg></button></div>
       <div class="ped" aria-hidden="true"></div>
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
             <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
@@ -1013,12 +1018,12 @@ const authReady = new Promise(resolve => {
       try {
         const w = Telegram.WebApp; w.ready(); w.expand();
         if (w.initData && location.protocol !== 'file:') {
-          srvHeaders = { 'X-Init-Data': w.initData }; await srvLoad();
+          srvHeaders = { 'X-Init-Data': w.initData }; { const rf = (new URLSearchParams(location.search).get('ref') || '').replace(/\D/g, ''); if (rf) srvHeaders['X-Ref'] = rf; } await srvLoad();
         }
       } catch (e) { console.warn('telegram auth failed', e); }
       done();
     };
-    s.onerror = async () => { const du = new URLSearchParams(location.search).get('du'); if (du) { srvHeaders = { 'X-Dev-User': du }; await srvLoad(); } done(); };
+    s.onerror = async () => { const du = new URLSearchParams(location.search).get('du'); if (du) { srvHeaders = { 'X-Dev-User': du }; { const rf = (new URLSearchParams(location.search).get('ref') || '').replace(/\D/g, ''); if (rf) srvHeaders['X-Ref'] = rf; } await srvLoad(); } done(); };
     document.head.appendChild(s);
     setTimeout(done, 6000);
   } catch (e) { done(); }
@@ -1226,6 +1231,7 @@ function layout() {
     const k = Math.min(w * 0.5 / fw, h * 0.375 / fh);
     const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
     viewFull = { sc: k, x: w / 2 - px * k, y: h * 0.44 - py * k };
+    if (rigView && !rigView.destroyed && rigView.root._p) { const r = rigView.root; r.position.set(r._p[0], r._p[1]); r.scale.set(r._b[0], r._b[1]); r._s0 = [r._b[0], r._b[1]]; ground.scale.set(1); ground.position.set(0, 0); } if (gridG && !gridG.destroyed) gridG.visible = false;          // the home board had moved / scaled him: back to the centre of the podium
   }
   if (document.body.dataset.mode === 'create' && rigView && !rigView.destroyed && !document.body.classList.contains('battle')) {      // character creator: fit the whole figure (weapon included) into the stage, never cropped
     try {
@@ -1569,7 +1575,7 @@ setInterval(saveDraft, 2500); addEventListener('pagehide', saveDraft); document.
 
 
 // ------------------------------------------------------------------ главный экран
-const HOME = { icons: ['gift', 'cart', 'anvil', 'cup', 'star', 'target', 'star', 'replay', 'scroll'], menu: [[tr('Магазин'), 'shop'], [tr('Рынок'), 'market'], [tr('Кузнец'), 'forge'], [tr('Достижения'), 'ach'], [tr('Таланты'), 'talents'], [tr('Босс'), 'wb'], [tr('АТП'), 'atp'], [tr('Бои'), 'log'], [tr('О игре'), 'about']] };
+const HOME = { icons: ['gift', 'cart', 'anvil', 'cup', 'user', 'target', 'star', 'replay', 'scroll'], menu: [[tr('Магазин'), 'shop'], [tr('Рынок'), 'market'], [tr('Кузнец'), 'forge'], [tr('Достижения'), 'ach'], [tr('Друзья'), 'friends'], [tr('Босс'), 'wb'], [tr('АТП'), 'atp'], [tr('Бои'), 'log'], [tr('О игре'), 'about']] };
 const afkSec = () => Math.min(srv.collect.capSec, srv.collect.sec + Math.max(0, (Date.now() - (srv.__t || Date.now())) / 1000));
 const accrued = () => Math.floor(afkSec() * srv.collect.perSec);
 const fmtDur = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
@@ -1709,7 +1715,7 @@ function renderHud() {
   maybeWelcome(); loadGoal();
 }
 setInterval(() => { if (document.body.classList.contains('home')) renderHud(); }, 500);
-$('sideMenu').innerHTML = ''; const smList = document.createElement('div'); smList.className = 'smList'; const smTog = document.createElement('button'); smTog.type = 'button'; smTog.className = 'smTog'; smTog.setAttribute('aria-label', tr('Меню')); const smIc = o => '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + (o ? 'x' : 'menu') + '"/></svg></span><em>' + tr('Меню') + '</em>'; smTog.innerHTML = smIc(false); smTog.onclick = e => { e.stopPropagation(); const o = $('sideMenu').classList.toggle('open'); smTog.innerHTML = smIc(o); }; $('sideMenu').appendChild(smTog); $('sideMenu').appendChild(smList); document.addEventListener('click', e => { if (!e.target.closest('#sideMenu') && $('sideMenu').classList.contains('open')) { $('sideMenu').classList.remove('open'); smTog.innerHTML = smIc(false); } }); HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.dataset.n = name; b.onclick = () => name === 'wb' ? openWorldBoss() : name === 'log' ? openHist() : name === 'dungeons' ? openDungeon() : name === 'chat' ? openChat() : (name === 'shop' || name === 'market' || name === 'forge' || name === 'ach' || name === 'talents' || name === 'about') ? openSvc(name) : toast(txt + tr(' — скоро')); b.style.setProperty('--d', (i * 45) + 'ms'); smList.appendChild(b); });
+$('sideMenu').innerHTML = ''; const smList = document.createElement('div'); smList.className = 'smList'; const smTog = document.createElement('button'); smTog.type = 'button'; smTog.className = 'smTog'; smTog.setAttribute('aria-label', tr('Меню')); const smIc = o => '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + (o ? 'x' : 'menu') + '"/></svg></span><em>' + tr('Меню') + '</em>'; smTog.innerHTML = smIc(false); smTog.onclick = e => { e.stopPropagation(); const o = $('sideMenu').classList.toggle('open'); smTog.innerHTML = smIc(o); }; $('sideMenu').appendChild(smTog); $('sideMenu').appendChild(smList); document.addEventListener('click', e => { if (!e.target.closest('#sideMenu') && $('sideMenu').classList.contains('open')) { $('sideMenu').classList.remove('open'); smTog.innerHTML = smIc(false); } }); HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.dataset.n = name; b.onclick = () => name === 'friends' ? openFriends() : name === 'wb' ? openWorldBoss() : name === 'log' ? openHist() : name === 'dungeons' ? openDungeon() : name === 'chat' ? openChat() : (name === 'shop' || name === 'market' || name === 'forge' || name === 'ach' || name === 'talents' || name === 'about') ? openSvc(name) : toast(txt + tr(' — скоро')); b.style.setProperty('--d', (i * 45) + 'ms'); smList.appendChild(b); });
 // ------------------------------------------------------------------ profile: language, sound, battle speed, support
 function openProfile() {
   if (battleOn || document.body.classList.contains('battle') || !srv) return; closeScreens(); document.body.classList.add('profile'); renderProfile();
@@ -2173,7 +2179,7 @@ function renderInv() {
       srv = r.data; srv.__t = Date.now(); renderInv(); renderHud(); showRunes();
     };
   }
-  $('btnRune').onclick = showRunes;
+  $('btnRune').onclick = showRunes; $('btnTal').onclick = () => { closeInv(); openSvc('talents'); };
   $('btnBest').onclick = async () => {
     const sc = i => { const s = i.eff || i.stats; return (s.attack || 0) + (s.defense || 0) + (s.speed || 0) + (s.crit || 0) + (s.dodge || 0) + (s.hp || 0) / 10; };
     const used = new Set(), plan = [];
@@ -3031,6 +3037,26 @@ async function evTick() {
   for (const b of box.children) b.querySelector('small').textContent = evLeft(+b.dataset.end - (Date.now() + evSkew));
 }
 setInterval(evTick, 1000);
+
+// ---- Друзья: ссылка-приглашение, список друзей, награды за друга (приход + уровни); начисляет сервер
+async function openFriends(I) {
+  if (!I) { const r = await api('GET', '/api/friends'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } I = r.data; }
+  const old = document.querySelector('.frw'); if (old) old.remove();
+  const w = document.createElement('div'), bd = o => Object.entries(o).filter(([k]) => ({ coins: 1, gems: 1, potion: 1, exp: 1 })[k]).map(([k, v]) => '+' + v + ' ' + ({ coins: '🪙', gems: '💎', potion: '🧪', exp: '⭐' })[k]).join(' '), link = I.link || '';
+  w.className = 'afkw frw';
+  const rewards = '<div class="rw"><span>' + tr('Друг получает: ') + '<b>' + bd(I.welcome) + '</b></span><span>' + tr('Вы за друга: ') + '<b>' + bd(I.join) + '</b></span>' + I.milestones.map(m => '<span>' + tr('Друг ') + m.lvl + tr(' ур. → ') + '<b>' + bd(m) + '</b></span>').join('') + '</div>';
+  const list = I.friends.map(f => '<div class="f"><div><b>' + esc(f.name) + '</b><span>' + tr('Ур. ') + f.level + '</span></div><div class="st">' + f.steps.map(s => '<i class="' + (s.claimed ? 'done' : s.ready ? 'ready' : '') + '">' + (s.claimed ? '✓ ' : '') + (s.join ? tr('вход') : s.lvl + tr(' ур.')) + '</i>').join('') + '</div></div>').join('') || '<div class="sub" style="margin:10px 0">' + tr('Пока никто не пришёл. Отправьте ссылку другу!') + '</div>';
+  const pend = bd(I.pending);
+  w.innerHTML = '<div class="card"><h3>👥 ' + tr('Друзья') + '</h3><div class="sub">' + tr('Приглашено: ') + I.total + '</div>' + rewards
+    + (link ? '<div class="lnk"><input readonly value="' + esc(link) + '" id="frLink"><button id="frCopy">' + tr('Копировать') + '</button></div>' : '<div class="sub" style="margin:8px 0">' + tr('Ссылка появится, когда бот будет подключён') + '</div>')
+    + (pend ? '<div class="sub" style="margin:8px 0 0;color:#9dffc0">' + tr('К получению: ') + pend + '</div>' : '') + '<div class="fl">' + list + '</div><div class="row" style="margin-top:10px">' + (pend ? '<button class="primary" id="frClaim">' + tr('Забрать') + '</button>' : '') + (link ? '<button class="primary" id="frShare">' + tr('Пригласить') + '</button>' : '') + '<button id="frNo">' + tr('Закрыть') + '</button></div></div>';
+  document.body.appendChild(w); $('frNo').onclick = () => w.remove();
+  if (link) {
+    $('frCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast(tr('Ссылка скопирована')); } catch (e) { const i = $('frLink'); i.select(); document.execCommand && document.execCommand('copy'); toast(tr('Ссылка скопирована')); } };
+    $('frShare').onclick = () => { const u = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(tr('Играй со мной в Hero Craft!')); try { if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openTelegramLink) Telegram.WebApp.openTelegramLink(u); else window.open(u, '_blank'); } catch (e) { } };
+  }
+  if ($('frClaim')) $('frClaim').onclick = async () => { const x = await api('POST', '/api/friends/claim'); if (!x.ok) { toast(x.message || tr('Ошибка')); return; } await srvRefresh(); renderHud(); Sfx.win && Sfx.win(); toast(tr('Награда: ') + bd(x.data.paid)); openFriends(x.data.info); };
+}
 let wbMode = false, wbTimer = 0;
 const wbDur = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h > 0 ? h + tr(' ч ') + m + tr(' мин') : m + tr(' мин ') + (s % 60) + tr(' с'); };
 const WB_STAT = { attack: ['sword', tr('Атака')], defense: ['shield', tr('Защита')], hp: ['heart', tr('Здоровье')] };
@@ -3290,7 +3316,7 @@ $('btAgain').onclick = () => wbMode ? wbFight() : dgMode ? dgAgain() : replayId 
 $('btSpeed').textContent = '×' + battleSpeed;
 $('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
 $('btnBattle').onclick = enterBattle;
-window.__battle = { lineup: async (names, mirror) => {            // debug: every creature of the list standing in a grid next to a hero (size / anchor check)
+window.__battle = { lay: () => layout(), rv: () => ({ x: rigView.root.x, y: rigView.root.y, p: rigView.root._p, b: rigView.root._b, sx: rigView.root.scale.x, wx: world.x, wsc: world.scale.x, piv: manifest.pivot, vf: viewFull, gx: ground.x, gy: ground.y }), lineup: async (names, mirror) => {            // debug: every creature of the list standing in a grid next to a hero (size / anchor check)
     battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true; document.body.classList.add('battle', 'arena'); for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
     const hero = newFighter(srv.hero, false, 'hero'), row = names.map(n => newFighter({ beast: n }, !!mirror, n)); await Promise.all([hero.init(), ...row.map(f => f.init())]);
     fighters = [hero, ...row]; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx, ...fighters.flatMap(f => [f.shadow, f.root])); layoutBattle();
@@ -3409,8 +3435,9 @@ async function buildGoblin() {
 const GRID_C = FIELD.C, GRID_R = FIELD.R;
 const HERO_CELL = [0, 1];                                // the hero's own cell: second row, first column
 const heroUnit = () => { const r = rigView.root; return rigView.height * Math.abs(r._b ? r._b[1] : r.scale.y); };      // the hero's height at his base scale (before the row perspective)
-function heroPlace() {                                    // the hero stands in the centre of his cell, scaled like everything in that row
-  const r = rigView.root, hp = cellPos(HERO_CELL[0], HERO_CELL[1]), k = depthK(HERO_CELL[1] / 2); if (!r._b) r._b = [r.scale.x, r.scale.y];
+function heroPlace() {
+  if (!homeOn()) return;                                    // the hero stands in the centre of his cell, scaled like everything in that row
+  const r = rigView.root, hp = cellPos(HERO_CELL[0], HERO_CELL[1]), k = depthK(HERO_CELL[1] / 2); if (!r._b) r._b = [r.scale.x, r.scale.y]; if (!r._p) r._p = [r.x, r.y];
   r.position.set(hp.x, hp.y); r.scale.set(r._b[0] * k, r._b[1] * k); r.zIndex = hp.y + 0.5; r._s0 = [r._b[0], r._b[1]]; ground.scale.set(1); ground.position.set(hp.x - manifest.pivot.x, hp.y - manifest.pivot.y);
 }
 let grid = null, heroBusy = false, gridG = null, gridHi = { path: [], cur: null, foe: null };
@@ -3514,7 +3541,8 @@ function dropLoot(f) {                                   // a coin pops out of t
 }
 // a short eased slide of a display object along x (used for the hero's charge and retreat)
 function slideX(o, to, ms, toY, toK, lin) {                          // toY: the hero steps a little towards the camera while running, so he passes IN FRONT of the other shooter
-  return new Promise(res => { const from = o.x, fromY = o.y, t0 = performance.now(); if (o._s0 === undefined) o._s0 = [o.scale.x, o.scale.y]; const fromK = o.scale.y / o._s0[1]; const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = lin ? p : p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (toY !== undefined) o.y = fromY + (toY - fromY) * e; if (toK !== undefined || (toY !== undefined && o === rigView.root)) { const kk = toK === undefined ? 1 - FIELD.depth * (manifest.pivot.y - o.y) / (2 * grid.ry) : fromK + (toK - fromK) * e; o.scale.set(o._s0[0] * kk, o._s0[1] * kk); } if (o === rigView.root) { const gk = o.scale.y / o._s0[1]; o.zIndex = o.y + 0.5; ground.scale.set(1); ground.position.set(o.x - manifest.pivot.x, o.y - manifest.pivot.y); } if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
+  return new Promise(res => { const from = o.x, fromY = o.y, t0 = performance.now(); if (o._s0 === undefined) o._s0 = [o.scale.x, o.scale.y]; const fromK = o.scale.y / o._s0[1]; const tk = () => { if (o === rigView.root && !homeOn()) { app.ticker.remove(tk); res(); return; }          // the character screen / a battle took the stage: stop moving the hero
+    const p = Math.min(1, (performance.now() - t0) / ms), e = lin ? p : p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (toY !== undefined) o.y = fromY + (toY - fromY) * e; if (toK !== undefined || (toY !== undefined && o === rigView.root)) { const kk = toK === undefined ? 1 - FIELD.depth * (manifest.pivot.y - o.y) / (2 * grid.ry) : fromK + (toK - fromK) * e; o.scale.set(o._s0[0] * kk, o._s0[1] * kk); } if (o === rigView.root) { const gk = o.scale.y / o._s0[1]; o.zIndex = o.y + 0.5; ground.scale.set(1); ground.position.set(o.x - manifest.pivot.x, o.y - manifest.pivot.y); } if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
 }
 function fireShot(kind, from, to, ms) {                // a drawn arrow on a small arc, or a fast tracer with a muzzle flash
   return new Promise(res => {

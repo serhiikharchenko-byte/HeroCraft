@@ -29,6 +29,7 @@ async function create(tx, content, pid, input, allowed, now) {
   const sl = normalizeSliders(content, input.sliders, 'player'); if (Object.keys(sl).length) hero.sliders = sl;
   await nick.claim(tx, pid, nickName);
   await tx.q('UPDATE players SET hero=$1, cls=$2, hero_created=true WHERE id=$3', [JSON.stringify(hero), input.cls, pid]);
+  await require('./friends').welcome(tx, content, pid, now);
   const c = content.classes[input.cls];
   const starter = [{ t: c.mainhand === 'two' ? 'warhammer_ng' : 'sword_ng', slot: 'mainhand' }];     // weapons by class + plain clothes, so a new hero is not bare
   if (c.offhand === 'one') starter.push({ t: 'sword_ng', slot: 'offhand' }); if (c.offhand === 'shield') starter.push({ t: 'shield_ng', slot: 'offhand' });

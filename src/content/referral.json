@@ -1,0 +1,13 @@
+{
+ "_doc": "Friends / referral rewards. A friend counts once he has created a hero. `friend`: the welcome bonus the new player gets; `inviter.join`: paid to the inviter for the friend's hero; `inviter.milestones`: paid when the friend reaches `lvl` (each once per friend). Bundles use the usual currencies (coins, gems, tokens, potion, rage, ward) and exp.",
+ "friend": { "coins": 1000, "potion": 2 },
+ "inviter": {
+  "join": { "coins": 500, "gems": 10 },
+  "milestones": [
+   { "lvl": 5, "gems": 10 },
+   { "lvl": 10, "gems": 20, "coins": 2000 },
+   { "lvl": 20, "gems": 40, "coins": 5000 }
+  ]
+ },
+ "list": 50
+}
