@@ -2461,9 +2461,9 @@ function drawArena() {
   let n = 0; for (const [c, st] of path) { let t = arenaT[n]; if (!t || t.destroyed) { t = arenaT[n] = new PIXI.Text('', { fontFamily: 'Russo One, sans-serif', fontSize: 15, fill: 0xffe28a, stroke: 0x0b3d36, strokeThickness: 3, align: 'center' }); t.anchor.set(0.5); t.zIndex = -1e6 + 1; }
     if (t.parent !== bworld) bworld.addChild(t); t.text = String(st); t.visible = true; t.scale.set(Math.max(0.5, hw / 31)); t.position.set(arenaX(c), gy + hh * 0.28); n++; }
 }
-function tileShadow(f) {                 // the shadow is a rhombus lying on the cell, drawn exactly like the home screen's (two nested rhombi, 0.3 x 0.075 of the figure's height); a long beast gets its footprint from its body length
-  const k = Math.abs(f.sy || 1), gh = f.rh && f.rh.height ? f.rh.height * k : 100, rw = f.B ? 0.42 * f.B.w * Math.abs(f.sx || 1) : gh * 0.3, rh = f.B ? rw * 0.25 : gh * 0.075;
-  f.shadow.clear(); for (const [m, al] of [[1, .3], [.6, .22]]) f.shadow.beginFill(0x000000, al).moveTo(0, -rh * m).lineTo(rw * m, 0).lineTo(0, rh * m).lineTo(-rw * m, 0).closePath().endFill();
+function tileShadow(f) {                 // the shadow is the cell itself: a dark hexagon of the cell's shape lying under the figure (a smaller one inside it for depth)
+  const hw = arenaGeo.cw * 0.5, hh = arenaGeo.ry / 0.75 * 0.5; f.shadow.clear();
+  for (const [m, al] of [[0.9, .3], [0.55, .22]]) { const w = hw * m, h = hh * m; f.shadow.beginFill(0x000000, al).moveTo(0, -h).lineTo(w, -h / 2).lineTo(w, h / 2).lineTo(0, h).lineTo(-w, h / 2).lineTo(-w, -h / 2).closePath().endFill(); }
 }
 function layoutBattle() {
   document.body.classList.toggle('arena', !corridor && !dgWorld);
