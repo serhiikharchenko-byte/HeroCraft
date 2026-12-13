@@ -370,7 +370,7 @@
   .ped { position:absolute; left:50%; transform:translate(-50%,-46%); pointer-events:none; z-index:0 !important; border-radius:50%; }
   .ped::before, .ped::after { content:''; position:absolute; inset:2px 8%; border-radius:50%; border:1px solid rgba(255,214,130,.55); animation:ring 3.2s ease-in-out infinite; } .ped::after { border-color:rgba(255,214,130,.35); animation-delay:1.6s; }
   @keyframes ring { 0%,100% { opacity:.35; transform:scale(.97); } 50% { opacity:1; transform:scale(1.03); } }
-  body:not(.inv) .ped { display:none; }
+  .ped { display:none !important; }          /* the pedestal is drawn in the scene now (drawSanctum) */
   .eq.hi, .it.hi { animation-name:pop, glowPulse; animation-duration:.45s, 2.8s; animation-delay:0s, .6s; animation-iteration-count:1, infinite; animation-timing-function:ease, ease-in-out; animation-fill-mode:both, none; }
   .it.hi { animation-name:inUp, glowPulse; animation-duration:.35s, 2.8s; animation-delay:calc(.18s + var(--i,0) * 28ms), .8s; }
   @keyframes glowPulse { 0%,100% { box-shadow:inset 0 0 0 1px #0009, 0 0 10px -3px var(--gb), 0 3px 8px #0007; } 50% { box-shadow:inset 0 0 0 1px #0009, 0 0 20px -1px var(--gb), 0 3px 8px #0007; } }
@@ -1359,7 +1359,7 @@ function layout() {
   if (document.body.classList.contains('inv')) {            // экран персонажа: герой по центру между колонками слотов
     const k = Math.min(w * 0.5 / fw, h * 0.375 / fh);
     const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
-    viewFull = { sc: k, x: w / 2 - px * k, y: h * 0.44 - py * k };
+    viewFull = { sc: k, x: w / 2 - px * k, y: h * INV_FEET - py * k };
     if (rigView && !rigView.destroyed && rigView.root._p) { const r = rigView.root; r.position.set(r._p[0], r._p[1]); r.scale.set(r._b[0], r._b[1]); r._s0 = [r._b[0], r._b[1]]; ground.scale.set(1); ground.position.set(0, 0); } if (gridG && !gridG.destroyed) gridG.visible = false;          // the home board had moved / scaled him: back to the centre of the podium
   }
   if (document.body.dataset.mode === 'create' && rigView && !rigView.destroyed && !document.body.classList.contains('battle')) {      // character creator: fit the whole figure (weapon included) into the stage, never cropped
@@ -3019,6 +3019,7 @@ function drawCorridor(g, w, h, P, gw, kw) {
     g.beginFill(0x000000, .1).drawEllipse(x, Math.min(h * 0.97, y), rw, h * 0.008).endFill();
   }
 }
+const INV_FEET = 0.465;                                   // the hero's feet on the character screen (share of the stage height)
 const SCENES = ['castle', 'forest', 'dusk']; let sceneIdx = 0;          // night backdrops of the hero screen (built from CC0 Kenney layers); one is picked at random each time the screen opens
 function drawSanctum(g, w, h) {                           // экран персонажа: ночная сцена за героем и постамент
   g.clear();
@@ -3026,14 +3027,26 @@ function drawSanctum(g, w, h) {                           // экран перс
   const tx = PIXI.Texture.from('assets/bg/scene_' + SCENES[sceneIdx] + '.jpg'); g._scene.texture = tx;
   const fit = () => { const k = Math.max(w / tx.width, h / tx.height); g._scene.scale.set(k); g._scene.position.set((w - tx.width * k) / 2, 0); };
   if (tx.baseTexture.valid) fit(); else tx.baseTexture.once('loaded', fit);
-  const cx = w / 2, fy = h * 0.44;
-  g.beginFill(0x000000, .35).drawEllipse(cx, fy + 4, w * 0.30, h * 0.036).endFill();
-  g.beginFill(0x1a2036, .85).drawEllipse(cx, fy, w * 0.27, h * 0.03).endFill();
-  g.lineStyle(1.5, 0xf2b84b, .5).drawEllipse(cx, fy, w * 0.27, h * 0.03).lineStyle(1, 0xf2b84b, .25).drawEllipse(cx, fy, w * 0.2, h * 0.021).lineStyle(0);
+  const P = g._ped || (g._ped = g.addChild(new PIXI.Graphics())); P.clear(); P.visible = true;               // drawn above the scene sprite (a parent's own geometry renders under its children)
+  const cx = w / 2, fy = h * INV_FEET, rx = w * 0.25, ry = h * 0.027, th = Math.max(9, h * 0.016);
+  for (let i = 0; i < 6; i++) P.beginFill(0xf2b84b, 0.018).drawEllipse(cx, fy + th * 0.6, rx * (1.5 - i * 0.07), ry * (2.1 - i * 0.12)).endFill();          // warm glow on the floor
+  P.beginFill(0x000000, .45).drawEllipse(cx, fy + th + 3, rx * 1.04, ry * 1.12).endFill();                                                        // contact shadow
+  P.beginFill(0x10141f).drawEllipse(cx, fy + th, rx, ry).endFill();                                                                              // plinth: bottom edge, stone side, top face
+  P.beginFill(0x1b2135).drawRect(cx - rx, fy, rx * 2, th).endFill();
+  P.beginFill(0x262e4a, .8).drawRect(cx - rx * 0.62, fy, rx * 0.5, th).endFill();
+  P.beginFill(0x0c0f18, .55).drawRect(cx + rx * 0.55, fy, rx * 0.45, th).endFill();
+  P.lineStyle(1.2, 0xf2b84b, .35).moveTo(cx - rx, fy).lineTo(cx - rx, fy + th).moveTo(cx + rx, fy).lineTo(cx + rx, fy + th).drawEllipse(cx, fy + th, rx, ry).lineStyle(0);
+  P.beginFill(0x2c3552).drawEllipse(cx, fy, rx, ry).endFill();
+  P.lineStyle(2, 0xf2b84b, .8).drawEllipse(cx, fy, rx, ry).lineStyle(0);                                                                         // gilded rim
+  P.beginFill(0x151a2b).drawEllipse(cx, fy, rx * 0.86, ry * 0.84).endFill();
+  P.beginFill(0x1d2540, .9).drawEllipse(cx, fy, rx * 0.62, ry * 0.6).endFill();
+  P.lineStyle(1, 0xf2b84b, .5).drawEllipse(cx, fy, rx * 0.74, ry * 0.72).lineStyle(1, 0xf2b84b, .3).drawEllipse(cx, fy, rx * 0.5, ry * 0.48).lineStyle(0);
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a); P.lineStyle(i % 6 === 0 ? 2 : 1, 0xf2b84b, i % 6 === 0 ? .8 : .4).moveTo(cx + c * rx * 0.74, fy + sn * ry * 0.72).lineTo(cx + c * rx * 0.84, fy + sn * ry * 0.82); }   // rune ticks
+  P.lineStyle(0);
 }
 function drawTown(g, w, h) {                             // главный экран / создание: городская площадь на закате
   if (document.body.classList.contains('inv')) { if (g._scene) g._scene.visible = true; return drawSanctum(g, w, h); }
-  if (g._scene) g._scene.visible = false;
+  if (g._scene) g._scene.visible = false; if (g._ped) g._ped.visible = false;
   const hor = h * 0.5;                                     // the floor starts well above the characters' feet (they stand ON it, not on its far edge)
   g.clear();
   skyStrips(g, w, 0, hor, [0x5aa3d8, 0xa7d0ea, 0xf6dba8]);
