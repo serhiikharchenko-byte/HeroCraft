@@ -603,3 +603,22 @@ test('Creatures have their own character: bats are fast and brittle, trolls slow
   assert.ok(bat.stats.speed > shep.stats.speed && bat.stats.hp < shep.stats.hp && bat.stats.dodge > shep.stats.dodge);
   assert.ok(troll.stats.speed < aco.stats.speed && troll.stats.hp > aco.stats.hp * 2);
 });
+
+test('Sweep: 2 free tries a day pay 2 h of AFK income at once, the 3rd-5th cost gems, then the limit; the day resets; collect is untouched', async () => {
+  await mkHero(4020); const economy = require('../src/economy'), t0 = Date.now(), sw = T.content.economy.sweep;
+  const fund = n => T.db.tx(tx => economy.credit(tx, 4020, 'gems', n, 'test', 'fund', 'g' + Math.random(), 1));
+  try {
+    clock.set(() => t0);
+    const i0 = (await T.call(4020, 'GET', '/api/sweep')).data; assert.equal(i0.freeLeft, 2); assert.equal(i0.left, 5); assert.equal(i0.price, 0); assert.ok(i0.preview.coins > 0);
+    const me0 = (await T.call(4020, 'GET', '/api/me')).data;
+    const r1 = await T.call(4020, 'POST', '/api/sweep'); assert.equal(r1.ok, true, JSON.stringify(r1)); assert.equal(r1.data.sec, sw.sec); assert.equal(r1.data.amount, i0.preview.coins); assert.equal(r1.data.paid, 0);
+    assert.equal(r1.data.me.balances.coins, (me0.balances.coins || 0) + r1.data.amount);
+    const r2 = await T.call(4020, 'POST', '/api/sweep'); assert.equal(r2.ok, true); assert.equal(r2.data.info.freeLeft, 0); assert.equal(r2.data.info.price, sw.gems[0]);
+    assert.equal((await T.call(4020, 'POST', '/api/sweep')).error, 'insufficient_funds', 'the 3rd try costs gems');
+    await fund(1000); let gems = 1000;
+    for (const price of sw.gems) { const r = await T.call(4020, 'POST', '/api/sweep'); assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(r.data.paid, price); gems -= price; assert.equal(r.data.me.balances.gems, gems); }
+    assert.equal((await T.call(4020, 'POST', '/api/sweep')).error, 'limit', 'five a day, no more');
+    clock.set(() => t0 + 86400000); const i1 = (await T.call(4020, 'GET', '/api/sweep')).data; assert.equal(i1.left, 5, 'a new day, new tries');
+    const c = await T.call(4020, 'POST', '/api/collect'); assert.equal(c.ok, true);            // the ordinary collect still works and is unrelated
+  } finally { clock.set(() => Date.now()); }
+});

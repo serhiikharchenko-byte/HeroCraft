@@ -10,7 +10,7 @@ const shop = require('./shop');
 const forge = require('./forge');
 const talents = require('./talents');
 const perks = require('./perks');
-const afk = require('./afk');
+const afk = require('./afk'), sweep = require('./sweep');
 const ach = require('./achievements');
 const me = require('./me');
 const hero = require('./hero');
@@ -54,13 +54,10 @@ function createApi({ db, content, allowedAppearance, botToken }) {
       const p = await players.lock(tx, c.pid), a = afk.accrued(content, p, await afk.beaten(tx, c.pid), c.now);
       if (a.sec < a.minSec || (a.coins <= 0 && a.exp <= 0)) return { amount: 0, exp: 0, parts: 0 };
       await tx.q('UPDATE players SET collect_at=$1 WHERE id=$2', [c.now, c.pid]);
-      if (a.coins > 0) await economy.credit(tx, c.pid, 'coins', a.coins, 'collect', 'collect', c.pid + ':' + c.now, c.now);
-      let level = null; if (a.exp > 0) { level = await players.addExp(tx, content, c.pid, a.exp); await combat.refreshPower(tx, content, c.pid); }
-      const parts = afk.rollParts(a); if (parts > 0) await economy.credit(tx, c.pid, 'paintparts', parts, 'collect_paint', 'collect', c.pid + ':' + c.now, c.now);
-      const dr = afk.rollDrops(content, a, await afk.beaten(tx, c.pid)); if (dr.scrolls > 0) await economy.credit(tx, c.pid, 'scrolls', dr.scrolls, 'collect_scroll', 'collect', c.pid + ':' + c.now, c.now);
-      for (const [g, n] of Object.entries(dr.pieces)) await economy.credit(tx, c.pid, 'piece_' + g, n, 'collect_pieces', 'collect', c.pid + ':' + c.now, c.now);
-      return { amount: a.coins, exp: a.exp, parts, scrolls: dr.scrolls, pieces: dr.pieces, level, sec: Math.round(a.sec) };
+      return afk.pay(tx, content, c.pid, a, 'collect:' + c.pid + ':' + c.now, c.now);
     },
+    'GET /api/sweep': (tx, c) => sweep.info(tx, content, c.pid, c.now),
+    'POST /api/sweep': async (tx, c) => { const r = await sweep.run(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'GET /api/bosses': (tx, c) => me.bossList(tx, content, c.pid),
     'POST /api/battle/pve': (tx, c) => combat.pve(tx, content, c.pid, str(c.body.bossId, 'bossId'), c.now),
     'GET /api/dungeon': (tx, c) => dungeon.info(tx, content, c.pid),

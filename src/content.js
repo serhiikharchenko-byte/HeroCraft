@@ -70,6 +70,7 @@ function load(dir = path.join(__dirname, 'content')) {
     const cur = Object.keys(o.price || {}); if (cur.length !== 1 || !(o.price[cur[0]] > 0)) throw new Error(`shop ${o.id}: price must be one positive currency`);
     for (const it of (o.pack && o.pack.items) || []) { live(it.grades); if (!Object.keys(it.grades).length) throw new Error(`shop ${o.id}: no active grades`); for (const g of Object.keys(it.grades)) if (!grades[g]) throw new Error(`shop ${o.id}: unknown grade ${g}`); }
   }
+  { const sw = economy.sweep; if (!sw || !(sw.sec > 0) || !(sw.free >= 0) || !Array.isArray(sw.gems) || sw.gems.some(g => !(g > 0))) throw new Error('economy.sweep invalid'); }
   const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perksJson, talents, stages, achievements, body, dungeon, forge, shop])).digest('hex').slice(0, 10);
   const talentNodes = {}; for (const [bid, b] of Object.entries(talents.branches)) for (const [id, n] of Object.entries(b.nodes)) { talentNodes[id] = { ...n, branch: bid, id }; if (n.tier < 1 || n.tier > talents.gates.length || !(n.max >= 1)) throw new Error('talent ' + id + ': bad tier/max'); for (const x of n.excl || []) if (!b.nodes[x]) throw new Error('talent ' + id + ': unknown excl ' + x); }
   return { talents, talentNodes, perkSchools, bonusPool: pool, dungeon, forge, shop, body, economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,

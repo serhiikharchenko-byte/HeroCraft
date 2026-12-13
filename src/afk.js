@@ -8,11 +8,11 @@ function rate(content, p, bosses, now) {
   const capSec = c.capSec * (players.isPremium(p, now) ? c.premiumCapMult : 1);
   return { coinsPerSec, expPerSec, capSec };
 }
-function accrued(content, p, bosses, now) {
+function accrued(content, p, bosses, now, fixedSec) {          // fixedSec: a sweep pays this many seconds at once, whatever the collect timer says
   const r = rate(content, p, bosses, now), c = content.economy.collect;
-  const sec = Math.max(0, Math.min(r.capSec, (now - Number(p.collect_at)) / 1000));
+  const sec = fixedSec !== undefined ? fixedSec : Math.max(0, Math.min(r.capSec, (now - Number(p.collect_at)) / 1000));
   const pc = content.economy.paint, partsPerSec = pc.partsPerSec + pc.partsPerBoss * bosses;
-  return { ...r, partsPerSec, sec, away: Math.max(0, (now - Number(p.collect_at)) / 1000), coins: Math.floor(sec * r.coinsPerSec), exp: Math.floor(sec * r.expPerSec), minSec: c.minSec };
+  return { ...r, partsPerSec, sec, away: fixedSec !== undefined ? 0 : Math.max(0, (now - Number(p.collect_at)) / 1000), coins: Math.floor(sec * r.coinsPerSec), exp: Math.floor(sec * r.expPerSec), minSec: c.minSec };
 }
 // rare paint parts: the expected amount of the elapsed time, the fraction is rolled
 const rollParts = (a) => { const x = a.sec * a.partsPerSec, n = Math.floor(x); return n + (Math.random() < x - n ? 1 : 0); };
@@ -22,4 +22,14 @@ function rollDrops(content, a, bosses) {                       // crafting piece
   for (const g of content.order) { const n = F.pieces[g] ? roll(a.sec * F.pieces[g]) : 0; if (n > 0) out.pieces[g] = n; }
   return out;
 }
-module.exports = { beaten, rate, accrued, rollParts, rollDrops };
+// pays an accrual out (coins, XP, paint parts, scrolls, pieces); `tag` keeps every payout's ledger keys unique. Shared by the normal collect and the sweep
+async function pay(tx, content, pid, a, tag, now) {
+  const economy = require('./economy'), combat = require('./combat'), reason = tag.split(':')[0];
+  if (a.coins > 0) await economy.credit(tx, pid, 'coins', a.coins, reason, reason, tag, now);
+  let level = null; if (a.exp > 0) { level = await players.addExp(tx, content, pid, a.exp); await combat.refreshPower(tx, content, pid); }
+  const parts = rollParts(a); if (parts > 0) await economy.credit(tx, pid, 'paintparts', parts, reason + '_paint', reason, tag, now);
+  const dr = rollDrops(content, a, await beaten(tx, pid)); if (dr.scrolls > 0) await economy.credit(tx, pid, 'scrolls', dr.scrolls, reason + '_scroll', reason, tag, now);
+  for (const [g, n] of Object.entries(dr.pieces)) await economy.credit(tx, pid, 'piece_' + g, n, reason + '_pieces', reason, tag, now);
+  return { amount: a.coins, exp: a.exp, parts, scrolls: dr.scrolls, pieces: dr.pieces, level, sec: Math.round(a.sec) };
+}
+module.exports = { beaten, rate, accrued, rollParts, rollDrops, pay };

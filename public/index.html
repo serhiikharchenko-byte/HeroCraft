@@ -484,6 +484,8 @@
   .goal .gm { min-width:0; flex:1; } .goal .gm b { display:block; font:800 12.5px/1.15 var(--fnt); color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .goal .gm small { display:block; font:600 10px/1.2 var(--fnt); color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .goal .gbar { position:absolute; left:0; right:0; bottom:0; height:3px; background:#05070d; } .goal .gbar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#ef4444,#f59e0b); transition:width .4s; } .goal .gbar.ok i { background:linear-gradient(90deg,#22c55e,#86efac); }
   body.home .afk { position:absolute; left:8px; right:8px; display:flex; align-items:center; border-radius:14px; background:linear-gradient(180deg, rgba(34,38,64,.9), rgba(16,18,32,.9)); border:1px solid var(--hair); box-shadow:0 6px 18px #0008, inset 0 1px 0 #ffffff14; z-index:1; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+  .afk-b { display:flex; flex-direction:column; gap:3px; flex:none; } body.home .afk-b #btnCollect { height:26px; min-width:96px; font-size:11px; } body.home .afk-b #btnSweep { height:24px; } body.home #btnSweep { position:static; flex:none; width:auto; min-width:88px; height:26px; padding:0 10px; font:800 10px var(--fnt); letter-spacing:.04em; border-radius:8px; border:1px solid #f2b84b88; background:#f2b84b1c; color:#ffd98a; box-shadow:none; transform:none; } body.home #btnSweep small { opacity:.75; font-weight:600; margin-left:3px; }
+  .swp .pips { display:flex; gap:6px; justify-content:center; margin:10px 0 4px; } .swp .pips i { width:30px; height:8px; border-radius:4px; background:#ffffff22; } .swp .pips i.free { background:#7ee787; } .swp .pips i.gem { background:#7dd3fc; } .swp .pips i.used { opacity:.28; } .swp .pr { font:600 11px var(--fnt); color:var(--mut); margin-top:6px; }
   .afk-m { flex:1; min-width:0; display:flex; flex-direction:column; } .afk-h { display:flex; justify-content:space-between; align-items:center; font:700 11px var(--fnt); }
   .afk-t { display:inline-flex; align-items:center; gap:5px; color:#fff; letter-spacing:.04em; } .afk-t .si { width:14px; height:14px; } .afk-r { color:#ffd98a; font-variant-numeric:tabular-nums; }
   .afk-bar { background:#05070d; overflow:hidden; } .afk-bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#f59e0b,#fde68a); transition:width .5s; }
@@ -886,7 +888,7 @@
       <div class="amb" aria-hidden="true"></div>
       <div class="sidemenu" id="sideMenu"></div>
       <div class="goal" id="goalCard"><div class="gi"><svg class="si" viewBox="0 0 24 24"><use href="#i-target"/></svg></div><div class="gm"><b id="goalT">Цель</b><small id="goalS">—</small></div><div class="gbar"><i id="goalBar"></i></div></div>
-      <div class="afk" id="afkCard"><div class="afk-m"><div class="afk-h"><span class="afk-t"><svg class="si" style="color:#f2b84b" viewBox="0 0 24 24"><use href="#i-coin"/></svg>АФК-доход</span><span class="afk-r" id="afkRate">—</span></div><div class="afk-bar"><i id="afkBar"></i></div><div class="afk-f"><span id="afkTime">—</span><span id="afkExp"></span></div></div><button id="btnCollect">Забрать</button></div>
+      <div class="afk" id="afkCard"><div class="afk-m"><div class="afk-h"><span class="afk-t"><svg class="si" style="color:#f2b84b" viewBox="0 0 24 24"><use href="#i-coin"/></svg>АФК-доход</span><span class="afk-r" id="afkRate">—</span></div><div class="afk-bar"><i id="afkBar"></i></div><div class="afk-f"><span id="afkTime">—</span><span id="afkExp"></span></div></div><div class="afk-b"><button id="btnCollect">Забрать</button><button id="btnSweep">Зачистка</button></div></div>
       <button class="battlebtn" id="btnBattle"><span><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg>В БОЙ</span><small id="battleCost">25</small></button>
       <div class="dummy" id="dummy">
         <svg viewBox="0 0 100 150" aria-label="гоблин">
@@ -1951,13 +1953,34 @@ async function collectNow(away) {
   const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
   const r = await api('POST', '/api/collect'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
   await srvRefresh(); renderHud(); const D = r.data; if (!(D.amount > 0)) { toast(tr('Пока нечего собирать')); return; }
-  const have = srv.balances.paintparts || 0, per = (srv.paint && srv.paint.perPaint) || 100;          // the take is shown as a card, so a drop of paint parts can't be missed
+  lootCard(D, away ? tr('С возвращением!') : tr('Добыча собрана'), away ? tr('Пока вас не было ') + fmtAway(away) : '');
+}
+function lootCard(D, title, sub) {            // the take of a collect / sweep as a card, so that a drop of paint parts can't be missed
+  const have = srv.balances.paintparts || 0, per = (srv.paint && srv.paint.perPaint) || 100;
   const w = document.createElement('div'); w.className = 'afkw';
-  w.innerHTML = '<div class="card"><h3>' + (away ? tr('С возвращением!') : tr('Добыча собрана')) + '</h3>' + (away ? '<div class="sub">' + tr('Пока вас не было ') + fmtAway(away) + '</div>' : '') + '<div class="lootl">' + lootRow('coin', tr('Монеты'), '+' + D.amount) + (D.exp ? lootRow('star', tr('Опыт'), '+' + D.exp) : '')
+  w.innerHTML = '<div class="card"><h3>' + title + '</h3>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + '<div class="lootl">' + lootRow('coin', tr('Монеты'), '+' + D.amount) + (D.exp ? lootRow('star', tr('Опыт'), '+' + D.exp) : '')
     + (D.scrolls ? lootRow('scroll', tr('Свиток заточки'), '+' + D.scrolls) : '') + Object.entries(D.pieces || {}).map(([g, n]) => lootRow('anvil', tr('Куски ') + g, '+' + n)).join('')
     + (D.parts ? '<div class="lt" style="border-color:#7dd3fc88;background:#7dd3fc1c"><i>' + ico('drop') + '</i><span>' + tr('Выпала краска!') + '</span><b>+' + D.parts + '</b></div>' : '') + '</div>'
     + '<div class="sub" style="margin:8px 0 0">' + (D.parts ? tr('Частей краски: ') + have + ' / ' + per : tr('Краска в этот раз не выпала')) + '</div><div class="row"><button class="primary" id="afkOk">OK</button></div></div>';
   document.body.appendChild(w); if (D.parts || D.scrolls || Object.keys(D.pieces || {}).length) Sfx.win && Sfx.win(); $('afkOk').onclick = () => w.remove();
+}
+// ---- «Зачистка»: an instant payout of 2 hours of AFK income; 2 tries a day are free, the 3rd-5th cost gems
+$('btnSweep').onclick = () => openSweep();
+async function openSweep() {
+  const r = await api('GET', '/api/sweep'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } const I = r.data;
+  const w = document.createElement('div'), pr = I.price, sec = Math.round(I.sec / 3600); w.className = 'afkw swp';
+  const pips = Array.from({ length: I.max }, (_, k) => '<i class="' + (k < I.free ? 'free' : 'gem') + (k < I.used ? ' used' : '') + '"></i>').join('');
+  const go = I.left <= 0 ? tr('На сегодня всё') : pr === 0 ? tr('Зачистить — бесплатно') : tr('Зачистить') + ' · ' + pr + ' 💎';
+  w.innerHTML = '<div class="card"><h3>' + tr('Зачистка') + '</h3><div class="sub">' + tr('Сразу весь доход АФК за ') + sec + tr(' ч') + '</div><div class="lootl">' + lootRow('coin', tr('Монеты'), '+' + I.preview.coins) + lootRow('star', tr('Опыт'), '+' + I.preview.exp) + '</div>'
+    + '<div class="pips">' + pips + '</div><div class="pr">' + tr('Попыток сегодня: ') + I.left + ' / ' + I.max + ' · ' + tr('бесплатных ') + I.freeLeft + '</div>'
+    + (I.left > 0 && I.freeLeft === 0 ? '<div class="pr">' + tr('Дальше за кристаллы: ') + I.prices.slice(I.used - I.free).map(x => x + ' 💎').join(' · ') + '</div>' : '')
+    + '<div class="row"><button class="primary" id="swGo"' + (I.left <= 0 ? ' disabled' : '') + '>' + go + '</button><button id="swNo">' + tr('Закрыть') + '</button></div></div>';
+  document.body.appendChild(w); $('swNo').onclick = () => w.remove();
+  $('swGo').onclick = async () => {
+    $('swGo').disabled = true; const x = await api('POST', '/api/sweep');
+    if (!x.ok) { toast(x.error === 'insufficient_funds' ? tr('Не хватает кристаллов') : (x.message || tr('Ошибка'))); w.remove(); return; }
+    w.remove(); await srvRefresh(); renderHud(); lootCard(x.data, tr('Зачистка'), x.data.paid ? '−' + x.data.paid + ' 💎' : tr('Бесплатная попытка'));
+  };
 }
 $('dummy').querySelector('svg').onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); };
 $('bottomNav').onclick = e => {
