@@ -129,7 +129,7 @@ namespace CC2DPixiExport
         {
             switch (c)
             {
-                case SlotCategory.MainHand: return SetupData.rWeaponLink.Values.Concat(ExtraWeaponLinks());
+                case SlotCategory.MainHand: return SetupData.rWeaponLink.Values;
                 case SlotCategory.OffHand: return SetupData.lWeaponLink.Values.Concat(SetupData.shieldLink.Values).Concat(ExtraWeaponLinks());      // bows are not used
                 case SlotCategory.Cape: return new[] { SetupData.capeLink };
                 case SlotCategory.Skirt: return new[] { SetupData.skirtLink };
