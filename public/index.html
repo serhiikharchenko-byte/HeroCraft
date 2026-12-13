@@ -2425,8 +2425,7 @@ function dgLayout() {                                 // the run scene: one long
   const U = hero.m.frame.height / (hero.m.pixelsPerUnit || hero.m.frame.height), pxPerUnit = BF_HERO * w / U, groundY = h * 0.64;
   const cw = dgCw(), x0 = dgX0(); arenaGeo = bfGeo(w, groundY, Math.ceil(dgTotal / cw) + 1);
   for (const f of [hero, ...dgFoes]) {
-    if (f.amb) { f.baseX = f.homeX = x0 + f.acol * cw; }
-    else if (f !== hero) {                                 // the main enemy stands in a middle-row cell; helpers in the cells beside it, on the near / far row (k = 0: near row, 1: far row, 2: one cell further back ...)
+    if (f !== hero) {                                 // the main enemy stands in a middle-row cell; helpers in the cells beside it, on the near / far row (k = 0: near row, 1: far row, 2: one cell further back ...)
       const C = Math.round((dgFoeX(f.floor) - x0) / cw - 0.5); f.row = 1;
       if (f.helper) { f.row = f.k % 2 === 0 ? 0 : 2; f.baseX = f.homeX = x0 + (C - Math.floor(f.k / 2)) * cw; } else f.baseX = f.homeX = dgFoeX(f.floor);
     }
@@ -3028,11 +3027,6 @@ async function dgEnter() {
       const main = mk(pv, -1), hs = (pv.helpers || []).map((h, k) => mk(h, k)); main.team = hs; main.rank = hs.length; hs.forEach(h => { h.helper = true; h.rank = h.k; });
       return [main, ...hs];                      // helpers stand in front of the main enemy (nearer to the hero): the first helper is the nearest
     });
-    const AMB = [['rat', 'slime', 'bat'], ['bat', 'rat', 'crab'], ['bat', 'rat', 'slime'], ['bat']];          // harmless creatures that live between the fights (scenery): small ones, by landscape
-    for (let fl = run.floor; fl < dgInfo.floors; fl++) for (let i = 0; i < 2; i++) {
-      const set = AMB[themeOfFloor(fl)], n = (fl * 7 + i * 5) % 8, f = newFighter({ beast: set[(fl + i) % set.length] }, (fl + i) % 2 === 0, 'ambient');
-      f.amb = true; f.hp = f.maxHp = 1; f.acol = Math.round((dgFoeX(fl) - dgX0()) / dgCw() - 0.5) + 5 + n + i * 4; f.row = i % 2 ? 2 : 0; foes.push(f);
-    }
     await Promise.all([hero.init(), ...foes.map(f => f.init())]);
     if (token !== battleToken) { hero.destroyBake(); foes.forEach(f => f.destroyBake()); return; }
     dgHero = hero; dgFoes = foes; fighters = [hero]; hero.baseX = hero.homeX = dgFoeX(run.floor) - w * 1.15;
