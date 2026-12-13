@@ -2508,8 +2508,8 @@ function drawTown(g, w, h) {                             // главный эк�
   g.lineStyle(0);
 }
 const corridorP = () => app.screen.width * 0.15;
-const dgSpace = () => app.screen.width * 2.7, dgCw = () => app.screen.width * 0.16, dgX0 = () => app.screen.width * 0.1;          // the corridor floor is the same hex board as the home screen
-const dgFoeX = f => { const cw = dgCw(), x0 = dgX0(), raw = app.screen.width * 1.4 + (f - 1) * dgSpace(); return x0 + (Math.round((raw - x0) / cw - 0.5) + 0.5) * cw; };      // enemy f stands in the middle of a middle-row cell
+const dgSpace = () => app.screen.width * 2.7, dgCw = () => app.screen.width * FIELD.cw, dgX0 = () => app.screen.width * FIELD.x0;          // the corridor floor is the same hex board as the home screen
+const dgFoeX = f => { const cw = dgCw(), x0 = dgX0(), raw = app.screen.width * 1.4 + (f - 1) * dgSpace(); return x0 + Math.round((raw - x0) / cw) * cw; };      // enemy f stands in the middle of a middle-row cell
 function dgLayout() {                                 // the run scene: one long corridor, all enemies standing in a row
   const w = app.screen.width, h = app.screen.height, hero = dgHero; if (!hero || !hero.m) return;
   dgTotal = dgFoeX(dgInfo.floors) + w * 1.4;
@@ -2520,11 +2520,11 @@ function dgLayout() {                                 // the run scene: one long
   const cw = dgCw(), x0 = dgX0(); arenaGeo = fieldGeo(w, groundY, Math.ceil(dgTotal / cw) + 1);
   for (const f of [hero, ...dgFoes]) {
     if (f !== hero) {                                 // the main enemy stands in a middle-row cell; helpers in the cells beside it, on the near / far row (k = 0: near row, 1: far row, 2: one cell further back ...)
-      const C = Math.round((dgFoeX(f.floor) - x0) / cw - 0.5); f.row = 1;
-      if (f.helper) { f.row = f.k % 2 === 0 ? 0 : 2; f.baseX = f.homeX = x0 + (C - Math.floor(f.k / 2)) * cw; } else f.baseX = f.homeX = dgFoeX(f.floor);
+      const C = Math.round((dgFoeX(f.floor) - x0) / cw); f.row = FIELD.MID;
+      if (f.helper) { f.row = FIELD.MID + (f.k % 2 === 0 ? -1 : 1); f.baseX = f.homeX = x0 + (C - Math.floor(f.k / 2)) * cw; } else f.baseX = f.homeX = dgFoeX(f.floor);
     }
-    const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U) * rowK(f.row === undefined ? 1 : f.row);
-    const gy = groundY - arenaGeo.ry * ((f.row === undefined ? 1 : f.row) - 1); if (f !== hero) f.root.zIndex = 2 + (1 - f.row) * 0.1;
+    const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U) * rowK(f.row === undefined ? FIELD.MID : f.row);
+    const gy = groundY - arenaGeo.ry * ((f.row === undefined ? FIELD.MID : f.row) - FIELD.MID); if (f !== hero) f.root.zIndex = 2 + (FIELD.MID - f.row) * 0.1;
     f.groundY = gy; f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, gy);
     tileShadow(f); f.shadow.position.set(f.baseX, gy);
     if (f.rh) { try { f.headTop = gy + f.root.getLocalBounds().y * f.sy; } catch (e) { f.headTop = 0; } }
@@ -2534,13 +2534,13 @@ function dgLayout() {                                 // the run scene: one long
 }
 // ---- the arena fight stands on the same hex board as the home screen: both fighters stand in cell centres of the middle row; the attacker runs cell by cell to a cell near the target (steps are numbered only going forward)
 // ============ THE BATTLEFIELD: one system for the home screen, the arena fights and the dungeon run ============
-// A pointy-top hex board, 6 x 3 cells, odd rows shifted by half a cell, row 0 at the bottom. Everything is measured in screen widths so that every screen draws the same board:
+// A pointy-top hex board, 10 x 5 cells (the middle row MID is where fighters stand), odd rows shifted by half a cell, row 0 at the bottom. Everything is measured in screen widths so that every screen draws the same board:
 // the same cell, the same perspective (the far row is smaller), the same look of cells / path numbers / shadows. Screens only differ in WHERE the board stands and which units they use.
-const FIELD = { C: 6, R: 3, cw: 0.16, ry: 0.0928, x0: 0.1, hero: 0.371, depth: 0.1 };      // cell width, row distance, x of the low row's first cell, the hero's height (unscaled), perspective
+const FIELD = { C: 10, R: 5, MID: 2, cw: 0.092, ry: 0.0534, x0: 0.063, hero: 0.371, size: 0.7, depth: 0.1 };      // cell width, row distance, x of the low row's first cell, the hero's height (unscaled), perspective
 const depthK = d => 1 - FIELD.depth * d;                       // a figure d (= row / 2) away from the front is smaller
-const rowK = r => depthK(r / 2) / depthK(0.5);                  // relative to the middle row, where the fighters stand
-const BF_HERO = 1.25 * depthK(0.5) * FIELD.hero, ARENA_C = FIELD.C;          // pxPerUnit = BF_HERO * w / U makes a middle-row hero as tall as the home hero
-const fieldGeo = (w, gy, n) => ({ cw: w * FIELD.cw, ry: w * FIELD.ry, x0: w * FIELD.x0, y0: gy + w * FIELD.ry, gy, n });      // gy: y of the middle row; n: number of columns of a long board (the dungeon)
+const rowK = r => depthK(r / 2) / depthK(FIELD.MID / 2);                  // relative to the middle row, where the fighters stand
+const BF_HERO = 1.25 * depthK(FIELD.MID / 2) * FIELD.hero * FIELD.size, ARENA_C = FIELD.C;          // pxPerUnit = BF_HERO * w / U makes a middle-row hero as tall as the home hero
+const fieldGeo = (w, gy, n) => ({ cw: w * FIELD.cw, ry: w * FIELD.ry, x0: w * FIELD.x0, y0: gy + w * FIELD.ry * FIELD.MID, gy, n });      // gy: y of the middle row; n: number of columns of a long board (the dungeon)
 const fieldXY = (g, c, r) => ({ x: g.x0 + (c + (r & 1 ? 0.5 : 0)) * g.cw, y: g.y0 - g.ry * r });
 const FIELD_LOOK = { fill: { none: [0xffffff, .1], foe: [0xff5b4d, .12], hot: [0xffd34d, .3], cur: [0x4be0d0, .42], tgt: [0xff5b4d, .38] }, line: { none: [0xffffff, .55], foe: [0xffffff, .55], hot: [0xffe28a, .85], cur: [0xb9fff6, .95], tgt: [0xff8a7d, .9] } };
 function fieldBoard(g, pool, parent, geo, cells) {          // cells: [{ x, y, st: 'foe' | 'hot' | 'cur' | 'tgt' | undefined, num }]; fills first, then every outline on top (no cell paints over its neighbour's edge), then the step numbers
@@ -2556,14 +2556,14 @@ function fieldShadow(g, cw, ry, x = 0, y = 0, k = 1) {          // a figure's sh
 }
 let arenaG = null, arenaT = [], arenaHi = { path: [], cur: null, foe: null }, arenaGeo = null;
 const arenaOn = () => battleOn;
-const arenaX = c => arenaGeo.x0 + (c + 0.5) * arenaGeo.cw, arenaCol = x => Math.max(0, Math.min((arenaGeo.n || ARENA_C) - 1, Math.round((x - arenaGeo.x0) / arenaGeo.cw - 0.5)));
+const arenaX = c => fieldXY(arenaGeo, c, FIELD.MID).x, arenaCol = x => Math.max(0, Math.min((arenaGeo.n || ARENA_C) - 1, Math.round((x - arenaGeo.x0) / arenaGeo.cw)));
 function drawArena() {
   if (!arenaG || arenaG.destroyed) { arenaG = new PIXI.Graphics(); arenaG.zIndex = -1e6; }
   if (arenaG.parent !== bworld) bworld.addChild(arenaG);
   const g = arenaG; g.clear(); for (const t of arenaT) t.visible = false; g.visible = arenaOn() && !!arenaGeo; if (!g.visible) return;
   const geo = arenaGeo, cw = geo.cw, path = new Map(arenaHi.path.map((c, i) => [c, i + 1])), cells = [];
   let c0 = 0, c1 = FIELD.C - 1; if (geo.n) { const half = app.screen.width / (2 * Math.max(.3, cam.z)) + cw * 2; c0 = Math.max(0, Math.floor((cam.x - half) / cw)); c1 = Math.min(geo.n - 1, Math.ceil((cam.x + half) / cw)); }          // the long dungeon board: only the cells in view
-  for (let r = 0; r < FIELD.R; r++) for (let c = c0; c <= c1; c++) { const mid = r === 1, p = fieldXY(geo, c, r); cells.push({ x: p.x, y: p.y, st: mid && arenaHi.foe === c ? 'tgt' : mid && arenaHi.cur === c ? 'cur' : mid && path.has(c) ? 'hot' : undefined, num: mid && path.get(c) }); }
+  for (let r = 0; r < FIELD.R; r++) for (let c = c0; c <= c1; c++) { const mid = r === FIELD.MID, p = fieldXY(geo, c, r); cells.push({ x: p.x, y: p.y, st: mid && arenaHi.foe === c ? 'tgt' : mid && arenaHi.cur === c ? 'cur' : mid && path.has(c) ? 'hot' : undefined, num: mid && path.get(c) }); }
   fieldBoard(g, arenaT, bworld, geo, cells);
 }
 const tileShadow = f => fieldShadow(f.shadow, arenaGeo.cw, arenaGeo.ry);          // see fieldShadow
@@ -2579,7 +2579,7 @@ function layoutBattle() {
   arenaGeo = arenaOn() ? fieldGeo(w, groundY) : null;
   fighters.forEach((f, i) => {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
-    f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1); if (f.helper) f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) - (f.nh - (i - 2)) * w * (arenaGeo ? 0.17 : 0.2); if (arenaGeo) f.homeX = f.baseX = arenaX(i === 0 ? 0 : f.helper ? ARENA_C - 2 - (f.nh - (i - 2)) : ARENA_C - 2);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
+    f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1); if (f.helper) f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) - (f.nh - (i - 2)) * w * (arenaGeo ? 0.17 : 0.2); if (arenaGeo) f.homeX = f.baseX = arenaX(i === 0 ? 1 : f.helper ? ARENA_C - 2 - (f.nh - (i - 2)) : ARENA_C - 2);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
     f.groundY = groundY;
     f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, groundY);
     if (arenaGeo) tileShadow(f); else f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
@@ -2822,7 +2822,7 @@ async function strikeInner(a, d, ev) {
   const clipMs = n => { const an = a.m.animations.find(x => x.name === n); return an ? Math.max(300, Math.min(900, an.frames / (an.fps || 12) * 1000)) : 450; };
   let miss = false, crit = false, dmg = 0;
   miss = ev.t !== 'hit'; crit = !!ev.crit; dmg = ev.dmg || 0;
-  let goal; const gap = arenaGeo ? arenaGeo.cw * (kind === 'two' ? 2.1 : combo ? 1.6 : 1.3) : app.screen.width * sceneK * (a.rh ? 0.52 * ((a.size || 1) + (d.size || 1)) / 2 * (kind === 'two' ? 1.4 : combo ? 1.2 : 1) : 0.13); goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX; const y0 = a.root.y;
+  let goal; const gap = arenaGeo ? arenaGeo.cw * 1.25 * (kind === 'two' ? 2.1 : combo ? 1.6 : 1.3) : app.screen.width * sceneK * (a.rh ? 0.52 * ((a.size || 1) + (d.size || 1)) / 2 * (kind === 'two' ? 1.4 : combo ? 1.2 : 1) : 0.13); goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX; const y0 = a.root.y;
   if (!caster && a.mirror && (a.rank || d.rank) && !arenaGeo) goal -= dir * (a.rank || 0) * app.screen.width * sceneK * 0.1;          // several enemies do not pile up on one spot: each stops a little further back
   if (!caster && arenaGeo) {                              // the attacker stops in a cell centre, at least one cell away from the target; the cells on the way are numbered (forward only)
     const ca = arenaCol(a.baseX + a.dx), cd = arenaCol(d.baseX + d.dx); let cg = arenaCol((d.baseX + d.dx) - dir * gap); cg = dir > 0 ? Math.min(cg, cd - 1) : Math.max(cg, cd + 1); cg = Math.max(0, Math.min((arenaGeo.n || ARENA_C) - 1, cg));
@@ -3456,15 +3456,15 @@ async function tryLoadRemote() {
 
 // ------------------------------------------------------------------ home "dummies": two ugly painted shooters (bow + rifle), built from the same rig, living in the HERO's own Pixi stage (one canvas: draw order is a plain zIndex)
 const FOE_DEFS = [
-  { kind: 'bow', cell: [5, 0], skin: '#7f9c3a', colors: { hair: '#1f140a', facialhair: '#2a1a0c' }, idle: /^idle$/i, shot: /^shot bow front$/i,
+  { kind: 'bow', cell: [8, 1], skin: '#7f9c3a', colors: { hair: '#1f140a', facialhair: '#2a1a0c' }, idle: /^idle$/i, shot: /^shot bow front$/i,
     items: { helmet: 'Fantasy_05', armor: 'Fantasy_Set_04_Male', pants: 'Fantasy_Set_04_Male', boots: 'Fantasy_Set_04', gloves: 'Fantasy_Set_04', cape: 'Fantasy_01', offhand: 'Bow_02', ear: '02', hair: '12', facialhair: '07', eyes: '07', eyebrow: '04_2', mouth: '04_2', nose: '08', skindetails: 'Scars_01' },
     itemColors: { helmet: { c1: '#2f7a4f', c2: '#c0392b', c3: '#f2c14e' }, armor: { c1: '#a8692c', c2: '#c0392b', c3: '#f2c14e' }, pants: { c1: '#4f8a2e', c2: '#a8321f', c3: '#f2c14e' }, boots: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, gloves: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, cape: { c1: '#c0392b', c2: '#5a1a1a', c3: '#f2c14e' }, offhand: { c1: '#c9893b', c2: '#5a3a1c', c3: '#f2c14e' } },
     sliders: { Head: [1, 1], Ear: [1, 1], Neck: [0.1, 0.1], Body: [0.9, 0.75], UpperArm: [0.55, 0.95], LowerArm: [0.55, 0.95], Hand: [1, 0.9], UpperLeg: [0.3, 0.1], LowerLeg: [0.3, 0.1], Foot: [1, 0.8] }, ratio: 0.97 },
-  { kind: 'mage', cell: [4, 2], skin: '#9b7bb8', colors: { hair: '#d9d9ee', facialhair: '#d9d9ee' }, idle: /^idle$/i, shot: /^cast [12]$/i,
+  { kind: 'mage', cell: [4, 3], skin: '#9b7bb8', colors: { hair: '#d9d9ee', facialhair: '#d9d9ee' }, idle: /^idle$/i, shot: /^cast [12]$/i,
     items: { helmet: 'Fantasy_08', armor: 'Fantasy_Set_05_Male', pants: 'Fantasy_Set_05_Male', boots: 'Fantasy_Set_05', gloves: 'Fantasy_Set_05', cape: 'Fantasy_00', mainhand: 'Staff_02', ear: '02', hair: '20', facialhair: '15', eyes: '13', eyebrow: '09', mouth: '07', nose: '03', skindetails: 'Dirt_01' },
     itemColors: { helmet: { c1: '#5a2d8a', c2: '#2bd6c4', c3: '#ffd34d' }, armor: { c1: '#5a2d8a', c2: '#2bd6c4', c3: '#ffd34d' }, pants: { c1: '#3a1d5c', c2: '#2bd6c4', c3: '#ffd34d' }, boots: { c1: '#2a1a44', c2: '#2bd6c4', c3: '#ffd34d' }, gloves: { c1: '#2a1a44', c2: '#2bd6c4', c3: '#ffd34d' }, cape: { c1: '#7a3fb8', c2: '#2a1048', c3: '#ffd34d' }, mainhand: { c1: '#7a4a24', c2: '#2bd6c4', c3: '#ffd34d' } },
     sliders: { Head: [1, 0.7], Ear: [1, 1], Neck: [0.2, 0.9], Body: [0.55, 0.9], UpperArm: [0.4, 0.8], LowerArm: [0.4, 0.8], Hand: [1, 0.9], UpperLeg: [0.5, 0.5], LowerLeg: [0.5, 0.5], Foot: [0.7, 0.6] }, ratio: 1 },
-  { kind: 'rifle', cell: [4, 1], skin: '#a8a06a', colors: { hair: '#6b6b6b', facialhair: '#555' }, idle: /^idle holding rifle$/i, shot: /^shot rifle front$/i,
+  { kind: 'rifle', cell: [6, 2], skin: '#a8a06a', colors: { hair: '#6b6b6b', facialhair: '#555' }, idle: /^idle holding rifle$/i, shot: /^shot rifle front$/i,
     items: { helmet: 'Fantasy_03', armor: 'Fantasy_Set_03_Male', pants: 'Fantasy_Set_03_Male', boots: 'Fantasy_Set_03', gloves: 'Fantasy_Set_03', mainhand: 'Rifle_01', ear: '01', hair: '05', facialhair: '12', eyes: '11', eyebrow: '07', mouth: '09', nose: '05', skindetails: 'Dirt_00' },
     itemColors: { helmet: { c1: '#3c5a8a', c2: '#e0e0e0', c3: '#f2c14e' }, armor: { c1: '#3c5a8a', c2: '#d9d9d9', c3: '#f2c14e' }, pants: { c1: '#2b3f66', c2: '#d9d9d9', c3: '#f2c14e' }, boots: { c1: '#2b2b33', c2: '#8a8a96', c3: '#f2c14e' }, gloves: { c1: '#2b2b33', c2: '#8a8a96', c3: '#f2c14e' }, mainhand: { c1: '#6b6b76', c2: '#7a4a24', c3: '#f2c14e' } },
     sliders: { Head: [0.85, 0.6], Ear: [0.8, 0.8], Neck: [0.7, 0.6], Body: [1, 0.95], UpperArm: [0.9, 0.8], LowerArm: [0.9, 0.8], Hand: [0.9, 0.6], UpperLeg: [0.6, 0.3], LowerLeg: [0.6, 0.3], Foot: [0.9, 0.6] }, ratio: 1 }];
@@ -3497,11 +3497,11 @@ async function buildGoblin() {
 }
 // ---- the battlefield is a hex grid (pointy-top, odd rows shifted half a cell): every figure stands on a cell, the hero moves cell by cell
 const GRID_C = FIELD.C, GRID_R = FIELD.R;
-const HERO_CELL = [0, 1];                                // the hero's own cell: second row, first column
+const HERO_CELL = [1, FIELD.MID];                        // the hero's own cell: the middle row, second column
 const heroUnit = () => { const r = rigView.root; return rigView.height * Math.abs(r._b ? r._b[1] : r.scale.y); };      // the hero's height at his base scale (before the row perspective)
 function heroPlace() {
   if (!homeOn()) return;                                    // the hero stands in the centre of his cell, scaled like everything in that row
-  const r = rigView.root, hp = cellPos(HERO_CELL[0], HERO_CELL[1]), k = depthK(HERO_CELL[1] / 2); if (!r._b) r._b = [r.scale.x, r.scale.y]; if (!r._p) r._p = [r.x, r.y];
+  const r = rigView.root, hp = cellPos(HERO_CELL[0], HERO_CELL[1]), k = depthK(HERO_CELL[1] / 2) * FIELD.size; if (!r._b) r._b = [r.scale.x, r.scale.y]; if (!r._p) r._p = [r.x, r.y];
   r.position.set(hp.x, hp.y); r.scale.set(r._b[0] * k, r._b[1] * k); r.zIndex = hp.y + 0.5; r._s0 = [r._b[0], r._b[1]]; ground.scale.set(1); ground.position.set(hp.x - manifest.pivot.x, hp.y - manifest.pivot.y);
 }
 let grid = null, heroBusy = false, gridG = null, gridHi = { path: [], cur: null, foe: null };
@@ -3537,10 +3537,11 @@ function layoutGoblin() {
   if (!homeOn() || zoomT > 0.001 || zoomGoal > 0 || Math.abs(world.scale.x - viewFull.sc) > viewFull.sc * 0.02 || !manifest || !manifest.pivot) return;
   const hr = rigView.root; if (!hr._b) hr._b = [hr.scale.x, hr.scale.y]; const heroU = heroUnit(); if (!(heroU > 20)) return;
   const sc = world.scale.x;
-  grid = { x0: manifest.pivot.x, y0: manifest.pivot.y, cw: app.screen.width * FIELD.cw / sc, ry: app.screen.width * FIELD.ry / sc, heroU };      // the same board as everywhere (FIELD), in the units of this container
+  const gcw = app.screen.width * FIELD.cw / sc, gry = app.screen.width * FIELD.ry / sc;
+  grid = { x0: character.toLocal(new PIXI.Point(app.screen.width * FIELD.x0, 0), app.stage).x, y0: manifest.pivot.y + gry * (HERO_CELL[1] - 2), cw: gcw, ry: gry, heroU };      // the same board as everywhere (FIELD), in the units of this container
   if (!heroBusy) heroPlace(); drawGroundShadow(0);
   for (const f of foes) {
-    const cp = cellPos(f.def.cell[0], f.def.cell[1]), dep = depthK(f.def.cell[1] / 2), gh = heroU * f.def.ratio * dep, s = gh / f.h.height, fy = cp.y; f.x = cp.x;      // every figure stands in the centre of a hex cell; the rows further up the screen are smaller
+    const cp = cellPos(f.def.cell[0], f.def.cell[1]), dep = depthK(f.def.cell[1] / 2), gh = heroU * f.def.ratio * dep * FIELD.size, s = gh / f.h.height, fy = cp.y; f.x = cp.x;      // every figure stands in the centre of a hex cell; the rows further up the screen are smaller
     f.h.root.scale.set(-s * (f.def.sl ? 1 : 1.15), s); f.h.root.position.set(f.x, fy); f.h.root.zIndex = fy;
     f.shadow.position.set(f.x, fy); fieldShadow(f.shadow, grid.cw, grid.ry);
   }
