@@ -1145,7 +1145,7 @@ function layout() {
   if (document.body.classList.contains('home')) {          // главный экран: герой слева, чучело справа
     const k = Math.min(w * 0.85 / fw, h * 0.62 / fh);
     const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
-    viewFull = { sc: k, x: w * 0.27 - px * k, y: h * 0.6 - py * k };       // ноги героя и основание чучела на одной линии (60% высоты)
+    viewFull = { sc: k * HOME_K, x: w * HERO_AT - px * k * HOME_K, y: h * 0.6 - py * k * HOME_K };       // ноги героя и основание чучела на одной линии (60% высоты)
   }
   if (document.body.classList.contains('inv')) {            // экран персонажа: герой по центру между колонками слотов
     const k = Math.min(w * 0.5 / fw, h * 0.375 / fh);
@@ -2945,46 +2945,54 @@ async function tryLoadRemote() {
   return true;
 }
 
-// ------------------------------------------------------------------ home "dummy": an ugly painted archer, built from the same rig, living in the HERO's own Pixi stage (one canvas, so the draw order is a plain zIndex)
-const GOBLIN = { body: 'Male', skin: '#7f9c3a', colors: { hair: '#1f140a', facialhair: '#2a1a0c' },
-  items: { helmet: 'Fantasy_05', armor: 'Fantasy_Set_04_Male', pants: 'Fantasy_Set_04_Male', boots: 'Fantasy_Set_04', gloves: 'Fantasy_Set_04', cape: 'Fantasy_01', offhand: 'Bow_02',
-    ear: '02', hair: '12', facialhair: '07', eyes: '07', eyebrow: '04_2', mouth: '04_2', nose: '08', skindetails: 'Scars_01' },
-  itemColors: { helmet: { c1: '#2f7a4f', c2: '#c0392b', c3: '#f2c14e' }, armor: { c1: '#a8692c', c2: '#c0392b', c3: '#f2c14e' }, pants: { c1: '#4f8a2e', c2: '#a8321f', c3: '#f2c14e' }, boots: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, gloves: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, cape: { c1: '#c0392b', c2: '#5a1a1a', c3: '#f2c14e' }, offhand: { c1: '#c9893b', c2: '#5a3a1c', c3: '#f2c14e' } },
-  sliders: { Head: [1, 1], Ear: [1, 1], Neck: [0.1, 0.1], Body: [0.9, 0.75], UpperArm: [0.55, 0.95], LowerArm: [0.55, 0.95], Hand: [1, 0.9], UpperLeg: [0.3, 0.1], LowerLeg: [0.3, 0.1], Foot: [1, 0.8] },
-  ratio: 0.8, gap: 1.0, stretch: 1.15 };                   // ratio: height against the hero; gap: distance from the hero in hero heights (he shoots from range)
-let gobHero = null, gobSl = false, gobShadow = null, gobX = 0;
+// ------------------------------------------------------------------ home "dummies": two ugly painted shooters (bow + rifle), built from the same rig, living in the HERO's own Pixi stage (one canvas: draw order is a plain zIndex)
+const FOE_DEFS = [
+  { kind: 'bow', at: 0.5, skin: '#7f9c3a', colors: { hair: '#1f140a', facialhair: '#2a1a0c' }, idle: /^idle$/i, shot: /^shot bow front$/i,
+    items: { helmet: 'Fantasy_05', armor: 'Fantasy_Set_04_Male', pants: 'Fantasy_Set_04_Male', boots: 'Fantasy_Set_04', gloves: 'Fantasy_Set_04', cape: 'Fantasy_01', offhand: 'Bow_02', ear: '02', hair: '12', facialhair: '07', eyes: '07', eyebrow: '04_2', mouth: '04_2', nose: '08', skindetails: 'Scars_01' },
+    itemColors: { helmet: { c1: '#2f7a4f', c2: '#c0392b', c3: '#f2c14e' }, armor: { c1: '#a8692c', c2: '#c0392b', c3: '#f2c14e' }, pants: { c1: '#4f8a2e', c2: '#a8321f', c3: '#f2c14e' }, boots: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, gloves: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, cape: { c1: '#c0392b', c2: '#5a1a1a', c3: '#f2c14e' }, offhand: { c1: '#c9893b', c2: '#5a3a1c', c3: '#f2c14e' } },
+    sliders: { Head: [1, 1], Ear: [1, 1], Neck: [0.1, 0.1], Body: [0.9, 0.75], UpperArm: [0.55, 0.95], LowerArm: [0.55, 0.95], Hand: [1, 0.9], UpperLeg: [0.3, 0.1], LowerLeg: [0.3, 0.1], Foot: [1, 0.8] }, ratio: 0.8 },
+  { kind: 'rifle', at: 0.77, skin: '#a8a06a', colors: { hair: '#6b6b6b', facialhair: '#555' }, idle: /^idle holding rifle$/i, shot: /^shot rifle front$/i,
+    items: { helmet: 'Fantasy_03', armor: 'Fantasy_Set_03_Male', pants: 'Fantasy_Set_03_Male', boots: 'Fantasy_Set_03', gloves: 'Fantasy_Set_03', mainhand: 'Rifle_01', ear: '01', hair: '05', facialhair: '12', eyes: '11', eyebrow: '07', mouth: '09', nose: '05', skindetails: 'Dirt_00' },
+    itemColors: { helmet: { c1: '#3c5a8a', c2: '#e0e0e0', c3: '#f2c14e' }, armor: { c1: '#3c5a8a', c2: '#d9d9d9', c3: '#f2c14e' }, pants: { c1: '#2b3f66', c2: '#d9d9d9', c3: '#f2c14e' }, boots: { c1: '#2b2b33', c2: '#8a8a96', c3: '#f2c14e' }, gloves: { c1: '#2b2b33', c2: '#8a8a96', c3: '#f2c14e' }, mainhand: { c1: '#6b6b76', c2: '#7a4a24', c3: '#f2c14e' } },
+    sliders: { Head: [0.85, 0.6], Ear: [0.8, 0.8], Neck: [0.7, 0.6], Body: [1, 0.95], UpperArm: [0.9, 0.8], LowerArm: [0.9, 0.8], Hand: [0.9, 0.6], UpperLeg: [0.6, 0.3], LowerLeg: [0.6, 0.3], Foot: [0.9, 0.6] }, ratio: 0.88 }];
+const HERO_AT = 0.12, HOME_K = 0.55;                    // hero stands at 12 % of the width; HOME_K = size of the figures on the home screen against the old one
+const foes = [];                                         // { def, h (RigHero), shadow, x (stage units), i }
+const GOBLIN = { body: 'Male' };
 const homeOn = () => document.body.classList.contains('home') && !document.body.classList.contains('inv') && !document.body.classList.contains('sheet') && !battleOn;
 async function buildGoblin() {
   try {
-    const b = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig); if (!b || gobHero) return;
+    const b = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig); if (!b || foes.length) return;
     const svg = $('dummy').querySelector('svg'), man = b.manifest, has = (slot, id) => { const sl = man.slots.find(x => x.id === slot); return sl && sl.items.some(i => i.id === id); };
-    const items = {}; for (const [k, v] of Object.entries(GOBLIN.items)) if (has(k, v)) items[k] = v;
-    const h = await Rig.RigHero.create(b.rig, { items, skin: GOBLIN.skin, colors: GOBLIN.colors, itemColors: GOBLIN.itemColors });
-    gobSl = h.setSliders(GOBLIN.sliders);
-    await h.load('Idle'); await h.play('Idle'); h.ground();
-    gobShadow = new PIXI.Graphics(); gobShadow.zIndex = -5; gobHero = h; h.root.zIndex = 1;
-    character.addChild(gobShadow, h.root); rigView.root.zIndex = 2;
-    svg.style.display = 'none'; layoutGoblin(); if (!window.__nod) duelLoop();
-  } catch (e) { console.warn('[archer] kept the svg fallback', e); }
+    const made = [];
+    for (const def of FOE_DEFS) {
+      const items = {}; for (const [k, v] of Object.entries(def.items)) if (has(k, v)) items[k] = v;
+      const h = await Rig.RigHero.create(b.rig, { items, skin: def.skin, colors: def.colors, itemColors: def.itemColors });
+      def.sl = h.setSliders(def.sliders); await h.load(def.idle.test('Idle') ? 'Idle' : (b.rig.meta.clips.find(c => def.idle.test(c.name)) || { name: 'Idle' }).name); await h.play(b.rig.meta.clips.find(c => def.idle.test(c.name)) ? b.rig.meta.clips.find(c => def.idle.test(c.name)).name : 'Idle'); h.ground();
+      made.push({ def, h, shadow: new PIXI.Graphics(), x: 0, i: made.length });
+    }
+    for (const f of made) { f.shadow.zIndex = -5; f.h.root.zIndex = 1; character.addChild(f.shadow, f.h.root); foes.push(f); }
+    rigView.root.zIndex = 2; svg.style.display = 'none'; layoutGoblin(); if (!window.__nod) duelLoop();
+  } catch (e) { console.warn('[shooters] kept the svg fallback', e); }
 }
-// the archer stands on the hero's floor line, facing him, `gap` hero-heights away (kept on screen); the DOM "collect" plate sits under him
+// the shooters stand on the hero's floor line, facing him, spread over the width of the scene; the DOM "collect" plate sits in the middle under them
 function layoutGoblin() {
-  if (!gobHero || !rigView || rigView.destroyed) return;
-  gobHero.root.visible = gobShadow.visible = homeOn();
+  if (!foes.length || !rigView || rigView.destroyed) return;
+  for (const f of foes) f.h.root.visible = f.shadow.visible = homeOn();
   if (!homeOn() || zoomT > 0.001 || zoomGoal > 0 || Math.abs(world.scale.x - viewFull.sc) > viewFull.sc * 0.02 || !manifest || !manifest.pivot) return;
   const hr = rigView.root, heroU = rigView.height * Math.abs(hr.scale.y); if (!(heroU > 20)) return;
-  const sc = world.scale.x, gh = heroU * GOBLIN.ratio, s = gh / gobHero.height, half = gh * 0.55;
-  let dx = heroU * GOBLIN.gap; const maxX = (app.screen.width - 10 - world.position.x) / sc - half; dx = Math.max(heroU * 0.7, Math.min(dx, maxX - manifest.pivot.x));
-  gobX = manifest.pivot.x + dx; gobHero.root.scale.set(-s * (gobSl ? 1 : GOBLIN.stretch), s); gobHero.root.position.set(gobX, manifest.pivot.y);
-  gobShadow.position.set(gobX, manifest.pivot.y); gobShadow.clear().beginFill(0x000000, .32).drawEllipse(0, -2, gh * 0.3, gh * 0.05).endFill().beginFill(0x000000, .22).drawEllipse(0, -2, gh * 0.18, gh * 0.03).endFill();
-  const home = $('home').getBoundingClientRect(), vr = app.view.getBoundingClientRect(), gx = vr.left - home.left + world.position.x + gobX * sc, d = $('dummy'), dw = 140;
-  d.style.width = dw + 'px'; d.style.left = Math.round(gx - dw / 2) + 'px'; d.style.transform = 'none';
+  const sc = world.scale.x;
+  for (const f of foes) {
+    const gh = heroU * f.def.ratio, s = gh / f.h.height; f.x = (app.screen.width * f.def.at - world.position.x) / sc;
+    f.h.root.scale.set(-s * (f.def.sl ? 1 : 1.15), s); f.h.root.position.set(f.x, manifest.pivot.y);
+    f.shadow.position.set(f.x, manifest.pivot.y); f.shadow.clear().beginFill(0x000000, .32).drawEllipse(0, -2, gh * 0.3, gh * 0.05).endFill().beginFill(0x000000, .22).drawEllipse(0, -2, gh * 0.18, gh * 0.03).endFill();
+  }
+  const d = $('dummy'), dw = 140; d.style.width = dw + 'px'; d.style.left = Math.round($('home').getBoundingClientRect().width * 0.5 - dw / 2) + 'px'; d.style.transform = 'none';
 }
 window.addEventListener('resize', () => setTimeout(layoutGoblin, 60));
 setInterval(layoutGoblin, 400);
-function gobRect() { if (!gobHero) return null; const vr = app.view.getBoundingClientRect(), h = $('home').getBoundingClientRect(), b = gobHero.root.getBounds(), g = gobHero.root.getGlobalPosition(); return { x: vr.left - h.left + b.x, y: vr.top - h.top + b.y, w: b.width, h: b.height, cx: vr.left - h.left + g.x }; }
-function gobFlinch(sound) { if (!gobHero) return; const hit = duelClip(gobHero.A, /^hit$/i); gobHero.emote('Hurt', 400); if (hit) gobHero.load(hit).then(() => gobHero.play(hit, { once: true, onEnd: () => gobHero.play('Idle') })); goblinHurt(undefined, sound); dropLoot(); }
-app.view.addEventListener('pointerdown', e => { if (!gobHero || !homeOn()) return; const r = app.view.getBoundingClientRect(), b = gobHero.root.getBounds(); if (b.contains(e.clientX - r.left, e.clientY - r.top)) gobFlinch(true); });
+function gobRect(f) { if (!f) return null; const vr = app.view.getBoundingClientRect(), h = $('home').getBoundingClientRect(), b = f.h.root.getBounds(), g = f.h.root.getGlobalPosition(); return { x: vr.left - h.left + b.x, y: vr.top - h.top + b.y, w: b.width, h: b.height, cx: vr.left - h.left + g.x }; }
+function gobFlinch(f, sound) { if (!f) return; const hit = duelClip(f.h.A, /^hit$/i); f.h.emote('Hurt', 400); if (hit) f.h.load(hit).then(() => f.h.play(hit, { once: true, onEnd: () => f.h.play(duelClip(f.h.A, f.def.idle) || 'Idle') })); goblinHurt(undefined, sound, f); dropLoot(f); }
+app.view.addEventListener('pointerdown', e => { if (!foes.length || !homeOn()) return; const r = app.view.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; for (const f of foes) if (f.h.root.getBounds().contains(x, y)) { gobFlinch(f, true); break; } });
 // the goblin and the hero on the home screen trade blows: one attacks (lunge + swing), the other flinches
 const duelClip = (A, re) => { const c = A.meta.clips.find(x => re.test(x.name)); return c ? c.name : null; };
 const homeLast = new Map();
@@ -2998,8 +3006,8 @@ function homeAttack(A, items) {                       // the swing that matches 
   if (main === 'one') return has(new RegExp('^attack main hand ' + v + '$', 'i')) || has(/^attack main hand/i);
   return has(new RegExp('^attack punch ' + v + '$', 'i')) || has(/^attack punch/i) || has(/^attack/i);
 }
-async function homeStance(v, A) {                    // a different resting pose after each exchange
-  try { if (!v || v.destroyed || !document.body.classList.contains('home')) return; const st = homeLast.get(A) || (homeLast.set(A, { v: 0 }), homeLast.get(A)), o = A.meta.clips.map(c => c.name).filter(n => /^idle/i.test(n) && n !== st.pose); if (!o.length) return; const n = o[Math.floor(Math.random() * o.length)]; await v.load(n); st.pose = n; v.play(n); } catch (e) { }
+async function homeStance(v, A, re) {                    // a different resting pose after each exchange (re: which idles this figure may use)
+  try { if (!v || v.destroyed || !document.body.classList.contains('home')) return; const st = v._stance || (v._stance = {}), ok = re || /^idle( |$)(?!.*(swim|rifle))/i, o = A.meta.clips.map(c => c.name).filter(n => ok.test(n) && n !== st.pose); if (!o.length) return; const n = o[Math.floor(Math.random() * o.length)]; await v.load(n); st.pose = n; v.play(n); } catch (e) { }
 }
 (() => { const a = document.querySelector('.amb'); if (!a) return; for (let n = 0; n < 16; n++) { const m = document.createElement('i'); m.style.left = (Math.random() * 100) + '%'; m.style.setProperty('--d', (9 + Math.random() * 9).toFixed(1) + 's'); m.style.setProperty('--w', (-Math.random() * 14).toFixed(1) + 's'); m.style.setProperty('--x', ((Math.random() - .5) * 90).toFixed(0) + 'px'); a.appendChild(m); } })();
 // ---- home screen life: damage numbers and speech bubbles over the goblin / the hero
@@ -3010,80 +3018,88 @@ const lastSaid = {};                                       // a phrase does not 
 const bag = {};
 function sayFrom(list) { const id = list.length + list[0]; let b = bag[id]; if (!b || !b.length) { b = bag[id] = list.map((_, i) => i); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } if (lastSaid[id] === b[b.length - 1]) b.unshift(b.pop()); } const k = b.pop(); lastSaid[id] = k; return list[k]; }
 const homeBox = () => $('home').getBoundingClientRect();
-function goblinHead() { const r = gobRect(); return r && { x: r.cx, y: r.y + r.h * 0.1 }; }
+function goblinHead(f) { const r = gobRect(f || foes[0]); return r && { x: r.cx, y: r.y + r.h * 0.1 }; }
 function heroHead() { if (!rigView || rigView.destroyed) return null; const vr = app.view.getBoundingClientRect(), h = homeBox(), g = rigView.root.getGlobalPosition(), hh = rigView.height * Math.abs(rigView.root.worldTransform.d); return { x: vr.left - h.left + g.x, y: vr.top - h.top + g.y - hh * 0.97 }; }
 function hFloat(at, text, cls) { if (!at) return; const e = document.createElement('div'); e.className = 'hfloat ' + (cls || ''); e.textContent = text; e.style.left = (at.x + (Math.random() - .5) * 22) + 'px'; e.style.top = (at.y + (Math.random() - .5) * 8) + 'px'; $('home').appendChild(e); setTimeout(() => e.remove(), 1050); }
 const saying = new Set();
 function hSay(who, at, text) { if (!at || saying.has(who)) return; saying.add(who); const e = document.createElement('div'); e.className = 'say' + (who === 'hero' ? ' me' : ''); e.textContent = text; e.style.left = at.x + 'px'; e.style.top = (at.y - 4) + 'px'; $('home').appendChild(e); setTimeout(() => { e.remove(); saying.delete(who); }, 1700); }
-function goblinHurt(crit, sound) {                              // a blow lands on the goblin: number, cry of pain, coin
+function goblinHurt(crit, sound, f) {                              // a blow lands on the goblin: number, cry of pain, coin
   const atk = srv && srv.stats ? srv.stats.attack : 12; crit = crit === undefined ? Math.random() < .15 : crit;
   const dmg = Math.max(1, Math.round(atk * (.55 + Math.random() * .5) * (crit ? 1.8 : 1) / 3));
-  const at = goblinHead(); hFloat(at && { x: at.x + 34, y: at.y + 24 }, '−' + dmg, crit ? 'crit' : ''); if (crit || Math.random() < .65) hSay('gob', at, sayFrom(PAIN));
+  const at = goblinHead(f); hFloat(at && { x: at.x + 34, y: at.y + 24 }, '−' + dmg, crit ? 'crit' : ''); if (crit || Math.random() < .65) hSay('gob' + (f ? f.i : 0), at, sayFrom(PAIN));
   if (sound) (crit ? Sfx.crit() : Sfx.hit(1));          // only for taps: the background duel stays quiet
 }
 function heroHurt() { const at = heroHead(); hFloat(at && { x: at.x - 30, y: at.y + 30 }, '−' + (2 + Math.floor(Math.random() * 6)), 'me'); if (Math.random() < .3) hSay('hero', at, sayFrom(HERO_SAY)); }
-function dropLoot() {                                   // a coin pops out of the archer when the hero lands a blow
-  const r = gobRect(); if (!r) return; const c = document.createElement('span');
+function dropLoot(f) {                                   // a coin pops out of the archer when the hero lands a blow
+  const r = gobRect(f || foes[0]); if (!r) return; const c = document.createElement('span');
   c.className = 'loot'; c.textContent = Math.random() < 0.2 ? '💎' : '🪙'; c.style.left = (r.cx + (Math.random() - .5) * 30) + 'px'; c.style.top = (r.y + r.h * 0.4) + 'px';
   $('home').appendChild(c); setTimeout(() => c.remove(), 1100);
 }
 // a short eased slide of a display object along x (used for the hero's charge and retreat)
 function slideX(o, to, ms) {
-  return new Promise(res => { const from = o.x, t0 = performance.now(); const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
+  return new Promise(res => { const from = o.x, t0 = performance.now(); const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (o === rigView.root) ground.x = o.x - manifest.pivot.x; if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
 }
-function fireArrow(from, to, ms) {                     // a drawn arrow flying on a small arc to the hero
+function fireShot(kind, from, to, ms) {                // a drawn arrow on a small arc, or a fast tracer with a muzzle flash
   return new Promise(res => {
-    const a = new PIXI.Graphics(), U = Math.max(6, Math.abs(rigView.root.scale.y) * rigView.height * 0.024);
-    a.lineStyle(U * 0.9, 0x6b4a22).moveTo(-U * 9, 0).lineTo(U * 3, 0); a.lineStyle(0).beginFill(0xd8dde2).moveTo(U * 6, 0).lineTo(U * 2.6, -U * 1.6).lineTo(U * 2.6, U * 1.6).endFill();
-    a.lineStyle(U * 0.7, 0xb3262d).moveTo(-U * 9, 0).lineTo(-U * 11, -U * 1.6).moveTo(-U * 9, 0).lineTo(-U * 11, U * 1.6); a.zIndex = 40; character.addChild(a);
-    const t0 = performance.now(), tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), x = from.x + (to.x - from.x) * p, arc = -Math.sin(p * Math.PI) * U * 5, y = from.y + (to.y - from.y) * p + arc, dy = (to.y - from.y) - Math.cos(p * Math.PI) * U * 5 * Math.PI;
+    const a = new PIXI.Graphics(), U = Math.max(6, Math.abs(rigView.root.scale.y) * rigView.height * (kind === 'bow' ? 0.024 : 0.02));
+    if (kind === 'bow') {
+      a.lineStyle(U * 0.9, 0x6b4a22).moveTo(-U * 9, 0).lineTo(U * 3, 0); a.lineStyle(0).beginFill(0xd8dde2).moveTo(U * 6, 0).lineTo(U * 2.6, -U * 1.6).lineTo(U * 2.6, U * 1.6).endFill();
+      a.lineStyle(U * 0.7, 0xb3262d).moveTo(-U * 9, 0).lineTo(-U * 11, -U * 1.6).moveTo(-U * 9, 0).lineTo(-U * 11, U * 1.6);
+    } else {
+      a.lineStyle(U * 1.1, 0xfff1a8, .95).moveTo(-U * 12, 0).lineTo(U * 2, 0); a.lineStyle(U * 0.45, 0xffffff).moveTo(-U * 9, 0).lineTo(U * 2, 0);
+      const fl = new PIXI.Graphics(); fl.beginFill(0xffd35a, .95); for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4, r = k % 2 ? U * 2.2 : U * 5; fl.lineTo(Math.cos(an) * r, Math.sin(an) * r); } fl.endFill(); fl.position.set(from.x - U * 3, from.y); fl.zIndex = 41; character.addChild(fl); setTimeout(() => fl.destroy(), 90);
+    }
+    a.zIndex = 40; character.addChild(a);
+    const arcH = kind === 'bow' ? 5 : 0.6, t0 = performance.now(), tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), x = from.x + (to.x - from.x) * p, arc = -Math.sin(p * Math.PI) * U * arcH, y = from.y + (to.y - from.y) * p + arc, dy = (to.y - from.y) - Math.cos(p * Math.PI) * U * arcH * Math.PI;
       a.position.set(x, y); a.rotation = Math.atan2(dy, to.x - from.x); if (p >= 1) { app.ticker.remove(tk); a.destroy(); res(); } }; app.ticker.add(tk);
   });
 }
 const clipLen = (V, n) => { const c = V.A.meta.clips.find(x => x.name === n); return c ? c.length : 1; };
-async function archerShoot(hb, gb) {                    // the archer draws and looses an arrow; it flies to the hero, who flinches
-  const shot = duelClip(gb.rig, /^shot bow front$/i) || duelClip(gb.rig, /^aim bow front$/i), hit = duelClip(hb.rig, /^hit$/i), idle = duelClip(gb.rig, /^idle$/i); if (!shot) return;
-  await gobHero.load(shot); if (hit) await rigView.load(hit); if (!homeOn()) return;
-  rigView.root.zIndex = 1; gobHero.root.zIndex = 2;
-  const len = clipLen(gobHero, shot), U = Math.abs(rigView.root.scale.y) * rigView.height, gh = U * GOBLIN.ratio;
-  gobHero.play(shot, { once: true, onEnd: () => idle && gobHero.play(idle) });
-  await sleep(Math.max(250, Math.min(1400, len * 1000 * .55)));
+async function foeShoot(f, hb, gb) {                    // the shooter aims and fires; the shot flies to the hero, who flinches
+  const shot = duelClip(gb.rig, f.def.shot) || duelClip(gb.rig, /^aim (bow|rifle) front$/i), hit = duelClip(hb.rig, /^hit$/i), idle = duelClip(gb.rig, f.def.idle) || duelClip(gb.rig, /^idle$/i); if (!shot) return;
+  await f.h.load(shot); if (hit) await rigView.load(hit); if (!homeOn()) return;
+  rigView.root.zIndex = 1; f.h.root.zIndex = 2;
+  const len = clipLen(f.h, shot), U = Math.abs(rigView.root.scale.y) * rigView.height, gh = U * f.def.ratio;
+  f.h.play(shot, { once: true, onEnd: () => idle && f.h.play(idle) });
+  await sleep(Math.max(250, Math.min(1400, len * 1000 * (f.def.kind === 'bow' ? .55 : .4))));
   if (!homeOn()) return;
-  const from = { x: gobHero.root.x - gh * 0.45, y: gobHero.root.y - gh * 0.58 }, to = { x: rigView.root.x + U * 0.12, y: rigView.root.y - U * 0.55 };
-  await fireArrow(from, to, 420); if (!homeOn()) return;
+  const from = { x: f.h.root.x - gh * (f.def.kind === 'bow' ? 0.45 : 0.62), y: f.h.root.y - gh * 0.58 }, to = { x: rigView.root.x + U * 0.12, y: rigView.root.y - U * 0.55 }, dist = Math.abs(from.x - to.x);
+  await fireShot(f.def.kind, from, to, Math.max(180, Math.min(900, dist / U * (f.def.kind === 'bow' ? 330 : 150))));
+  if (!homeOn()) return;
   heroHurt(); if (hit && !rigView.destroyed) rigView.play(hit, { once: true, onEnd: () => rigView.play(duelClip(hb.rig, /^idle$/i) || 'Idle') });
-  await sleep(500); homeStance(gobHero, gb.rig); homeStance(rigView, hb.rig);
+  await sleep(500); homeStance(f.h, gb.rig, f.def.kind === 'rifle' ? /^idle holding rifle$/i : /^idle( |$)(?!.*(swim|rifle))/i); homeStance(rigView, hb.rig);
 }
-async function heroStrike(hb, gb) {                     // the hero runs up to the archer, hits, and walks back
+async function heroStrike(f, hb, gb) {                  // the hero runs up to the shooter, hits, and walks back
   const a = homeAttack(hb.rig, srv && srv.hero && srv.hero.items) || duelClip(hb.rig, /^attack/i), run = duelClip(hb.rig, /^run$/i) || duelClip(hb.rig, /^walk$/i), back = duelClip(hb.rig, /^walk back$/i) || duelClip(hb.rig, /^run back$/i) || run,
     idle = duelClip(hb.rig, /^idle$/i), hit = duelClip(gb.rig, /^hit$/i); if (!a) return;
-  await rigView.load(a); if (run) await rigView.load(run); if (back) await rigView.load(back); if (hit) await gobHero.load(hit); if (!homeOn()) return;
-  const x0 = manifest.pivot.x, U = Math.abs(rigView.root.scale.y) * rigView.height, stop = Math.max(x0, gobHero.root.x - U * 0.62);
-  rigView.root.zIndex = 2; gobHero.root.zIndex = 1;
+  await rigView.load(a); if (run) await rigView.load(run); if (back) await rigView.load(back); if (hit) await f.h.load(hit); if (!homeOn()) return;
+  const x0 = manifest.pivot.x, U = Math.abs(rigView.root.scale.y) * rigView.height, stop = Math.max(x0, f.h.root.x - U * 0.62);
+  rigView.root.zIndex = 2; for (const o of foes) o.h.root.zIndex = 1;
   try {
-    if (run) rigView.play(run); await slideX(rigView.root, stop, Math.max(250, (stop - x0) / (U * 1.6) * 1000)); if (!homeOn()) return;
+    if (run) rigView.play(run); await slideX(rigView.root, stop, Math.max(250, (stop - x0) / (U * 1.8) * 1000)); if (!homeOn()) return;
     await rigView.play(a, { once: true, onEnd: () => idle && rigView.play(idle) });
     const len = clipLen(rigView, a), hitAt = Math.round(Math.max(.25, Math.min(1.3, len * .55)) * 1000);
-    setTimeout(() => { if (homeOn()) gobFlinch(false); }, hitAt);
+    setTimeout(() => { if (homeOn()) gobFlinch(f, false); }, hitAt);
     await sleep(Math.min(hitAt + 350, len * 1000 + 100));
-    if (back) rigView.play(back); await slideX(rigView.root, x0, Math.max(250, (stop - x0) / (U * 1.1) * 1000));
-  } finally { rigView.root.x = x0; if (idle && !rigView.destroyed) rigView.play(idle); }
-  if (Math.random() < .35) hSay('gob', goblinHead(), sayFrom(TAUNT));
-  await sleep(300); homeStance(rigView, hb.rig); homeStance(gobHero, gb.rig);
+    if (back) rigView.play(back); await slideX(rigView.root, x0, Math.max(250, (stop - x0) / (U * 1.3) * 1000));
+  } finally { rigView.root.x = x0; ground.x = 0; if (idle && !rigView.destroyed) rigView.play(idle); }
+  if (Math.random() < .35) hSay('gob' + f.i, goblinHead(f), sayFrom(TAUNT));
+  await sleep(300); homeStance(rigView, hb.rig); homeStance(f.h, gb.rig, f.def.kind === 'rifle' ? /^idle holding rifle$/i : /^idle( |$)(?!.*(swim|rifle))/i);
 }
 let duelWarm = false;
 async function duelWarmUp(hb, gb) {                    // load every clip the duel uses up front: the very first exchange after opening the app plays in full
   if (duelWarm) return; duelWarm = true;
-  try { for (const [A, V] of [[hb.rig, rigView], [gb.rig, gobHero]]) for (const c of A.meta.clips.map(x => x.name).filter(n => /^(attack|hit$|idle|run|walk back|shot bow front)/i.test(n)).slice(0, 24)) await V.load(c); } catch (e) { }
+  try { const re = /^(attack|hit$|idle|run|walk back|shot (bow|rifle) front)/i; for (const [A, V] of [[hb.rig, rigView], ...foes.map(f => [gb.rig, f.h])]) for (const c of A.meta.clips.map(x => x.name).filter(n => re.test(n) && !/swim/i.test(n)).slice(0, 24)) await V.load(c); } catch (e) { }
 }
 async function duelLoop() {
   let turn = 0; await sleep(1200);
   for (;;) {
     try {
-      if (!homeOn() || document.hidden || !rigView || rigView.destroyed || !gobHero || !manifest || !manifest.pivot || zoomT > 0.001) { await sleep(500); continue; }
+      if (!homeOn() || document.hidden || !rigView || rigView.destroyed || !foes.length || !manifest || !manifest.pivot || zoomT > 0.001) { await sleep(500); continue; }
       const hb = bodies[bodyIdx], gb = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig); if (!hb || !hb.rig || !gb) { await sleep(500); continue; }
       if (!duelWarm) { await duelWarmUp(hb, gb); continue; }
-      if (turn++ % 2 === 0) await archerShoot(hb, gb); else await heroStrike(hb, gb);
+      const f = foes[Math.floor(turn / 2) % foes.length];        // the hero takes the shooters one after the other: they shoot, he runs to the same one and strikes
+      if (turn++ % 2 === 0) await foeShoot(f, hb, gb); else await heroStrike(f, hb, gb);
       await sleep(900);
     } catch (e) { await sleep(900); }
   }
@@ -3096,7 +3112,7 @@ app.ticker.add(() => {
     applyView();
   }
   if (rigView && !battleOn) rigView.tick(app.ticker.deltaMS / 1000);
-  if (gobHero && !gobHero.destroyed && homeOn()) gobHero.tick(app.ticker.deltaMS / 1000);
+  if (homeOn()) for (const f of foes) if (!f.h.destroyed) f.h.tick(app.ticker.deltaMS / 1000);
 });
 
 layout();
