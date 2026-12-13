@@ -634,6 +634,7 @@
   .clnote { margin:6px 0; padding:7px 9px; border-radius:9px; background:#b8306e26; border:1px solid #b8306e66; color:#ffc2da; font:600 12px/1.35 var(--fnt); }
   .mkref { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:6px 0 0; padding:8px 12px; border-radius:10px; background:#f2b84b1a; border:1px solid #f2b84b44; color:#ffe28a; font:700 13px var(--fnt); white-space:nowrap; } .mkref b { color:#fff; } .mkref.sm { margin-top:4px; background:#ffffff0d; border-color:#ffffff18; color:#aeb7d0; font-weight:600; }
   .it.stack .ic .shard { height:58% !important; max-width:58%; object-fit:contain; } .pic { height:1.15em; width:auto; vertical-align:-.22em; filter:drop-shadow(0 2px 2px #0007); } .it.stack .ic .pic { height:74%; max-width:74%; object-fit:contain; } .dgslot .e .pic, .e .pic { height:1.5em; }
+  .ev i .ci { height:22px; margin:0; vertical-align:middle; } .atiers .ci { height:1.1em; }
   .ci.big { height:1.9em; margin-right:4px; } .oi .ci.big { height:44px; margin:0; } .ci { height:1.25em; width:auto; vertical-align:-.3em; margin-right:1px; filter:drop-shadow(0 1px 1px #0008); }
   #boot .fig { position:relative; z-index:1; width:min(70vw,300px); height:min(52vh,520px); } #boot .fig:empty, #boot .fig:not(.has) { display:none; }
   #boot .embers { display:none; }
@@ -1964,7 +1965,7 @@ async function svcAch() {
   const r = await api('GET', '/api/achievements'); if (SVC.kind !== 'ach') return; body.innerHTML = '';
   if (!r.ok) { body.innerHTML = '<div class="svcEmpty">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
   const n = document.createElement('div'); n.className = 'svcNote'; n.textContent = tr('Каждая ступень выдаётся один раз. За многие из них дают руны: сильный бонус и штраф.'); body.appendChild(n);
-  const rw = x => [x.coins ? '🪙 ' + x.coins : '', x.gems ? '💎 ' + x.gems : '', x.item ? tr('предмет ') + x.item.grade : '', x.perk ? '<b class="rn">' + tr('руна ') + esc((srv.perks.all[x.perk] || {}).name || x.perk) + '</b>' : ''].filter(Boolean).join(' · ');
+  const rw = x => [x.coins ? curI('coins') + ' ' + x.coins : '', x.gems ? curI('gems') + ' ' + x.gems : '', x.item ? tr('предмет ') + x.item.grade : '', x.perk ? '<b class="rn">' + tr('руна ') + esc((srv.perks.all[x.perk] || {}).name || x.perk) + '</b>' : ''].filter(Boolean).join(' · ');
   for (const a of r.data) {
     const t = a.tiers[Math.min(a.tierDone, a.tiers.length - 1)], prev = a.tierDone > 0 ? a.tiers[a.tierDone - 1].target : 0, pct = a.done ? 100 : Math.max(0, Math.min(100, Math.round(100 * (a.progress - prev) / Math.max(1, t.target - prev))));
     const d = document.createElement('div'); d.className = 'ach' + (a.done ? ' done' : '');
@@ -3112,7 +3113,7 @@ async function evTick() {
   const tog = row.querySelector('.evTog'), box = row.querySelector('.evList');
   if (sig !== evSig) { evSig = sig; box.innerHTML = ''; tog.innerHTML = '🔔' + (evList.length ? '<b>' + evList.length + '</b>' : ''); if (!evOpen && evList.length) tog.classList.add('pulse'); row.style.display = evList.length ? '' : 'none';
     for (const e of evList) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ev ' + e.kind; b.dataset.end = e.endsAt;
-      b.title = tr(e.name) + (e.kind === 'sale' ? ' −' + e.pct + '%' : ' · ' + tr(e.label)); b.innerHTML = '<i>' + e.icon + '</i><small></small>';
+      b.title = tr(e.name) + (e.kind === 'sale' ? ' −' + e.pct + '%' : ' · ' + tr(e.label)); b.innerHTML = '<i>' + picI(e.icon) + '</i><small></small>';
       b.onclick = () => e.kind === 'boss' ? openWorldBoss() : openSvc('shop'); box.appendChild(b); } }
   for (const b of box.children) b.querySelector('small').textContent = evLeft(+b.dataset.end - (Date.now() + evSkew));
 }
