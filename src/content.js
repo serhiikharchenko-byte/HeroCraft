@@ -31,6 +31,7 @@ function load(dir = path.join(__dirname, 'content')) {
   // ---- validation (fail fast on broken content)
   for (const b of Object.values(bossById)) live(b.drop.grades);
   live(dungeon.events.chest.grades); live(dungeon.boss.drop.grades);
+  for (const t of dungeon.tiers) { live(t.boss.grades); live(t.chest); }                        // tiers: only grades that are in the game drop
   for (const a of Object.values(achievements)) for (const t of a.tiers) if (t.reward.item && grades[t.reward.item.grade] && !order.includes(t.reward.item.grade)) t.reward.item.grade = order[order.length - 1];
   for (const b of Object.values(bossById)) if (!Object.keys(b.drop.grades).length) throw new Error(`boss ${b.id}: no active drop grades`);
   for (const [id, a] of Object.entries(achievements)) for (const t of a.tiers) {
@@ -52,6 +53,13 @@ function load(dir = path.join(__dirname, 'content')) {
     const bs = (e.appearance || {}).beast; if (bs !== undefined && (!/^[a-z]+$/.test(bs) || !require('fs').existsSync(require('path').join(__dirname, '..', 'public', 'assets', 'beasts', bs + '.json')))) throw new Error(`dungeon enemy ${e.name}: unknown beast ${bs} (run tools/make-beast.py)`); }
   for (const [f, id] of Object.entries(((dungeon.roster || {}).floors) || {})) if (!(+f >= 1 && +f < dungeon.floors) || !ids.has(id)) throw new Error(`dungeon roster: bad floor ${f} / enemy ${id}`);
   for (const [f, hs] of Object.entries(dungeon.groups.floors)) { if (!(+f >= 1 && +f <= dungeon.floors) || !Array.isArray(hs) || hs.length < 1 || hs.length > 3 || hs.some(i => !ids.has(i))) throw new Error(`dungeon groups: bad floor ${f}`); }
+  { const tiers = dungeon.tiers, sw = dungeon.sweep; if (!Array.isArray(tiers) || !tiers.length) throw new Error('dungeon: tiers missing');
+    const tid = new Set(); for (const t of tiers) { if (!/^[a-z]+$/.test(t.id || '') || tid.has(t.id)) throw new Error('dungeon tier: unique id [a-z] required'); tid.add(t.id);
+      if (!(t.floors >= 2) || !Array.isArray(t.map) || t.map.length !== t.floors || t.map.some(f => !(f >= 1 && f <= dungeon.floors)) || t.map[t.floors - 1] !== dungeon.floors) throw new Error(`dungeon tier ${t.id}: map must list ${'`floors`'} template floors and end with the boss floor`);
+      if (!(t.from >= 1) || !(t.step > 0) || !(t.rewardMult > 0)) throw new Error(`dungeon tier ${t.id}: bad from / step / rewardMult`);
+      for (const g of [...Object.keys(t.boss.grades), ...Object.keys(t.chest)]) if (!grades[g]) throw new Error(`dungeon tier ${t.id}: unknown grade ${g}`);
+      if (!Object.keys(t.boss.grades).length || !Object.keys(t.chest).length) throw new Error(`dungeon tier ${t.id}: no active drop grades`); }
+    if (!sw || !(sw.free >= 0) || !Array.isArray(sw.gems) || !(sw.coinMult > 0 && sw.coinMult <= 1) || !(sw.expMult > 0 && sw.expMult <= 1) || !(sw.itemMult >= 0 && sw.itemMult <= 1) || !(sw.energyMult >= 1)) throw new Error('dungeon.sweep invalid'); }
   const ev = dungeon.events; if (!(ev.chance >= 0 && ev.chance <= 1) || !Object.keys(ev.weights).every(k => ['chest', 'spring'].includes(k))) throw new Error('dungeon: bad events');
   for (const g of Object.keys(ev.chest.grades)) if (!grades[g]) throw new Error(`dungeon chest: unknown grade ${g}`);
   if (dungeon.boss.perk && !perks[dungeon.boss.perk]) throw new Error(`dungeon boss: unknown perk ${dungeon.boss.perk}`);

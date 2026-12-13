@@ -585,8 +585,8 @@ test('Turn meter: the faster fighter acts proportionally more often, capped at 2
 
 test('Dungeon groups: some floors bring helpers; the hero hits helpers first, all of them hit the hero', async () => {
   const dg = require('../src/dungeon'), { simulate } = require('../src/battle'), C = T.content;
-  assert.ok(dg.floorInfo(C, 1).helpers.length >= 1 && dg.floorInfo(C, 1).helpers.length <= 3); assert.equal(dg.floorInfo(C, 7).helpers.length, 3); assert.ok(dg.floorInfo(C, C.dungeon.floors).helpers.length >= 2, 'the boss has helpers');
-  const i = dg.floorInfo(C, 7), hl = i.helpers.map(h => ({ cls: null, stats: h.stats, maxHp: h.stats.hp })), focus = [...hl.map((_, k) => k + 2), 1];
+  assert.ok(dg.templateInfo(C, 1).helpers.length >= 1 && dg.templateInfo(C, 1).helpers.length <= 3); assert.equal(dg.templateInfo(C, 7).helpers.length, 3); assert.ok(dg.templateInfo(C, C.dungeon.floors).helpers.length >= 2, 'the boss has helpers');
+  const i = dg.templateInfo(C, 7), hl = i.helpers.map(h => ({ cls: null, stats: h.stats, maxHp: h.stats.hp })), focus = [...hl.map((_, k) => k + 2), 1];
   const me = { cls: 'guardian', stats: { hp: 5000, attack: 60, defense: 20, speed: 14, crit: 5, dodge: 0 }, maxHp: 5000 };
   const r = simulate(C, me, { cls: null, stats: i.stats }, 11, [], hl, focus);
   assert.equal(r.winner, 0); assert.ok(r.log.every(e => e.hp.length === 2 + hl.length && Number.isInteger(e.d)));
@@ -597,9 +597,9 @@ test('Dungeon groups: some floors bring helpers; the hero hits helpers first, al
 
 test('Dungeon roster: every floor has its own enemy, creatures have complete sprite atlases', async () => {
   const dg = require('../src/dungeon'), C = T.content, fs = require('fs'), path = require('path');
-  const names = Array.from({ length: C.dungeon.floors }, (_, i) => dg.floorInfo(C, i + 1).name);
+  const names = Array.from({ length: C.dungeon.floors }, (_, i) => dg.templateInfo(C, i + 1).name);
   assert.ok(new Set(names).size >= 8, 'the floors are not all the same enemy: ' + names.join(', '));
-  assert.deepEqual(dg.floorInfo(C, 5).helpers.map(h => h.appearance.beast), ['wolf', 'wolf']);
+  assert.deepEqual(dg.templateInfo(C, 5).helpers.map(h => h.appearance.beast), ['wolf', 'wolf']);
   for (const e of C.dungeon.enemies) if (e.appearance.beast) {
     const a = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'assets', 'beasts', e.appearance.beast + '.json'), 'utf8')), png = path.join(__dirname, '..', 'public', 'assets', 'beasts', e.appearance.beast + '.png');
     assert.ok(fs.existsSync(png)); for (const c of ['idle', 'walk', 'attack', 'hit', 'die']) assert.ok(a.clips[c] && a.clips[c].f.length, e.id + ' needs clip ' + c);
@@ -607,7 +607,7 @@ test('Dungeon roster: every floor has its own enemy, creatures have complete spr
 });
 
 test('Creatures have their own character: bats are fast and brittle, trolls slow and tough', async () => {
-  const dg = require('../src/dungeon'), C = T.content, h9 = dg.floorInfo(C, 9).helpers, h10 = dg.floorInfo(C, 10).helpers;
+  const dg = require('../src/dungeon'), C = T.content, h9 = dg.templateInfo(C, 9).helpers, h10 = dg.templateInfo(C, 10).helpers;
   const bat = h9.find(h => h.appearance.beast === 'bat'), shep = h9.find(h => h.appearance.beast === 'shepherd'), troll = h10.find(h => h.appearance.beast === 'troll'), aco = h10.find(h => !h.appearance.beast);
   assert.ok(bat.stats.speed > shep.stats.speed && bat.stats.hp < shep.stats.hp && bat.stats.dodge > shep.stats.dodge);
   assert.ok(troll.stats.speed < aco.stats.speed && troll.stats.hp > aco.stats.hp * 2);
@@ -846,4 +846,40 @@ test('starter items cannot be sold (market or trade chat) but can be salvaged', 
   assert.equal((await T.call(9221, 'POST', '/api/chat', { channel: 'trade', itemId: st.id, price: 50 })).error, 'starter');
   await T.call(9221, 'POST', '/api/unequip', { slot: st.equipped });
   const r = await T.call(9221, 'POST', '/api/forge/salvage', { itemIds: [st.id] }); assert.equal(r.ok, true, JSON.stringify(r));
+});
+
+test('Dungeon tiers: shorter runs, a tier opens after the previous one is cleared, the info lists drop chances for run and sweep', async () => {
+  await mkHero(9300); const C = T.content, D = C.dungeon;
+  assert.deepEqual(D.tiers.map(t => t.id), ['ng', 'd', 'dp', 'c', 'cp']); for (const t of D.tiers) assert.equal(t.floors, 6);
+  const i = (await T.call(9300, 'GET', '/api/dungeon')).data; assert.equal(i.tier, 'ng'); assert.equal(i.preview.length, 6); assert.equal(i.floors, 6);
+  assert.deepEqual(i.tiers.map(t => t.unlocked), [true, false, false, false, false]);
+  const t0 = i.tiers[0]; assert.ok(t0.drops.boss.chance > 0 && t0.drops.sweep.boss.chance < t0.drops.boss.chance, 'sweep rolls the item at a fraction of the chance'); assert.ok(t0.drops.sweep.coins[1] < t0.drops.coins[1]);
+  assert.equal(Math.round(t0.drops.boss.grades.reduce((a, g) => a + g.pct, 0)), 100);
+  assert.equal((await T.call(9300, 'GET', '/api/dungeon?tier=d')).data.tier, 'd', 'a tier can be previewed before it is open');
+  await T.db.q('UPDATE players SET energy=250, energy_at=$1 WHERE id=9300', [Date.now()]);
+  assert.equal((await T.call(9300, 'POST', '/api/dungeon/start', { tier: 'd' })).error, 'tier_locked');
+  assert.equal((await T.call(9300, 'POST', '/api/dungeon/start', { tier: 'zz' })).error, 'bad_tier');
+  assert.equal((await T.call(9300, 'POST', '/api/dungeon/sweep', { tier: 'ng' })).error, 'not_cleared', 'no sweep before the first clear by hand');
+  assert.equal((await T.call(9300, 'POST', '/api/dungeon/sweep', { tier: 'd' })).error, 'tier_locked');
+});
+
+test('Dungeon sweep: needs a win in a dry run, costs energy, daily limit, no runes / potions / achievements, paid once', async () => {
+  await mkHero(9402); const D = T.content.dungeon, save = { ...D.base };
+  const setEn = () => T.db.q('UPDATE players SET energy=250, energy_at=$1 WHERE id=9402', [Date.now()]);
+  await T.db.q("INSERT INTO dungeon_clears (player_id,tier,clears) VALUES (9402,'ng',1)"); await setEn();
+  try {
+    for (const k of ['hp', 'attack']) D.base[k] = 100000;                                             // impossible floors: refused, nothing paid, nothing counted
+    const weak = await T.call(9402, 'POST', '/api/dungeon/sweep', { tier: 'ng' }); assert.equal(weak.error, 'too_weak', JSON.stringify(weak));
+    assert.equal((await T.call(9402, 'GET', '/api/me')).data.energy.cur, 250); assert.equal((await T.call(9402, 'GET', '/api/dungeon')).data.sweep.used, 0);
+    D.base.hp = 1; D.base.attack = 1; D.base.defense = 1;                                             // trivial floors
+    const c0 = (await T.call(9402, 'GET', '/api/me')).data.balances.coins;
+    const r = await T.call(9402, 'POST', '/api/dungeon/sweep', { tier: 'ng' }); assert.equal(r.ok, true, JSON.stringify(r));
+    assert.ok(r.data.rewards.coins > 0 && r.data.rewards.perks.length === 0); assert.equal(r.data.paid, 0);
+    const me = (await T.call(9402, 'GET', '/api/me')).data; assert.equal(me.energy.cur, 250 - D.energy); assert.equal(me.balances.coins - c0, r.data.rewards.coins);
+    assert.equal(r.data.info.sweep.used, 1); assert.equal(r.data.info.sweep.freeLeft, D.sweep.free - 1);
+    assert.equal((await T.db.q("SELECT count(*)::int AS n FROM battles WHERE player_id=9402 AND kind='dungeon'"))[0].n, 0, 'a sweep leaves no battle records');
+    for (let k = 1; k < D.sweep.free; k++) { await setEn(); assert.equal((await T.call(9402, 'POST', '/api/dungeon/sweep', { tier: 'ng' })).ok, true); }
+    await setEn(); const paid = await T.call(9402, 'POST', '/api/dungeon/sweep', { tier: 'ng' }); assert.equal(paid.status, 402, 'after the free tries a sweep costs gems: ' + JSON.stringify(paid));
+    await T.call(9402, 'POST', '/api/dungeon/start', { tier: 'ng' }); assert.equal((await T.call(9402, 'POST', '/api/dungeon/sweep', { tier: 'ng' })).error, 'in_run');
+  } finally { Object.assign(D.base, save); }
 });

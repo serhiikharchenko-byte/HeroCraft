@@ -598,6 +598,9 @@
   .fgw .card { max-width:420px; width:calc(100% - 24px); max-height:88vh; overflow:auto; text-align:left; } .fgw h3 { text-align:center; margin:0 0 8px; }
   .fgw .md { display:flex; align-items:center; gap:10px; width:100%; margin:6px 0; padding:10px 12px; border-radius:12px; text-align:left; color:#fff; background:linear-gradient(135deg,#232a46,#141729); border:1px solid var(--hair); font:inherit; min-height:0; } .fgw .md .mi { font-size:24px; flex:none; width:34px; text-align:center; } .fgw .md b { display:block; font-size:14px; } .fgw .md small { color:var(--dim); font-size:11px; } .fgw .md .go { margin-left:auto; color:#ffd98a; font-size:11px; white-space:nowrap; } .fgw .md:disabled { opacity:.55; } .fgw .md.arena { border-color:#ff8a5c88; background:linear-gradient(135deg,#4a2420,#141729); }
   .fgw .op { display:flex; align-items:center; gap:8px; padding:8px 10px; margin:5px 0; border-radius:11px; background:#ffffff0c; } .fgw .op .av { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(#4a5a86,#2b3556); font:700 14px var(--fnt); flex:none; } .fgw .op .m { flex:1; min-width:0; } .fgw .op b { display:block; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .fgw .op small { color:var(--dim); font-size:10.5px; } .fgw .op button { min-height:30px; padding:0 12px; white-space:nowrap; font-size:12px; background:linear-gradient(#ffd479,#e59a1f); color:#2a1a00; border:0; border-radius:9px; font-family:var(--fnt); box-shadow:0 2px 0 #9a6410; } .fgw .op.hard b { color:#ff9a9a; } .fgw .op.easy b { color:#9dffc0; }
+  .dgtiers { display:flex; gap:6px; margin-bottom:8px; } .dgtiers button { flex:1; min-width:0; min-height:38px; padding:0 4px; border-radius:10px; border:1px solid var(--hair); background:var(--glass); color:#aeb6d4; font:800 13px var(--fnt); display:flex; align-items:center; justify-content:center; gap:4px; white-space:nowrap; } .dgtiers button .si { width:12px; height:12px; } .dgtiers button.on { background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; border:0; } .dgtiers button.lk { opacity:.55; } .dgtiers button:disabled:not(.on) { opacity:.35; }
+  .dgdrop { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--txt); font:700 13px var(--fnt); } .dgdrop span { display:flex; align-items:center; gap:7px; min-width:0; white-space:nowrap; } .dgdrop span .si { width:16px; height:16px; } .dgdrop b { color:#7ee787; white-space:nowrap; }
+  .dgb button { display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; } .dgb button .si { width:15px; height:15px; flex:none; } .dgb button .ci { flex:none; }
   .dgc { background:var(--glass); border:1px solid var(--hair); border-radius:8px; padding:12px; margin-bottom:8px; }
   .dgc h4 { margin:0 0 8px; font:700 11px var(--fnt); color:var(--mut); letter-spacing:.08em; text-transform:uppercase; }
   .dgs { display:flex; gap:4px; } .dgs i { flex:1; aspect-ratio:1; max-width:34px; border-radius:6px; border:1px solid var(--hair); background:#ffffff0a; display:flex; align-items:center; justify-content:center; font:700 11px var(--fnt); font-style:normal; color:var(--mut); }
@@ -3542,18 +3545,42 @@ async function startBattleSrv() {
   await srvRefresh(); srv.__t = Date.now(); renderHud();
 }
 // ------------------------------------------------------------------ dungeon (tunnel run)
-let dgMode = false, dgInfo = null, dgAgain = null, dgBusy = false;
+let dgMode = false, dgInfo = null, dgAgain = null, dgBusy = false, dgSel = null;
 async function openDungeon() { if (battleOn || document.body.classList.contains('battle')) return; document.body.classList.add('dg'); $('dgBody').innerHTML = '<div class="dgt">' + tr('Загрузка…') + '</div>'; await dgLoad(); }
-async function dgLoad() {
-  const r = await api('GET', '/api/dungeon'); if (!r.ok) { $('dgBody').innerHTML = '<div class="dgt">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
-  dgInfo = r.data; dgRender();
+async function dgLoad(tier) {
+  if (tier) dgSel = tier;
+  const r = await api('GET', '/api/dungeon' + (dgSel ? '?tier=' + dgSel : '')); if (!r.ok) { $('dgBody').innerHTML = '<div class="dgt">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
+  dgInfo = r.data; dgSel = r.data.tier; dgRender();
+}
+const dgTitle = t => tr('Подземелье ') + t.name;
+function dgDrops(T, I) {                         // what a tier pays: by hand and by sweep (the numbers come from the server config)
+  const D = T.drops, S = D.sweep, g = a => a.map(x => x.g + ' ' + x.pct + '%').join(' · '), sw = I.sweep;
+  infoSheet({ icon: ico('door', '#f2b84b'), title: dgTitle(T), lead: [tr('Награды и шансы этого подземелья.'), tr('Босс в конце: ') + T.floors + tr(' этажей.')],
+    sections: [
+      { h: tr('Вручную · полный забег'), rows: [[tr('Монеты'), D.coins[0] + '–' + D.coins[1], ico('coin', '#f2b84b'), 'y'], [tr('Опыт'), '≈ ' + D.exp, ico('star', '#ffd166')], [tr('Предмет с босса'), D.boss.chance + '%', ico('helmet')], [tr('Грейды предмета'), g(D.boss.grades), ico('best')], D.boss.paid ? [tr('Качество'), tr('повышенное'), ico('star', '#c9a7ff'), 'y'] : null, [tr('Сундук на этаже'), D.chest.perFloor + '%', ico('gift')], [tr('Зелье на этаже'), D.potion + '%', ico('heart', '#ff6b81')]].filter(Boolean) },
+      { h: tr('Зачистка'), rows: T.clears ? [[tr('Монеты'), S.coins[0] + '–' + S.coins[1], ico('coin', '#f2b84b'), 'y'], [tr('Опыт'), '≈ ' + S.exp, ico('star', '#ffd166')], [tr('Предмет с босса'), S.boss.chance + '%', ico('helmet'), 'y'], [tr('Грейды предмета'), g(S.boss.grades), ico('best')], [tr('Энергия'), String(S.energy), ico('bolt', '#ffd166')]] : [[tr('Открывается после победы над боссом'), '', ico('lock')]] },
+      { h: tr('Правила зачистки'), lines: [tr('Герой проходит подземелье сам, без зелий.'), tr('Не по силам — ничего не спишется.'), tr('Монеты и опыт: ') + sw.coinPct + '%, ' + tr('шанс предмета: ') + sw.itemPct + '%.', tr('Без рун, зелий и сундуков.')],
+        rows: [[tr('Бесплатных попыток в день'), sw.freeLeft + ' / ' + sw.free, ico('replay'), sw.freeLeft ? 'g' : ''], [tr('Дальше за кристаллы'), (sw.prices || []).join(' / '), ico('gem', '#7dd3fc')], [tr('Всего за день'), sw.left + ' / ' + sw.max, ico('target', '#ff9f43')]] }] });
+}
+async function dgSweep(T) {
+  const I = dgInfo, sw = I.sweep; if (sw.price === null) { toast(tr('Зачисток на сегодня больше нет')); return; }
+  if (!await gameDialog({ icon: '⚡', title: tr('Зачистка · ') + dgTitle(T), lines: [tr('Энергия: ') + T.drops.sweep.energy + (sw.price ? ' · ' + tr('кристаллов: ') + sw.price : ' · ' + tr('бесплатно')), tr('Шанс предмета: ') + T.drops.sweep.boss.chance + '%'], ok: tr('Зачистить'), cancel: tr('Отмена') })) return;
+  if (dgBusy) return; dgBusy = true; try {
+    const r = await api('POST', '/api/dungeon/sweep', { tier: T.id });
+    if (!r.ok) { if (r.error === 'too_weak') await gameAlert(tr('Не по силам'), [tr('Герой не пройдёт этаж ') + ((r.message || '').match(/\d+/) || [''])[0], tr('Пройдите вручную или усильтесь')], '🛡'); else toast(r.error === 'no_energy' ? tr('Не хватает энергии') : r.status === 402 ? tr('Не хватает кристаллов') : (r.message || tr('Ошибка'))); await dgLoad(); return; }
+    await srvRefresh(); renderHud(); dgInfo = r.data.info; dgRender();
+    const w = r.data.rewards || {}, host = document.createElement('div'); host.className = 'afkw';
+    host.innerHTML = '<div class="card"><h3>' + tr('Зачистка') + '</h3><div class="sub">' + esc(dgTitle(T)) + '</div><div class="lootl">' + lootBits(w).join('') + '</div><div class="row"><button class="primary" id="dgSwOk">OK</button></div></div>';
+    document.body.appendChild(host); Sfx.win && Sfx.win(); $('dgSwOk').onclick = () => host.remove();
+  } finally { dgBusy = false; }
 }
 function dgRender() {
-  const I = dgInfo, run = I.run, my = srv ? srv.player.power : 0, floor = run ? run.floor : 1;
-  $('dgBest').textContent = tr('Рекорд: ') + I.best + ' / ' + I.floors;
+  const I = dgInfo, run = I.run, my = srv ? srv.player.power : 0, floor = run ? run.floor : 1, T = I.tiers.find(t => t.id === I.tier) || I.tiers[0], ti = I.tiers.indexOf(T), prev = I.tiers[ti - 1];
+  $('dgBest').textContent = T.clears ? tr('Пройдено: ') + T.clears : ''; $('dgBest').hidden = !T.clears;
   const strip = I.preview.map(f => '<i class="' + (run && f.floor < floor ? 'done ' : '') + (run && f.floor === floor ? 'cur ' : '') + (f.boss ? 'bs' : f.elite ? 'el' : '') + '">' + (f.boss ? '☠' : f.floor) + '</i>').join('');
   const nx = run ? run.next : I.preview[0], pw = I.preview[floor - 1].power, hard = pw > my * 1.15 ? '#ff8a9c' : pw > my * 0.85 ? '#fcd34d' : '#86efac';
-  let h = '<div class="dgc"><h4>' + tr('Туннель') + '</h4><div class="dgs">' + strip + '</div></div>';
+  let h = '<div class="dgtiers">' + I.tiers.map(t => '<button type="button" class="' + (t.id === T.id ? 'on ' : '') + (t.unlocked ? '' : 'lk') + '" data-t="' + t.id + '"' + (run && run.tier !== t.id ? ' disabled' : '') + '>' + (t.unlocked ? '' : ico('lock')) + esc(t.name) + '</button>').join('') + '</div>';
+  h += '<div class="dgc"><h4>' + esc(dgTitle(T)) + '</h4><div class="dgs">' + strip + '</div><div class="dgl"><span>' + tr('Босс · БМ ') + T.bossPower + '</span><span>' + tr('Ваш БМ ') + my + '</span></div></div>';
   if (run) {
     const pct = Math.max(0, Math.min(100, run.hp / run.maxHp * 100));
     h += '<div class="dgc"><h4>' + tr('Ваше здоровье') + '</h4><div class="dgh' + (pct < 30 ? ' low' : '') + '"><i style="width:' + pct + '%"></i></div><div class="dgl"><span>' + run.hp + ' / ' + run.maxHp + '</span><span>' + tr('Этаж ') + run.floor + ' / ' + run.floors + '</span></div></div>';
@@ -3562,16 +3589,22 @@ function dgRender() {
     h += '<div class="dgc"><h4>' + tr('Добыча забега') + '</h4>' + (bits.length ? '<div class="lootl">' + bits.join('') + '</div>' : '<div class="dgt">' + tr('Пока пусто') + '</div>') + '</div>';
   }
   h += '<div class="dgc"><h4>' + tr('Следующий враг') + '</h4><div class="dgn"><div><b>' + esc(nx.name) + '</b><small style="color:' + hard + '">' + tr('Сила ') + pw + ' · ' + tr('ваша ') + my + '</small></div>' + (nx.boss ? '<span class="tag bs">' + tr('Босс') + '</span>' : nx.elite ? '<span class="tag el">' + tr('Элита') + '</span>' : '') + '</div></div>';
+  h += '<button type="button" class="dgc dgdrop" id="dgDrop"><span>' + ico('gift', '#f2b84b') + tr('Награды и шансы') + '</span><b>' + T.drops.boss.chance + '% ' + tr('предмет') + '</b></button>';
+  const sw = I.sweep, canSweep = !run && T.unlocked && T.clears > 0;
   h += '<div class="dgb">' + (run
     ? '<button class="primary" id="dgGo">' + tr('⚔️ Вперёд') + '</button><button id="dgLeave">' + tr('Забрать добычу и выйти') + '</button>'
-    : '<button class="primary" id="dgGo">' + tr('Войти в подземелье') + ' · ' + I.energy + ' <img class="ci" src="assets/ui/ic_energy.png" alt=""></button>') + '</div>';
+    : T.unlocked ? '<button class="primary" id="dgGo">' + tr('Войти в подземелье') + ' · ' + T.energy + ' <img class="ci" src="assets/ui/ic_energy.png" alt=""></button>'
+      : '<button id="dgGo" disabled>' + ico('lock') + tr('Сначала пройдите ') + esc(prev ? prev.name : '') + '</button>')
+    + (canSweep ? '<button id="dgSweep">' + ico('bolt', '#ffd166') + tr('Зачистка') + ' · ' + T.drops.sweep.energy + ' <img class="ci" src="assets/ui/ic_energy.png" alt=""> · ' + (sw.price === null ? tr('лимит') : sw.price ? sw.price + ' ' + curI('gems') : tr('осталось ') + sw.freeLeft) + '</button>' : '') + '</div>';
   h += '<div class="dgt" style="margin-top:10px">' + tr('Без лечения между этажами · выход в любой момент') + '</div>';
   h = '<button class="dgc wbEntry" id="wbGo"><b>🐉 ' + tr('Мировой босс') + '</b><small>' + tr('Рейтинг по нанесённому урону') + '</small></button>' + h;
   $('dgBody').innerHTML = h; $('wbGo').onclick = () => openWorldBoss(); $('dgGo').onclick = () => run ? dgEnter() : dgStart(); if (run) $('dgLeave').onclick = dgLeave;
+  $('dgDrop').onclick = () => dgDrops(T, I); if ($('dgSweep')) $('dgSweep').onclick = () => dgSweep(T);
+  $('dgBody').querySelectorAll('.dgtiers button').forEach(b => { b.onclick = () => { if (b.dataset.t !== T.id) dgLoad(b.dataset.t); }; });
 }
 async function dgStart() {
   if (dgBusy) return; dgBusy = true; try {
-    const r = await api('POST', '/api/dungeon/start'); if (!r.ok) { toast(r.error === 'no_energy' ? tr('Не хватает энергии') : (r.message || tr('Ошибка'))); await dgLoad(); return; }
+    const r = await api('POST', '/api/dungeon/start', { tier: dgSel }); if (!r.ok) { toast(r.error === 'no_energy' ? tr('Не хватает энергии') : (r.message || tr('Ошибка'))); await dgLoad(); return; }
     dgInfo = r.data; await srvRefresh(); renderHud();
   } finally { dgBusy = false; }
   await dgEnter();

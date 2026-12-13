@@ -1,901 +1,1052 @@
 {
- "_doc": "Tunnel run: the hero runs through floors, one enemy per floor, HP carries over (no full heal). Stats of floor f: base * growth^(f-1); every `eliteEvery`-th floor is an elite (x eliteMult); the last floor is the boss. Add enemies / floors here, no code change. events: after each cleared floor (not the boss) an event may roll on the way to the next one: chest (bonus coins, sometimes an item), spring (heal).",
- "floors": 10,
- "energy": 20,
- "healPct": 0.12,
- "loseKeep": 0.5,
- "eliteEvery": 5,
- "eliteMult": 1.35,
- "base": {
-  "hp": 85,
-  "attack": 9,
-  "defense": 2,
-  "speed": 8,
-  "crit": 3,
-  "dodge": 2
- },
- "growth": {
-  "hp": 1.2,
-  "attack": 1.16,
-  "defense": 1.18,
-  "speed": 1.03,
-  "crit": 1.04,
-  "dodge": 1.03
- },
- "reward": {
-  "coins": [
-   6,
-   10
-  ],
-  "coinsGrowth": 1.16,
-  "exp": 5,
-  "expGrowth": 1.15
- },
- "enemies": [
-  {
-   "name": "Гоблин-разведчик",
-   "appearance": {
-    "body": "Male",
-    "skin": "#7aa05a",
-    "items": {
-     "hair": "00",
-     "eyes": "00",
-     "armor": "Fantasy_00_Male",
-     "pants": "Base_00_Male",
-     "boots": "Fantasy_00",
-     "mainhand": "Dagger_00"
-    }
-   },
-   "lines": {
-    "intro": [
-     "Кто там? А, живой!",
-     "Стоять! Это моя пещера!",
-     "Хе-хе, свежая добыча!"
-    ],
-    "hit": [
-     "Ай! Я только пришёл!",
-     "Не бей по ушам!",
-     "Больно, но я зелёный и сильный!",
-     "Эй, так нечестно!"
-    ],
-    "low": [
-     "Мама-а-а!",
-     "Я просто сторожил!",
-     "Давай расходиться мирно?"
-    ],
-    "win": [
-     "Ха! Я лучший разведчик!",
-     "Добыча моя!"
-    ],
-    "die": [
-     "Скажи вождю... я старался...",
-     "Ох... моя шапка..."
-    ]
-   },
-   "id": "scout",
-   "mods": {
-    "hp": 0.89,
-    "attack": 0.9,
-    "defense": 1.07,
-    "speed": 0.99,
-    "crit": 1.06,
-    "dodge": 1.11
-   }
+  "_doc": "Tunnel run: the hero runs through floors, one enemy per floor, HP carries over (no full heal). Stats of floor f: base * growth^(f-1); every `eliteEvery`-th floor is an elite (x eliteMult); the last floor is the boss. Add enemies / floors here, no code change. events: after each cleared floor (not the boss) an event may roll on the way to the next one: chest (bonus coins, sometimes an item), spring (heal).",
+  "floors": 10,
+  "energy": 20,
+  "healPct": 0.12,
+  "loseKeep": 0.5,
+  "eliteEvery": 5,
+  "eliteMult": 1.35,
+  "base": {
+    "hp": 85,
+    "attack": 9,
+    "defense": 2,
+    "speed": 8,
+    "crit": 3,
+    "dodge": 2
   },
-  {
-   "name": "Лесной волк",
-   "appearance": {
-    "beast": "wolf",
-    "body": "Female",
-    "skin": "#8a8a8a",
-    "items": {
-     "hair": "01",
-     "eyes": "01",
-     "armor": "Base_00_Female",
-     "pants": "Base_00_Female",
-     "gloves": "Fantasy_01",
-     "boots": "Fantasy_01",
-     "mainhand": "Dagger_01"
-    }
-   },
-   "lines": {
-    "intro": [
-     "Р-р-р!",
-     "Ау-у! Чую чужого!",
-     "Гав! Гав!"
-    ],
-    "hit": [
-     "Гр-р-ав!",
-     "Кусь!",
-     "Ф-ф! Больно!",
-     "Р-р-р! Не уйдёшь!"
-    ],
-    "low": [
-     "Скуль...",
-     "Р-р... я ещё могу!",
-     "Гав... хватит..."
-    ],
-    "win": [
-     "Ау-у-у! Победа!",
-     "Р-р-р! Мой лес!"
-    ],
-    "die": [
-     "Ау... у...",
-     "Скуу-у-уль..."
-    ]
-   },
-   "id": "wolf",
-   "mods": {
-    "hp": 0.89,
-    "attack": 0.99,
-    "defense": 0.95,
-    "speed": 1.22,
-    "crit": 1.14,
-    "dodge": 1.21
-   }
-  },
-  {
-   "name": "Скелет-страж",
-   "appearance": {
-    "body": "Male",
-    "skin": "#d8d8c8",
-    "items": {
-     "hair": "00",
-     "armor": "Fantasy_01_Male",
-     "pants": "Fantasy_01_Male",
-     "boots": "Fantasy_01",
-     "helmet": "Fantasy_01",
-     "mainhand": "Axe_00"
-    }
-   },
-   "lines": {
-    "intro": [
-     "Стой! Кто идёт?",
-     "Я охраняю этот коридор.",
-     "Клац-клац! Гость!"
-    ],
-    "hit": [
-     "Кости не болят. Почти.",
-     "Клац! Продолжай!",
-     "Моя кость! Верни!",
-     "Я видел и не такое."
-    ],
-    "low": [
-     "Я рассыпаюсь...",
-     "Где мой череп?!",
-     "Держитесь, кости!"
-    ],
-    "win": [
-     "Проход закрыт. Навсегда.",
-     "Ещё один для коллекции."
-    ],
-    "die": [
-     "Бр-р... рассыпаюсь...",
-     "Смена закончилась..."
-    ]
-   },
-   "id": "guard",
-   "mods": {
+  "growth": {
     "hp": 1.2,
-    "attack": 0.9,
-    "defense": 1.78,
-    "speed": 0.72,
-    "crit": 0.7,
-    "dodge": 0.61
-   }
+    "attack": 1.16,
+    "defense": 1.18,
+    "speed": 1.03,
+    "crit": 1.04,
+    "dodge": 1.03
   },
-  {
-   "name": "Тёмная послушница",
-   "appearance": {
-    "body": "Female",
-    "skin": "#6a5a7a",
-    "style": "caster",
-    "magic": "#8a5cff",
-    "items": {
-     "hair": "01",
-     "eyes": "01",
-     "armor": "Fantasy_02_Female",
-     "pants": "Fantasy_02_Female",
-     "boots": "Fantasy_02",
-     "cape": "Fantasy_00"
+  "reward": {
+    "coins": [
+      6,
+      10
+    ],
+    "coinsGrowth": 1.16,
+    "exp": 5,
+    "expGrowth": 1.15
+  },
+  "enemies": [
+    {
+      "name": "Гоблин-разведчик",
+      "appearance": {
+        "body": "Male",
+        "skin": "#7aa05a",
+        "items": {
+          "hair": "00",
+          "eyes": "00",
+          "armor": "Fantasy_00_Male",
+          "pants": "Base_00_Male",
+          "boots": "Fantasy_00",
+          "mainhand": "Dagger_00"
+        }
+      },
+      "lines": {
+        "intro": [
+          "Кто там? А, живой!",
+          "Стоять! Это моя пещера!",
+          "Хе-хе, свежая добыча!"
+        ],
+        "hit": [
+          "Ай! Я только пришёл!",
+          "Не бей по ушам!",
+          "Больно, но я зелёный и сильный!",
+          "Эй, так нечестно!"
+        ],
+        "low": [
+          "Мама-а-а!",
+          "Я просто сторожил!",
+          "Давай расходиться мирно?"
+        ],
+        "win": [
+          "Ха! Я лучший разведчик!",
+          "Добыча моя!"
+        ],
+        "die": [
+          "Скажи вождю... я старался...",
+          "Ох... моя шапка..."
+        ]
+      },
+      "id": "scout",
+      "mods": {
+        "hp": 0.89,
+        "attack": 0.9,
+        "defense": 1.07,
+        "speed": 0.99,
+        "crit": 1.06,
+        "dodge": 1.11
+      }
+    },
+    {
+      "name": "Лесной волк",
+      "appearance": {
+        "beast": "wolf",
+        "body": "Female",
+        "skin": "#8a8a8a",
+        "items": {
+          "hair": "01",
+          "eyes": "01",
+          "armor": "Base_00_Female",
+          "pants": "Base_00_Female",
+          "gloves": "Fantasy_01",
+          "boots": "Fantasy_01",
+          "mainhand": "Dagger_01"
+        }
+      },
+      "lines": {
+        "intro": [
+          "Р-р-р!",
+          "Ау-у! Чую чужого!",
+          "Гав! Гав!"
+        ],
+        "hit": [
+          "Гр-р-ав!",
+          "Кусь!",
+          "Ф-ф! Больно!",
+          "Р-р-р! Не уйдёшь!"
+        ],
+        "low": [
+          "Скуль...",
+          "Р-р... я ещё могу!",
+          "Гав... хватит..."
+        ],
+        "win": [
+          "Ау-у-у! Победа!",
+          "Р-р-р! Мой лес!"
+        ],
+        "die": [
+          "Ау... у...",
+          "Скуу-у-уль..."
+        ]
+      },
+      "id": "wolf",
+      "mods": {
+        "hp": 0.89,
+        "attack": 0.99,
+        "defense": 0.95,
+        "speed": 1.22,
+        "crit": 1.14,
+        "dodge": 1.21
+      }
+    },
+    {
+      "name": "Скелет-страж",
+      "appearance": {
+        "body": "Male",
+        "skin": "#d8d8c8",
+        "items": {
+          "hair": "00",
+          "armor": "Fantasy_01_Male",
+          "pants": "Fantasy_01_Male",
+          "boots": "Fantasy_01",
+          "helmet": "Fantasy_01",
+          "mainhand": "Axe_00"
+        }
+      },
+      "lines": {
+        "intro": [
+          "Стой! Кто идёт?",
+          "Я охраняю этот коридор.",
+          "Клац-клац! Гость!"
+        ],
+        "hit": [
+          "Кости не болят. Почти.",
+          "Клац! Продолжай!",
+          "Моя кость! Верни!",
+          "Я видел и не такое."
+        ],
+        "low": [
+          "Я рассыпаюсь...",
+          "Где мой череп?!",
+          "Держитесь, кости!"
+        ],
+        "win": [
+          "Проход закрыт. Навсегда.",
+          "Ещё один для коллекции."
+        ],
+        "die": [
+          "Бр-р... рассыпаюсь...",
+          "Смена закончилась..."
+        ]
+      },
+      "id": "guard",
+      "mods": {
+        "hp": 1.2,
+        "attack": 0.9,
+        "defense": 1.78,
+        "speed": 0.72,
+        "crit": 0.7,
+        "dodge": 0.61
+      }
+    },
+    {
+      "name": "Тёмная послушница",
+      "appearance": {
+        "body": "Female",
+        "skin": "#6a5a7a",
+        "style": "caster",
+        "magic": "#8a5cff",
+        "items": {
+          "hair": "01",
+          "eyes": "01",
+          "armor": "Fantasy_02_Female",
+          "pants": "Fantasy_02_Female",
+          "boots": "Fantasy_02",
+          "cape": "Fantasy_00"
+        }
+      },
+      "lines": {
+        "intro": [
+          "Тьма ждала тебя.",
+          "Ты нарушил покой тёмного ордена.",
+          "Я лишь послушница... но этого хватит."
+        ],
+        "hit": [
+          "Ай! Моё заклинание!",
+          "Это против правил ордена!",
+          "Терпи, тьма поможет.",
+          "Ты мне надоел!"
+        ],
+        "low": [
+          "Учитель, помоги!",
+          "Ещё немного маны...",
+          "Я не хочу в свиток!"
+        ],
+        "win": [
+          "Орден доволен.",
+          "Тьма поглотила тебя."
+        ],
+        "die": [
+          "Скажите учителю... я старалась...",
+          "Тьма... отпускает..."
+        ]
+      },
+      "id": "acolyte",
+      "mods": {
+        "hp": 0.8,
+        "attack": 1.17,
+        "defense": 0.83,
+        "speed": 0.9,
+        "crit": 1.14,
+        "dodge": 1.01
+      }
+    },
+    {
+      "id": "rat",
+      "name": "Крыса-падальщица",
+      "appearance": {
+        "beast": "rat"
+      },
+      "lines": {
+        "intro": [
+          "Пи-и-и!",
+          "Ш-ш-шур-шур!"
+        ],
+        "hit": [
+          "Цап!",
+          "Пи-и!"
+        ],
+        "low": [
+          "Пи... пи..."
+        ],
+        "win": [
+          "Пи-и-и-и!"
+        ],
+        "die": [
+          "Пи..."
+        ]
+      },
+      "mods": {
+        "hp": 0.6,
+        "attack": 0.72,
+        "defense": 0.71,
+        "speed": 1.18,
+        "crit": 0.88,
+        "dodge": 1.52
+      }
+    },
+    {
+      "id": "bat",
+      "name": "Пещерная летучая мышь",
+      "appearance": {
+        "beast": "bat"
+      },
+      "lines": {
+        "intro": [
+          "Ки-ки-ки!",
+          "Тр-р-р-р!"
+        ],
+        "hit": [
+          "Скри-и!",
+          "Ки-и!"
+        ],
+        "low": [
+          "Скри... ки..."
+        ],
+        "win": [
+          "Ки-ки-ки!"
+        ],
+        "die": [
+          "Кр-р..."
+        ]
+      },
+      "mods": {
+        "hp": 0.54,
+        "attack": 0.81,
+        "defense": 0.59,
+        "speed": 1.36,
+        "crit": 1.06,
+        "dodge": 2.53
+      }
+    },
+    {
+      "id": "kobold",
+      "name": "Кобольд-налётчик",
+      "appearance": {
+        "beast": "kobold"
+      },
+      "lines": {
+        "intro": [
+          "Ярх! Золото сюда!",
+          "Моя нора, мои правила!"
+        ],
+        "hit": [
+          "Ярх! Больно!",
+          "Не по хвосту!"
+        ],
+        "low": [
+          "Ярх... пощади..."
+        ],
+        "win": [
+          "Ярх-ярх! Всё моё!"
+        ],
+        "die": [
+          "Ярх... мой клад..."
+        ]
+      },
+      "mods": {
+        "hp": 0.8,
+        "attack": 0.94,
+        "defense": 0.95,
+        "speed": 1.09,
+        "crit": 1.32,
+        "dodge": 1.21
+      }
+    },
+    {
+      "id": "slime",
+      "name": "Болотная слизь",
+      "appearance": {
+        "beast": "slime"
+      },
+      "lines": {
+        "intro": [
+          "Бульк...",
+          "Хлюп-хлюп..."
+        ],
+        "hit": [
+          "Хлюп!",
+          "Бульк!"
+        ],
+        "low": [
+          "Буль... буль..."
+        ],
+        "win": [
+          "Бульк-бульк!"
+        ],
+        "die": [
+          "Плюх..."
+        ]
+      },
+      "mods": {
+        "hp": 1.49,
+        "attack": 0.54,
+        "defense": 1.43,
+        "speed": 0.54,
+        "crit": 0.44,
+        "dodge": 0.3
+      }
+    },
+    {
+      "id": "crab",
+      "name": "Скальный краб",
+      "appearance": {
+        "beast": "crab"
+      },
+      "lines": {
+        "intro": [
+          "Щёлк-щёлк!",
+          "Щёлк!"
+        ],
+        "hit": [
+          "Щёлк!",
+          "Клац!"
+        ],
+        "low": [
+          "Щёл... щёл..."
+        ],
+        "win": [
+          "Щёлк-щёлк-щёлк!"
+        ],
+        "die": [
+          "Щёлк..."
+        ]
+      },
+      "mods": {
+        "hp": 1.09,
+        "attack": 0.76,
+        "defense": 2.14,
+        "speed": 0.63,
+        "crit": 0.44,
+        "dodge": 0.51
+      }
+    },
+    {
+      "id": "goblin",
+      "name": "Гоблин-налётчик",
+      "appearance": {
+        "beast": "goblin"
+      },
+      "lines": {
+        "intro": [
+          "Хе-хе! Гоблины нападают!",
+          "Кошелёк или жизнь!"
+        ],
+        "hit": [
+          "Ай! Нечестно!",
+          "Ой-ой-ой!"
+        ],
+        "low": [
+          "Не бейте!",
+          "Я просто мимо шёл!"
+        ],
+        "win": [
+          "Ха! Деньги мои!"
+        ],
+        "die": [
+          "Мой кошелёк..."
+        ]
+      },
+      "mods": {
+        "hp": 0.75,
+        "attack": 0.9,
+        "defense": 0.83,
+        "speed": 1.13,
+        "crit": 1.41,
+        "dodge": 1.31
+      }
+    },
+    {
+      "id": "shepherd",
+      "name": "Сторожевой пёс",
+      "appearance": {
+        "beast": "shepherd"
+      },
+      "lines": {
+        "intro": [
+          "Гав! Гав! Стой!",
+          "Р-р-р... Ни шагу дальше!"
+        ],
+        "hit": [
+          "Гав!",
+          "Кьяф!"
+        ],
+        "low": [
+          "Скуль... скуль..."
+        ],
+        "win": [
+          "Гав-гав! Ату!"
+        ],
+        "die": [
+          "Кьяф..."
+        ]
+      },
+      "mods": {
+        "hp": 0.99,
+        "attack": 0.99,
+        "defense": 1.07,
+        "speed": 1.18,
+        "crit": 1.06,
+        "dodge": 1.01
+      }
+    },
+    {
+      "id": "sahuagin",
+      "name": "Сахуагин-копейщик",
+      "appearance": {
+        "beast": "sahuagin"
+      },
+      "lines": {
+        "intro": [
+          "Сс-с! Чужак в моих водах!",
+          "Трезубец жаждет крови!"
+        ],
+        "hit": [
+          "Сс-с!",
+          "Шшш! Дерзкий!"
+        ],
+        "low": [
+          "Сс... отступаю..."
+        ],
+        "win": [
+          "Сс-с! Море заберёт тебя!"
+        ],
+        "die": [
+          "Сс... вода зовёт..."
+        ]
+      },
+      "mods": {
+        "hp": 1.09,
+        "attack": 1.03,
+        "defense": 1.19,
+        "speed": 0.9,
+        "crit": 1.06,
+        "dodge": 1.21
+      }
+    },
+    {
+      "id": "gnoll",
+      "name": "Гнолл-дробитель",
+      "appearance": {
+        "beast": "gnoll"
+      },
+      "lines": {
+        "intro": [
+          "Хе-хе-хе! Свежее мясо!",
+          "Моя булава проголодалась!"
+        ],
+        "hit": [
+          "Гррр!",
+          "Хе! Сильнее!"
+        ],
+        "low": [
+          "Хе... хе... хватит..."
+        ],
+        "win": [
+          "Хе-хе-хе! Стая сыта!"
+        ],
+        "die": [
+          "Хе... стая отомстит..."
+        ]
+      },
+      "mods": {
+        "hp": 1.3,
+        "attack": 1.08,
+        "defense": 1.19,
+        "speed": 0.81,
+        "crit": 1.14,
+        "dodge": 0.81
+      }
+    },
+    {
+      "id": "skeleton",
+      "name": "Костяной воин",
+      "appearance": {
+        "beast": "skeleton"
+      },
+      "lines": {
+        "intro": [
+          "Клац! Ещё один герой.",
+          "Мой плащ видел сотни побед."
+        ],
+        "hit": [
+          "Клац!",
+          "Кости крепче твоего меча."
+        ],
+        "low": [
+          "Клац... рассыпаюсь..."
+        ],
+        "win": [
+          "Клац-клац! Ещё один в строй."
+        ],
+        "die": [
+          "Клац... рассыпаюсь в прах..."
+        ]
+      },
+      "mods": {
+        "hp": 0.99,
+        "attack": 0.99,
+        "defense": 1.55,
+        "speed": 0.86,
+        "crit": 0.88,
+        "dodge": 0.81
+      }
+    },
+    {
+      "id": "zombie",
+      "name": "Ходячий мертвец",
+      "appearance": {
+        "beast": "zombie"
+      },
+      "lines": {
+        "intro": [
+          "Мозги-и-и...",
+          "Х-х-хотел... жить..."
+        ],
+        "hit": [
+          "Угх!",
+          "А-а-а-гх..."
+        ],
+        "low": [
+          "Угх... ещё... чуть..."
+        ],
+        "win": [
+          "Мозги-и-и-и!"
+        ],
+        "die": [
+          "Ух... наконец..."
+        ]
+      },
+      "mods": {
+        "hp": 1.59,
+        "attack": 0.81,
+        "defense": 0.95,
+        "speed": 0.5,
+        "crit": 0.35,
+        "dodge": 0.2
+      }
+    },
+    {
+      "id": "werewolf",
+      "name": "Оборотень",
+      "appearance": {
+        "beast": "werewolf"
+      },
+      "lines": {
+        "intro": [
+          "Луна зовёт... и тебя тоже.",
+          "А-у-у-у!"
+        ],
+        "hit": [
+          "Гр-р-ав!",
+          "Это лишь раззадорило меня!"
+        ],
+        "low": [
+          "Р-р... луна... гаснет..."
+        ],
+        "win": [
+          "А-у-у-у! Добыча!"
+        ],
+        "die": [
+          "Ау... наконец покой..."
+        ]
+      },
+      "mods": {
+        "hp": 1.3,
+        "attack": 1.21,
+        "defense": 1.19,
+        "speed": 1.18,
+        "crit": 1.41,
+        "dodge": 1.21
+      }
+    },
+    {
+      "id": "troll",
+      "name": "Горный тролль",
+      "appearance": {
+        "beast": "troll"
+      },
+      "lines": {
+        "intro": [
+          "Тролль голодный! Тролль бить!",
+          "Хрясь! Мой молот!"
+        ],
+        "hit": [
+          "Ы-ы! Больно!",
+          "Тролль злой!"
+        ],
+        "low": [
+          "Тролль... устал..."
+        ],
+        "win": [
+          "Тролль победил! Ы-ы!"
+        ],
+        "die": [
+          "Ы-ы... молот... тяжёлый..."
+        ]
+      },
+      "mods": {
+        "hp": 1.99,
+        "attack": 1.17,
+        "defense": 1.78,
+        "speed": 0.54,
+        "crit": 0.7,
+        "dodge": 0.2
+      }
     }
-   },
-   "lines": {
-    "intro": [
-     "Тьма ждала тебя.",
-     "Ты нарушил покой тёмного ордена.",
-     "Я лишь послушница... но этого хватит."
-    ],
-    "hit": [
-     "Ай! Моё заклинание!",
-     "Это против правил ордена!",
-     "Терпи, тьма поможет.",
-     "Ты мне надоел!"
-    ],
-    "low": [
-     "Учитель, помоги!",
-     "Ещё немного маны...",
-     "Я не хочу в свиток!"
-    ],
-    "win": [
-     "Орден доволен.",
-     "Тьма поглотила тебя."
-    ],
-    "die": [
-     "Скажите учителю... я старалась...",
-     "Тьма... отпускает..."
-    ]
-   },
-   "id": "acolyte",
-   "mods": {
-    "hp": 0.8,
-    "attack": 1.17,
-    "defense": 0.83,
-    "speed": 0.9,
-    "crit": 1.14,
-    "dodge": 1.01
-   }
+  ],
+  "elite": {
+    "name": "Страж туннеля",
+    "appearance": {
+      "body": "Male",
+      "skin": "#9a8a6a",
+      "items": {
+        "hair": "00",
+        "eyes": "00",
+        "armor": "Fantasy_01_Male",
+        "helmet": "Fantasy_00",
+        "pants": "Fantasy_02_Male",
+        "boots": "Fantasy_02",
+        "gloves": "Fantasy_02",
+        "cape": "Base_01",
+        "mainhand": "Axe_01"
+      }
+    },
+    "lines": {
+      "intro": [
+        "Дальше ты не пройдёшь.",
+        "Я страж этого туннеля.",
+        "Многие пытались. Никто не прошёл."
+      ],
+      "hit": [
+        "Неплохо. Но этого мало.",
+        "Мои доспехи видали и не такое.",
+        "Удар засчитан. Продолжим.",
+        "Ты упрям. Мне нравится."
+      ],
+      "low": [
+        "Ты сильнее, чем кажешься.",
+        "Невозможно...",
+        "Мой долг — стоять до конца!"
+      ],
+      "win": [
+        "Туннель хранит свои тайны.",
+        "Возвращайся, когда окрепнешь."
+      ],
+      "die": [
+        "Путь... открыт...",
+        "Достойный бой, герой."
+      ]
+    }
   },
-  {
-   "id": "rat",
-   "name": "Крыса-падальщица",
-   "appearance": {
-    "beast": "rat"
-   },
-   "lines": {
-    "intro": [
-     "Пи-и-и!",
-     "Ш-ш-шур-шур!"
-    ],
-    "hit": [
-     "Цап!",
-     "Пи-и!"
-    ],
-    "low": [
-     "Пи... пи..."
-    ],
-    "win": [
-     "Пи-и-и-и!"
-    ],
-    "die": [
-     "Пи..."
-    ]
-   },
-   "mods": {
-    "hp": 0.6,
-    "attack": 0.72,
-    "defense": 0.71,
-    "speed": 1.18,
-    "crit": 0.88,
-    "dodge": 1.52
-   }
+  "boss": {
+    "name": "Король подземелья",
+    "appearance": {
+      "body": "Male",
+      "skin": "#c4552b",
+      "scale": 1.12,
+      "items": {
+        "hair": "00",
+        "eyes": "00",
+        "facialhair": "01",
+        "armor": "Fantasy_03_Male",
+        "pants": "Fantasy_03_Male",
+        "helmet": "Fantasy_03",
+        "boots": "Fantasy_03",
+        "gloves": "Fantasy_03",
+        "cape": "Fantasy_01",
+        "mainhand": "Axe_02"
+      }
+    },
+    "mult": 1.5,
+    "drop": {
+      "chance": 0.9,
+      "grades": {
+        "D": 55,
+        "C": 35,
+        "B": 10
+      }
+    },
+    "lines": {
+      "intro": [
+        "Добро пожаловать в мой трон... и в твою могилу.",
+        "Я король этого подземелья. Склонись!",
+        "Все, кто был до тебя, теперь мои слуги."
+      ],
+      "hit": [
+        "Дерзкий смертный!",
+        "Ты ранил короля. Заплатишь!",
+        "Мои стражи видели твоё унижение!",
+        "Смех! Ты не царапнул меня!"
+      ],
+      "low": [
+        "Не может быть! Я король!",
+        "Стража! Ко мне!",
+        "Моя корона... держится..."
+      ],
+      "win": [
+        "Склонись навеки.",
+        "Подземелье получило нового слугу."
+      ],
+      "die": [
+        "Королевство... рушится...",
+        "Ты... достоин короны..."
+      ]
+    }
   },
-  {
-   "id": "bat",
-   "name": "Пещерная летучая мышь",
-   "appearance": {
-    "beast": "bat"
-   },
-   "lines": {
-    "intro": [
-     "Ки-ки-ки!",
-     "Тр-р-р-р!"
-    ],
-    "hit": [
-     "Скри-и!",
-     "Ки-и!"
-    ],
-    "low": [
-     "Скри... ки..."
-    ],
-    "win": [
-     "Ки-ки-ки!"
-    ],
-    "die": [
-     "Кр-р..."
-    ]
-   },
-   "mods": {
-    "hp": 0.54,
-    "attack": 0.81,
-    "defense": 0.59,
-    "speed": 1.36,
-    "crit": 1.06,
-    "dodge": 2.53
-   }
+  "events": {
+    "chance": 0.5,
+    "weights": {
+      "chest": 3,
+      "spring": 2
+    },
+    "chest": {
+      "coinsMult": 2.5,
+      "itemChance": 0.2,
+      "grades": {
+        "NG": 70,
+        "D": 30
+      }
+    },
+    "spring": {
+      "healPct": 0.3
+    }
   },
-  {
-   "id": "kobold",
-   "name": "Кобольд-налётчик",
-   "appearance": {
-    "beast": "kobold"
-   },
-   "lines": {
-    "intro": [
-     "Ярх! Золото сюда!",
-     "Моя нора, мои правила!"
-    ],
-    "hit": [
-     "Ярх! Больно!",
-     "Не по хвосту!"
-    ],
-    "low": [
-     "Ярх... пощади..."
-    ],
-    "win": [
-     "Ярх-ярх! Всё моё!"
-    ],
-    "die": [
-     "Ярх... мой клад..."
-    ]
-   },
-   "mods": {
-    "hp": 0.8,
-    "attack": 0.94,
-    "defense": 0.95,
-    "speed": 1.09,
-    "crit": 1.32,
-    "dodge": 1.21
-   }
+  "consumables": {
+    "useLimit": 3,
+    "items": {
+      "potion": {
+        "healPct": 0.4
+      },
+      "rage": {
+        "stat": "attack",
+        "pct": 30,
+        "fights": 2
+      },
+      "ward": {
+        "stat": "defense",
+        "pct": 40,
+        "fights": 2
+      }
+    },
+    "drops": {
+      "chance": 0.18,
+      "weights": {
+        "potion": 6,
+        "rage": 2,
+        "ward": 2
+      },
+      "boss": {
+        "potion": 2,
+        "rage": 1
+      }
+    },
+    "chestChance": 0.5,
+    "starter": {
+      "potion": 2
+    }
   },
-  {
-   "id": "slime",
-   "name": "Болотная слизь",
-   "appearance": {
-    "beast": "slime"
-   },
-   "lines": {
-    "intro": [
-     "Бульк...",
-     "Хлюп-хлюп..."
-    ],
-    "hit": [
-     "Хлюп!",
-     "Бульк!"
-    ],
-    "low": [
-     "Буль... буль..."
-    ],
-    "win": [
-     "Бульк-бульк!"
-    ],
-    "die": [
-     "Плюх..."
-    ]
-   },
-   "mods": {
-    "hp": 1.49,
-    "attack": 0.54,
-    "defense": 1.43,
-    "speed": 0.54,
-    "crit": 0.44,
-    "dodge": 0.3
-   }
+  "groups": {
+    "_doc": "Floors where the enemy comes with helpers (ids from `enemies`, at most 3). The helpers stand beside the main enemy (near row, far row, then one cell further back), the hero hits them first, the main enemy last. helperMult weakens a helper against the floor's normal stats; rewardPerHelper raises the floor's coins / exp.",
+    "helperMult": {
+      "hp": 0.38,
+      "attack": 0.42,
+      "defense": 0.65
+    },
+    "rewardPerHelper": 0.2,
+    "floors": {
+      "1": [
+        "rat"
+      ],
+      "2": [
+        "slime",
+        "rat"
+      ],
+      "3": [
+        "goblin",
+        "bat"
+      ],
+      "4": [
+        "rat",
+        "rat",
+        "bat"
+      ],
+      "5": [
+        "wolf",
+        "wolf"
+      ],
+      "6": [
+        "crab",
+        "slime"
+      ],
+      "7": [
+        "wolf",
+        "kobold",
+        "bat"
+      ],
+      "8": [
+        "zombie",
+        "skeleton"
+      ],
+      "9": [
+        "shepherd",
+        "bat",
+        "rat"
+      ],
+      "10": [
+        "troll",
+        "acolyte"
+      ]
+    }
   },
-  {
-   "id": "crab",
-   "name": "Скальный краб",
-   "appearance": {
-    "beast": "crab"
-   },
-   "lines": {
-    "intro": [
-     "Щёлк-щёлк!",
-     "Щёлк!"
-    ],
-    "hit": [
-     "Щёлк!",
-     "Клац!"
-    ],
-    "low": [
-     "Щёл... щёл..."
-    ],
-    "win": [
-     "Щёлк-щёлк-щёлк!"
-    ],
-    "die": [
-     "Щёлк..."
-    ]
-   },
-   "mods": {
-    "hp": 1.09,
-    "attack": 0.76,
-    "defense": 2.14,
-    "speed": 0.63,
-    "crit": 0.44,
-    "dodge": 0.51
-   }
+  "roster": {
+    "_doc": "Main enemy of every regular floor (ids from `enemies`). A floor that is not listed falls back to the enemies in turn.",
+    "floors": {
+      "1": "rat",
+      "2": "kobold",
+      "3": "scout",
+      "4": "wolf",
+      "6": "sahuagin",
+      "7": "gnoll",
+      "8": "guard",
+      "9": "werewolf"
+    }
   },
-  {
-   "id": "goblin",
-   "name": "Гоблин-налётчик",
-   "appearance": {
-    "beast": "goblin"
-   },
-   "lines": {
-    "intro": [
-     "Хе-хе! Гоблины нападают!",
-     "Кошелёк или жизнь!"
+  "_doc2": "enemies[].mods: per-creature multipliers of the floor stats (hp, attack, defense, speed, crit, dodge): a bat is fast, hard to hit and brittle, a troll slow and tough. They apply to the main enemy and to a helper alike.",
+  "_tiers": "Dungeon tiers. Every tier is a short run of `floors` fights taken from the template floors in `map` (roster / groups / elite are looked up by the template floor; the last one is the boss). Stats scale like base * growth^(level-1) where level = from + (position-1) * step. rewardMult scales coins / exp, boss.grades is the item grade table of the boss, boss.paid = better stat rolls (the '+' tiers). chest.grades is the grade table of a chest on the way. A tier opens when the previous one was cleared once.",
+  "tiers": [
+    {
+      "id": "ng",
+      "name": "NG",
+      "floors": 6,
+      "from": 1,
+      "step": 1.15,
+      "map": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10
+      ],
+      "rewardMult": 1,
+      "boss": {
+        "chance": 0.9,
+        "grades": {
+          "NG": 75,
+          "D": 25
+        },
+        "paid": false
+      },
+      "chest": {
+        "NG": 80,
+        "D": 20
+      }
+    },
+    {
+      "id": "d",
+      "name": "D",
+      "floors": 6,
+      "from": 5,
+      "step": 1.15,
+      "map": [
+        2,
+        3,
+        6,
+        5,
+        8,
+        10
+      ],
+      "rewardMult": 1.6,
+      "boss": {
+        "chance": 0.9,
+        "grades": {
+          "D": 100
+        },
+        "paid": false
+      },
+      "chest": {
+        "NG": 30,
+        "D": 70
+      }
+    },
+    {
+      "id": "dp",
+      "name": "D+",
+      "floors": 6,
+      "from": 9,
+      "step": 1.15,
+      "map": [
+        3,
+        4,
+        7,
+        5,
+        9,
+        10
+      ],
+      "rewardMult": 2.5,
+      "boss": {
+        "chance": 0.9,
+        "grades": {
+          "D": 65,
+          "C": 35
+        },
+        "paid": true
+      },
+      "chest": {
+        "D": 70,
+        "C": 30
+      }
+    },
+    {
+      "id": "c",
+      "name": "C",
+      "floors": 6,
+      "from": 13,
+      "step": 1.15,
+      "map": [
+        4,
+        6,
+        7,
+        5,
+        9,
+        10
+      ],
+      "rewardMult": 4,
+      "boss": {
+        "chance": 0.9,
+        "grades": {
+          "C": 100
+        },
+        "paid": false
+      },
+      "chest": {
+        "D": 40,
+        "C": 60
+      }
+    },
+    {
+      "id": "cp",
+      "name": "C+",
+      "floors": 6,
+      "from": 17,
+      "step": 1.15,
+      "map": [
+        6,
+        7,
+        8,
+        5,
+        9,
+        10
+      ],
+      "rewardMult": 6.5,
+      "boss": {
+        "chance": 0.9,
+        "grades": {
+          "C": 100
+        },
+        "paid": true
+      },
+      "chest": {
+        "C": 100
+      }
+    }
+  ],
+  "sweep": {
+    "_doc": "Auto-clear of a tier that was cleared by hand once. Same energy as a run, `free` per UTC day (all tiers together), then one try per entry of `gems`. Pays coinMult / expMult of a full run and rolls only the boss item with itemMult of the normal chance: no runes, no potions, no chests, no achievements. The hero must beat every floor in a dry run (no potions): a weak hero cannot sweep.",
+    "free": 3,
+    "gems": [
+      40,
+      80
     ],
-    "hit": [
-     "Ай! Нечестно!",
-     "Ой-ой-ой!"
-    ],
-    "low": [
-     "Не бейте!",
-     "Я просто мимо шёл!"
-    ],
-    "win": [
-     "Ха! Деньги мои!"
-    ],
-    "die": [
-     "Мой кошелёк..."
-    ]
-   },
-   "mods": {
-    "hp": 0.75,
-    "attack": 0.9,
-    "defense": 0.83,
-    "speed": 1.13,
-    "crit": 1.41,
-    "dodge": 1.31
-   }
-  },
-  {
-   "id": "shepherd",
-   "name": "Сторожевой пёс",
-   "appearance": {
-    "beast": "shepherd"
-   },
-   "lines": {
-    "intro": [
-     "Гав! Гав! Стой!",
-     "Р-р-р... Ни шагу дальше!"
-    ],
-    "hit": [
-     "Гав!",
-     "Кьяф!"
-    ],
-    "low": [
-     "Скуль... скуль..."
-    ],
-    "win": [
-     "Гав-гав! Ату!"
-    ],
-    "die": [
-     "Кьяф..."
-    ]
-   },
-   "mods": {
-    "hp": 0.99,
-    "attack": 0.99,
-    "defense": 1.07,
-    "speed": 1.18,
-    "crit": 1.06,
-    "dodge": 1.01
-   }
-  },
-  {
-   "id": "sahuagin",
-   "name": "Сахуагин-копейщик",
-   "appearance": {
-    "beast": "sahuagin"
-   },
-   "lines": {
-    "intro": [
-     "Сс-с! Чужак в моих водах!",
-     "Трезубец жаждет крови!"
-    ],
-    "hit": [
-     "Сс-с!",
-     "Шшш! Дерзкий!"
-    ],
-    "low": [
-     "Сс... отступаю..."
-    ],
-    "win": [
-     "Сс-с! Море заберёт тебя!"
-    ],
-    "die": [
-     "Сс... вода зовёт..."
-    ]
-   },
-   "mods": {
-    "hp": 1.09,
-    "attack": 1.03,
-    "defense": 1.19,
-    "speed": 0.9,
-    "crit": 1.06,
-    "dodge": 1.21
-   }
-  },
-  {
-   "id": "gnoll",
-   "name": "Гнолл-дробитель",
-   "appearance": {
-    "beast": "gnoll"
-   },
-   "lines": {
-    "intro": [
-     "Хе-хе-хе! Свежее мясо!",
-     "Моя булава проголодалась!"
-    ],
-    "hit": [
-     "Гррр!",
-     "Хе! Сильнее!"
-    ],
-    "low": [
-     "Хе... хе... хватит..."
-    ],
-    "win": [
-     "Хе-хе-хе! Стая сыта!"
-    ],
-    "die": [
-     "Хе... стая отомстит..."
-    ]
-   },
-   "mods": {
-    "hp": 1.3,
-    "attack": 1.08,
-    "defense": 1.19,
-    "speed": 0.81,
-    "crit": 1.14,
-    "dodge": 0.81
-   }
-  },
-  {
-   "id": "skeleton",
-   "name": "Костяной воин",
-   "appearance": {
-    "beast": "skeleton"
-   },
-   "lines": {
-    "intro": [
-     "Клац! Ещё один герой.",
-     "Мой плащ видел сотни побед."
-    ],
-    "hit": [
-     "Клац!",
-     "Кости крепче твоего меча."
-    ],
-    "low": [
-     "Клац... рассыпаюсь..."
-    ],
-    "win": [
-     "Клац-клац! Ещё один в строй."
-    ],
-    "die": [
-     "Клац... рассыпаюсь в прах..."
-    ]
-   },
-   "mods": {
-    "hp": 0.99,
-    "attack": 0.99,
-    "defense": 1.55,
-    "speed": 0.86,
-    "crit": 0.88,
-    "dodge": 0.81
-   }
-  },
-  {
-   "id": "zombie",
-   "name": "Ходячий мертвец",
-   "appearance": {
-    "beast": "zombie"
-   },
-   "lines": {
-    "intro": [
-     "Мозги-и-и...",
-     "Х-х-хотел... жить..."
-    ],
-    "hit": [
-     "Угх!",
-     "А-а-а-гх..."
-    ],
-    "low": [
-     "Угх... ещё... чуть..."
-    ],
-    "win": [
-     "Мозги-и-и-и!"
-    ],
-    "die": [
-     "Ух... наконец..."
-    ]
-   },
-   "mods": {
-    "hp": 1.59,
-    "attack": 0.81,
-    "defense": 0.95,
-    "speed": 0.5,
-    "crit": 0.35,
-    "dodge": 0.2
-   }
-  },
-  {
-   "id": "werewolf",
-   "name": "Оборотень",
-   "appearance": {
-    "beast": "werewolf"
-   },
-   "lines": {
-    "intro": [
-     "Луна зовёт... и тебя тоже.",
-     "А-у-у-у!"
-    ],
-    "hit": [
-     "Гр-р-ав!",
-     "Это лишь раззадорило меня!"
-    ],
-    "low": [
-     "Р-р... луна... гаснет..."
-    ],
-    "win": [
-     "А-у-у-у! Добыча!"
-    ],
-    "die": [
-     "Ау... наконец покой..."
-    ]
-   },
-   "mods": {
-    "hp": 1.3,
-    "attack": 1.21,
-    "defense": 1.19,
-    "speed": 1.18,
-    "crit": 1.41,
-    "dodge": 1.21
-   }
-  },
-  {
-   "id": "troll",
-   "name": "Горный тролль",
-   "appearance": {
-    "beast": "troll"
-   },
-   "lines": {
-    "intro": [
-     "Тролль голодный! Тролль бить!",
-     "Хрясь! Мой молот!"
-    ],
-    "hit": [
-     "Ы-ы! Больно!",
-     "Тролль злой!"
-    ],
-    "low": [
-     "Тролль... устал..."
-    ],
-    "win": [
-     "Тролль победил! Ы-ы!"
-    ],
-    "die": [
-     "Ы-ы... молот... тяжёлый..."
-    ]
-   },
-   "mods": {
-    "hp": 1.99,
-    "attack": 1.17,
-    "defense": 1.78,
-    "speed": 0.54,
-    "crit": 0.7,
-    "dodge": 0.2
-   }
+    "coinMult": 0.75,
+    "expMult": 0.75,
+    "itemMult": 0.5,
+    "energyMult": 1
   }
- ],
- "elite": {
-  "name": "Страж туннеля",
-  "appearance": {
-   "body": "Male",
-   "skin": "#9a8a6a",
-   "items": {
-    "hair": "00",
-    "eyes": "00",
-    "armor": "Fantasy_01_Male",
-    "helmet": "Fantasy_00",
-    "pants": "Fantasy_02_Male",
-    "boots": "Fantasy_02",
-    "gloves": "Fantasy_02",
-    "cape": "Base_01",
-    "mainhand": "Axe_01"
-   }
-  },
-  "lines": {
-   "intro": [
-    "Дальше ты не пройдёшь.",
-    "Я страж этого туннеля.",
-    "Многие пытались. Никто не прошёл."
-   ],
-   "hit": [
-    "Неплохо. Но этого мало.",
-    "Мои доспехи видали и не такое.",
-    "Удар засчитан. Продолжим.",
-    "Ты упрям. Мне нравится."
-   ],
-   "low": [
-    "Ты сильнее, чем кажешься.",
-    "Невозможно...",
-    "Мой долг — стоять до конца!"
-   ],
-   "win": [
-    "Туннель хранит свои тайны.",
-    "Возвращайся, когда окрепнешь."
-   ],
-   "die": [
-    "Путь... открыт...",
-    "Достойный бой, герой."
-   ]
-  }
- },
- "boss": {
-  "name": "Король подземелья",
-  "appearance": {
-   "body": "Male",
-   "skin": "#c4552b",
-   "scale": 1.12,
-   "items": {
-    "hair": "00",
-    "eyes": "00",
-    "facialhair": "01",
-    "armor": "Fantasy_03_Male",
-    "pants": "Fantasy_03_Male",
-    "helmet": "Fantasy_03",
-    "boots": "Fantasy_03",
-    "gloves": "Fantasy_03",
-    "cape": "Fantasy_01",
-    "mainhand": "Axe_02"
-   }
-  },
-  "mult": 1.5,
-  "drop": {
-   "chance": 0.9,
-   "grades": {
-    "D": 55,
-    "C": 35,
-    "B": 10
-   }
-  },
-  "lines": {
-   "intro": [
-    "Добро пожаловать в мой трон... и в твою могилу.",
-    "Я король этого подземелья. Склонись!",
-    "Все, кто был до тебя, теперь мои слуги."
-   ],
-   "hit": [
-    "Дерзкий смертный!",
-    "Ты ранил короля. Заплатишь!",
-    "Мои стражи видели твоё унижение!",
-    "Смех! Ты не царапнул меня!"
-   ],
-   "low": [
-    "Не может быть! Я король!",
-    "Стража! Ко мне!",
-    "Моя корона... держится..."
-   ],
-   "win": [
-    "Склонись навеки.",
-    "Подземелье получило нового слугу."
-   ],
-   "die": [
-    "Королевство... рушится...",
-    "Ты... достоин короны..."
-   ]
-  }
- },
- "events": {
-  "chance": 0.5,
-  "weights": {
-   "chest": 3,
-   "spring": 2
-  },
-  "chest": {
-   "coinsMult": 2.5,
-   "itemChance": 0.2,
-   "grades": {
-    "NG": 70,
-    "D": 30
-   }
-  },
-  "spring": {
-   "healPct": 0.3
-  }
- },
- "consumables": {
-  "useLimit": 3,
-  "items": {
-   "potion": {
-    "healPct": 0.4
-   },
-   "rage": {
-    "stat": "attack",
-    "pct": 30,
-    "fights": 2
-   },
-   "ward": {
-    "stat": "defense",
-    "pct": 40,
-    "fights": 2
-   }
-  },
-  "drops": {
-   "chance": 0.18,
-   "weights": {
-    "potion": 6,
-    "rage": 2,
-    "ward": 2
-   },
-   "boss": {
-    "potion": 2,
-    "rage": 1
-   }
-  },
-  "chestChance": 0.5,
-  "starter": {
-   "potion": 2
-  }
- },
- "groups": {
-  "_doc": "Floors where the enemy comes with helpers (ids from `enemies`, at most 3). The helpers stand beside the main enemy (near row, far row, then one cell further back), the hero hits them first, the main enemy last. helperMult weakens a helper against the floor's normal stats; rewardPerHelper raises the floor's coins / exp.",
-  "helperMult": {
-   "hp": 0.38,
-   "attack": 0.42,
-   "defense": 0.65
-  },
-  "rewardPerHelper": 0.2,
-  "floors": {
-   "1": [
-    "rat"
-   ],
-   "2": [
-    "slime",
-    "rat"
-   ],
-   "3": [
-    "goblin",
-    "bat"
-   ],
-   "4": [
-    "rat",
-    "rat",
-    "bat"
-   ],
-   "5": [
-    "wolf",
-    "wolf"
-   ],
-   "6": [
-    "crab",
-    "slime"
-   ],
-   "7": [
-    "wolf",
-    "kobold",
-    "bat"
-   ],
-   "8": [
-    "zombie",
-    "skeleton"
-   ],
-   "9": [
-    "shepherd",
-    "bat",
-    "rat"
-   ],
-   "10": [
-    "troll",
-    "acolyte"
-   ]
-  }
- },
- "roster": {
-  "_doc": "Main enemy of every regular floor (ids from `enemies`). A floor that is not listed falls back to the enemies in turn.",
-  "floors": {
-   "1": "rat",
-   "2": "kobold",
-   "3": "scout",
-   "4": "wolf",
-   "6": "sahuagin",
-   "7": "gnoll",
-   "8": "guard",
-   "9": "werewolf"
-  }
- },
- "_doc2": "enemies[].mods: per-creature multipliers of the floor stats (hp, attack, defense, speed, crit, dodge): a bat is fast, hard to hit and brittle, a troll slow and tough. They apply to the main enemy and to a helper alike."
 }
