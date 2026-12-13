@@ -414,6 +414,13 @@
         const comp = {};
         for (const [bid, bind] of Object.entries(mesh.bind)) { const p = bid * 6; comp[bid] = mulAff([bm[p], bm[p + 1], bm[p + 2], bm[p + 3], bm[p + 4], bm[p + 5]], bind); }
         const V = mesh.verts, W = mesh.bw, out = obj.vertices, n = V.length / 2;
+        if (obj.__cloth) {
+          // The exported cape skin is a 3D cloth whose spring bones turn edge-on when flattened to 2D (it collapses to a sliver). The cape is a plain textured panel, so lay it out from its UVs:
+          // hanging from the neck bone, behind the back; the sway below moves the hem.
+          const r0 = bm[0], hang = this.A.capeHang || (this.A.capeHang = { w: 0.32, h: 0.62, dx: -0.08 });
+          const bx = bm[4] * k, by = -bm[5] * k, H = Math.abs(by) / 0.75, uvs = mesh.uvs;
+          for (let i = 0; i < n; i++) { const u = uvs[i * 2], v = 1 - uvs[i * 2 + 1]; out[i * 2] = bx + hang.dx * H + (u - 0.5) * hang.w * H; out[i * 2 + 1] = by + v * hang.h * H - 0.02 * H; }
+        } else
         for (let i = 0; i < n; i++) {
           const x = V[i * 2], y = V[i * 2 + 1]; let X = 0, Y = 0, ws = 0;
           for (let j = 0; j < 4; j++) { const b = W[i * 8 + j * 2], w = W[i * 8 + j * 2 + 1]; if (b < 0 || !w) continue; const c = comp[b]; if (!c) continue; X += w * (c[0] * x + c[2] * y + c[4]); Y += w * (c[1] * x + c[3] * y + c[5]); ws += w; }

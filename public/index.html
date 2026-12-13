@@ -1644,6 +1644,7 @@ function buildBodyPresets() {
   }
   markPreset(Object.keys(bodySliders).length ? '' : 'norm');
 }
+window.__rig = () => rigView;
 window.__wiz = { go: wizGo, slots: () => JSON.stringify(manifest.slots.filter(x => x.appearance).map(x => [x.id, x.items.map(i => i.id + '|' + i.name)])), pick: async (i) => { await applyBody(i); }, sliders: () => JSON.stringify(bodySliders), segs: () => JSON.stringify((manifest.segments || []).map(x => [x.type, !!x.symmetrical])) };
 const markPreset = id => document.querySelectorAll('#bodyPresets button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
 function randomPreset() { const [id, , , map] = BODY_PRESETS[Math.floor(Math.random() * BODY_PRESETS.length)]; applyBodyPreset(map); markPreset(id); }
