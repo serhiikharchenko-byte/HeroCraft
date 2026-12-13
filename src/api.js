@@ -15,7 +15,7 @@ const ach = require('./achievements');
 const me = require('./me');
 const hero = require('./hero');
 const dungeon = require('./dungeon');
-const chat = require('./chat');
+const chat = require('./chat'), wb = require('./worldboss');
 
 const FACE_SLOTS = ['hair', 'eyes', 'eyebrow', 'mouth', 'nose', 'ear', 'facialhair'];
 function look(h) {                                          // just enough of a hero's appearance to draw a face icon (no gear, no stats)
@@ -58,6 +58,10 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     },
     'GET /api/sweep': (tx, c) => sweep.info(tx, content, c.pid, c.now),
     'POST /api/sweep': async (tx, c) => { const r = await sweep.run(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
+    'GET /api/worldboss': (tx, c) => wb.info(tx, content, c.pid, c.now),
+    'POST /api/worldboss/boost': async (tx, c) => { const r = await wb.boost(tx, content, c.pid, str(c.body.stat, 'stat'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
+    'POST /api/worldboss/fight': (tx, c) => wb.fight(tx, content, c.pid, c.now),
+    'POST /api/worldboss/claim': async (tx, c) => { const r = await wb.claim(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'GET /api/bosses': (tx, c) => me.bossList(tx, content, c.pid),
     'POST /api/battle/pve': (tx, c) => combat.pve(tx, content, c.pid, str(c.body.bossId, 'bossId'), c.now),
     'GET /api/dungeon': (tx, c) => dungeon.info(tx, content, c.pid),

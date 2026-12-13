@@ -1,0 +1,27 @@
+{
+ "_doc": "World boss: a UTC-aligned event every cycleSec. The first prepSec are PREPARATION (gem boosts: each purchase = +stepPct % attack / defense / HP for the event's fights, max maxPurchases per stat = +100 %), then the fight phase: `attempts` tries, each a duel with a boss that cannot be killed; the boss hits harder by rageStep (fraction of its base attack) every rageEverySec seconds, so the fight ends when the hero falls (or after maxSec). Ranking = total damage of the event. Rewards are claimed after the event ends.",
+ "cycleSec": 86400,
+ "prepSec": 7200,
+ "attempts": 3,
+ "maxSec": 120,
+ "rageEverySec": 5,
+ "rageStep": 0.25,
+ "heroSec": 1.0,
+ "refSpeed": 10,
+ "bossSec": 1.6,
+ "barHp": 3000,
+ "boost": { "stepPct": 20, "maxPurchases": 5, "gems": [20, 30, 45, 70, 100], "stats": ["attack", "defense", "hp"] },
+ "bosses": [
+  { "id": "wb_troll", "name": "Король-Тролль", "scale": 1.45, "appearance": { "beast": "troll" }, "stats": { "attack": 26, "defense": 10, "dodge": 3, "crit": 5 }, "lines": { "intro": ["Ррррааа! Кто посмел?"], "hit": ["Мелочь!", "Щекотно!"], "low": ["..."], "die": ["Гррр..."], "win": ["Ещё!"] } },
+  { "id": "wb_werewolf", "name": "Вожак оборотней", "scale": 1.4, "appearance": { "beast": "werewolf" }, "stats": { "attack": 26, "defense": 10, "dodge": 6, "crit": 8 }, "lines": { "intro": ["Луна зовёт!"], "hit": ["Рви!", "Слабо!"], "low": ["..."], "die": ["Аууу..."], "win": ["Стая победила!"] } }
+ ],
+ "rewards": {
+  "participation": { "coins": 500, "exp": 100 },
+  "tiers": [
+   { "top": 1, "gems": 300, "coins": 20000, "potion": 10 },
+   { "top": 3, "gems": 200, "coins": 12000, "potion": 6 },
+   { "top": 10, "gems": 100, "coins": 6000, "potion": 4 },
+   { "top": 50, "gems": 40, "coins": 2500, "potion": 2 }
+  ]
+ }
+}

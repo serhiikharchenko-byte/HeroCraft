@@ -622,3 +622,43 @@ test('Sweep: 2 free tries a day pay 2 h of AFK income at once, the 3rd-5th cost 
     const c = await T.call(4020, 'POST', '/api/collect'); assert.equal(c.ok, true);            // the ordinary collect still works and is unrelated
   } finally { clock.set(() => Date.now()); }
 });
+
+test('World boss: boosts only in preparation (priced, +20% each, max +100%), fights only after it, 3 attempts, damage ranking, rage grows, rewards claimed once', async () => {
+  const R = T.content.economy.rate, R0 = { ...R }; R.burst = 1000;          // the HTTP rate limiter is not what is tested here
+  await mkHero(4030); await mkHero(4031); const economy = require('../src/economy'), W = T.content.worldboss, wb = require('../src/worldboss');
+  const day = 86400000, t0 = (Math.floor(Date.now() / day) + 1000) * day, prep = t0 + 1000, fightT = t0 + W.prepSec * 1000 + 1000;
+  const fund = (id, n) => T.db.tx(tx => economy.credit(tx, id, 'gems', n, 'test', 'fund', 'g' + Math.random(), 1));
+  try {
+    clock.set(() => prep);
+    const i0 = (await T.call(4030, 'GET', '/api/worldboss')).data; assert.equal(i0.phase, 'prep'); assert.equal(i0.attempts, W.attempts); assert.equal(i0.rank, null);
+    assert.equal((await T.call(4030, 'POST', '/api/worldboss/fight')).error, 'not_fight');
+    assert.equal((await T.call(4030, 'POST', '/api/worldboss/boost', { stat: 'attack' })).error, 'insufficient_funds');
+    assert.equal((await T.call(4030, 'POST', '/api/worldboss/boost', { stat: 'luck' })).error, 'bad_stat');
+    await fund(4030, 2000);
+    for (let k = 0; k < W.boost.maxPurchases; k++) { const r = await T.call(4030, 'POST', '/api/worldboss/boost', { stat: 'attack' }); assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(r.data.paid, W.boost.gems[k]); }
+    assert.equal((await T.call(4030, 'POST', '/api/worldboss/boost', { stat: 'attack' })).error, 'limit', 'cap +100%');
+    assert.equal((await T.call(4030, 'POST', '/api/worldboss/boost', { stat: 'hp' })).ok, true);
+    const me = (await T.call(4030, 'GET', '/api/me')).data;
+    clock.set(() => fightT);
+    assert.equal((await T.call(4030, 'POST', '/api/worldboss/boost', { stat: 'hp' })).error, 'not_prep');
+    const f1 = await T.call(4030, 'POST', '/api/worldboss/fight'); assert.equal(f1.ok, true, JSON.stringify(f1));
+    const b = f1.data.battle; assert.equal(b.kind, 'worldboss'); assert.ok(f1.data.dmg > 0 && b.log.length > 3);
+    assert.equal(b.log.filter(e => e.t === 'hit' && e.a === 0).reduce((s, e) => s + e.dmg, 0), f1.data.dmg, 'score = the hero\'s damage in the log');
+    assert.ok(b.log.every(e => e.hp[1] >= 1), 'the boss bar never empties');
+    const rages = b.log.filter(e => e.rage).map(e => e.rage); assert.ok(rages.every((x, i) => i === 0 || x > rages[i - 1]), 'rage only grows');
+    assert.equal(f1.data.info.tries, 1);
+    // a stronger-boosted hero out-damages an unboosted one on average (deterministic comparison with the same seed)
+    const plain = (await T.call(4031, 'POST', '/api/worldboss/fight')).data; assert.ok(plain.dmg > 0);
+    for (let k = 1; k < W.attempts; k++) assert.equal((await T.call(4030, 'POST', '/api/worldboss/fight')).ok, true);
+    assert.equal((await T.call(4030, 'POST', '/api/worldboss/fight')).error, 'no_tries');
+    const i1 = (await T.call(4030, 'GET', '/api/worldboss')).data; assert.equal(i1.tries, W.attempts); assert.ok(i1.dmg >= i1.best && i1.rank >= 1 && i1.top.length >= 2);
+    assert.ok(i1.top[0].dmg >= i1.top[1].dmg, 'sorted by damage'); assert.equal(i1.unclaimed.length, 0);
+    assert.ok(i1.dmg > plain.dmg, 'three boosted tries beat one plain try');
+    // the next event: rewards waiting, claimed once
+    clock.set(() => t0 + day + 5000);
+    const i2 = (await T.call(4030, 'GET', '/api/worldboss')).data; assert.equal(i2.unclaimed.length, 1); assert.equal(i2.dmg, 0); assert.equal(i2.unclaimed[0].rank, i1.rank);
+    const c1 = await T.call(4030, 'POST', '/api/worldboss/claim'); assert.equal(c1.ok, true); assert.equal(c1.data.claimed.length, 1); assert.ok(c1.data.claimed[0].applied.coins >= W.rewards.participation.coins);
+    assert.equal(c1.data.info.unclaimed.length, 0); assert.equal((await T.call(4030, 'POST', '/api/worldboss/claim')).data.claimed.length, 0, 'second claim pays nothing');
+    const rp = await T.call(4030, 'GET', '/api/battle?id=' + b.id); assert.equal(rp.ok, true, JSON.stringify(rp).slice(0, 200));
+  } finally { clock.set(() => Date.now()); Object.assign(R, R0); }
+});
