@@ -582,12 +582,11 @@
   #btLog .lg-feed { overflow:auto; padding:0 10px 10px; display:flex; flex-direction:column; gap:3px; -webkit-overflow-scrolling:touch; } #btLog .lg-e { display:flex; flex-wrap:wrap; align-items:center; gap:3px 6px; font-size:12px; padding:5px 8px; border-radius:8px; background:#ffffff08; color:#d6dbe8; } #btLog .lg-e.new { background:#ffffff14; }
   #btLog .lg-e .n { color:var(--dim); font-size:10px; width:22px; } #btLog .lg-e .w { color:#8fc2ff; font-weight:700; } #btLog .lg-e .w.foe { color:#ff9a9a; } #btLog .lg-e .d { margin-left:auto; font-weight:700; color:#fff; } #btLog .lg-e .d.heal { color:#7dffb0; } #btLog .lg-e .d.miss { color:var(--dim); font-weight:400; }
   #btLog .tg { font-size:10px; padding:1px 6px; border-radius:8px; background:#ffffff18; color:#fff; white-space:nowrap; } #btLog .tg.crit { background:#ff9d2e44; color:#ffd08a; } #btLog .tg.blk { background:#5aa0ff33; color:#a8cfff; } #btLog .tg.ctr { background:#c07bff33; color:#e0b8ff; } #btLog .tg.vamp { background:#ff5b7a33; color:#ffb3c1; } #btLog .tg.heal { background:#3be07a33; color:#9dffc0; } #btLog .tg.rage { background:#ff4d2e44; color:#ffb09a; } #btLog .tg.dbl { background:#4be0d033; color:#a6fff6; }
+  #evRow .evChip { pointer-events:auto; flex:none; width:auto; position:relative; display:flex; align-items:center; gap:5px; height:26px; min-height:0; padding:0 10px 0 7px; border-radius:13px; background:var(--glass); border:1px solid #ffd98a88; color:#ffd98a; font:700 11px var(--fnt); white-space:nowrap; box-shadow:none; } #evRow .evChip .si { width:14px; height:14px; } #evRow .evChip b { min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e8453c; color:#fff; font:700 10px/16px var(--fnt); text-align:center; } #evRow .evChip.pulse { animation:evpulse 1.6s ease-in-out infinite; } @keyframes evpulse { 50% { box-shadow:0 0 0 5px #ffd98a22, 0 2px 8px #0005; } }
+  .evc { display:grid; grid-template-columns:44px minmax(0,1fr) auto; grid-template-areas:'i t b' 'i d b' 'bar bar bar'; column-gap:10px; row-gap:2px; align-items:center; padding:10px; margin-bottom:8px; border-radius:14px; background:linear-gradient(180deg,#1b2036,#10131f); border:1px solid #2a3150; } .evc.boss { border-color:#ff8a5c66; background:linear-gradient(180deg,#2a1c22,#10131f); } .evc.sale { border-color:#7dffb066; background:linear-gradient(180deg,#183026,#10131f); } .evc.pass { border-color:#c9a7ff66; background:linear-gradient(180deg,#261f3d,#10131f); } .evc.up { opacity:.8; }
+  .evc .ei { grid-area:i; width:44px; height:44px; border-radius:12px; display:grid; place-items:center; background:#ffffff10; } .evc .ei .si { width:24px; height:24px; } .evc .et { grid-area:t; display:flex; align-items:center; gap:6px; min-width:0; white-space:nowrap; } .evc .et b { font:800 14px var(--fnt); overflow:hidden; text-overflow:ellipsis; } .evc .st { flex:none; padding:1px 6px; border-radius:6px; font:800 9px var(--fnt); letter-spacing:.04em; text-transform:uppercase; background:#7dffb022; color:#7dffb0; } .evc .st.soon { background:#ffffff14; color:#9aa3c4; } .evc .st.rdy { background:#ffd98a26; color:#ffd98a; } .evc .ed { grid-area:d; font:600 11px var(--fnt); color:#9aa3c4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .evc .eb { grid-area:b; align-self:center; padding:8px 12px; border-radius:10px; border:0; background:linear-gradient(180deg,#ffd479,#f59e0b); color:#2a1a00; font:800 12px var(--fnt); white-space:nowrap; }
+  .evc .eo { grid-area:bar; display:flex; align-items:center; gap:8px; margin-top:6px; } .evc .eo .abar { flex:1; height:5px; } .evc .eo em { flex:none; font:700 11px var(--fnt); font-style:normal; color:#ffd98a; font-variant-numeric:tabular-nums; white-space:nowrap; }
   #evRow { display:none; } body.home #evRow { display:flex; position:absolute; left:8px; right:8px; top:calc(122px + env(safe-area-inset-top)); gap:5px; align-items:center; z-index:3; pointer-events:none; }
-  #evRow .evTog { pointer-events:auto; flex:none; position:relative; width:22px; height:22px; min-height:0; padding:0; border-radius:50%; background:var(--glass); border:1px solid #ffd98a88; font-size:11px; line-height:1; box-shadow:none; } #evRow .evTog b { position:absolute; top:-5px; right:-5px; min-width:12px; height:12px; border-radius:6px; background:#e8453c; color:#fff; font:700 8px/12px var(--fnt); text-align:center; border:1px solid #0008; } #evRow .evTog.on { background:#ffd98a33; } #evRow .evTog.pulse { animation:evpulse 1.6s ease-in-out infinite; } @keyframes evpulse { 50% { box-shadow:0 0 0 5px #ffd98a22, 0 2px 8px #0005; } }
-  #evRow .evList { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; max-width:0; opacity:0; transition:max-width .3s ease, opacity .2s ease; } #evRow .evList::-webkit-scrollbar { display:none; } #evRow.open .evList { max-width:calc(100vw - 58px); opacity:1; }
-  #evRow .ev { pointer-events:auto; flex:none; display:flex; align-items:center; gap:3px; height:18px; min-height:0; padding:0 6px 0 4px; border-radius:9px; background:var(--glass); border:1px solid var(--hair); color:#fff; font:600 9px var(--fnt); box-shadow:none; background-clip:padding-box; white-space:nowrap; animation:evin .4s ease both; }
-  #evRow .ev i { font-style:normal; font-size:10px; line-height:1; } #evRow .ev b { font-weight:600; } #evRow .ev small { color:#ffd98a; font:600 8px var(--fnt); font-variant-numeric:tabular-nums; } #evRow .ev.boss { border-color:#ff8a5c88; background:linear-gradient(90deg,#4a1f1f99,var(--glass)); } #evRow .ev.sale { border-color:#7dffb088; background:linear-gradient(90deg,#1f4a3399,var(--glass)); } #evRow .ev.sale em { font-style:normal; color:#7dffb0; font-size:9px; }
-  @keyframes evin { from { opacity:0; transform:translateY(-6px); } }
   .tile i.sale { position:absolute; top:3px; left:3px; font-style:normal; font-size:9px; padding:1px 5px; border-radius:7px; background:#2f9e44; color:#fff; } .tile em s { opacity:.55; margin-right:3px; font-size:.85em; }
   .frw .card { max-width:420px; width:calc(100% - 24px); max-height:88vh; overflow:auto; text-align:left; } .frw h3 { text-align:center; margin:0 0 2px; } .frw .sub { text-align:center; }
   .frw .lnk { display:flex; gap:6px; margin:10px 0 6px; } .frw .lnk input { flex:1; min-width:0; background:#0007; color:#fff; border:1px solid var(--hair); border-radius:8px; padding:0 8px; font-size:11px; height:34px; }
@@ -652,7 +651,6 @@
   .clnote { margin:6px 0; padding:7px 9px; border-radius:9px; background:#b8306e26; border:1px solid #b8306e66; color:#ffc2da; font:600 12px/1.35 var(--fnt); }
   .mkref { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:6px 0 0; padding:8px 12px; border-radius:10px; background:#f2b84b1a; border:1px solid #f2b84b44; color:#ffe28a; font:700 13px var(--fnt); white-space:nowrap; } .mkref b { color:#fff; } .mkref.sm { margin-top:4px; background:#ffffff0d; border-color:#ffffff18; color:#aeb7d0; font-weight:600; }
   .it.stack .ic .shard { height:58% !important; max-width:58%; object-fit:contain; } .pic { height:1.15em; width:auto; vertical-align:-.22em; filter:drop-shadow(0 2px 2px #0007); } .it.stack .ic .pic { height:74%; max-width:74%; object-fit:contain; } .dgslot .e .pic, .e .pic { height:1.5em; }
-  .ev i .ci { height:22px; margin:0; vertical-align:middle; } .atiers .ci { height:1.1em; }
   .fgw .md .mi { display:flex; align-items:center; justify-content:center; width:38px; } .mimg { height:36px; width:auto; filter:drop-shadow(0 2px 3px #0009); } .msv { width:26px; height:26px; color:#f2b84b; }
   button .msv { color:inherit; } .msv.sm { width:1.1em; height:1.1em; display:inline-block; vertical-align:-.2em; } .op small, .op .ci { white-space:nowrap; }
   .ci.big { height:1.9em; margin-right:4px; } .oi .ci.big { height:44px; margin:0; } .ci { height:1.25em; width:auto; vertical-align:-.3em; margin-right:1px; filter:drop-shadow(0 1px 1px #0008); }
@@ -3580,21 +3578,44 @@ $('btLogX').onclick = () => { $('btLog').hidden = true; };
 let replayId = null;                                   // set while a saved battle is being replayed
 // ---- Мировой босс: подготовка (усиления за кристаллы) -> бои (попытки) -> рейтинг по сумме урона -> награда после окончания события
 
-// ---- временные события под меню: мировой босс (подготовка / бой) и скидки в магазине; всё считает сервер, здесь только показ и обратный отсчёт
-let evList = [], evAt = 0, evSkew = 0, evSig = '', evOpen = false;
+// ---- события: компактная кнопка на главном экране + экран «События» (идёт сейчас, скоро); всё считает сервер, здесь только показ и обратный отсчёт
+let evData = { events: [], upcoming: [] }, evAt = 0, evSkew = 0, evSig = '', evHub = null;
 const evLeft = ms => { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? d + tr(' д ') + h + tr(' ч') : h ? h + ':' + String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') : m + ':' + String(s % 60).padStart(2, '0'); };
+const evAttn = () => evData.events.reduce((n, e) => n + (e.kind === 'sale' ? 1 : e.kind === 'boss' ? (e.phase === 'fight' ? 1 : 0) : (e.ready || 0)), 0);
+async function evLoad(force) { if (force || Date.now() - evAt > 60000) { evAt = Date.now(); const r = await api('GET', '/api/events'); if (r.ok) { evData = r.data; evSkew = r.data.now - Date.now(); } } }
 async function evTick() {
   if (!srv || !document.body.classList.contains('home')) return;
-  if (Date.now() - evAt > 60000) { evAt = Date.now(); const r = await api('GET', '/api/events'); if (r.ok) { evList = r.data.events; evSkew = r.data.now - Date.now(); } }
-  const sig = evList.map(e => e.id + e.endsAt).join('|'), row = $('evRow');
-  if (!row.firstChild) { const t = document.createElement('button'); t.type = 'button'; t.className = 'evTog'; t.setAttribute('aria-label', tr('События')); const l = document.createElement('div'); l.className = 'evList'; row.append(t, l);
-    t.onclick = e => { e.stopPropagation(); evOpen = !evOpen; row.classList.toggle('open', evOpen); t.classList.toggle('on', evOpen); t.classList.remove('pulse'); }; }
-  const tog = row.querySelector('.evTog'), box = row.querySelector('.evList');
-  if (sig !== evSig) { evSig = sig; box.innerHTML = ''; tog.innerHTML = '🔔' + (evList.length ? '<b>' + evList.length + '</b>' : ''); if (!evOpen && evList.length) tog.classList.add('pulse'); row.style.display = evList.length ? '' : 'none';
-    for (const e of evList) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ev ' + e.kind; b.dataset.end = e.endsAt;
-      b.title = tr(e.name) + (e.kind === 'sale' ? ' −' + e.pct + '%' : ' · ' + tr(e.label)); b.innerHTML = '<i>' + picI(e.icon) + '</i><small></small>';
-      b.onclick = () => e.kind === 'boss' ? openWorldBoss() : openSvc('shop'); box.appendChild(b); } }
-  for (const b of box.children) b.querySelector('small').textContent = evLeft(+b.dataset.end - (Date.now() + evSkew));
+  await evLoad(); const row = $('evRow');
+  if (!row.firstChild) { const t = document.createElement('button'); t.type = 'button'; t.className = 'evChip'; t.onclick = e => { e.stopPropagation(); openEvents(); }; row.appendChild(t); }
+  const n = evAttn(), sig = evData.events.map(e => e.id + e.endsAt + (e.ready || 0)).join('|') + n, t = row.firstChild;
+  if (sig !== evSig) { evSig = sig; t.innerHTML = ico('bolt') + tr('События') + (n ? '<b>' + n + '</b>' : ''); if (n) t.classList.add('pulse'); else t.classList.remove('pulse'); }
+  if (evHub) evHubTick();
+}
+const evNow = () => Date.now() + evSkew;
+function evCard(e, up) {
+  const d = document.createElement('div'); d.className = 'evc ' + e.kind + (up ? ' up' : '');
+  let ic = ico('bolt', '#ffd98a'), title = tr(e.name), st = '', desc = '', cta = null, fn = null;
+  if (e.kind === 'boss') { ic = ico('target', '#ff8a5c'); st = '<span class="st">' + tr(e.label) + '</span>'; desc = e.phase === 'prep' ? tr('Усиления: +') + e.boost + tr('% за покупку, до +') + e.boostMax + '%' : e.attempts + tr(' попытки · рейтинг по урону'); cta = tr('К боссу'); fn = () => openWorldBoss(); }
+  else if (e.kind === 'sale') { ic = ico('gift', '#7dffb0'); title = tr(e.name); st = '<span class="st' + (up ? ' soon' : '') + '">−' + e.pct + '%</span>'; desc = e.offers.map(tr).join(', '); if (!up) { cta = tr('В магазин'); fn = () => openSvc('shop'); } }
+  else if (e.kind === 'pass') { ic = ico('league', '#c9a7ff'); title = tr('Сезон ') + e.season; st = e.ready ? '<span class="st rdy">' + tr('Награды') + ' ' + e.ready + '</span>' : ''; desc = tr('Очки: ') + e.points + tr(' · пропуск'); cta = tr('Пропуск'); fn = () => openSvc('pass'); }
+  else if (e.kind === 'quests') { ic = ico('scroll', '#ffd98a'); title = tr('Задания дня'); st = e.ready ? '<span class="st rdy">' + tr('Готово') + ' ' + e.ready + '</span>' : ''; desc = tr('Не забрано: ') + e.left + tr(' из 6'); cta = tr('Задания'); fn = () => { openSvc('pass'); SVC.tab = 'q'; renderSvc(); }; }
+  d.innerHTML = '<div class="ei">' + ic + '</div><div class="et"><b>' + esc(title) + '</b>' + st + '</div><div class="ed">' + esc(desc) + '</div>' + (cta ? '<button type="button" class="eb">' + esc(cta) + '</button>' : '')
+    + '<div class="eo"><div class="abar"><i></i></div><em></em></div>'; d.dataset.s = e.startsAt; d.dataset.e = e.endsAt; d.dataset.up = up ? 1 : '';
+  const b = d.querySelector('.eb'); if (b) b.onclick = () => { evClose(); fn(); }; return d;
+}
+function evHubTick() {
+  if (!evHub || !evHub.isConnected) { evHub = null; return; } const t = evNow();
+  evHub.querySelectorAll('.evc').forEach(c => { const s = +c.dataset.s, e = +c.dataset.e, em = c.querySelector('em'), bar = c.querySelector('.abar i');
+    if (c.dataset.up) { em.textContent = tr('через ') + evLeft(s - t); bar.style.width = '0%'; } else { em.textContent = tr('осталось ') + evLeft(e - t); bar.style.width = Math.max(0, Math.min(100, 100 * (t - s) / Math.max(1, e - s))) + '%'; } });
+}
+const evClose = () => { if (evHub) evHub.remove(); evHub = null; };
+async function openEvents() {
+  if (!srv) return; await evLoad(true); evClose();
+  const w = document.createElement('div'); w.className = 'profw hsh'; evHub = w;
+  w.innerHTML = '<div class="card"><div class="hd"><span class="ib">' + ico('bolt', '#ffd98a') + '</span><b>' + tr('События') + '</b><button class="x" type="button" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="bd"><h4>' + tr('Идёт сейчас') + '</h4><div id="evNow"></div></div></div>';
+  const now = w.querySelector('#evNow'); for (const e of evData.events) now.appendChild(evCard(e, false));
+  if (evData.upcoming.length) { const h = document.createElement('h4'); h.textContent = tr('Скоро'); now.parentNode.appendChild(h); const u = document.createElement('div'); now.parentNode.appendChild(u); for (const e of evData.upcoming) u.appendChild(evCard(e, true)); }
+  w.querySelector('.x').onclick = evClose; w.onclick = e => { if (e.target === w) evClose(); }; document.body.appendChild(w); evHubTick(); evSig = '';
 }
 setInterval(evTick, 1000);
 

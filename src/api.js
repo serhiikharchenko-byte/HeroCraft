@@ -66,7 +66,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'POST /api/sub/drip': async (tx, c) => { const r = await require('./pass').claimDrip(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'GET /api/sweep': (tx, c) => sweep.info(tx, content, c.pid, c.now),
     'POST /api/sweep': async (tx, c) => { const r = await sweep.run(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
-    'GET /api/events': (tx, c) => ({ now: c.now, events: require('./events').list(content, c.now) }),
+    'GET /api/events': async (tx, c) => { const h = await require('./events').hub(tx, content, c.pid, c.now); return { ...h, events: h.events.filter(e => e.kind !== 'sale' || e.endsAt > c.now) }; },
     'GET /api/friends': (tx, c) => friends.info(tx, content, c.pid),
     'POST /api/friends/claim': async (tx, c) => { const r = await friends.claim(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'GET /api/worldboss': (tx, c) => wb.info(tx, content, c.pid, c.now),
