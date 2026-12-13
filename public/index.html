@@ -600,7 +600,7 @@
   .kit { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; } .kit span { font:700 11px var(--fnt); color:var(--txt); background:var(--glass); border:1px solid var(--hair); border-radius:8px; padding:6px 10px; }
 
   /* boot screen: the hero is drawn bottom-up while the game loads (own picture when we have one, a golden silhouette on the first visit) */
-  #boot { position:fixed; inset:0; z-index:5000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; background:linear-gradient(180deg, #06121ccc 0%, #0a1c26b3 55%, #05101acc 100%), url(assets/bg/forest.png) center bottom / cover no-repeat, #0a1c26; transition:opacity .5s ease, visibility .5s; --p:0; }      /* the same forest as the home screen, dimmed: the curtain lifts onto a familiar picture */
+  #boot { position:fixed; inset:0; z-index:5000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:linear-gradient(180deg, #06121ccc 0%, #0a1c26b3 55%, #05101acc 100%), url(assets/bg/forest.png) center bottom / cover no-repeat, #0a1c26; transition:opacity .5s ease, visibility .5s; --p:0; }      /* the same forest as the home screen, dimmed: the curtain lifts onto a familiar picture */
   #boot.out { opacity:0; visibility:hidden; pointer-events:none; }
   #boot .logo { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:8px; }
   /* the crossed swords on the logo are the real rig sword (assets/ui/sword.png, cut from the CC2D item atlas): they swing in, clash with a flash, then rest */
@@ -612,7 +612,7 @@
   #boot .mark { width:64px; height:72px; filter:drop-shadow(0 6px 10px #00000066); }
   #boot .bt { font:800 26px var(--fnt); letter-spacing:.22em; padding-left:.22em; text-transform:uppercase; text-align:center; color:#f4e6c0; text-shadow:0 2px 0 #00000066; }
   #boot .bs { display:none; }
-  #boot .fig { position:relative; z-index:1; width:min(46vw,190px); height:min(46vh,300px); } #boot .fig:empty, #boot .fig:not(.has) { display:none; }
+  #boot .fig { position:relative; z-index:1; width:min(70vw,300px); height:min(52vh,520px); } #boot .fig:empty, #boot .fig:not(.has) { display:none; }
   #boot .embers { display:none; }
   @keyframes ember { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.85; } 100% { transform:translate(var(--dx),-82vh); opacity:0; } }
   #boot .fig > * { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; }
