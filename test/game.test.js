@@ -169,8 +169,10 @@ test('arena: opponents are server-issued, tokens are single-use and tamper-proof
   const real = list.find(o => !o.bot) || list[0];
   const bad = await T.call(3001, 'POST', '/api/battle/arena', { token: real.token.slice(0, -2) + 'xx' }); assert.equal(bad.error, 'bad_token');
   const stolen = await T.call(3002, 'POST', '/api/battle/arena', { token: real.token }); assert.equal(stolen.error, 'bad_token');
+  const sum = async () => Number((await T.db.q('SELECT SUM(rating) AS s FROM players'))[0].s), before = real.bot ? null : await sum();
   const r = await T.call(3001, 'POST', '/api/battle/arena', { token: real.token }); assert.equal(r.ok, true, JSON.stringify(r));
   assert.ok(r.data.ratingDelta !== 0);
+  if (before !== null) assert.equal(await sum(), before, 'arena rating is zero-sum between real players');
   const again = await T.call(3001, 'POST', '/api/battle/arena', { token: real.token }); assert.equal(again.error, 'used');
   const lb = (await T.call(3001, 'GET', '/api/leaderboard')).data; assert.ok(lb.length >= 2);
 });

@@ -2717,6 +2717,7 @@ const cam = { x: 0, z: 1, pz: 0, fx: 0, sx: 0, sy: 0, init: false };
 const stageBox = () => { const w = app.screen.width; if (dgWorld) return { l: 0, r: dgTotal }; return { l: -(STAGE - 1) / 2 * w, r: (1 + (STAGE - 1) / 2) * w }; };
 function camTarget() {
   if (dgWorld && dgPhase === 'run' && dgHero) { const w = app.screen.width, st = stageBox(); return { x: Math.max(st.l + w / 2, Math.min(st.r - w / 2, dgHero.baseX + dgHero.dx + w * 0.2)), z: 1 }; }       // the camera runs a bit ahead of the hero
+  if (!dgWorld) return { x: app.screen.width / 2, z: 1 };                                   // arena / ordinary fights: a fixed, stable camera (only the dungeon corridor scrolls)
   const w = app.screen.width, fs = fighters.filter(f => f && f.root); if (!fs.length) return { x: w / 2, z: 1 };
   let lo = Infinity, hi = -Infinity;
   for (const f of fs) { const [a, b] = f.extX || [f.root.x - 0.19 * w, f.root.x + 0.19 * w]; if (a < lo) lo = a; if (b > hi) hi = b; }     // extents: a standing fighter, or the lying body of the loser

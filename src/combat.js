@@ -123,6 +123,7 @@ async function arena(tx, content, pid, token, now) {
   if (isBot && win) delta = Math.max(1, Math.round(delta / 2));                                  // bots: half cups
   const newRating = Math.max(0, p.rating + delta); delta = newRating - p.rating;
   await tx.q('UPDATE players SET rating=$1 WHERE id=$2', [newRating, pid]);
+  if (!isBot) await tx.q('UPDATE players SET rating=GREATEST(0, rating-$1) WHERE id=$2', [delta, Number(opp)]);   // zero-sum: the defeated defender loses what the attacker won (and gains it when they hold)
   await saveBattle(tx, content, { id, kind: 'arena', pid, opponent: opp, seed, snap, winner: res.winner, rounds: res.rounds, log: res.log, ratingDelta: delta, token, ts: now });
   const g = await grant(tx, content, pid, 'battle:' + id, { coins: rollRange(win ? a.winCoins : a.loseCoins), tokens: rollRange(win ? a.winTokens : a.loseTokens) }, now);
   await tx.q('UPDATE battles SET rewards=$1 WHERE id=$2', [JSON.stringify(g.applied), id]);
