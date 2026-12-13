@@ -2524,7 +2524,12 @@ function showRecolor(it) {
     + (painted ? '<div class="sub warn">' + tr('Чтобы сменить цвет, сначала сбросьте прежний') + (noTok ? ' · ' + tr('не хватает жетонов') : '') + '</div><div class="row"><button class="primary" data-a="rs"' + (noTok ? ' disabled' : '') + '>' + tr('Сбросить · ') + PN.resetTokens + ' ' + curI('tokens') + '</button><button data-a="bk">' + tr('Назад') + '</button></div>' : '<div class="row"><button class="primary" data-a="ok"' + (noPaint ? ' disabled' : '') + '>' + tr('Применить') + '</button><button data-a="bk">' + tr('Назад') + '</button></div>');
   invIconUrl(it, it.equipped, 128).then(u => { if (!u) return; const b = card.querySelector('.ibig'); if (!b) return; const im = new Image(); im.src = u; b.appendChild(im); });
   const read = () => { const o = {}; cols.slice(0, n).forEach((c, k) => { o['c' + (k + 1)] = c; }); return o; };
-  const preview = () => { if (!it.equipped) return; previewSlot = it.equipped; itemCol[it.equipped] = read(); applyFrame(); };
+  let iconBusy = false, iconAgain = false;
+  const refreshIcon = async () => {                                   // the icon on top shows the item in the colours being picked, before anything is paid
+    if (iconBusy) { iconAgain = true; return; } iconBusy = true;
+    try { do { iconAgain = false; const u = await invIconUrl({ ...it, colors: read() }, it.equipped, 128), bg = card.querySelector('.ibig'); if (u && bg && bg.isConnected) { const im = new Image(); im.src = u; bg.innerHTML = ''; bg.appendChild(im); } } while (iconAgain); } finally { iconBusy = false; }
+  };
+  const preview = () => { refreshIcon(); if (!it.equipped) return; previewSlot = it.equipped; itemCol[it.equipped] = read(); applyFrame(); };
   const pk = gamePicker(cols[0], c => { cols[sel] = c; const row = card.querySelector('.rcRow[data-k="' + sel + '"]'); row.querySelector('i').style.background = c; row.querySelector('em').textContent = c; preview(); });
   if (!painted) card.querySelector('.rcPick').appendChild(pk);
   card.onclick = async e => {
