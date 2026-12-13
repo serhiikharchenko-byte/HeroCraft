@@ -573,3 +573,15 @@ test('Turn meter: the faster fighter acts proportionally more often, capped at 2
   assert.ok(ratio(60, 10) > 1.85 && ratio(60, 10) < 2.15, 'the ratio is capped at 2:1');
   assert.ok(ratio(10, 60) < 0.54 && ratio(10, 60) > 0.46, 'and symmetric');
 });
+
+test('Dungeon groups: some floors bring helpers; the hero hits helpers first, all of them hit the hero', async () => {
+  const dg = require('../src/dungeon'), { simulate } = require('../src/battle'), C = T.content;
+  assert.equal(dg.floorInfo(C, 1).helpers.length, 0); assert.ok(dg.floorInfo(C, 3).helpers.length >= 1); assert.ok(dg.floorInfo(C, C.dungeon.floors).helpers.length >= 2, 'the boss has helpers');
+  const i = dg.floorInfo(C, 7), hl = i.helpers.map(h => ({ cls: null, stats: h.stats, maxHp: h.stats.hp })), focus = [...hl.map((_, k) => k + 2), 1];
+  const me = { cls: 'guardian', stats: { hp: 5000, attack: 60, defense: 20, speed: 14, crit: 5, dodge: 0 }, maxHp: 5000 };
+  const r = simulate(C, me, { cls: null, stats: i.stats }, 11, [], hl, focus);
+  assert.equal(r.winner, 0); assert.ok(r.log.every(e => e.hp.length === 2 + hl.length && Number.isInteger(e.d)));
+  const hits = r.log.filter(e => e.a === 0 && e.t === 'hit').map(e => e.d); assert.equal(hits[0], 2, 'the first helper is hit first'); assert.equal(hits[hits.length - 1], 1, 'the main enemy last');
+  assert.ok([1, 2, 3].every(k => r.log.some(e => e.a === k)), 'every enemy took part');
+  assert.ok(r.hp.slice(1).every(x => x === 0));
+});

@@ -350,5 +350,37 @@
   "starter": {
    "potion": 2
   }
+ },
+ "groups": {
+  "_doc": "Floors where the enemy comes with helpers (indexes into `enemies`). Helpers stand in front, the hero hits them first, the main enemy last. helperMult weakens a helper against the floor's normal stats; rewardPerHelper raises the floor's coins / exp.",
+  "helperMult": {
+   "hp": 0.5,
+   "attack": 0.55,
+   "defense": 0.8
+  },
+  "rewardPerHelper": 0.2,
+  "floors": {
+   "3": [
+    0
+   ],
+   "5": [
+    1
+   ],
+   "7": [
+    0,
+    1
+   ],
+   "8": [
+    2
+   ],
+   "9": [
+    1,
+    2
+   ],
+   "10": [
+    0,
+    3
+   ]
+  }
  }
 }

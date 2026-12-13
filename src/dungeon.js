@@ -17,17 +17,21 @@ function floorInfo(content, f) {
   const stats = {}; for (const k of Object.keys(d.base)) stats[k] = scale(d, f, k);
   for (const k of ['hp', 'attack']) stats[k] = Math.round(stats[k] * mult);
   const def = boss ? d.boss : elite ? d.elite : d.enemies[(f - 1) % d.enemies.length];
-  return { floor: f, boss, elite, name: def.name, lines: def.lines || null, stats, power: power(content, stats), appearance: { v: 2, ...def.appearance, colors: def.appearance.colors || {} }, level: f };
+  const G = d.groups, helpers = ((G && G.floors[f]) || []).map((ei, k) => {          // helpers fight beside the main enemy: the floor's stats, weakened
+    const e = d.enemies[ei], hs = {}; for (const key of Object.keys(d.base)) hs[key] = Math.max(1, Math.round(scale(d, f, key) * (G.helperMult[key] || 1)));
+    return { id: 'dungeon:' + f + ':h' + k, name: e.name, lines: e.lines || null, level: f, stats: hs, power: power(content, hs), appearance: { v: 2, ...e.appearance, colors: e.appearance.colors || {} } };
+  });
+  return { floor: f, boss, elite, name: def.name, lines: def.lines || null, stats, power: power(content, stats), appearance: { v: 2, ...def.appearance, colors: def.appearance.colors || {} }, level: f, helpers };
 }
-const floorReward = (content, f) => { const r = content.dungeon.reward; return { coins: Math.round(randInt(r.coins[0], r.coins[1]) * Math.pow(r.coinsGrowth, f - 1)), exp: Math.round(r.exp * Math.pow(r.expGrowth, f - 1)) }; };
+const floorReward = (content, f) => { const r = content.dungeon.reward, k = 1 + content.dungeon.groups.rewardPerHelper * (((content.dungeon.groups.floors[f]) || []).length); return { coins: Math.round(randInt(r.coins[0], r.coins[1]) * Math.pow(r.coinsGrowth, f - 1) * k), exp: Math.round(r.exp * Math.pow(r.expGrowth, f - 1) * k) }; };
 
-const state = (content, r) => r && ({ uses: r.uses, useLimit: content.dungeon.consumables.useLimit, buffs: r.buffs, cons: r.cons, floor: r.floor, floors: content.dungeon.floors, hp: r.hp, maxHp: r.max_hp, coins: r.coins, exp: r.exp, items: r.items.length, perks: r.perks, next: (({ stats, appearance, ...i }) => i)(floorInfo(content, r.floor)) });
+const state = (content, r) => r && ({ uses: r.uses, useLimit: content.dungeon.consumables.useLimit, buffs: r.buffs, cons: r.cons, floor: r.floor, floors: content.dungeon.floors, hp: r.hp, maxHp: r.max_hp, coins: r.coins, exp: r.exp, items: r.items.length, perks: r.perks, next: (({ stats, appearance, helpers, ...i }) => ({ ...i, helpers: helpers.length }))(floorInfo(content, r.floor)) });
 async function getRun(tx, pid, lock) { return (await tx.q('SELECT * FROM dungeon_runs WHERE player_id=$1' + (lock ? ' FOR UPDATE' : ''), [pid]))[0] || null; }
 
 async function info(tx, content, pid) {
   const d = content.dungeon, p = (await tx.q('SELECT dungeon_best FROM players WHERE id=$1', [pid]))[0];
   return { floors: d.floors, best: p.dungeon_best, energy: d.energy, healPct: d.healPct, consumables: d.consumables, loseKeep: d.loseKeep, run: state(content, await getRun(tx, pid)),
-    preview: Array.from({ length: d.floors }, (_, i) => { const f = floorInfo(content, i + 1); return { floor: f.floor, boss: f.boss, elite: f.elite, name: f.name, level: f.level, power: f.power, hp: f.stats.hp, stats: f.stats, lines: f.lines, appearance: f.appearance }; }) };
+    preview: Array.from({ length: d.floors }, (_, i) => { const f = floorInfo(content, i + 1); return { floor: f.floor, boss: f.boss, elite: f.elite, name: f.name, level: f.level, power: f.power, hp: f.stats.hp, stats: f.stats, lines: f.lines, appearance: f.appearance, helpers: f.helpers.map(h => ({ name: h.name, level: h.level, power: h.power, hp: h.stats.hp, stats: h.stats, lines: h.lines, appearance: h.appearance })) }; }) };
 }
 async function start(tx, content, pid, now) {
   const p = await players.lock(tx, pid); if (!p.hero_created) throw new GameError('no_hero', 'Сначала создайте героя', 409);
@@ -71,9 +75,10 @@ async function prepare(tx, content, pid, run) {
   const stats = { ...me0.stats, hp }; for (const [k, b] of Object.entries(run.buffs)) stats[k] = Math.round(stats[k] * (1 + b.pct / 100));
   const me = { ...me0, stats, maxHp };
   const fi = floorInfo(content, run.floor), foe = { id: 'dungeon:' + fi.floor, name: fi.name, lines: fi.lines, level: fi.level, cls: null, stats: fi.stats, power: fi.power, appearance: fi.appearance, maxHp: fi.stats.hp };
-  const seed = newSeed(); return { started: run.started, floor: run.floor, id: crypto.randomUUID(), me, foe, fi, seed, heals: [], res: simulate(content, me, foe, seed) };
+  const helpers = fi.helpers.map(h => ({ id: h.id, name: h.name, lines: h.lines, level: h.level, cls: null, stats: h.stats, power: h.power, appearance: h.appearance, maxHp: h.stats.hp })), focus = [...helpers.map((_, k) => k + 2), 1];
+  const seed = newSeed(); return { started: run.started, floor: run.floor, id: crypto.randomUUID(), me, foe, helpers, focus, fi, seed, heals: [], res: simulate(content, me, foe, seed, [], helpers, focus) };
 }
-const liveView = (content, P) => { const snap = [P.me, P.foe].map(c => ({ id: c.id, name: c.name, lines: c.lines || null, level: c.level, cls: c.cls, stats: c.stats, power: c.power, appearance: c.appearance, maxHp: c.maxHp })); return { battle: { ...combat.publicBattle(P.id, 'dungeon', P.seed, P.res, snap), floor: P.fi.floor }, floor: P.fi.floor, live: true }; };
+const liveView = (content, P) => { const snap = [P.me, P.foe, ...P.helpers].map(c => ({ id: c.id, name: c.name, lines: c.lines || null, level: c.level, cls: c.cls, stats: c.stats, power: c.power, appearance: c.appearance, maxHp: c.maxHp })); return { battle: { ...combat.publicBattle(P.id, 'dungeon', P.seed, P.res, snap), floor: P.fi.floor }, floor: P.fi.floor, live: true }; };
 async function fight(tx, content, pid, now, live) {
   const p0 = await players.lock(tx, pid); const run0 = await getRun(tx, pid, true); if (!run0) throw new GameError('no_run', 'Забег не начат', 409);
   let P = pending.get(pid); if (P && (P.started !== run0.started || P.floor !== run0.floor)) { pending.delete(pid); P = null; }
@@ -93,9 +98,9 @@ async function potion(tx, content, pid, at, now) {
   if (!Number.isInteger(at) || at < 0 || at > P.res.log.length) throw new GameError('bad_at', 'Неверный момент', 400);
   if (run.uses >= C.useLimit) throw new GameError('use_limit', 'Лимит предметов на забег исчерпан', 409);
   if (!((await economy.balances(tx, pid)).potion > 0)) throw new GameError('no_item', 'Нет такого предмета', 402);
-  const heals = [...P.heals, at], res = simulate(content, P.me, P.foe, P.seed, heals), n = x => x.log.filter(e => e.t === 'heal').length;
+  const heals = [...P.heals, at], res = simulate(content, P.me, P.foe, P.seed, heals, P.helpers, P.focus), n = x => x.log.filter(e => e.t === 'heal').length;
   if (n(res) <= n(P.res)) throw new GameError('too_late', 'Поздно или здоровье уже полное', 409);
-  const he = res.log.filter(e => e.t === 'heal').find(e => !P.res.log.some(o => o.t === 'heal' && o.r === e.r && o.heal === e.heal && o.hp[0] === e.hp[0] && o.hp[1] === e.hp[1])) || res.log.filter(e => e.t === 'heal').pop();
+  const he = res.log.filter(e => e.t === 'heal').find(e => !P.res.log.some(o => o.t === 'heal' && o.r === e.r && o.heal === e.heal && JSON.stringify(o.hp) === JSON.stringify(e.hp))) || res.log.filter(e => e.t === 'heal').pop();
   if (he && he.hp[0] - he.heal > P.me.maxHp * 0.8) throw new GameError('hp_high', 'Здоровье выше 80% — рано', 409);
   await economy.debit(tx, pid, 'potion', 1, 'dungeon_use', 'run', pid + ':' + run.started + ':' + (run.uses + 1), now);
   await tx.q('UPDATE dungeon_runs SET uses=uses+1 WHERE player_id=$1', [pid]);
@@ -105,9 +110,9 @@ async function potion(tx, content, pid, at, now) {
 async function commit(tx, content, pid, now, P) {
   const { rollBossDrop } = require('./grants'), ach = require('./achievements'), d = content.dungeon;
   const p = await players.lock(tx, pid); const run = await getRun(tx, pid, true);
-  const { me, foe, fi, seed, res } = P, maxHp = me.maxHp;
+  const { me, foe, helpers, fi, seed, res } = P, maxHp = me.maxHp;
   const id = P.id, win = res.winner === 0;
-  const snap = [me, foe].map(c => ({ id: c.id, name: c.name, lines: c.lines || null, level: c.level, cls: c.cls, stats: c.stats, power: c.power, appearance: c.appearance, maxHp: c.maxHp }));
+  const snap = [me, foe, ...helpers].map(c => ({ id: c.id, name: c.name, lines: c.lines || null, level: c.level, cls: c.cls, stats: c.stats, power: c.power, appearance: c.appearance, maxHp: c.maxHp }));
   const { saveBattle, publicBattle } = combat;
   await saveBattle(tx, content, { id, kind: 'dungeon', pid, opponent: 'dungeon:' + fi.floor, seed, snap, winner: res.winner, rounds: res.rounds, log: res.log, ts: now });
   await ach.emit(tx, content, pid, 'battle', 1, now);

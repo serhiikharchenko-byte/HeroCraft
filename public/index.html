@@ -2367,7 +2367,7 @@ function dgLayout() {                                 // the run scene: one long
   bfar.visible = true; drawCorridor(bsky, dgTotal, h, corridorP(), bfar, KFAR); bsky.x = 0;
   const U = hero.m.frame.height / (hero.m.pixelsPerUnit || hero.m.frame.height), pxPerUnit = h * 0.6 * sceneK / U, groundY = h * 0.72;
   for (const f of [hero, ...dgFoes]) {
-    const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U); if (f !== hero) f.baseX = f.homeX = dgFoeX(f.floor);
+    const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U); if (f !== hero) f.baseX = f.homeX = dgFoeX(f.floor) - (f.helper ? (dgFoes.find(m => m.floor === f.floor && !m.helper).team.length - f.k) * w * 0.3 : 0);
     f.groundY = groundY; f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, groundY);
     f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
     if (f.rh) { try { f.headTop = groundY + f.root.getLocalBounds().y * f.sy; } catch (e) { f.headTop = 0; } }
@@ -2407,7 +2407,7 @@ function layoutBattle() {
   arenaGeo = arenaOn() ? { cw: w / ARENA_C, ry: w / ARENA_C * 0.42, x0: 0, gy: groundY } : null;
   fighters.forEach((f, i) => {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
-    f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1); if (arenaGeo) f.homeX = f.baseX = arenaX(i === 0 ? 1 : ARENA_C - 2);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
+    f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1); if (f.helper) f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) - (f.nh - (i - 2)) * w * (arenaGeo ? 0.17 : 0.2); if (arenaGeo) f.homeX = f.baseX = arenaX(i === 0 ? 0 : f.helper ? ARENA_C - 2 - (f.nh - (i - 2)) : ARENA_C - 2);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
     f.groundY = groundY;
     f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, groundY);
     if (arenaGeo) { const rw = w * .08; f.shadow.clear().beginFill(0x000000, .3).moveTo(0, -arenaGeo.ry * .35).lineTo(rw, 0).lineTo(0, arenaGeo.ry * .35).lineTo(-rw, 0).closePath().endFill(); } else f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
@@ -2416,7 +2416,7 @@ function layoutBattle() {
   bworld.sortableChildren = true; drawArena(); camSnap();
 }
 app.ticker.add(() => {
-  if (!battleOn) return; const dt = app.ticker.deltaMS / 1000; fighters.forEach(f => f.tick(dt)); camTick(dt);
+  if (!battleOn) return; const dt = app.ticker.deltaMS / 1000; fighters.forEach(f => f.tick(dt)); camTick(dt); drawFoeBars();
   if (dgWorld) dgFoes.forEach(f => { const near = Math.abs(f.baseX - cam.x) < app.screen.width * 1.1; f.root.visible = f.shadow.visible = near; if (near && !fighters.includes(f)) f.tick(dt); });
   // footwork between blows: the fighters shift their weight back and forth (small, out of phase), eased in after every exchange
   const T = performance.now() / 1000;
@@ -2428,6 +2428,16 @@ app.ticker.add(() => {
   });
 });
 
+let foeBarG = null;                                      // small life bars over every enemy while there is more than one (the big bar at the top shows the main enemy)
+function drawFoeBars() {
+  if (!foeBarG || foeBarG.destroyed) foeBarG = new PIXI.Graphics(); if (foeBarG.parent !== bfx) bfx.addChild(foeBarG);
+  const g = foeBarG; g.clear(); if (!battleOn || fighters.length <= 2) return;
+  for (let i = 1; i < fighters.length; i++) {
+    const f = fighters[i]; if (!f || !(f.hp > 0) || f.dying) continue;
+    const w = 54, h = 7, x = f.baseX + f.dx - w / 2, y = (f.headTop > 0 ? f.headTop : f.groundY - app.screen.height * 0.34) - 16, k = Math.max(0, Math.min(1, f.hp / (f.maxHp || 1)));
+    g.beginFill(0x05070d, .8).lineStyle(1.5, 0xffffff, .5).drawRoundedRect(x - 1, y - 1, w + 2, h + 2, 3).endFill().lineStyle(0).beginFill(i === 1 ? 0xff5b4d : 0xffb347).drawRoundedRect(x, y, w * k, h, 2).endFill();
+  }
+}
 function setHp(i) {
   const f = fighters[i]; $('btHp' + (i + 1)).style.width = Math.max(0, f.hp / f.maxHp * 100) + '%';
   $('btHpT' + (i + 1)).textContent = Math.max(0, Math.ceil(f.hp)) + ' / ' + f.maxHp;
@@ -2639,6 +2649,7 @@ async function strikeInner(a, d, ev) {
   let miss = false, crit = false, dmg = 0;
   miss = ev.t !== 'hit'; crit = !!ev.crit; dmg = ev.dmg || 0;
   let goal; const gap = arenaGeo ? arenaGeo.cw * (kind === 'two' ? 2.1 : combo ? 1.6 : 1.3) : app.screen.width * sceneK * (a.rh ? 0.52 * ((a.size || 1) + (d.size || 1)) / 2 * (kind === 'two' ? 1.4 : combo ? 1.2 : 1) : 0.13); goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX; const y0 = a.root.y;
+  if (!caster && a.mirror && (a.rank || d.rank) && !arenaGeo) goal -= dir * (a.rank || 0) * app.screen.width * sceneK * 0.1;          // several enemies do not pile up on one spot: each stops a little further back
   if (!caster && arenaGeo) {                              // the attacker stops in a cell centre, at least one cell away from the target; the cells on the way are numbered (forward only)
     const ca = arenaCol(a.baseX + a.dx), cd = arenaCol(d.baseX + d.dx); let cg = arenaCol((d.baseX + d.dx) - dir * gap); cg = dir > 0 ? Math.min(cg, cd - 1) : Math.max(cg, cd + 1); cg = Math.max(0, Math.min(ARENA_C - 1, cg));
     goal = arenaX(cg) - a.baseX; const sg = Math.sign(cg - ca), path = []; for (let c = ca + sg; sg === dir && c !== cg + sg; c += sg) path.push(c); arenaHi = { path, cur: cg, foe: cd }; drawArena();
@@ -2686,7 +2697,7 @@ async function strikeInner(a, d, ev) {
         if (doneI[j] || p < im.t) return; doneI[j] = true; d.root.x = d.baseX + d.dx;
         const part = partOf(im.k), last = im.last, land = () => {
           if (miss) return last ? dodge(d, dir) : null;
-          if (last) { if (ev) { fighters[0].hp = ev.hp[0]; fighters[1].hp = ev.hp[1]; } else d.hp -= dmg; setHp(0); setHp(1); if (ev && ev.heal) floatText(a, '+' + ev.heal, false, true); }
+          if (last) { if (ev) fighters.forEach((f, k) => { if (ev.hp[k] !== undefined) f.hp = ev.hp[k]; }); else d.hp -= dmg; setHp(0); setHp(1); drawFoeBars(); if (ev && ev.heal) floatText(a, '+' + ev.heal, false, true); }
           if (ev && ev.blocked && last) floatText(d, '🛡 ' + tr('Блок'), false, false); if (ev && ev.counter && last) floatText(a, '↩ ' + tr('Контрудар'), false, false);
           return reactHit(a, d, dir, { dmg: part, crit: crit && last, kill: killing && last, part: combo && !last, last, kind });
         };
@@ -2762,7 +2773,7 @@ async function playLog(B, token) {
     const ev = B.log[liveI]; if (token !== battleToken) return false;
     if (ev.t === 'heal') { healFx(fighters[0], ev); liveI++; await sleep(380); continue; }
     if (dgWorld) renderDgSlots();
-    await strike(fighters[ev.a], fighters[1 - ev.a], ev);
+    await strike(fighters[ev.a], fighters[ev.d !== undefined ? ev.d : 1 - ev.a], ev);
     if (foe && ev.t === 'hit' && fighters[ev.a] !== foe) { const left = ev.hp[1], mx = foe.maxHp || B.fighters[1].maxHp || 1; if (left > 0 && !low && left / mx < 0.3) { low = true; bark(foe, 'low'); } else if (left > 0 && Math.random() < 0.3) bark(foe, 'hit'); }
     for (const f of fighters) if (f && f.stance && Math.random() < .6) f.stance();          // shift the stance while waiting
     await sleep(260 + Math.random() * 260);                              // people do not strike on a metronome
@@ -2779,18 +2790,17 @@ async function showBattle(B) {
   $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
   fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx); layoutBattle();
-  const me = newFighter(B.fighters[0].appearance, false, B.fighters[0].name), foe = newFighter(B.fighters[1].appearance, true, B.fighters[1].name);
-  me.info = B.fighters[0]; foe.info = B.fighters[1]; btInfo = [me.info, foe.info]; foe.lines = B.fighters[1].lines || null;
-  for (const [f, i] of [[me, 0], [foe, 1]]) { f.hp = B.fighters[i].hp; f.maxHp = B.fighters[i].maxHp || f.hp; f.power = B.fighters[i].power; }
-  await Promise.all([me.init(), foe.init()]);
+  const all = B.fighters.map((q, i) => { const f = newFighter(q.appearance, i > 0, q.name); f.info = q; f.hp = q.hp; f.maxHp = q.maxHp || f.hp; f.power = q.power; f.lines = i === 1 ? q.lines || null : null; return f; });
+  const me = all[0], foe = all[1]; btInfo = [me.info, foe.info]; const nh = all.length - 2; all.forEach((f, i) => { if (i >= 2) { f.helper = true; f.rank = i - 2; } else f.rank = i === 1 ? nh : 0; f.nh = nh; });
+  await Promise.all(all.map(f => f.init()));
   if (token !== battleToken) return null;
-  fighters = [me, foe]; bworld.removeChildren(); bworld.addChild(bfar, bsky, me.shadow, foe.shadow, me.root, foe.root, bfx);
+  fighters = all; bworld.removeChildren(); bworld.addChild(bfar, bsky, ...all.flatMap(f => [f.shadow]), ...all.map(f => f.root), bfx);
   $('btAv1').textContent = me.name.trim().charAt(0).toUpperCase(); $('btAv2').textContent = foe.name.trim().charAt(0).toUpperCase();
   $('btName1').textContent = me.name; $('btName2').textContent = foe.name;
   setHp(0); setHp(1); layoutBattle();
   $('btLoading').hidden = true;
   if (!(await playLog(B, token))) return null;
-  const win = B.winner === 0; await dieAnim(fighters[win ? 1 : 0]);
+  const win = B.winner === 0; for (const f of (win ? fighters.slice(1) : [fighters[0]])) await dieAnim(f);
   (win ? Sfx.win : Sfx.lose).call(Sfx); const w = fighters[win ? 0 : 1]; if (w && w.rh) w.rh.emote('Talk', 1400);
   return win;
 }
@@ -2945,7 +2955,11 @@ async function dgEnter() {
     $('btResult').hidden = true; $('btLoading').hidden = false; $('btLoading').textContent = tr('Загрузка подземелья…'); $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
     for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); } fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx);
     const hero = newFighter(srv.hero, false, srv.player.name); hero.hp = run.hp; hero.maxHp = run.maxHp; hero.power = srv.player.power;
-    const foes = dgInfo.preview.slice(run.floor - 1).map(pv => { const f = newFighter(pv.appearance, true, pv.name); f.hp = f.maxHp = pv.hp; f.power = pv.power; f.floor = pv.floor; f.info = { name: pv.name, level: pv.level, power: pv.power, stats: pv.stats, hp: pv.hp, maxHp: pv.hp }; f.lines = pv.lines || null; return f; });
+    const foes = dgInfo.preview.slice(run.floor - 1).flatMap(pv => {
+      const mk = (q, k) => { const f = newFighter(q.appearance, true, q.name); f.hp = f.maxHp = q.hp; f.power = q.power; f.floor = pv.floor; f.info = { name: q.name, level: q.level, power: q.power, stats: q.stats, hp: q.hp, maxHp: q.hp }; f.lines = q.lines || null; f.k = k; return f; };
+      const main = mk(pv, -1), hs = (pv.helpers || []).map((h, k) => mk(h, k)); main.team = hs; main.rank = hs.length; hs.forEach(h => { h.helper = true; h.rank = h.k; });
+      return [main, ...hs];                      // helpers stand in front of the main enemy (nearer to the hero): the first helper is the nearest
+    });
     await Promise.all([hero.init(), ...foes.map(f => f.init())]);
     if (token !== battleToken) { hero.destroyBake(); foes.forEach(f => f.destroyBake()); return; }
     dgHero = hero; dgFoes = foes; fighters = [hero]; hero.baseX = hero.homeX = dgFoeX(run.floor) - w * 1.15;
@@ -2961,19 +2975,19 @@ async function dgLoop(token) {
   const hero = dgHero, w = () => app.screen.width, wasRunning = dgBusy; dgBusy = true;
   try {
     while (token === battleToken && dgInfo.run) {
-      const run = dgInfo.run, foe = dgFoes.find(f => f.floor === run.floor); if (!foe) return;
+      const run = dgInfo.run, foe = dgFoes.find(f => f.floor === run.floor && !f.helper); if (!foe) return; const team = foe.team || [], front = team[0] || foe;
       fighters = [hero]; dgHud(foe); $('btResult').hidden = true;
       let fp = null; const ask = () => { if (!fp) fp = api('POST', '/api/dungeon/fight', { live: true }); };
-      await dgRunTo(foe.baseX - w() * sceneK * 0.52 * ((hero.size || 1) + (foe.size || 1)) / 2 * (hero.loadout().main === 'two' ? 1.4 : hero.loadout().main === 'one' && hero.loadout().off === 'one' ? 1.2 : 1), token, p => { if (p > 0.6) ask(); });
+      await dgRunTo(front.baseX - w() * sceneK * 0.52 * ((hero.size || 1) + (front.size || 1)) / 2 * (hero.loadout().main === 'two' ? 1.4 : hero.loadout().main === 'one' && hero.loadout().off === 'one' ? 1.2 : 1), token, p => { if (p > 0.6) ask(); });
       if (token !== battleToken) return; ask(); const r = await fp; if (token !== battleToken) return;
       if (!r.ok) { toast(r.message || tr('Ошибка боя')); backFromBattle(); return; }
-      const B = r.data.battle; hero.hp = B.fighters[0].hp; hero.maxHp = B.fighters[0].maxHp || hero.maxHp; foe.hp = B.fighters[1].hp; foe.maxHp = B.fighters[1].maxHp || foe.hp;
-      dgFightBusy = true; renderDgSlots(); fighters = [hero, foe]; dgPhase = 'fight'; setHp(0); setHp(1); hero.driftK = foe.driftK = 0; hero.off0 = foe.off0 = 0; hero.homeX = hero.baseX; foe.homeX = foe.baseX;
+      const B = r.data.battle; hero.hp = B.fighters[0].hp; hero.maxHp = B.fighters[0].maxHp || hero.maxHp; foe.hp = B.fighters[1].hp; foe.maxHp = B.fighters[1].maxHp || foe.hp; team.forEach((h, k) => { h.hp = B.fighters[2 + k].hp; h.maxHp = B.fighters[2 + k].maxHp || h.hp; });
+      dgFightBusy = true; renderDgSlots(); fighters = [hero, foe, ...team]; dgPhase = 'fight'; setHp(0); setHp(1); for (const f of fighters) { f.driftK = 0; f.off0 = 0; f.homeX = f.baseX; f.rank = f.rank || 0; } drawFoeBars();
       if (!(await playLog(B, token))) return;
       if (livePotionP) await livePotionP;
       const fin = await api('POST', '/api/dungeon/finish'); if (token !== battleToken) return;
       if (!fin.ok) { toast(fin.message || tr('Ошибка боя')); backFromBattle(); return; }
-      const D = fin.data, win = D.battle.winner === 0; await dieAnim(fighters[win ? 1 : 0]); if (token !== battleToken) return;
+      const D = fin.data, win = D.battle.winner === 0; for (const f of (win ? fighters.slice(1) : [fighters[0]])) await dieAnim(f); if (token !== battleToken) return;
       (win ? Sfx.win : Sfx.lose).call(Sfx);
       dgInfo = D.info; srvRefresh().then(() => { srv.__t = Date.now(); renderHud(); }); dgFightBusy = false;
       if (!win || D.ended) { dgCard(D, win); return; }
