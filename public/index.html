@@ -1522,7 +1522,7 @@ async function applyBody(i) {
     const cur = selected[sl.id];
     if (!cur || !sl.items.some(it => it.id === cur)) selected[sl.id] = sl.appearance && sl.items.length && !OPTIONAL.has(sl.id) ? sl.items[0].id : '';
   }
-  enforceClass();
+  if (document.body.dataset.mode === 'create') enforceClass();      // only the creator forces class defaults: a created hero keeps the items it really wears (weapons, armor, pants, boots)
   if (rigView) { try { rigView.destroy(); } catch (e) { } rigView = null; rigKey = ''; }
   buildClassUI(); buildAppearanceUI();
   applyTints(); layout();
