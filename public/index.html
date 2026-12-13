@@ -3043,7 +3043,7 @@ function layoutGoblin() {
   for (const f of foes) {
     const cp = cellPos(f.def.cell[0], f.def.cell[1]), dep = depthK(f.def.cell[1] / 2), gh = heroU * f.def.ratio * dep, s = gh / f.h.height, fy = cp.y; f.x = cp.x;      // every figure stands in the centre of a hex cell; the rows further up the screen are smaller
     f.h.root.scale.set(-s * (f.def.sl ? 1 : 1.15), s); f.h.root.position.set(f.x, fy); f.h.root.zIndex = fy;
-    f.shadow.position.set(f.x, fy); f.shadow.clear().beginFill(0x000000, .32).drawEllipse(0, -2, gh * 0.3, gh * 0.05).endFill().beginFill(0x000000, .22).drawEllipse(0, -2, gh * 0.18, gh * 0.03).endFill();
+    f.shadow.position.set(f.x, fy); f.shadow.clear(); for (const [m, al] of [[1, .3], [.6, .22]]) { const rw = gh * 0.3 * m, rh = gh * 0.075 * m; f.shadow.beginFill(0x000000, al).moveTo(0, -2 - rh).lineTo(rw, -2).lineTo(0, -2 + rh).lineTo(-rw, -2).closePath().endFill(); }      // a rhombus: the shadow sits on the cell like a tile
   }
   drawGrid();
   const d = $('dummy'), dw = 140; d.style.width = dw + 'px'; d.style.left = Math.round($('home').getBoundingClientRect().width * 0.5 - dw / 2) + 'px'; d.style.transform = 'none';
