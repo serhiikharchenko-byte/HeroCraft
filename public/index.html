@@ -879,6 +879,15 @@
   #svcModal .rv .chips { display:flex; justify-content:center; gap:6px; margin:6px 0 10px; } #svcModal .rv .chips span { font:800 11px var(--fnt); padding:3px 9px; border-radius:8px; background:#ffffff14; border:1px solid #ffffff22; white-space:nowrap; } #svcModal .rv .chips .g { background:var(--g); color:#10131a; border-color:transparent; }
   #svcModal .rv .st { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:12px; } #svcModal .rv .st div { display:flex; justify-content:space-between; gap:6px; padding:6px 9px; border-radius:9px; background:#00000040; font:700 12px var(--fnt); white-space:nowrap; } #svcModal .rv .st b { color:#fff; }
   @keyframes rvPop { from { transform:scale(.85); opacity:0 } to { transform:none; opacity:1 } } @keyframes rvDrop { from { transform:scale(.3) rotate(-14deg); opacity:0 } to { transform:none; opacity:1 } } @keyframes rvSpin { to { transform:rotate(360deg) } }
+  /* info sheets: every block of the home screen explains itself (what it is, the numbers, what it depends on) */
+  .hsh .card { max-height:90vh; } .hsh .hd { display:flex; align-items:center; gap:12px; margin-bottom:10px; } .hsh .hd .ib { flex:none; width:46px; height:46px; border-radius:14px; display:grid; place-items:center; background:radial-gradient(circle at 50% 30%, #2b3558, #10131f); border:1px solid #f2b84b66; } .hsh .hd .ib .si { width:26px; height:26px; } .hsh .hd .ib img { width:28px; height:28px; object-fit:contain; }
+  .hsh .hd b { flex:1; min-width:0; font:800 19px var(--fnt); color:#ffd98a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hsh .hd .x { flex:none; width:34px; height:34px; border:0; border-radius:10px; background:#ffffff14; color:#cfd6f0; font-size:14px; padding:0; }
+  .hsh .bd { overflow:auto; } .hsh .lead { margin:0 0 6px; font:600 12px var(--fnt); color:#aeb6d4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hsh h4 { margin:12px 0 5px; font:800 11px var(--fnt); letter-spacing:.07em; text-transform:uppercase; color:#8d97bd; white-space:nowrap; }
+  .hsh .r { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 10px; margin-bottom:4px; border-radius:10px; background:#ffffff0b; font:700 13px var(--fnt); white-space:nowrap; } .hsh .r span { min-width:0; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:7px; color:#cfd6f0; } .hsh .r span i { flex:none; display:inline-flex; } .hsh .r span .si { width:16px; height:16px; } .hsh .r b { flex:none; color:#fff; } .hsh .r b.g { color:#7ee787; } .hsh .r b.y { color:#ffd98a; }
+  .hsh .acts { display:flex; gap:8px; margin-top:12px; } .hsh .acts button { flex:1; min-height:44px; border-radius:12px; border:1px solid var(--hair); background:var(--glass); color:#e8ecff; font:800 13px var(--fnt); } .hsh .acts button.primary { border:0; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; }
+  .hsh .bar { height:8px; margin:2px 0 6px; border-radius:6px; background:#0008; overflow:hidden; } .hsh .bar i { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#f2b84b,#ffd98a); }
+  .afk, .goal, .xpb2, .enrow, .topbar .bm, .topbar .pill { cursor:pointer; }
   #svcModal { position:absolute; inset:0; z-index:9; background:#05070dd9; display:flex; align-items:center; justify-content:center; } #svcModal[hidden] { display:none; } #svcModal .card { width:min(86vw,330px); max-height:80vh; overflow:auto; padding:18px 14px 14px; border-radius:18px; background:var(--glass2,#151a2c); border:1px solid var(--hair); text-align:center; } #svcModal h3 { margin:0 0 10px; font:800 19px var(--fnt); color:#ffd98a; } #svcModal .svcGrid { grid-template-columns:repeat(3,1fr); margin-bottom:10px; } #svcModal .okb { width:100%; min-height:44px; border:0; border-radius:12px; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 14px var(--fnt); } #svcModal p { margin:4px 0; font-size:13px; }
   #svcToast { position:absolute; left:50%; bottom:24%; transform:translateX(-50%); z-index:10; max-width:80%; padding:9px 14px; border-radius:12px; background:#000c; color:#fff; font:700 13px var(--fnt); text-align:center; opacity:0; pointer-events:none; transition:opacity .2s; } #svcToast.on { opacity:1; }
   #invDetail .st.sb, .civ .st.sb { flex-wrap:wrap; } .civ .st.pwr b .up { font-size:12px; } .rb { flex:0 0 100%; display:flex; align-items:center; gap:8px; margin:3px 0 1px; } .rb .rt { flex:1; height:6px; border-radius:3px; background:#0c1020; overflow:hidden; } .rb .rt i { display:block; height:100%; border-radius:3px; background:var(--c); } .rb small { font:600 10px var(--fnt); color:var(--mut); min-width:70px; text-align:right; white-space:nowrap; }
@@ -1844,7 +1853,6 @@ function renderProfile() {
   box.appendChild(sup);
   const v = document.createElement('div'); v.className = 'pfVer'; v.textContent = 'HeroCraft · v' + (srv.contentVersion || '1'); box.appendChild(v);
 }
-$('gramBox').onclick = () => toast(tr('Подключение TON — скоро'));
 $('pfClose').onclick = () => document.body.classList.remove('profile');
 
 // ------------------------------------------------------------------ services: shop / market / blacksmith (one overlay, three screens)
@@ -2228,6 +2236,74 @@ function lootCard(D, title, sub) {            // the take of a collect / sweep a
     + '<div class="sub" style="margin:8px 0 0">' + (D.parts ? tr('Частей краски: ') + have + ' / ' + per : tr('Краска в этот раз не выпала')) + '</div><div class="row"><button class="primary" id="afkOk">OK</button></div></div>';
   document.body.appendChild(w); if (D.parts || D.scrolls || Object.keys(D.pieces || {}).length) Sfx.win && Sfx.win(); $('afkOk').onclick = () => w.remove();
 }
+
+// ---- info sheets: tap a block of the home screen to read what it is, its numbers and what they depend on (one line per row, never wrapped)
+function infoSheet(o) {
+  const w = document.createElement('div'), close = () => w.remove(); w.className = 'profw hsh';
+  const rows = r => r.map(x => '<div class="r"><span>' + (x[2] ? '<i>' + x[2] + '</i>' : '') + esc(String(x[0])) + '</span><b' + (x[3] ? ' class="' + x[3] + '"' : '') + '>' + esc(String(x[1])) + '</b></div>').join('');
+  w.innerHTML = '<div class="card"><div class="hd"><span class="ib">' + (o.icon || '') + '</span><b>' + esc(o.title) + '</b><button class="x" type="button" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="bd">'
+    + (o.lead || []).map(l => '<p class="lead">' + esc(l) + '</p>').join('') + (o.bar !== undefined ? '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, o.bar)) + '%"></i></div>' : '')
+    + (o.sections || []).map(sc => '<h4>' + esc(sc.h) + '</h4>' + (sc.lines || []).map(l => '<p class="lead">' + esc(l) + '</p>').join('') + rows(sc.rows || [])).join('')
+    + '</div>' + (o.acts && o.acts.length ? '<div class="acts"></div>' : '') + '</div>';
+  const acts = w.querySelector('.acts'); for (const a of o.acts || []) { const b = document.createElement('button'); b.type = 'button'; b.textContent = a.t; if (a.primary) b.className = 'primary'; b.onclick = () => { close(); if (a.fn) a.fn(); }; acts.appendChild(b); }
+  w.querySelector('.x').onclick = close; w.onclick = e => { if (e.target === w) close(); }; document.body.appendChild(w); return w;
+}
+const fx = v => v >= 100 ? Math.round(v).toLocaleString() : v >= 10 ? String(Math.round(v)) : v >= 1 ? String(Math.round(v * 10) / 10) : String(Math.round(v * 100) / 100);
+const hrs = sec => { const h = sec / 3600; return Number.isInteger(h) ? h + tr(' ч') : fx(h) + tr(' ч'); };
+function afkInfo() {
+  const C = srv.collect, cap = C.capSec, per = t => ({ coins: C.perSec * t, exp: C.expPerSec * t, parts: C.partsPerSec * t, scrolls: C.scrollsPerSec * t, pieces: Object.fromEntries(Object.entries(C.pieces).map(([g, r]) => [g, r * t])) });
+  const block = (t, pre) => { const d = per(t), r = [[tr('Монеты'), pre + fx(d.coins), ico('coin', '#f2b84b'), 'y'], [tr('Опыт'), pre + fx(d.exp), ico('star', '#ffd166')], [tr('Краска (части)'), pre + fx(d.parts), ico('drop', '#7dd3fc')], [tr('Свитки заточки'), pre + fx(d.scrolls), ico('scroll', '#c9a7ff')]]; for (const [g, n] of Object.entries(d.pieces)) r.push([tr('Куски ') + g, pre + fx(n), ico('anvil', gcol(g))]); return r; };
+  const now = afkSec(), full = now >= cap, p60 = per(60);
+  const rate = [[tr('Монеты в минуту'), '+' + fx(p60.coins), ico('coin', '#f2b84b'), 'y'], [tr('Опыт в минуту'), '+' + fx(p60.exp), ico('star', '#ffd166')], [tr('Краска в час'), '≈ ' + fx(per(3600).parts), ico('drop', '#7dd3fc')], [tr('Свитки в час'), '≈ ' + fx(per(3600).scrolls), ico('scroll', '#c9a7ff')]];
+  for (const [g, n] of Object.entries(per(3600).pieces)) rate.push([tr('Куски ') + g + tr(' в час'), '≈ ' + fx(n), ico('anvil', gcol(g))]);
+  infoSheet({ icon: ico('coin', '#f2b84b'), title: tr('АФК-доход'), lead: [tr('Герой копит награды, пока вас нет в игре.'), tr('Забирайте до заполнения: сверх лимита не копится.')], bar: 100 * now / cap,
+    sections: [
+      { h: tr('Сейчас'), rows: [[tr('Накоплено монет'), '+' + accrued().toLocaleString(), ico('coin', '#f2b84b'), 'y'], [tr('Накоплено опыта'), '+' + Math.floor(now * C.expPerSec), ico('star', '#ffd166')], [tr('Время копления'), fmtDur(now) + ' / ' + fmtDur(cap), ico('replay'), full ? 'g' : '']] },
+      { h: tr('Скорость'), rows: rate },
+      { h: tr('За один сбор · ') + hrs(cap), rows: block(cap, '≈ ') },
+      { h: tr('За 24 часа · сбор каждые ') + hrs(cap), rows: block(86400, '≈ ') },
+      { h: tr('Что ускоряет'), rows: [[tr('Каждый уровень героя'), '+' + fx(C.perLevel * 60) + tr(' / мин'), ico('star', '#ffd166')], [tr('Каждый побеждённый босс'), '+' + fx(C.perBoss * 60) + tr(' / мин'), ico('target', '#ff9f43')], [tr('Побеждено боссов'), String(C.bosses), ico('helmet')], [tr('Премиум'), tr('хранилище ×') + C.premiumMult, ico('best', '#ffd98a')]] }],
+    acts: [{ t: tr('Забрать'), primary: true, fn: () => $('btnCollect').click() }, { t: tr('Зачистка'), fn: () => openSweep() }] });
+}
+function goalInfo() {
+  const b = goalData; if (!b) return; const mine = srv.player.power, need = Math.max(1, b.power), R = b.rewards || {}, pk = R.perk ? srv.perks.all[R.perk] : null, left = Math.max(0, need - mine);
+  infoSheet({ icon: ico('target', '#ff9f43'), title: b.name, lead: [b.wins ? tr('Босс уже побеждён: можно повторить ради наград.') : tr('Ближайшая цель: победите босса, чтобы идти дальше.')], bar: 100 * mine / need,
+    sections: [{ h: tr('Босс'), rows: [[tr('Уровень'), String(b.level), ico('star', '#ffd166')], [tr('Его БМ'), need.toLocaleString(), ico('sword')], [tr('Ваш БМ'), mine.toLocaleString(), ico('sword'), mine >= need ? 'g' : ''], [tr('Не хватает'), left ? left.toLocaleString() : tr('достаточно'), ico('bolt', '#ffd166'), left ? 'y' : 'g'], [tr('Побед'), String(b.wins || 0), ico('cup')]] },
+      { h: tr('Награда'), rows: [R.coins ? [tr('Монеты'), R.coins[0] + '–' + R.coins[1], ico('coin', '#f2b84b'), 'y'] : null, R.exp ? [tr('Опыт'), '+' + R.exp, ico('star', '#ffd166')] : null, b.dropChance ? [tr('Шанс предмета'), Math.round(b.dropChance * 100) + '%', ico('helmet')] : null, (b.dropGrades || []).length ? [tr('Грейды'), b.dropGrades.map(gname).join(' · '), ico('best')] : null, pk ? [tr('Руна'), pk.name, ico('rune', '#c9a7ff')] : null].filter(Boolean) }],
+    acts: [{ t: tr('К боссам'), primary: true, fn: () => openFights() }] });
+}
+function energyInfo() {
+  const E = srv.energy, en = energyNow(), toFull = en >= E.max ? 0 : (E.max - en) * E.regenSec;
+  infoSheet({ icon: ico('bolt', '#ffd166'), title: tr('Энергия'), lead: [tr('Тратится на бои, восстанавливается сама.')], bar: 100 * en / E.max,
+    sections: [{ h: tr('Запас'), rows: [[tr('Сейчас'), en + ' / ' + E.max, ico('bolt', '#ffd166'), 'y'], [tr('Восстановление'), '1 ' + tr('за') + ' ' + E.regenSec + ' ' + tr('с'), ico('replay')], [tr('До полного'), toFull ? fmtDur(toFull) : tr('полная'), ico('bolt', '#ffd166'), toFull ? '' : 'g'], [tr('В минуту'), '+' + fx(60 / E.regenSec), ico('replay')]] },
+      { h: tr('Расход'), rows: [[tr('Бой и подземелье'), String(E.costs.pve), ico('sword')], [tr('Арена'), String(E.costs.arena), ico('cup')], [tr('Хватит на боёв (PvE)'), String(Math.floor(en / E.costs.pve)), ico('target', '#ff9f43')], [tr('Хватит на боёв (арена)'), String(Math.floor(en / E.costs.arena)), ico('cup')]] }] });
+}
+function levelInfo() {
+  const P = srv.player, C = srv.collect;
+  infoSheet({ icon: ico('star', '#ffd166'), title: tr('Уровень ') + P.level, lead: [tr('Опыт даёт победа в бою и АФК-доход.')], bar: 100 * P.exp / Math.max(1, P.expNeed),
+    sections: [{ h: tr('Прогресс'), rows: [[tr('Опыт'), P.exp + ' / ' + P.expNeed, ico('star', '#ffd166'), 'y'], [tr('До следующего'), String(Math.max(0, P.expNeed - P.exp)), ico('bolt', '#ffd166')], [tr('АФК опыта в минуту'), '+' + fx(C.expPerSec * 60), ico('replay')], [tr('Максимальный уровень'), String(srv.levelMax || 60), ico('best')]] },
+      { h: tr('Что даёт уровень'), rows: [[tr('АФК-монеты'), '+' + fx(C.perLevel * 60) + tr(' / мин'), ico('coin', '#f2b84b')], [tr('Новые боссы и подземелья'), '', ico('door')]] }] });
+}
+function powerInfo() {
+  const S = srv.stats || {}, W = srv.powerW || {}, rows = Object.keys(W).filter(k => S[k]).map(k => [STAT_RU[k] || k, S[k] + ' × ' + W[k] + ' = ' + Math.round(S[k] * W[k]), null]);
+  infoSheet({ icon: ico('sword', '#ff8a6b'), title: tr('Боевая мощь'), lead: [tr('БМ: сумма характеристик с весами.'), tr('Растёт от уровня, предметов, талантов и рун.')],
+    sections: [{ h: tr('Ваша мощь'), rows: [[tr('БМ героя'), srv.player.power.toLocaleString(), ico('sword', '#ff8a6b'), 'y']] }, { h: tr('Из чего складывается'), rows }] });
+}
+function curInfo(k) {
+  const M = srv.marketCfg || {}, B = srv.balances || {}, sw = (srv.sweepPrices || [30, 60, 120]);
+  const D = {
+    coins: { icon: curI('coins'), title: tr('Монеты'), lead: [tr('Основная валюта: копится и тратится постоянно.')], sections: [{ h: tr('Откуда'), rows: [[tr('АФК-доход'), '+' + fx(srv.collect.perSec * 60) + tr(' / мин'), ico('replay')], [tr('Бои и боссы'), '', ico('sword')], [tr('Продажа на рынке'), '', ico('cart')]] }, { h: tr('Куда'), rows: [[tr('Покупки на рынке'), '', ico('cart')], [tr('Комиссия рынка'), (M.feePct || 0) + '%', ico('cup')], [tr('Кузнец и заточка'), '', ico('anvil')], [tr('Создание клана'), (srv.clanCost || 1000).toLocaleString(), ico('user')]] }], have: B.coins },
+    gems: { icon: curI('gems'), title: tr('Кристаллы'), lead: [tr('Редкая валюта для ускорения.')], sections: [{ h: tr('Куда'), rows: [[tr('Зачистка, 3-я попытка'), String(sw[0]), ico('bolt', '#ffd166')], [tr('Зачистка, 4-я попытка'), String(sw[1]), ico('bolt', '#ffd166')], [tr('Зачистка, 5-я попытка'), String(sw[2]), ico('bolt', '#ffd166')], [tr('Магазин'), '', ico('cart')]] }], have: B.gems },
+    gram: { icon: ico('gram'), title: 'GRAM', lead: [tr('Подключение кошелька TON готовится.')], sections: [{ h: tr('Скоро'), rows: [[tr('Подключение TON'), tr('скоро'), ico('lock')]] }], have: B.gram } }[k];
+  infoSheet({ icon: D.icon, title: D.title, lead: D.lead, sections: [{ h: tr('Баланс'), rows: [[tr('У вас сейчас'), (D.have || 0).toLocaleString(), null, 'y']] }, ...D.sections] });
+}
+$('afkCard').onclick = e => { if (e.target.closest('button')) return; afkInfo(); };
+$('goalCard').onclick = () => goalInfo();
+$('energyBox').onclick = () => energyInfo();
+$('hdXpT').parentNode.onclick = () => levelInfo();
+{ const bm = document.querySelector('.topbar .bm'); if (bm) bm.onclick = () => powerInfo(); }
+{ const ps = document.querySelectorAll('.topbar .cur .pill'); ['coins', 'gems'].forEach((k, i) => { if (ps[i]) ps[i].onclick = () => curInfo(k); }); }
+$('gramBox').onclick = () => curInfo('gram');
 // ---- «Зачистка»: an instant payout of 2 hours of AFK income; 2 tries a day are free, the 3rd-5th cost gems
 $('btnSweep').onclick = () => openSweep();
 async function openSweep() {

@@ -10,7 +10,7 @@ async function bossList(tx, content, pid) {
   const wins = {}; for (const r of await tx.q('SELECT boss_id, wins FROM boss_progress WHERE player_id=$1', [pid])) wins[r.boss_id] = r.wins;
   return content.stages.map(st => ({ id: st.id, name: st.name, bosses: st.bosses.map(b => {
     const idx = content.bossOrder.indexOf(b.id), unlocked = idx === 0 || (wins[content.bossOrder[idx - 1]] || 0) > 0;
-    return { id: b.id, name: b.name, level: b.level, wins: wins[b.id] || 0, unlocked, rewards: b.rewards, dropGrades: Object.keys(b.drop.grades), power: Math.round(Object.entries(content.economy.power).reduce((t, [k, w]) => t + (b.stats[k] || 0) * w, 0)) };
+    return { id: b.id, name: b.name, level: b.level, wins: wins[b.id] || 0, unlocked, rewards: b.rewards, dropGrades: Object.keys(b.drop.grades), dropChance: b.drop.chance, power: Math.round(Object.entries(content.economy.power).reduce((t, [k, w]) => t + (b.stats[k] || 0) * w, 0)) };
   }) }));
 }
 async function getMe(tx, content, pid, now) {
@@ -28,13 +28,16 @@ async function getMe(tx, content, pid, now) {
     inventory: inv, perks: { owned, runes, slots, slotCount: content.economy.perkSlotsBase + (players.isPremium(p, now) ? content.economy.premium.perkSlots : 0), all: content.perks, schools: content.perkSchools }, talents: await require('./talents').info(tx, content, pid, p.level),
     classes: content.classes, grades: content.grades, order: content.order,
     collect: collectInfo(content, p, await afk.beaten(tx, pid), now),
-    paint: content.economy.paint, consumables: content.dungeon.consumables, forge: content.forge, marketCfg: { feePct: content.economy.market.feePct, priceBand: content.economy.market.priceBand, maxActive: content.economy.market.maxActive, currency: content.economy.market.currency },
+    powerW: content.economy.power, sweepPrices: content.economy.sweep.gems, clanCost: content.economy.clan.createCost, levelMax: content.economy.level.max, paint: content.economy.paint, consumables: content.dungeon.consumables, forge: content.forge, marketCfg: { feePct: content.economy.market.feePct, priceBand: content.economy.market.priceBand, maxActive: content.economy.market.maxActive, currency: content.economy.market.currency },
     contentVersion: content.version, canReset: process.env.ALLOW_RESET === '1', support: process.env.SUPPORT_URL || '',
   };
 }
 function collectInfo(content, p, bosses, now) {
   const a = afk.accrued(content, p, bosses, now);
-  return { perSec: a.coinsPerSec, expPerSec: a.expPerSec, capSec: a.capSec, cap: Math.floor(a.capSec * a.coinsPerSec), sec: a.sec, away: a.away, ready: a.coins, readyExp: a.exp, minSec: a.minSec };
+  const F = content.forge.afk, E = content.economy.collect, pieces = {}; for (const g of content.order) if (F.pieces[g]) pieces[g] = F.pieces[g];
+  return { perSec: a.coinsPerSec, expPerSec: a.expPerSec, capSec: a.capSec, cap: Math.floor(a.capSec * a.coinsPerSec), sec: a.sec, away: a.away, ready: a.coins, readyExp: a.exp, minSec: a.minSec,
+    // what the AFK info sheet explains: every rate per second, so the client can show per hour / per 24 h without a second copy of the formulas
+    partsPerSec: a.partsPerSec, scrollsPerSec: F.scrollsPerSec + F.scrollsPerBoss * bosses, pieces, bosses, perLevel: E.perLevel, perBoss: E.perBoss, premiumMult: E.premiumCapMult, baseCapSec: E.capSec };
 }
 const expNeed = (content, level) => expNeeded(content, level);
 module.exports = { getMe, bossList };
