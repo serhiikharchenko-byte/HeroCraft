@@ -2036,7 +2036,7 @@ const tmods = m => Object.entries(m || {}).map(([k, v]) => (v.add ? (v.add > 0 ?
 function svcTalents() {
   const body = $('svcBody'), T = srv.talents, B = T.tree.branches, br = B[SVC.tab] ? SVC.tab : Object.keys(B)[0], b = B[br]; body.innerHTML = '';
   const spent = Object.keys(b.nodes).reduce((t, n) => t + (T.ranks[n] || 0), 0);
-  const head = document.createElement('div'); head.className = 'tHead'; head.innerHTML = '<div><b>' + tr('Очки талантов') + ': ' + T.free + '</b><small>' + tr('Уровень героя даёт очки, а не характеристики. Всего ') + T.total + tr(', потрачено ') + T.spent + '</small></div><button type="button" class="tReset"' + (T.spent ? '' : ' disabled') + '>' + tr('Сбросить таланты') + ' · ' + (T.resetCost ? T.resetCost : tr('бесплатно')) + '</button>';
+  const head = document.createElement('div'); head.className = 'tHead'; head.innerHTML = '<div><b>' + tr('Очки талантов') + ': ' + T.free + '</b><small>' + tr('Всего ') + T.total + tr(' · потрачено ') + T.spent + '</small></div><button type="button" class="tReset"' + (T.spent ? '' : ' disabled') + '>' + tr('Сбросить таланты') + ' · ' + (T.resetCost ? T.resetCost : tr('бесплатно')) + '</button>';
   body.appendChild(head);
   head.firstElementChild.classList.add('tap'); head.firstElementChild.onclick = () => talentsInfo();
   head.querySelector('.tReset').onclick = async () => { const r = await api('POST', '/api/talent/reset', {}); if (!r.ok) { svcToast(r.message || tr('Не удалось')); return; } svcSet(r.data.me); svcToast(tr('Таланты сброшены')); renderSvc(); };
