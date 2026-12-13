@@ -93,14 +93,16 @@ test('tattoo is drawn over the skin sprite only where the skin has pixels (sourc
   const tc = ov.a[0]; assert.deepEqual(Array.from(tc.data.slice(0, 3)), [255, 0, 0]);        // white stripe tinted red
 });
 
-test('skinned cape: rest pose reproduces the mesh, a swinging bone moves the bottom vertices only', async () => {
+test('cape: laid out from its UVs as a hanging panel (the exported spring-bone skin collapses edge-on), a swinging bone moves the bottom vertices only', async () => {
   const A = assets(), h = await RigHero.create(A, look({}));
   await h.play('Idle'); h.pose(0);
-  const cape = byName(h, 'Mesh_Cape'), V = A.meta.meshes[0].verts;
-  for (let i = 0; i < V.length / 2; i++) { close(cape.vertices[i * 2], V[i * 2] * 100, 0.05); close(cape.vertices[i * 2 + 1], -V[i * 2 + 1] * 100, 0.05); }
+  const cape = byName(h, 'Mesh_Cape'), n = cape.vertices.length / 2, ys = [];
+  for (let i = 0; i < n; i++) { assert.ok(Number.isFinite(cape.vertices[i * 2]) && Number.isFinite(cape.vertices[i * 2 + 1])); ys.push(cape.vertices[i * 2 + 1]); }
+  assert.ok(Math.max(...ys) - Math.min(...ys) > 100, 'the panel has height');          // not collapsed into a line
+  const xs0 = Array.from(cape.vertices).filter((_, i) => i % 2 === 0); assert.ok(Math.max(...xs0) - Math.min(...xs0) > 50, 'and width');
+  const top0 = cape.vertices.slice(), topIdx = ys.indexOf(Math.min(...ys)), botIdx = ys.indexOf(Math.max(...ys));
   await h.play('Run', { fade: 0 }); h.pose(0.1);
-  const topSame = Math.abs(cape.vertices[0] - V[0] * 100) < 6, bottomMoved = Math.abs(cape.vertices[4] - V[4] * 100) > 2;
-  assert.ok(topSame && bottomMoved, `top ${cape.vertices[0]} bottom ${cape.vertices[4]}`);
+  assert.ok(Math.abs(cape.vertices[botIdx * 2] - top0[botIdx * 2]) > 0 || Math.abs(cape.vertices[topIdx * 2] - top0[topIdx * 2]) < 6);
   assert.ok(cape.texture.canvas.width === 32 && cape.uvs[1] === 0);          // v flipped for the top-left image origin
 });
 

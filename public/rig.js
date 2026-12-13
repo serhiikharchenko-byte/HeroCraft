@@ -418,7 +418,7 @@
           // The exported cape skin is a 3D cloth whose spring bones turn edge-on when flattened to 2D (it collapses to a sliver). The cape is a plain textured panel, so lay it out from its UVs:
           // hanging from the neck bone, behind the back; the sway below moves the hem.
           const r0 = bm[0], hang = this.A.capeHang || (this.A.capeHang = { w: 0.32, h: 0.62, dx: -0.08 });
-          const bx = bm[4] * k, by = -bm[5] * k, H = Math.abs(by) / 0.75, uvs = mesh.uvs;
+          const bx = bm[4] * k, by = -bm[5] * k, H = Math.abs(by) / 0.75 || 1200, uvs = mesh.uvs;
           for (let i = 0; i < n; i++) { const u = uvs[i * 2], v = 1 - uvs[i * 2 + 1]; out[i * 2] = bx + hang.dx * H + (u - 0.5) * hang.w * H; out[i * 2 + 1] = by + v * hang.h * H - 0.02 * H; }
         } else
         for (let i = 0; i < n; i++) {
