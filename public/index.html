@@ -3033,9 +3033,11 @@ function heroRoute(from, fc) {                           // the hero's way: hex 
   const sg = Math.sign(goal[0] - cells[cells.length - 1][0]); while (sg && cells[cells.length - 1][0] !== goal[0]) cells.push([cells[cells.length - 1][0] + sg, fc[1]]);
   return { cells, goal };
 }
+const hexDist = (a, b) => { const cube = ([c, r]) => { const x = c - (r - (r & 1)) / 2; return [x, -x - r, r]; }, p = cube(a), q = cube(b); return Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]), Math.abs(p[2] - q[2])); };       // steps between two cells (odd-r hex grid)
+let gridT = [];
 function drawGrid() {
   if (!grid) return; if (!gridG || gridG.destroyed) { gridG = new PIXI.Graphics(); gridG.zIndex = -1e6; character.addChild(gridG); }
-  const g = gridG; g.clear(); g.visible = homeOn(); if (!g.visible) return;
+  const g = gridG; g.clear(); g.visible = homeOn(); for (const t of gridT) t.visible = false; if (!g.visible) return;
   const key = c => c && c[0] + ',' + c[1], path = new Set(gridHi.path.map(key)), foeK = new Set(foes.map(f => key(f.def.cell)));
   const cells = [];
   for (let r = 0; r < GRID_R; r++) for (let c = 0; c < GRID_C; c++) {
@@ -3043,6 +3045,12 @@ function drawGrid() {
     const cur = key(gridHi.cur) === kk, hot = path.has(kk), tgt = key(gridHi.foe) === kk;
     cells.push({ x, y, w, h, hl: tgt || cur || hot, fill: tgt ? [0xff5b4d, .38] : cur ? [0x4be0d0, .42] : hot ? [0xffd34d, .3] : foeK.has(kk) ? [0xff5b4d, .12] : [0xffffff, .1], line: tgt ? [0xff8a7d, .9] : cur ? [0xb9fff6, .95] : hot ? [0xffe28a, .85] : [0xffffff, .55] });
   }
+  const from = gridHi.cur || HERO_CELL, order = new Map(gridHi.path.map((c, i) => [key(c), i + 1]));       // step numbers: along the route while the hero walks, otherwise the distance from the hero to every free cell
+  cells.forEach((q, n) => {
+    const c = n % GRID_C, r = Math.floor(n / GRID_C), kk = key([c, r]); let t = gridT[n]; if (!t || t.destroyed) { t = gridT[n] = new PIXI.Text('', { fontFamily: 'Russo One, sans-serif', fontSize: 15, fill: 0xffffff, stroke: 0x0b3d36, strokeThickness: 3, align: 'center' }); t.anchor.set(0.5); t.zIndex = -1e6 + 1; character.addChild(t); }
+    const st = order.get(kk), d = hexDist(from, [c, r]), show = !foeK.has(kk) && (st || d > 0); if (!show) { t.visible = false; return; }
+    t.text = String(st || d); t.visible = true; t.position.set(q.x, q.y + q.h * 0.28); t.alpha = st ? 1 : 0.5; t.style.fill = st ? 0xffe28a : 0xffffff; t.scale.set(Math.max(0.5, q.w / 31));
+  });
   const hex = (x, y, w, h) => g.moveTo(x, y - h).lineTo(x + w, y - h / 2).lineTo(x + w, y + h / 2).lineTo(x, y + h).lineTo(x - w, y + h / 2).lineTo(x - w, y - h / 2).closePath();
   for (const q of cells) { g.lineStyle(0).beginFill(q.fill[0], q.fill[1]); hex(q.x, q.y, q.w, q.h); g.endFill(); }      // fills first, then every outline on top: no cell paints over its neighbour's edge
   for (const hl of [false, true]) for (const q of cells) if (q.hl === hl) { g.lineStyle(2, q.line[0], q.line[1]); hex(q.x, q.y, q.w, q.h); }
