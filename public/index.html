@@ -902,6 +902,7 @@
   .pzQ { padding:10px 12px; margin-bottom:8px; border-radius:14px; background:linear-gradient(180deg,#1b2036,#10131f); border:1px solid #2a3150; } .pzQ.ok { opacity:.6; border-color:#3f7a4f; } .pzQ .qh { display:flex; justify-content:space-between; align-items:center; gap:8px; white-space:nowrap; } .pzQ .qh b { font:400 14px var(--fnt); overflow:hidden; text-overflow:ellipsis; } .pzQ .qh span { flex:none; display:flex; align-items:center; gap:3px; font:400 12px var(--fnt); color:#ffd98a; } .pzQ .qh .si { width:13px; height:13px; } .pzQ small { display:block; color:#9aa3c4; font:400 10.5px var(--fnt); margin:2px 0 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .pzQ .qf { display:flex; align-items:center; gap:8px; } .pzQ .qf .abar { flex:1; } .pzQ .qf em { font-style:normal; font:400 11px var(--fnt); color:#cfd6f3; white-space:nowrap; } .pzQ .pzBtn { padding:6px 10px; }
   .pzSub { padding:12px; margin-bottom:8px; border-radius:14px; background:linear-gradient(180deg,#2a2140,#150f22); border:1px solid #4a3a78; } .pzSub h4 { margin:0 0 8px; font:400 15px var(--fnt); color:#e3d1ff; white-space:nowrap; } .pzSub .r { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-top:1px solid #ffffff12; font:400 12px var(--fnt); white-space:nowrap; } .pzSub .r:first-of-type { border-top:0; } .pzSub .r span { color:#cfd6f3; display:flex; align-items:center; gap:6px; } .pzSub .r b { font:400 12px var(--fnt); color:#fff; display:flex; align-items:center; gap:4px; } .pzSub .r b .ci { height:14px; margin:0; } .pzSub .si { width:15px; height:15px; } .pzBuy { display:flex; align-items:center; justify-content:center; gap:6px; width:100%; margin-top:8px; padding:12px; border-radius:12px; border:0; background:linear-gradient(180deg,#b78cff,#7a4ee0); color:#fff; font:400 14px var(--fnt); white-space:nowrap; } .pzBuy .si { width:16px; height:16px; vertical-align:-3px; } .pzSub .pzBtn { width:100%; margin-top:8px; padding:11px; }
   .svcNote.tap, .sub.tap { cursor:pointer; color:#ffd98a !important; } .svcNote.tap:active, .sub.tap:active { opacity:.7; }
+  #svcSub { margin:2px 12px 6px; } #svcSub[hidden] { display:none; }
   .chips.scroll { flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; } .chips.scroll::-webkit-scrollbar { display:none; } .chips.scroll button { flex:none; white-space:nowrap; }
   .hsh .hd .ib img { width:30px; height:30px; object-fit:contain; }
   .afk, .goal, .xpb2, .enrow, .topbar .bm, .topbar .pill { cursor:pointer; }
@@ -1052,7 +1053,7 @@
     <div id="chat"><div class="top"><button id="chatClose" type="button">←</button><b id="chatTitle">Чат</b><span id="chatOn"></span></div><div id="chatTabs"><button type="button" data-t="global">Общий</button><button type="button" data-t="trade">Торг</button><button type="button" data-t="clan">Клан</button><button type="button" data-t="dm">Личные</button></div><div id="chatList"></div>
       <form id="chatForm" autocomplete="off"><button id="chatItem" type="button" aria-label="Item">📦</button><input id="chatIn" maxlength="200" placeholder="Написать в чат…" enterkeyhint="send"><button id="chatSend" type="submit" aria-label="Send">➤</button></form><div id="chatErr"></div></div>
     <div id="profile"><div class="top"><button id="pfClose" type="button">←</button><b id="pfTitle"></b></div><div id="pfBody"></div></div>
-    <div id="svc"><div class="top"><button id="svcClose" type="button">←</button><b id="svcTitle"></b><span id="svcCur"></span></div><div class="svcTabs" id="svcTabs"></div><div id="svcBody"></div><div id="svcFoot"></div><div id="svcModal" hidden></div><div id="svcToast"></div></div>
+    <div id="svc"><div class="top"><button id="svcClose" type="button">←</button><b id="svcTitle"></b><span id="svcCur"></span></div><div class="svcTabs" id="svcTabs"></div><div class="chips scroll" id="svcSub" hidden></div><div id="svcBody"></div><div id="svcFoot"></div><div id="svcModal" hidden></div><div id="svcToast"></div></div>
     <div id="hist"><div class="top"><button id="histClose">←</button><b>Записи боёв</b></div><div id="histList"></div></div>
     <div id="home">
       <div class="topbar">
@@ -1715,7 +1716,7 @@ setInterval(saveDraft, 2500); addEventListener('pagehide', saveDraft); document.
 
 
 // ------------------------------------------------------------------ главный экран
-const HOME = { icons: ['gift', 'league', 'cart', 'anvil', 'cup', 'user', 'scroll'], menu: [[tr('Магазин'), 'shop'], [tr('Пропуск'), 'pass'], [tr('Рынок'), 'market'], [tr('Кузнец'), 'forge'], [tr('Достижения'), 'ach'], [tr('Друзья'), 'friends'], [tr('О игре'), 'about']] };
+const HOME = { icons: ['cart', 'league', 'anvil', 'cup', 'user', 'scroll'], menu: [[tr('Магазин'), 'shop'], [tr('Пропуск'), 'pass'], [tr('Кузнец'), 'forge'], [tr('Достижения'), 'ach'], [tr('Друзья'), 'friends'], [tr('О игре'), 'about']] };
 const afkSec = () => Math.min(srv.collect.capSec, srv.collect.sec + Math.max(0, (Date.now() - (srv.__t || Date.now())) / 1000));
 const accrued = () => Math.floor(afkSec() * srv.collect.perSec);
 const fmtDur = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
@@ -1858,7 +1859,7 @@ function renderHud() {
   maybeWelcome(); loadGoal();
 }
 setInterval(() => { if (document.body.classList.contains('home')) renderHud(); }, 500);
-$('sideMenu').innerHTML = ''; const smList = document.createElement('div'); smList.className = 'smList'; const smTog = document.createElement('button'); smTog.type = 'button'; smTog.className = 'smTog'; smTog.setAttribute('aria-label', tr('Меню')); const smIc = o => '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + (o ? 'x' : 'menu') + '"/></svg></span><em>' + tr('Меню') + '</em>'; smTog.innerHTML = smIc(false); smTog.onclick = e => { e.stopPropagation(); const o = $('sideMenu').classList.toggle('open'); smTog.innerHTML = smIc(o); }; $('sideMenu').appendChild(smTog); $('sideMenu').appendChild(smList); document.addEventListener('click', e => { if (!e.target.closest('#sideMenu') && $('sideMenu').classList.contains('open')) { $('sideMenu').classList.remove('open'); smTog.innerHTML = smIc(false); } }); HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.dataset.n = name; b.onclick = () => name === 'friends' ? openFriends() : name === 'wb' ? openWorldBoss() : name === 'log' ? openHist() : name === 'dungeons' ? openDungeon() : name === 'chat' ? openChat() : (name === 'shop' || name === 'market' || name === 'forge' || name === 'ach' || name === 'pass' || name === 'talents' || name === 'about') ? openSvc(name) : toast(txt + tr(' — скоро')); b.style.setProperty('--d', (i * 45) + 'ms'); smList.appendChild(b); });
+$('sideMenu').innerHTML = ''; const smList = document.createElement('div'); smList.className = 'smList'; const smTog = document.createElement('button'); smTog.type = 'button'; smTog.className = 'smTog'; smTog.setAttribute('aria-label', tr('Меню')); const smIc = o => '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + (o ? 'x' : 'menu') + '"/></svg></span><em>' + tr('Меню') + '</em>'; smTog.innerHTML = smIc(false); smTog.onclick = e => { e.stopPropagation(); const o = $('sideMenu').classList.toggle('open'); smTog.innerHTML = smIc(o); }; $('sideMenu').appendChild(smTog); $('sideMenu').appendChild(smList); document.addEventListener('click', e => { if (!e.target.closest('#sideMenu') && $('sideMenu').classList.contains('open')) { $('sideMenu').classList.remove('open'); smTog.innerHTML = smIc(false); } }); HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.dataset.n = name; b.onclick = () => name === 'friends' ? openFriends() : name === 'wb' ? openWorldBoss() : name === 'log' ? openHist() : name === 'dungeons' ? openDungeon() : name === 'chat' ? openChat() : (name === 'shop' || name === 'forge' || name === 'ach' || name === 'pass' || name === 'talents' || name === 'about') ? openSvc(name) : toast(txt + tr(' — скоро')); b.style.setProperty('--d', (i * 45) + 'ms'); smList.appendChild(b); });
 // ------------------------------------------------------------------ profile: language, sound, battle speed, support
 function openProfile() {
   if (battleOn || document.body.classList.contains('battle') || !srv) return; closeScreens(); document.body.classList.add('profile'); renderProfile();
@@ -1894,22 +1895,25 @@ const SVC_DEF = {
   talents: { title: () => tr('Таланты'), tabs: () => Object.entries(srv.talents.tree.branches).map(([id, b]) => [id, b.name]) },
   ach: { title: () => tr('Достижения'), tabs: () => [['list', tr('Все')]] },
   pass: { title: () => tr('Пропуск'), tabs: () => [['lv', tr('Награды')], ['q', tr('Задания')], ['sub', tr('Подписка')]] },
-  shop: { title: () => tr('Магазин'), tabs: () => [['packs', tr('Донат')], ['regular', tr('Расходники')], ['arena', tr('Арена')]] },
-  market: { title: () => tr('Рынок'), tabs: () => [['buy', tr('Купить')], ['mine', tr('Мои лоты')], ['sell', tr('Продать')]] },
+  shop: { title: () => tr('Магазин'), tabs: () => [['packs', tr('Донат')], ['regular', tr('Расходники')], ['arena', tr('Арена')], ['buy', tr('Рынок')]] },
   forge: { title: () => tr('Кузнец'), tabs: () => [['up', tr('Заточка')], ['reforge', tr('Перековка')], ['salv', tr('Разбор')], ['craft', tr('Крафт')]] },
 };
 const svcToast = m => { const t = $('svcToast'); t.textContent = m; t.classList.add('on'); fitToast(t); clearTimeout(svcToast.t); svcToast.t = setTimeout(() => t.classList.remove('on'), 2200); };
+const MK_TABS = ['buy', 'mine', 'sell'];          // the market lives inside the shop as its last tab
 function openSvc(kind) {
+  let tab0 = null; if (kind === 'market') { kind = 'shop'; tab0 = 'buy'; }
   if (battleOn || document.body.classList.contains('battle') || !srv || !srv.player.heroCreated) return;
-  closeScreens(); document.body.classList.add('svc'); Object.assign(SVC, { kind, tab: SVC_DEF[kind].tabs()[0][0], sel: null, many: new Set(), shop: null, grade: '' }); $('svcModal').hidden = true; renderSvc();
+  closeScreens(); document.body.classList.add('svc'); Object.assign(SVC, { kind, tab: tab0 || SVC_DEF[kind].tabs()[0][0], sel: null, many: new Set(), shop: null, grade: '' }); $('svcModal').hidden = true; renderSvc();
 }
 function svcCur() { const b = srv.balances; $('svcCur').innerHTML = (SVC.kind === 'forge' ? ['coins', 'scrolls', 'gems'] : SVC.kind === 'pass' ? ['coins', 'gems', 'gram'] : ['coins', 'gems', 'tokens']).map(c => '<i title="' + c + '">' + (c === 'gram' ? ico('gram') : curI(c)) + ' ' + (b[c] || 0) + '</i>').join(''); }
 function svcSet(me) { if (me) { srv = me; srv.__t = Date.now(); } renderHud(); svcCur(); }
 function renderSvc() {
   const D = SVC_DEF[SVC.kind]; $('svcTitle').textContent = D.title(); svcCur(); $('svcFoot').className = ''; $('svcFoot').innerHTML = '';
   const tabs = $('svcTabs'); tabs.innerHTML = ''; tabs.style.display = D.tabs().length < 2 ? 'none' : '';
-  for (const [id, name] of D.tabs()) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.className = id === SVC.tab ? 'on' : ''; b.onclick = () => { SVC.tab = id; SVC.sel = null; SVC.many = new Set(); renderSvc(); }; tabs.appendChild(b); }
-  ({ shop: svcShop, market: svcMarket, forge: svcForge, ach: svcAch, pass: svcPass, talents: svcTalents, about: svcAbout })[SVC.kind]();
+  for (const [id, name] of D.tabs()) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.className = (id === SVC.tab || (SVC.kind === 'shop' && id === 'buy' && MK_TABS.includes(SVC.tab))) ? 'on' : ''; b.onclick = () => { SVC.tab = id; SVC.sel = null; SVC.many = new Set(); renderSvc(); }; tabs.appendChild(b); }
+  const sub = $('svcSub'); sub.innerHTML = ''; const mk = SVC.kind === 'shop' && MK_TABS.includes(SVC.tab); sub.hidden = !mk;
+  if (mk) for (const [id, name] of [['buy', tr('Купить')], ['mine', tr('Мои лоты')], ['sell', tr('Продать')]]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.className = id === SVC.tab ? 'on' : ''; b.onclick = () => { SVC.tab = id; SVC.sel = null; SVC.many = new Set(); renderSvc(); }; sub.appendChild(b); }
+  ({ shop: mk ? svcMarket : svcShop, forge: svcForge, ach: svcAch, pass: svcPass, talents: svcTalents, about: svcAbout })[SVC.kind]();
 }
 const svcPlainName = it => it.name.replace(/ \[.*\]/, '');
 function svcTile(it, o = {}) {
