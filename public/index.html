@@ -621,6 +621,7 @@
   #boot .ham { position:relative; width:100%; aspect-ratio:2.93; } #boot .ham img { position:absolute; inset:0; width:100%; height:100%; display:block; }
   #boot .ham .hd { filter:grayscale(1) brightness(.55) contrast(1.1); opacity:.7; }
   #boot .ham .hl { position:absolute; inset:0; clip-path:inset(0 100% 0 0); will-change:clip-path; filter:drop-shadow(0 0 5px #e9a02888); }
+  #boot .load { gap:0 !important; } #boot .ham .pc2 { position:absolute; left:2%; width:72%; bottom:60%; z-index:2; }
   #boot.ready .ham .hl { animation:bootHit .5s ease-out; }
   #boot .fig { position:relative; z-index:1; width:min(70vw,300px); height:min(52vh,520px); } #boot .fig:empty, #boot .fig:not(.has) { display:none; }
   #boot .embers { display:none; }
@@ -855,10 +856,10 @@
 </head>
 <body data-mode="boot">
 <div id="boot"><div class="embers" id="bootEmb"></div>
-  <div class="logo"><svg class="mark" viewBox="0 0 64 72" aria-hidden="true"><defs><radialGradient id="spk"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#ffe08a" stop-opacity=".8"/><stop offset="1" stop-color="#f2b84b" stop-opacity="0"/></radialGradient><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#d9891a"/></linearGradient></defs><image href="assets/ui/shield.png" x="5.2" y="0" width="53.6" height="72" preserveAspectRatio="xMidYMid meet"/><g class="sw swa"><image href="assets/ui/sword.png" x="25.5" y="7" width="13" height="56" preserveAspectRatio="none"/></g><g class="sw swb"><image href="assets/ui/sword.png" x="25.5" y="7" width="13" height="56" preserveAspectRatio="none"/></g><circle class="spark" cx="32" cy="33" r="9" fill="url(#spk)"/></svg>
+  <div class="logo"><svg class="mark" viewBox="0 0 64 72" aria-hidden="true"><defs><radialGradient id="spk"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#ffe08a" stop-opacity=".8"/><stop offset="1" stop-color="#f2b84b" stop-opacity="0"/></radialGradient><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#d9891a"/></linearGradient></defs><image href="assets/ui/shield.png" x="5.2" y="0" width="53.6" height="72" preserveAspectRatio="xMidYMid meet"/></svg>
     <div class="bt">HeroCraft</div><div class="bs"><i></i><span id="bootSub">Загрузка</span><i></i></div></div>
   <div class="fig" id="bootFig"><i class="slash"></i></div>
-  <div class="load"><div class="ham"><img class="hd" src="assets/ui/hammer.png" alt=""><div class="hl"><img src="assets/ui/hammer.png" alt=""></div></div><div class="pc2"><span class="bm" id="bootMsg"></span><b id="bootPct">0%</b></div></div></div>
+  <div class="load"><div class="ham"><img class="hd" src="assets/ui/hammer.png" alt=""><div class="hl"><img src="assets/ui/hammer.png" alt=""></div><div class="pc2"><span class="bm" id="bootMsg"></span><b id="bootPct">0%</b></div></div></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-best" viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></symbol>
 <symbol id="i-league" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5v-6z" style="fill:currentColor;fill-opacity:.22"/><path d="M12 7.5l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" style="fill:currentColor;stroke:none"/></symbol>
