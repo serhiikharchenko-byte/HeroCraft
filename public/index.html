@@ -2432,7 +2432,7 @@ function dgLayout() {                                 // the run scene: one long
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U) * rowK(f.row === undefined ? 1 : f.row);
     const gy = groundY - arenaGeo.ry * ((f.row === undefined ? 1 : f.row) - 1); if (f !== hero) f.root.zIndex = 2 + (1 - f.row) * 0.1;
     f.groundY = gy; f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, gy);
-    const rw = w * .08; f.shadow.clear().beginFill(0x000000, .3).moveTo(0, -arenaGeo.ry * .35).lineTo(rw, 0).lineTo(0, arenaGeo.ry * .35).lineTo(-rw, 0).closePath().endFill(); f.shadow.position.set(f.baseX, gy + 2);
+    tileShadow(f); f.shadow.position.set(f.baseX, gy);
     if (f.rh) { try { f.headTop = gy + f.root.getLocalBounds().y * f.sy; } catch (e) { f.headTop = 0; } }
   }
   drawArena();
@@ -2461,6 +2461,10 @@ function drawArena() {
   let n = 0; for (const [c, st] of path) { let t = arenaT[n]; if (!t || t.destroyed) { t = arenaT[n] = new PIXI.Text('', { fontFamily: 'Russo One, sans-serif', fontSize: 15, fill: 0xffe28a, stroke: 0x0b3d36, strokeThickness: 3, align: 'center' }); t.anchor.set(0.5); t.zIndex = -1e6 + 1; }
     if (t.parent !== bworld) bworld.addChild(t); t.text = String(st); t.visible = true; t.scale.set(Math.max(0.5, hw / 31)); t.position.set(arenaX(c), gy + hh * 0.28); n++; }
 }
+function tileShadow(f) {                 // the shadow is a rhombus lying on the cell, drawn exactly like the home screen's (two nested rhombi, 0.3 x 0.075 of the figure's height); a long beast gets its footprint from its body length
+  const k = Math.abs(f.sy || 1), gh = f.rh && f.rh.height ? f.rh.height * k : 100, rw = f.B ? 0.42 * f.B.w * Math.abs(f.sx || 1) : gh * 0.3, rh = f.B ? rw * 0.25 : gh * 0.075;
+  f.shadow.clear(); for (const [m, al] of [[1, .3], [.6, .22]]) f.shadow.beginFill(0x000000, al).moveTo(0, -rh * m).lineTo(rw * m, 0).lineTo(0, rh * m).lineTo(-rw * m, 0).closePath().endFill();
+}
 function layoutBattle() {
   document.body.classList.toggle('arena', !corridor && !dgWorld);
   if (dgWorld) return dgLayout();
@@ -2476,7 +2480,7 @@ function layoutBattle() {
     f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1); if (f.helper) f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) - (f.nh - (i - 2)) * w * (arenaGeo ? 0.17 : 0.2); if (arenaGeo) f.homeX = f.baseX = arenaX(i === 0 ? 0 : f.helper ? ARENA_C - 2 - (f.nh - (i - 2)) : ARENA_C - 2);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
     f.groundY = groundY;
     f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, groundY);
-    if (arenaGeo) { const rw = w * .08; f.shadow.clear().beginFill(0x000000, .3).moveTo(0, -arenaGeo.ry * .35).lineTo(rw, 0).lineTo(0, arenaGeo.ry * .35).lineTo(-rw, 0).closePath().endFill(); } else f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
+    if (arenaGeo) tileShadow(f); else f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
     if (f.rh) { try { f.headTop = groundY + f.root.getLocalBounds().y * f.sy; } catch (e) { f.headTop = 0; } }      // head line in stage coordinates (damage numbers go above it)
   });
   bworld.sortableChildren = true; drawArena(); camSnap();
