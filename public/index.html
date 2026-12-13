@@ -598,6 +598,8 @@
   .fgw .card { max-width:420px; width:calc(100% - 24px); max-height:88vh; overflow:auto; text-align:left; } .fgw h3 { text-align:center; margin:0 0 8px; }
   .fgw .md { display:flex; align-items:center; gap:10px; width:100%; margin:6px 0; padding:10px 12px; border-radius:12px; text-align:left; color:#fff; background:linear-gradient(135deg,#232a46,#141729); border:1px solid var(--hair); font:inherit; min-height:0; } .fgw .md .mi { font-size:24px; flex:none; width:34px; text-align:center; } .fgw .md b { display:block; font-size:14px; } .fgw .md small { color:var(--dim); font-size:11px; } .fgw .md .go { margin-left:auto; color:#ffd98a; font-size:11px; white-space:nowrap; } .fgw .md:disabled { opacity:.55; } .fgw .md.arena { border-color:#ff8a5c88; background:linear-gradient(135deg,#4a2420,#141729); }
   .fgw .op { display:flex; align-items:center; gap:8px; padding:8px 10px; margin:5px 0; border-radius:11px; background:#ffffff0c; } .fgw .op .av { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(#4a5a86,#2b3556); font:700 14px var(--fnt); flex:none; } .fgw .op .m { flex:1; min-width:0; } .fgw .op b { display:block; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .fgw .op small { color:var(--dim); font-size:10.5px; } .fgw .op button { min-height:30px; padding:0 12px; white-space:nowrap; font-size:12px; background:linear-gradient(#ffd479,#e59a1f); color:#2a1a00; border:0; border-radius:9px; font-family:var(--fnt); box-shadow:0 2px 0 #9a6410; } .fgw .op.hard b { color:#ff9a9a; } .fgw .op.easy b { color:#9dffc0; }
+  .dgHubB b { display:flex; align-items:center; gap:8px; } .dgHubB b em { font:800 10px var(--fnt); font-style:normal; padding:2px 7px; border-radius:7px; background:#22c55e30; color:#86efac; white-space:nowrap; } .dgHubB b .si { width:20px; height:20px; }
+  .dgtier { width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left; color:var(--txt); } .dgtier > div { min-width:0; } .dgtier b { display:block; font:800 15px var(--fnt); white-space:nowrap; } .dgtier small { display:block; margin-top:3px; color:var(--mut); font:700 11px var(--fnt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .dgtier > span { flex:none; display:flex; align-items:center; gap:4px; font:800 12px var(--fnt); color:#ffd98a; } .dgtier > span.ok { color:#7ee787; } .dgtier > span .si { width:16px; height:16px; } .dgtier.lk { opacity:.6; }
   .dgtiers { display:flex; gap:6px; margin-bottom:8px; } .dgtiers button { flex:1; min-width:0; min-height:38px; padding:0 4px; border-radius:10px; border:1px solid var(--hair); background:var(--glass); color:#aeb6d4; font:800 13px var(--fnt); display:flex; align-items:center; justify-content:center; gap:4px; white-space:nowrap; } .dgtiers button .si { width:12px; height:12px; } .dgtiers button.on { background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; border:0; } .dgtiers button.lk { opacity:.55; } .dgtiers button:disabled:not(.on) { opacity:.35; }
   .dgdrop { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--txt); font:700 13px var(--fnt); } .dgdrop span { display:flex; align-items:center; gap:7px; min-width:0; white-space:nowrap; } .dgdrop span .si { width:16px; height:16px; } .dgdrop b { color:#7ee787; white-space:nowrap; }
   .dgb button { display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; } .dgb button .si { width:15px; height:15px; flex:none; } .dgb button .ci { flex:none; }
@@ -3545,12 +3547,12 @@ async function startBattleSrv() {
   await srvRefresh(); srv.__t = Date.now(); renderHud();
 }
 // ------------------------------------------------------------------ dungeon (tunnel run)
-let dgMode = false, dgInfo = null, dgAgain = null, dgBusy = false, dgSel = null;
-async function openDungeon() { if (battleOn || document.body.classList.contains('battle')) return; document.body.classList.add('dg'); $('dgBody').innerHTML = '<div class="dgt">' + tr('Загрузка…') + '</div>'; await dgLoad(); }
+let dgMode = false, dgInfo = null, dgAgain = null, dgBusy = false, dgSel = null, dgView = 'hub';          // hub: Подземелье / Мировой босс · list: the tiers · tier: one tier
+async function openDungeon(view) { if (battleOn || document.body.classList.contains('battle')) return; document.body.classList.add('dg'); dgView = view || 'hub'; $('dgBody').innerHTML = '<div class="dgt">' + tr('Загрузка…') + '</div>'; await dgLoad(); }
 async function dgLoad(tier) {
   if (tier) dgSel = tier;
   const r = await api('GET', '/api/dungeon' + (dgSel ? '?tier=' + dgSel : '')); if (!r.ok) { $('dgBody').innerHTML = '<div class="dgt">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
-  dgInfo = r.data; dgSel = r.data.tier; dgRender();
+  dgInfo = r.data; dgSel = r.data.tier; if (dgInfo.run) dgView = 'tier'; dgRender();
 }
 const dgTitle = t => tr('Подземелье ') + t.name;
 function dgDrops(T, I) {                         // what a tier pays: by hand and by sweep (the numbers come from the server config)
@@ -3574,12 +3576,28 @@ async function dgSweep(T) {
     document.body.appendChild(host); Sfx.win && Sfx.win(); $('dgSwOk').onclick = () => host.remove();
   } finally { dgBusy = false; }
 }
+function dgGo(v) { dgView = v; dgRender(); }
+function dgTop() { const b = document.querySelector('#dg .top b'); if (b) b.textContent = dgView === 'list' ? tr('Выбор подземелья') : dgView === 'tier' ? dgTitle(dgInfo.tiers.find(t => t.id === dgInfo.tier) || dgInfo.tiers[0]) : tr('Подземелья'); }
+function dgHub() {
+  const I = dgInfo, run = I.run, wb = '<button class="dgc wbEntry" id="wbGo"><b>🐉 ' + tr('Мировой босс') + '</b><small>' + tr('Рейтинг по нанесённому урону') + '</small></button>';
+  const done = I.tiers.filter(t => t.clears > 0).length;
+  $('dgBest').hidden = true;
+  $('dgBody').innerHTML = '<button class="dgc wbEntry dgHubB" id="dgOpen"><b>' + ico('door', '#f2b84b') + ' ' + tr('Подземелье') + (run ? '<em>' + tr('идёт забег') + '</em>' : '') + '</b><small>' + (run ? tr('Этаж ') + run.floor + ' / ' + run.floors + ' · ' + tr('Подземелье ') + (I.tiers.find(t => t.id === run.tier) || {}).name : tr('Уровни NG · D · D+ · C · C+ · пройдено ') + done + ' / ' + I.tiers.length) + '</small></button>' + wb;
+  $('dgOpen').onclick = () => run ? dgGo('tier') : dgGo('list'); $('wbGo').onclick = () => openWorldBoss();
+}
+function dgList() {
+  const I = dgInfo; $('dgBest').hidden = true;
+  $('dgBody').innerHTML = I.tiers.map(t => '<button type="button" class="dgc dgtier' + (t.unlocked ? '' : ' lk') + '" data-t="' + t.id + '"><div><b>' + esc(dgTitle(t)) + '</b><small>' + tr('Босс · БМ ') + t.bossPower + ' · ' + tr('предмет ') + t.drops.boss.chance + '%</small></div><span class="' + (t.clears ? 'ok' : t.unlocked ? 'new' : '') + '">' + (t.unlocked ? (t.clears ? ico('best', '#7ee787') + '×' + t.clears : tr('Новое')) : ico('lock')) + '</span></button>').join('')
+    + '<div class="dgt" style="margin-top:6px">' + tr('Следующее открывается после победы над боссом') + '</div>';
+  $('dgBody').querySelectorAll('.dgtier').forEach(b => { b.onclick = () => { dgSel = b.dataset.t; dgLoad(dgSel).then(() => { dgView = 'tier'; dgRender(); }); }; });
+}
 function dgRender() {
+  dgTop(); if (dgView === 'hub') return dgHub(); if (dgView === 'list') return dgList();
   const I = dgInfo, run = I.run, my = srv ? srv.player.power : 0, floor = run ? run.floor : 1, T = I.tiers.find(t => t.id === I.tier) || I.tiers[0], ti = I.tiers.indexOf(T), prev = I.tiers[ti - 1];
   $('dgBest').textContent = T.clears ? tr('Пройдено: ') + T.clears : ''; $('dgBest').hidden = !T.clears;
   const strip = I.preview.map(f => '<i class="' + (run && f.floor < floor ? 'done ' : '') + (run && f.floor === floor ? 'cur ' : '') + (f.boss ? 'bs' : f.elite ? 'el' : '') + '">' + (f.boss ? '☠' : f.floor) + '</i>').join('');
   const nx = run ? run.next : I.preview[0], pw = I.preview[floor - 1].power, hard = pw > my * 1.15 ? '#ff8a9c' : pw > my * 0.85 ? '#fcd34d' : '#86efac';
-  let h = '<div class="dgtiers">' + I.tiers.map(t => '<button type="button" class="' + (t.id === T.id ? 'on ' : '') + (t.unlocked ? '' : 'lk') + '" data-t="' + t.id + '"' + (run && run.tier !== t.id ? ' disabled' : '') + '>' + (t.unlocked ? '' : ico('lock')) + esc(t.name) + '</button>').join('') + '</div>';
+  let h = '';
   h += '<div class="dgc"><h4>' + esc(dgTitle(T)) + '</h4><div class="dgs">' + strip + '</div><div class="dgl"><span>' + tr('Босс · БМ ') + T.bossPower + '</span><span>' + tr('Ваш БМ ') + my + '</span></div></div>';
   if (run) {
     const pct = Math.max(0, Math.min(100, run.hp / run.maxHp * 100));
@@ -3597,10 +3615,8 @@ function dgRender() {
       : '<button id="dgGo" disabled>' + ico('lock') + tr('Сначала пройдите ') + esc(prev ? prev.name : '') + '</button>')
     + (canSweep ? '<button id="dgSweep">' + ico('bolt', '#ffd166') + tr('Зачистка') + ' · ' + T.drops.sweep.energy + ' <img class="ci" src="assets/ui/ic_energy.png" alt=""> · ' + (sw.price === null ? tr('лимит') : sw.price ? sw.price + ' ' + curI('gems') : tr('осталось ') + sw.freeLeft) + '</button>' : '') + '</div>';
   h += '<div class="dgt" style="margin-top:10px">' + tr('Без лечения между этажами · выход в любой момент') + '</div>';
-  h = '<button class="dgc wbEntry" id="wbGo"><b>🐉 ' + tr('Мировой босс') + '</b><small>' + tr('Рейтинг по нанесённому урону') + '</small></button>' + h;
-  $('dgBody').innerHTML = h; $('wbGo').onclick = () => openWorldBoss(); $('dgGo').onclick = () => run ? dgEnter() : dgStart(); if (run) $('dgLeave').onclick = dgLeave;
+  $('dgBody').innerHTML = h; $('dgGo').onclick = () => run ? dgEnter() : dgStart(); if (run) $('dgLeave').onclick = dgLeave;
   $('dgDrop').onclick = () => dgDrops(T, I); if ($('dgSweep')) $('dgSweep').onclick = () => dgSweep(T);
-  $('dgBody').querySelectorAll('.dgtiers button').forEach(b => { b.onclick = () => { if (b.dataset.t !== T.id) dgLoad(b.dataset.t); }; });
 }
 async function dgStart() {
   if (dgBusy) return; dgBusy = true; try {
@@ -3736,12 +3752,12 @@ function dgCard(D, win, low, nextF) {
   $('btResTitle').textContent = title; $('btResTitle').className = win ? 'win' : 'lose';
   $('btResText').innerHTML = '<div class="rwt">' + sub + '</div><div class="lootl">' + bits.join('') + '</div>' + (D.run ? '<div class="rwt" style="margin-top:8px">' + (low ? tr('Здоровье на исходе — решайте: идти дальше или выйти') : tr('Впереди: ') + nextF.name) + '</div>' : '');
   const more = !D.ended; const token = battleToken;
-  dgAgain = more ? () => { $('btResult').hidden = true; dgLoop(token); } : () => { leaveBattle(); dgMode = false; openDungeon().then(() => $('dgGo') && $('dgGo').click()); };
+  dgAgain = more ? () => { $('btResult').hidden = true; dgLoop(token); } : () => { leaveBattle(); dgMode = false; openDungeon('tier').then(() => $('dgGo') && $('dgGo').click()); };
   $('btAgain').textContent = more ? tr('Дальше →') : tr('Ещё забег'); $('btHome').textContent = more ? tr('К подземелью') : tr('Продолжить');
   $('btInv').hidden = !(D.ended && D.rewards && (D.rewards.items || []).length); $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
 }
 function dgDestroy() { for (const f of dgFoes) { try { f.destroyBake(); f.root.destroy({ children: true }); f.shadow.destroy(); } catch (e) { } } dgFoes = []; dgHero = null; }
-$('dgClose').onclick = () => document.body.classList.remove('dg');
+$('dgClose').onclick = () => { const run = dgInfo && dgInfo.run; if (dgView === 'tier' && !run) dgGo('list'); else if (dgView === 'list' || (dgView === 'tier' && run)) dgGo('hub'); else document.body.classList.remove('dg'); };
 const lootRow = (ic, label, val, grade) => '<div class="lt"' + (grade ? ' style="' + gradeStyle(grade) + '"' : '') + '><i>' + ico(ic) + '</i><span>' + label + '</span><b>' + esc(val) + '</b></div>';
 const fmtTs = ts => { const d = new Date(ts); return d.toLocaleDateString(I18n.locale(), { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' }); };
 async function openHist() {
@@ -3768,7 +3784,7 @@ async function replayBattle(id) {
 }
 function leaveBattle() { dgFightBusy = false; $('dgSlots').hidden = true; dgWorld = false; corridor = false; sceneK = 1; $('dgBanner').hidden = true; battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btInv').onclick = () => { leaveBattle(); openInv(); };
-const backFromBattle = () => { const was = replayId; leaveBattle(); if (arMode) { arMode = false; openArena(); } else if (wbMode) { wbMode = false; $('btAgain').disabled = false; openWorldBoss(); } else if (dgMode) { dgMode = false; openDungeon(); } else if (was) { replayId = null; openHist(); } };
+const backFromBattle = () => { const was = replayId; leaveBattle(); if (arMode) { arMode = false; openArena(); } else if (wbMode) { wbMode = false; $('btAgain').disabled = false; openWorldBoss(); } else if (dgMode) { dgMode = false; openDungeon('tier'); } else if (was) { replayId = null; openHist(); } };
 $('btFlee').onclick = backFromBattle; $('btHome').onclick = backFromBattle;
 $('btAgain').onclick = () => arMode ? (leaveBattle(), arMode = false, openArena()) : wbMode ? wbFight() : dgMode ? dgAgain() : replayId ? replayBattle(replayId) : enterBattle();
 $('btSpeed').textContent = '×' + battleSpeed;
