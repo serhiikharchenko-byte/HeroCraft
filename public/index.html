@@ -2960,15 +2960,15 @@ async function tryLoadRemote() {
 
 // ------------------------------------------------------------------ home "dummies": two ugly painted shooters (bow + rifle), built from the same rig, living in the HERO's own Pixi stage (one canvas: draw order is a plain zIndex)
 const FOE_DEFS = [
-  { kind: 'bow', depth: 0.1, at: 0.6, skin: '#7f9c3a', colors: { hair: '#1f140a', facialhair: '#2a1a0c' }, idle: /^idle$/i, shot: /^shot bow front$/i,
+  { kind: 'bow', cell: [3, 0], skin: '#7f9c3a', colors: { hair: '#1f140a', facialhair: '#2a1a0c' }, idle: /^idle$/i, shot: /^shot bow front$/i,
     items: { helmet: 'Fantasy_05', armor: 'Fantasy_Set_04_Male', pants: 'Fantasy_Set_04_Male', boots: 'Fantasy_Set_04', gloves: 'Fantasy_Set_04', cape: 'Fantasy_01', offhand: 'Bow_02', ear: '02', hair: '12', facialhair: '07', eyes: '07', eyebrow: '04_2', mouth: '04_2', nose: '08', skindetails: 'Scars_01' },
     itemColors: { helmet: { c1: '#2f7a4f', c2: '#c0392b', c3: '#f2c14e' }, armor: { c1: '#a8692c', c2: '#c0392b', c3: '#f2c14e' }, pants: { c1: '#4f8a2e', c2: '#a8321f', c3: '#f2c14e' }, boots: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, gloves: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, cape: { c1: '#c0392b', c2: '#5a1a1a', c3: '#f2c14e' }, offhand: { c1: '#c9893b', c2: '#5a3a1c', c3: '#f2c14e' } },
     sliders: { Head: [1, 1], Ear: [1, 1], Neck: [0.1, 0.1], Body: [0.9, 0.75], UpperArm: [0.55, 0.95], LowerArm: [0.55, 0.95], Hand: [1, 0.9], UpperLeg: [0.3, 0.1], LowerLeg: [0.3, 0.1], Foot: [1, 0.8] }, ratio: 0.8 },
-  { kind: 'mage', depth: 1, at: 0.73, skin: '#9b7bb8', colors: { hair: '#d9d9ee', facialhair: '#d9d9ee' }, idle: /^idle$/i, shot: /^cast [12]$/i,
+  { kind: 'mage', cell: [4, 2], skin: '#9b7bb8', colors: { hair: '#d9d9ee', facialhair: '#d9d9ee' }, idle: /^idle$/i, shot: /^cast [12]$/i,
     items: { helmet: 'Fantasy_08', armor: 'Fantasy_Set_05_Male', pants: 'Fantasy_Set_05_Male', boots: 'Fantasy_Set_05', gloves: 'Fantasy_Set_05', cape: 'Fantasy_00', mainhand: 'Staff_02', ear: '02', hair: '20', facialhair: '15', eyes: '13', eyebrow: '09', mouth: '07', nose: '03', skindetails: 'Dirt_01' },
     itemColors: { helmet: { c1: '#5a2d8a', c2: '#2bd6c4', c3: '#ffd34d' }, armor: { c1: '#5a2d8a', c2: '#2bd6c4', c3: '#ffd34d' }, pants: { c1: '#3a1d5c', c2: '#2bd6c4', c3: '#ffd34d' }, boots: { c1: '#2a1a44', c2: '#2bd6c4', c3: '#ffd34d' }, gloves: { c1: '#2a1a44', c2: '#2bd6c4', c3: '#ffd34d' }, cape: { c1: '#7a3fb8', c2: '#2a1048', c3: '#ffd34d' }, mainhand: { c1: '#7a4a24', c2: '#2bd6c4', c3: '#ffd34d' } },
     sliders: { Head: [1, 0.7], Ear: [1, 1], Neck: [0.2, 0.9], Body: [0.55, 0.9], UpperArm: [0.4, 0.8], LowerArm: [0.4, 0.8], Hand: [1, 0.9], UpperLeg: [0.5, 0.5], LowerLeg: [0.5, 0.5], Foot: [0.7, 0.6] }, ratio: 0.84 },
-  { kind: 'rifle', depth: 0.5, at: 0.86, skin: '#a8a06a', colors: { hair: '#6b6b6b', facialhair: '#555' }, idle: /^idle holding rifle$/i, shot: /^shot rifle front$/i,
+  { kind: 'rifle', cell: [4, 1], skin: '#a8a06a', colors: { hair: '#6b6b6b', facialhair: '#555' }, idle: /^idle holding rifle$/i, shot: /^shot rifle front$/i,
     items: { helmet: 'Fantasy_03', armor: 'Fantasy_Set_03_Male', pants: 'Fantasy_Set_03_Male', boots: 'Fantasy_Set_03', gloves: 'Fantasy_Set_03', mainhand: 'Rifle_01', ear: '01', hair: '05', facialhair: '12', eyes: '11', eyebrow: '07', mouth: '09', nose: '05', skindetails: 'Dirt_00' },
     itemColors: { helmet: { c1: '#3c5a8a', c2: '#e0e0e0', c3: '#f2c14e' }, armor: { c1: '#3c5a8a', c2: '#d9d9d9', c3: '#f2c14e' }, pants: { c1: '#2b3f66', c2: '#d9d9d9', c3: '#f2c14e' }, boots: { c1: '#2b2b33', c2: '#8a8a96', c3: '#f2c14e' }, gloves: { c1: '#2b2b33', c2: '#8a8a96', c3: '#f2c14e' }, mainhand: { c1: '#6b6b76', c2: '#7a4a24', c3: '#f2c14e' } },
     sliders: { Head: [0.85, 0.6], Ear: [0.8, 0.8], Neck: [0.7, 0.6], Body: [1, 0.95], UpperArm: [0.9, 0.8], LowerArm: [0.9, 0.8], Hand: [0.9, 0.6], UpperLeg: [0.6, 0.3], LowerLeg: [0.6, 0.3], Foot: [0.9, 0.6] }, ratio: 0.88 }];
@@ -3000,18 +3000,49 @@ async function buildGoblin() {
   } catch (e) { console.warn('[shooters] kept the svg fallback', e); }
 }
 const DEPTH_K = 0.3, DEPTH_Y = 0.5, depthK = d => 1 - DEPTH_K * d;      // perspective: a shooter at depth 1 is 30 % smaller and stands half a hero-height further up the screen
+// ---- the battlefield is a hex grid (pointy-top, odd rows shifted half a cell): every figure stands on a cell, the hero moves cell by cell
+const GRID_C = 6, GRID_R = 3;
+let grid = null, heroBusy = false, heroCell = [0, 0], gridG = null, gridHi = { path: [], cur: null, foe: null };
+const cellPos = (c, r) => ({ x: grid.x0 + (c + (r & 1 ? 0.5 : 0)) * grid.cw, y: grid.y0 - grid.ry * r });
+function cellNb(c, r) {
+  const o = [[c - 1, r], [c + 1, r]], dc = r & 1 ? [0, 1] : [-1, 0];
+  for (const dr of [-1, 1]) for (const d of dc) o.push([c + d, r + dr]);
+  return o.filter(([x, y]) => x >= 0 && y >= 0 && x < GRID_C && y < GRID_R);
+}
+function gridPath(from, foeCell) {                      // the shortest way over free cells to a cell next to the target (breadth-first)
+  const key = c => c[0] + ',' + c[1], taken = new Set(foes.map(f => key(f.def.cell))), goal = new Set(cellNb(foeCell[0], foeCell[1]).map(key).filter(k => !taken.has(k)));
+  const prev = new Map([[key(from), null]]), q = [from];
+  while (q.length) {
+    const c = q.shift(); if (goal.has(key(c))) { const out = []; for (let k = key(c); k; ) { const [x, y] = k.split(',').map(Number); out.unshift([x, y]); const p = prev.get(k); k = p ? key(p) : null; } return out; }
+    for (const n of cellNb(c[0], c[1])) if (!prev.has(key(n)) && !taken.has(key(n))) { prev.set(key(n), c); q.push(n); }
+  }
+  return null;
+}
+function drawGrid() {
+  if (!grid) return; if (!gridG || gridG.destroyed) { gridG = new PIXI.Graphics(); gridG.zIndex = -1e6; character.addChild(gridG); }
+  const g = gridG; g.clear(); g.visible = homeOn(); if (!g.visible) return;
+  const key = c => c && c[0] + ',' + c[1], path = new Set(gridHi.path.map(key)), foeK = new Set(foes.map(f => key(f.def.cell)));
+  for (let r = GRID_R - 1; r >= 0; r--) for (let c = 0; c < GRID_C; c++) {
+    const { x, y } = cellPos(c, r), k = depthK(r / 2), w = grid.cw * 0.5 * k, h = grid.ry / 0.75 * 0.5 * k, kk = key([c, r]);
+    const cur = key(gridHi.cur) === kk, hot = path.has(kk), tgt = key(gridHi.foe) === kk;
+    const fill = tgt ? [0xff5b4d, .38] : cur ? [0x4be0d0, .42] : hot ? [0xffd34d, .3] : foeK.has(kk) ? [0xff5b4d, .12] : [0xffffff, .1], line = tgt ? [0xff8a7d, .9] : cur ? [0xb9fff6, .95] : hot ? [0xffe28a, .85] : [0xffffff, .55];
+    g.lineStyle(1.6, line[0], line[1]).beginFill(fill[0], fill[1]).moveTo(x, y - h).lineTo(x + w, y - h / 2).lineTo(x + w, y + h / 2).lineTo(x, y + h).lineTo(x - w, y + h / 2).lineTo(x - w, y - h / 2).closePath().endFill();
+  }
+}
 // the shooters stand on the hero's floor line, facing him, spread over the width of the scene; the DOM "collect" plate sits in the middle under them
 function layoutGoblin() {
   if (!foes.length || !rigView || rigView.destroyed) return;
   for (const f of foes) f.h.root.visible = f.shadow.visible = homeOn();
   if (!homeOn() || zoomT > 0.001 || zoomGoal > 0 || Math.abs(world.scale.x - viewFull.sc) > viewFull.sc * 0.02 || !manifest || !manifest.pivot) return;
-  const hr = rigView.root, heroU = rigView.height * Math.abs(hr.scale.y); if (!(heroU > 20)) return;
+  const hr = rigView.root, heroU = rigView.height * Math.abs(heroBusy && hr._s0 ? hr._s0[1] : hr.scale.y); if (!(heroU > 20)) return;
   const sc = world.scale.x; rigView.root.zIndex = hr.y + 0.5;
+  grid = { x0: manifest.pivot.x, y0: manifest.pivot.y, cw: app.screen.width * 0.8 / (GRID_C - 1) / sc, ry: heroU * DEPTH_Y * 0.5, heroU };
   for (const f of foes) {
-    const dep = depthK(f.def.depth), gh = heroU * f.def.ratio * dep, s = gh / f.h.height, fy = manifest.pivot.y - heroU * DEPTH_Y * f.def.depth; f.x = (app.screen.width * f.def.at - world.position.x) / sc;      // a chessboard: shooters of the back row stand further away (higher up, a bit smaller)
+    const cp = cellPos(f.def.cell[0], f.def.cell[1]), dep = depthK(f.def.cell[1] / 2), gh = heroU * f.def.ratio * dep, s = gh / f.h.height, fy = cp.y; f.x = cp.x;      // every figure stands in the centre of a hex cell; the rows further up the screen are smaller
     f.h.root.scale.set(-s * (f.def.sl ? 1 : 1.15), s); f.h.root.position.set(f.x, fy); f.h.root.zIndex = fy;
     f.shadow.position.set(f.x, fy); f.shadow.clear().beginFill(0x000000, .32).drawEllipse(0, -2, gh * 0.3, gh * 0.05).endFill().beginFill(0x000000, .22).drawEllipse(0, -2, gh * 0.18, gh * 0.03).endFill();
   }
+  drawGrid();
   const d = $('dummy'), dw = 140; d.style.width = dw + 'px'; d.style.left = Math.round($('home').getBoundingClientRect().width * 0.5 - dw / 2) + 'px'; d.style.transform = 'none';
 }
 window.addEventListener('resize', () => setTimeout(layoutGoblin, 60));
@@ -3062,8 +3093,8 @@ function dropLoot(f) {                                   // a coin pops out of t
   $('home').appendChild(c); setTimeout(() => c.remove(), 1100);
 }
 // a short eased slide of a display object along x (used for the hero's charge and retreat)
-function slideX(o, to, ms, toY, toK) {                          // toY: the hero steps a little towards the camera while running, so he passes IN FRONT of the other shooter
-  return new Promise(res => { const from = o.x, fromY = o.y, t0 = performance.now(); if (o._s0 === undefined) o._s0 = [o.scale.x, o.scale.y]; const fromK = o.scale.y / o._s0[1]; const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (toY !== undefined) o.y = fromY + (toY - fromY) * e; if (toK !== undefined || (toY !== undefined && o === rigView.root)) { const kk = toK === undefined ? 1 - DEPTH_K * (manifest.pivot.y - o.y) / (Math.abs(o._s0[1]) * rigView.height * DEPTH_Y) : fromK + (toK - fromK) * e; o.scale.set(o._s0[0] * kk, o._s0[1] * kk); } if (o === rigView.root) { o.zIndex = o.y + 0.5; ground.x = o.x - manifest.pivot.x; ground.y = o.y - manifest.pivot.y; } if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
+function slideX(o, to, ms, toY, toK, lin) {                          // toY: the hero steps a little towards the camera while running, so he passes IN FRONT of the other shooter
+  return new Promise(res => { const from = o.x, fromY = o.y, t0 = performance.now(); if (o._s0 === undefined) o._s0 = [o.scale.x, o.scale.y]; const fromK = o.scale.y / o._s0[1]; const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = lin ? p : p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (toY !== undefined) o.y = fromY + (toY - fromY) * e; if (toK !== undefined || (toY !== undefined && o === rigView.root)) { const kk = toK === undefined ? 1 - DEPTH_K * (manifest.pivot.y - o.y) / (Math.abs(o._s0[1]) * rigView.height * DEPTH_Y) : fromK + (toK - fromK) * e; o.scale.set(o._s0[0] * kk, o._s0[1] * kk); } if (o === rigView.root) { o.zIndex = o.y + 0.5; ground.x = o.x - manifest.pivot.x; ground.y = o.y - manifest.pivot.y; } if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
 }
 function fireShot(kind, from, to, ms) {                // a drawn arrow on a small arc, or a fast tracer with a muzzle flash
   return new Promise(res => {
@@ -3102,15 +3133,20 @@ async function heroStrike(f, hb, gb) {                  // the hero runs up to t
   const a = homeAttack(hb.rig, srv && srv.hero && srv.hero.items) || duelClip(hb.rig, /^attack/i), run = duelClip(hb.rig, /^run$/i) || duelClip(hb.rig, /^walk$/i), back = duelClip(hb.rig, /^walk back$/i) || duelClip(hb.rig, /^run back$/i) || run,
     idle = duelClip(hb.rig, /^idle$/i), hit = duelClip(gb.rig, /^hit$/i); if (!a) return;
   await rigView.load(a); if (run) await rigView.load(run); if (back) await rigView.load(back); if (hit) await f.h.load(hit); if (!homeOn()) return;
-  const x0 = manifest.pivot.x, U = Math.abs(rigView.root.scale.y) * rigView.height, stop = Math.max(x0, f.h.root.x - U * 0.62);
+  const x0 = manifest.pivot.x, U = Math.abs(rigView.root.scale.y) * rigView.height, path = grid && gridPath(heroCell, f.def.cell); if (!path) return;
+  heroBusy = true; rigView.root._s0 = [rigView.root.scale.x, rigView.root.scale.y];
+  const walk = async cells => { for (const c of cells) { const p = cellPos(c[0], c[1]), dx = p.x - rigView.root.x, dy = p.y - rigView.root.y; gridHi.cur = c; drawGrid(); await slideX(rigView.root, p.x, Math.max(150, Math.hypot(dx, dy) / (U * 1.9) * 1000), p.y, undefined, true); if (!homeOn()) return false; heroCell = c; } return true; };
   try {
-    if (run) rigView.play(run); await slideX(rigView.root, stop, Math.max(250, (stop - x0) / (U * 1.8) * 1000), f.h.root.y + U * 0.03); if (!homeOn()) return;
+    gridHi = { path: path.slice(1), cur: path[0], foe: f.def.cell }; drawGrid();
+    if (run) rigView.play(run); if (!(await walk(path.slice(1)))) return;
+    gridHi.path = []; drawGrid();
     await rigView.play(a, { once: true, onEnd: () => idle && rigView.play(idle) });
     const len = clipLen(rigView, a), hitAt = Math.round(Math.max(.25, Math.min(1.3, len * .55)) * 1000);
     setTimeout(() => { if (homeOn()) gobFlinch(f, false); }, hitAt);
     await sleep(Math.min(hitAt + 350, len * 1000 + 100));
-    if (back) rigView.play(back); await slideX(rigView.root, x0, Math.max(250, (stop - x0) / (U * 1.3) * 1000), manifest.pivot.y);
-  } finally { rigView.root.x = x0; rigView.root.y = manifest.pivot.y; if (rigView.root._s0) rigView.root.scale.set(rigView.root._s0[0], rigView.root._s0[1]); rigView.root.zIndex = manifest.pivot.y + 0.5; ground.x = 0; ground.y = 0; if (idle && !rigView.destroyed) rigView.play(idle); }
+    const way = path.slice(0, -1).reverse(); gridHi = { path: way, cur: heroCell, foe: null }; drawGrid();
+    if (back) rigView.play(back); await walk(way);
+  } finally { heroBusy = false; heroCell = [0, 0]; gridHi = { path: [], cur: null, foe: null }; rigView.root.x = x0; rigView.root.y = manifest.pivot.y; if (rigView.root._s0) rigView.root.scale.set(rigView.root._s0[0], rigView.root._s0[1]); rigView.root.zIndex = manifest.pivot.y + 0.5; ground.x = 0; ground.y = 0; drawGrid(); if (idle && !rigView.destroyed) rigView.play(idle); }
   if (Math.random() < .35) hSay('gob' + f.i, goblinHead(f), sayFrom(TAUNT));
   await sleep(300); homeStance(rigView, hb.rig); homeStance(f.h, gb.rig, f.def.kind === 'rifle' ? /^idle holding rifle$/i : /^idle( |$)(?!.*(swim|rifle))/i);
 }
