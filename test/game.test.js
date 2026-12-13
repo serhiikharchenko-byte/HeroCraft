@@ -748,3 +748,15 @@ test('hardcore drops: skewed rolls, rare grades, quality score, bonus slots are 
   assert.equal(items.quality(T.content, perfect).q, 100); assert.equal(items.quality(T.content, perfect).qn, 'Идеальный');
   const worst = { ...perfect, stats: Object.fromEntries(Object.entries(tpl.stats).map(([k, [a]]) => [k, a])), bonus: {} }; assert.equal(items.quality(T.content, worst).q, 0);
 });
+
+test('market: filter by minimum quality and sort best first', async () => {
+  await funded(2201, 0); await funded(2202, 1000);
+  const a = await mintFor(2201, 'armor_c'), b = await mintFor(2201, 'armor_c'), tpl = T.content.templates.armor_c;
+  await T.db.q('UPDATE items SET stats=$1, bonus=$2 WHERE id=$3', [JSON.stringify(Object.fromEntries(Object.entries(tpl.stats).map(([k, [, h]]) => [k, h]))), JSON.stringify(Object.fromEntries(Object.entries(T.content.grades.C.bonus.ranges).slice(0, 2).map(([k, r]) => [k, r[1]]))), a.id]);        // a: perfect roll
+  await T.db.q('UPDATE items SET stats=$1, bonus=$2 WHERE id=$3', [JSON.stringify(Object.fromEntries(Object.entries(tpl.stats).map(([k, [lo]]) => [k, lo]))), '{}', b.id]);                                                                                                 // b: the worst roll
+  const base = T.content.grades.C.value;
+  for (const it of [a, b]) assert.equal((await T.call(2201, 'POST', '/api/market/list', { itemId: it.id, price: base })).ok, true);
+  const all = (await T.call(2202, 'GET', '/api/market?grade=C&mine=0&sort=q_desc')).data.filter(l => [a.id, b.id].includes(l.item.id));
+  assert.equal(all.length, 2); assert.ok(all[0].item.q >= all[1].item.q); assert.equal(all[0].item.id, a.id);
+  const top = (await T.call(2202, 'GET', '/api/market?grade=C&mine=0&minQ=90')).data.map(l => l.item.id); assert.ok(top.includes(a.id) && !top.includes(b.id));
+});
