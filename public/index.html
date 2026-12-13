@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Hero Craft</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/RussoOne.ttf" as="font" type="font/ttf" crossorigin>
 <style>
   :root { --bg:#14161c; --fg:#e6e8ee; --dim:#8b91a3; --acc:#5b8cff; }
   * { box-sizing: border-box; }
@@ -205,8 +204,9 @@
   .say.me { background:#e9f0ff; } .say.me::after { background:#e9f0ff; }
   @keyframes spop { 0% { opacity:0; transform:translate(-50%,-80%) scale(.6); } 12% { opacity:1; transform:translate(-50%,-100%) scale(1.08); } 20% { transform:translate(-50%,-100%) scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-110%) scale(.98); } }
   /* =====================  ТЕМА v2: чистый современный интерфейс (тёмное стекло, тонкие линии, один акцент)  ===================== */
-  :root { --fnt:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --txt:#eef0f6; --gold:#f2b84b; --gold-d:#c98a14; }
-  html, body { font-family:var(--fnt); letter-spacing:0; -webkit-font-smoothing:antialiased; }
+  @font-face { font-family:'Russo One'; src:url(assets/fonts/RussoOne.ttf) format('truetype'); font-weight:100 900; font-style:normal; font-display:swap; }
+  :root { --fnt:'Russo One','Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --txt:#eef0f6; --gold:#f2b84b; --gold-d:#c98a14; }
+  html, body { font-family:var(--fnt); font-synthesis:none; letter-spacing:0; -webkit-font-smoothing:antialiased; }
   button { font-family:var(--fnt); }
   .fnt, .topbar b, .bottomnav button, .sidemenu button, .dummy button, .bt-bottom button, #btResult h2, .pcard b, .stat b, .chip b, #inv, #hist, .eq, .it, .inv-tabs button { font-family:var(--fnt) !important; font-weight:600; letter-spacing:0; }
   /* panels */
@@ -727,6 +727,12 @@
   body.home .goal { height:52px; bottom:calc(68px + env(safe-area-inset-bottom)); padding-right:160px; }
   body.home .battlebtn { left:auto; right:16px; width:140px; height:38px; flex-direction:row; white-space:nowrap; bottom:calc(75px + env(safe-area-inset-bottom)); border-radius:10px; padding:0 10px; z-index:6; gap:6px; }
   body.home .battlebtn span { font-size:13px; letter-spacing:.06em; white-space:nowrap; } body.home .afk { bottom:calc(128px + env(safe-area-inset-bottom)); }
+  /* one look for the two action buttons of the home screen: the same size, corner, depth and type */
+  body.home #btnCollect, body.home .battlebtn { box-sizing:border-box; width:136px; min-width:0; height:40px; min-height:0; padding:0 10px; border:0; border-radius:10px; display:inline-flex; flex-direction:row; align-items:center; justify-content:center; gap:7px; white-space:nowrap; font:400 13px/1 var(--fnt); letter-spacing:.04em; text-shadow:none; color:#2a1a00; background:linear-gradient(180deg,#ffd479,#e59a1f); box-shadow:0 3px 0 #9a6410, 0 6px 12px #0006, inset 0 1px 0 #fff9; animation:none; transform:none; overflow:hidden; }
+  body.home #btnCollect:not(.ready) { background:#ffffff12; color:#9aa3c4; box-shadow:inset 0 0 0 1px #ffffff22; }
+  body.home .battlebtn { right:18px; bottom:calc(74px + env(safe-area-inset-bottom)); } body.home .battlebtn::after { display:none; } body.home .battlebtn.low { filter:grayscale(.5) brightness(.9); }
+  body.home #btnCollect.ready:active, body.home .battlebtn:active { transform:translateY(2px); box-shadow:0 1px 0 #9a6410, 0 3px 6px #0006, inset 0 1px 0 #fff9; }
+  body.home .battlebtn span { font:400 14px/1 var(--fnt); letter-spacing:.06em; display:inline-flex; align-items:center; gap:6px; } body.home .battlebtn small { font:400 11px/1 var(--fnt); padding:3px 6px; border-radius:6px; background:#00000020; color:#4a2a00; display:inline-flex; align-items:center; gap:2px; }
   /* services overlay: shop / market / blacksmith */
   #svc { display:none; position:absolute; inset:0; z-index:5; flex-direction:column; padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom)); font-family:var(--fnt); background:linear-gradient(#0d1224,#080b16); color:var(--txt); }
   body.svc #svc { display:flex; } body.svc #home { display:none; }

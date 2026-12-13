@@ -6,7 +6,7 @@ const GZIP_EXT = new Set(['.json', '.js', '.html', '.css', '.svg', '.bin']), gzC
 const { createApi } = require('./api');
 const hero = require('./hero');
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.css': 'text/css', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.css': 'text/css', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.ttf': 'font/ttf' };
 
 function readBody(req, limit = 64 * 1024) {
   return new Promise((resolve, reject) => {
