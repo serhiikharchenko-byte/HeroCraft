@@ -2006,8 +2006,8 @@ function renderInv() {
 const SLOT_RU = { mainhand: tr('в правую руку'), offhand: tr('в левую руку'), helmet: tr('на голову'), armor: tr('на тело'), gloves: tr('на руки'), pants: tr('на ноги'), boots: tr('на ступни'), skindetails: tr('на тело'), cape: tr('на спину') };
 const ROLL_C = { attack: '#ff8a6b', defense: '#6bb6ff', hp: '#ff6b81', speed: '#ffd166', crit: '#ff9f43', dodge: '#7ee0c3', vamp: '#ff6b81', critdmg: '#c9a4ff' };
 function rollBar(k, v, r, unit) {          // how good the drop is: the rolled value inside the possible range of this item (full bar + gold = the best possible roll)
-  if (!r || v === undefined) return ''; const a = r[0], b = r[1], f = b > a ? Math.max(0, Math.min(1, (v - a) / (b - a))) : 1, max = v >= b, u = unit || '', c = ROLL_C[k] || '#9aa3c4';
-  return '<div class="rb' + (max ? ' max' : '') + '" style="--c:' + c + '"><div class="rt"><i style="width:' + Math.max(4, Math.round(f * 100)) + '%"></i></div><small>' + (max ? tr('МАКС') + ' · ' : '') + a + '–' + b + u + '</small></div>';
+  if (!r || v === undefined) return ''; const a = r[0], b = r[1], f = b > a ? Math.max(0, Math.min(1, (v - a) / (b - a))) : 1, max = b > a && v >= b, u = unit || '', c = ROLL_C[k] || '#9aa3c4';
+  return '<div class="rb' + (max ? ' max' : '') + '" style="--c:' + c + '"><div class="rt"><i style="width:' + Math.max(4, Math.round(f * 100)) + '%"></i></div><small>' + (max ? tr('МАКС') + ' · ' : '') + (b > a ? a + '–' + b + u : tr('фикс.')) + '</small></div>';
 }
 function showItem(it, fromSlot) {
   const card = $('invCard'), rows = [];
