@@ -2954,10 +2954,14 @@ async function tryLoadRemote() {
 
 // ------------------------------------------------------------------ home "dummies": two ugly painted shooters (bow + rifle), built from the same rig, living in the HERO's own Pixi stage (one canvas: draw order is a plain zIndex)
 const FOE_DEFS = [
-  { kind: 'bow', at: 0.52, skin: '#7f9c3a', colors: { hair: '#1f140a', facialhair: '#2a1a0c' }, idle: /^idle$/i, shot: /^shot bow front$/i,
+  { kind: 'bow', at: 0.37, skin: '#7f9c3a', colors: { hair: '#1f140a', facialhair: '#2a1a0c' }, idle: /^idle$/i, shot: /^shot bow front$/i,
     items: { helmet: 'Fantasy_05', armor: 'Fantasy_Set_04_Male', pants: 'Fantasy_Set_04_Male', boots: 'Fantasy_Set_04', gloves: 'Fantasy_Set_04', cape: 'Fantasy_01', offhand: 'Bow_02', ear: '02', hair: '12', facialhair: '07', eyes: '07', eyebrow: '04_2', mouth: '04_2', nose: '08', skindetails: 'Scars_01' },
     itemColors: { helmet: { c1: '#2f7a4f', c2: '#c0392b', c3: '#f2c14e' }, armor: { c1: '#a8692c', c2: '#c0392b', c3: '#f2c14e' }, pants: { c1: '#4f8a2e', c2: '#a8321f', c3: '#f2c14e' }, boots: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, gloves: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, cape: { c1: '#c0392b', c2: '#5a1a1a', c3: '#f2c14e' }, offhand: { c1: '#c9893b', c2: '#5a3a1c', c3: '#f2c14e' } },
     sliders: { Head: [1, 1], Ear: [1, 1], Neck: [0.1, 0.1], Body: [0.9, 0.75], UpperArm: [0.55, 0.95], LowerArm: [0.55, 0.95], Hand: [1, 0.9], UpperLeg: [0.3, 0.1], LowerLeg: [0.3, 0.1], Foot: [1, 0.8] }, ratio: 0.8 },
+  { kind: 'mage', at: 0.58, skin: '#9b7bb8', colors: { hair: '#d9d9ee', facialhair: '#d9d9ee' }, idle: /^idle$/i, shot: /^cast [12]$/i,
+    items: { helmet: 'Fantasy_08', armor: 'Fantasy_Set_05_Male', pants: 'Fantasy_Set_05_Male', boots: 'Fantasy_Set_05', gloves: 'Fantasy_Set_05', cape: 'Fantasy_00', mainhand: 'Staff_02', ear: '02', hair: '20', facialhair: '15', eyes: '13', eyebrow: '09', mouth: '07', nose: '03', skindetails: 'Dirt_01' },
+    itemColors: { helmet: { c1: '#5a2d8a', c2: '#2bd6c4', c3: '#ffd34d' }, armor: { c1: '#5a2d8a', c2: '#2bd6c4', c3: '#ffd34d' }, pants: { c1: '#3a1d5c', c2: '#2bd6c4', c3: '#ffd34d' }, boots: { c1: '#2a1a44', c2: '#2bd6c4', c3: '#ffd34d' }, gloves: { c1: '#2a1a44', c2: '#2bd6c4', c3: '#ffd34d' }, cape: { c1: '#7a3fb8', c2: '#2a1048', c3: '#ffd34d' }, mainhand: { c1: '#7a4a24', c2: '#2bd6c4', c3: '#ffd34d' } },
+    sliders: { Head: [1, 0.7], Ear: [1, 1], Neck: [0.2, 0.9], Body: [0.55, 0.9], UpperArm: [0.4, 0.8], LowerArm: [0.4, 0.8], Hand: [1, 0.9], UpperLeg: [0.5, 0.5], LowerLeg: [0.5, 0.5], Foot: [0.7, 0.6] }, ratio: 0.84 },
   { kind: 'rifle', at: 0.79, skin: '#a8a06a', colors: { hair: '#6b6b6b', facialhair: '#555' }, idle: /^idle holding rifle$/i, shot: /^shot rifle front$/i,
     items: { helmet: 'Fantasy_03', armor: 'Fantasy_Set_03_Male', pants: 'Fantasy_Set_03_Male', boots: 'Fantasy_Set_03', gloves: 'Fantasy_Set_03', mainhand: 'Rifle_01', ear: '01', hair: '05', facialhair: '12', eyes: '11', eyebrow: '07', mouth: '09', nose: '05', skindetails: 'Dirt_00' },
     itemColors: { helmet: { c1: '#3c5a8a', c2: '#e0e0e0', c3: '#f2c14e' }, armor: { c1: '#3c5a8a', c2: '#d9d9d9', c3: '#f2c14e' }, pants: { c1: '#2b3f66', c2: '#d9d9d9', c3: '#f2c14e' }, boots: { c1: '#2b2b33', c2: '#8a8a96', c3: '#f2c14e' }, gloves: { c1: '#2b2b33', c2: '#8a8a96', c3: '#f2c14e' }, mainhand: { c1: '#6b6b76', c2: '#7a4a24', c3: '#f2c14e' } },
@@ -2965,10 +2969,10 @@ const FOE_DEFS = [
 async function preloadDuelClips(A) {                    // the clips of the first exchange: the shooters' shots / flinches / idles, the hero's run, walk back, flinch and the swings of what he holds
   const names = A.meta.clips.map(c => c.name), items = srv && srv.hero && srv.hero.items || {}, cat = slot => { const x = items[slot] && A.item(slot, items[slot]); return x ? x.weaponCategory : null; }, m = cat('mainhand'), o = cat('offhand');
   const pre = m === 'TwoHanded' ? ['two handed'] : m === 'OneHanded' && o === 'OneHanded' ? ['both hand', 'main hand'] : m === 'OneHanded' ? ['main hand'] : m ? ['main hand'] : items.mainhand === undefined ? ['two handed', 'main hand'] : ['punch'];
-  const want = n => /^(hit|idle|run|walk back|shot bow front|shot rifle front|idle holding rifle)$/i.test(n) || pre.some(p => new RegExp('^attack ' + p + ' [123]$', 'i').test(n));
+  const want = n => /^(hit|idle|run|walk back|shot bow front|shot rifle front|cast [12]|idle holding rifle)$/i.test(n) || pre.some(p => new RegExp('^attack ' + p + ' [123]$', 'i').test(n));
   await Promise.all(names.filter(want).map(n => A.track(n).catch(() => 0)));
 }
-const HERO_AT = 0.12, HOME_K = 0.68;                    // hero stands at 12 % of the width; HOME_K = size of the figures on the home screen against the old one
+const HERO_AT = 0.12, HOME_K = 0.58;                    // hero stands at 12 % of the width; HOME_K = size of the figures on the home screen against the old one
 const foes = [];                                         // { def, h (RigHero), shadow, x (stage units), i }
 const GOBLIN = { body: 'Male' };
 const homeOn = () => document.body.classList.contains('home') && !document.body.classList.contains('inv') && !document.body.classList.contains('sheet') && !battleOn;
@@ -3057,7 +3061,11 @@ function slideX(o, to, ms, toY) {                          // toY: the hero step
 function fireShot(kind, from, to, ms) {                // a drawn arrow on a small arc, or a fast tracer with a muzzle flash
   return new Promise(res => {
     const a = new PIXI.Graphics(), U = Math.max(6, Math.abs(rigView.root.scale.y) * rigView.height * (kind === 'bow' ? 0.024 : 0.02));
-    if (kind === 'bow') {
+    if (kind === 'mage') {
+      for (const [r, al, col] of [[U * 5, .18, 0x2bd6c4], [U * 3.4, .35, 0x4be0d0], [U * 2.2, .9, 0xb9fff6], [U * 1.1, 1, 0xffffff]]) a.beginFill(col, al).drawCircle(0, 0, r).endFill();
+      for (let k = 1; k <= 5; k++) a.beginFill(0x2bd6c4, .32 - k * .05).drawCircle(-U * 2.6 * k, 0, U * (2.4 - k * .35)).endFill();
+      const fl = new PIXI.Graphics(); fl.beginFill(0xb9fff6, .85).drawCircle(0, 0, U * 3.2).endFill(); fl.beginFill(0x2bd6c4, .35).drawCircle(0, 0, U * 5.5).endFill(); fl.position.set(from.x, from.y); fl.zIndex = 41; character.addChild(fl); setTimeout(() => fl.destroy(), 160);
+    } else if (kind === 'bow') {
       a.lineStyle(U * 0.9, 0x6b4a22).moveTo(-U * 9, 0).lineTo(U * 3, 0); a.lineStyle(0).beginFill(0xd8dde2).moveTo(U * 6, 0).lineTo(U * 2.6, -U * 1.6).lineTo(U * 2.6, U * 1.6).endFill();
       a.lineStyle(U * 0.7, 0xb3262d).moveTo(-U * 9, 0).lineTo(-U * 11, -U * 1.6).moveTo(-U * 9, 0).lineTo(-U * 11, U * 1.6);
     } else {
@@ -3065,21 +3073,21 @@ function fireShot(kind, from, to, ms) {                // a drawn arrow on a sma
       const fl = new PIXI.Graphics(); fl.beginFill(0xffd35a, .95); for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4, r = k % 2 ? U * 2.2 : U * 5; fl.lineTo(Math.cos(an) * r, Math.sin(an) * r); } fl.endFill(); fl.position.set(from.x - U * 3, from.y); fl.zIndex = 41; character.addChild(fl); setTimeout(() => fl.destroy(), 90);
     }
     a.zIndex = 40; character.addChild(a);
-    const arcH = kind === 'bow' ? 5 : 0.6, t0 = performance.now(), tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), x = from.x + (to.x - from.x) * p, arc = -Math.sin(p * Math.PI) * U * arcH, y = from.y + (to.y - from.y) * p + arc, dy = (to.y - from.y) - Math.cos(p * Math.PI) * U * arcH * Math.PI;
+    const arcH = kind === 'bow' ? 5 : kind === 'mage' ? 2 : 0.6, t0 = performance.now(), tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), x = from.x + (to.x - from.x) * p, arc = -Math.sin(p * Math.PI) * U * arcH, y = from.y + (to.y - from.y) * p + arc, dy = (to.y - from.y) - Math.cos(p * Math.PI) * U * arcH * Math.PI;
       a.position.set(x, y); a.rotation = Math.atan2(dy, to.x - from.x); if (p >= 1) { app.ticker.remove(tk); a.destroy(); res(); } }; app.ticker.add(tk);
   });
 }
 const clipLen = (V, n) => { const c = V.A.meta.clips.find(x => x.name === n); return c ? c.length : 1; };
 async function foeShoot(f, hb, gb) {                    // the shooter aims and fires; the shot flies to the hero, who flinches
-  const shot = duelClip(gb.rig, f.def.shot) || duelClip(gb.rig, /^aim (bow|rifle) front$/i), hit = duelClip(hb.rig, /^hit$/i), idle = duelClip(gb.rig, f.def.idle) || duelClip(gb.rig, /^idle$/i); if (!shot) return;
+  const casts = gb.rig.meta.clips.map(c => c.name).filter(n => f.def.shot.test(n)), shot = casts.length ? casts[Math.floor(Math.random() * casts.length)] : duelClip(gb.rig, /^aim (bow|rifle) front$/i), hit = duelClip(hb.rig, /^hit$/i), idle = duelClip(gb.rig, f.def.idle) || duelClip(gb.rig, /^idle$/i); if (!shot) return;
   await f.h.load(shot); if (hit) await rigView.load(hit); if (!homeOn()) return;
   rigView.root.zIndex = 1; f.h.root.zIndex = 2;
   const len = clipLen(f.h, shot), U = Math.abs(rigView.root.scale.y) * rigView.height, gh = U * f.def.ratio;
   f.h.play(shot, { once: true, onEnd: () => idle && f.h.play(idle) });
-  await sleep(Math.max(250, Math.min(1400, len * 1000 * (f.def.kind === 'bow' ? .55 : .4))));
+  await sleep(Math.max(250, Math.min(1400, len * 1000 * (f.def.kind === 'rifle' ? .4 : .55))));
   if (!homeOn()) return;
-  const from = { x: f.h.root.x - gh * (f.def.kind === 'bow' ? 0.45 : 0.62), y: f.h.root.y - gh * 0.58 }, to = { x: rigView.root.x + U * 0.12, y: rigView.root.y - U * 0.55 }, dist = Math.abs(from.x - to.x);
-  await fireShot(f.def.kind, from, to, Math.max(180, Math.min(900, dist / U * (f.def.kind === 'bow' ? 330 : 150))));
+  const from = { x: f.h.root.x - gh * (f.def.kind === 'bow' ? 0.45 : f.def.kind === 'mage' ? 0.5 : 0.62), y: f.h.root.y - gh * 0.58 }, to = { x: rigView.root.x + U * 0.12, y: rigView.root.y - U * 0.55 }, dist = Math.abs(from.x - to.x);
+  await fireShot(f.def.kind, from, to, Math.max(180, Math.min(900, dist / U * (f.def.kind === 'bow' ? 330 : f.def.kind === 'mage' ? 260 : 150))));
   if (!homeOn()) return;
   heroHurt(); if (hit && !rigView.destroyed) rigView.play(hit, { once: true, onEnd: () => rigView.play(duelClip(hb.rig, /^idle$/i) || 'Idle') });
   await sleep(500); homeStance(f.h, gb.rig, f.def.kind === 'rifle' ? /^idle holding rifle$/i : /^idle( |$)(?!.*(swim|rifle))/i); homeStance(rigView, hb.rig);
@@ -3104,7 +3112,7 @@ async function heroStrike(f, hb, gb) {                  // the hero runs up to t
 let duelWarm = false;
 async function duelWarmUp(hb, gb) {                    // load every clip the duel uses up front: the very first exchange after opening the app plays in full
   if (duelWarm) return; duelWarm = true;
-  try { const re = /^(attack|hit$|idle|run|walk back|shot (bow|rifle) front)/i; for (const [A, V] of [[hb.rig, rigView], ...foes.map(f => [gb.rig, f.h])]) for (const c of A.meta.clips.map(x => x.name).filter(n => re.test(n) && !/swim/i.test(n)).slice(0, 24)) await V.load(c); } catch (e) { }
+  try { const re = /^(attack|hit$|idle|run|walk back|shot (bow|rifle) front|cast [12])/i; for (const [A, V] of [[hb.rig, rigView], ...foes.map(f => [gb.rig, f.h])]) for (const c of A.meta.clips.map(x => x.name).filter(n => re.test(n) && !/swim/i.test(n)).slice(0, 24)) await V.load(c); } catch (e) { }
 }
 async function duelLoop() {
   let turn = 0; await sleep(400);
