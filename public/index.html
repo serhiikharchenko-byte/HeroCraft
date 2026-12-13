@@ -68,7 +68,9 @@
   .sidemenu { position:absolute; right:8px; display:flex; flex-direction:column; border-radius:12px; }
   .sidemenu button { width:100%; flex:none; }
   .dummy { position:absolute; left:50%; top:0; bottom:0; transform:translateX(-8%); text-align:center; pointer-events:none; }
-  .dummy svg { position:absolute; left:0; bottom:40%; width:100%; display:block; transform-origin:50% 100%; pointer-events:auto; }
+  .dummy svg { position:absolute; left:0; bottom:40%; width:100%; display:none; }
+  body.svgfb .dummy svg { display:block; transform-origin:50% 100%; pointer-events:auto; }
+  .dummy svg.x { position:absolute; left:0; bottom:40%; width:100%; transform-origin:50% 100%; pointer-events:auto; }
   .dummy button, .dummy .acc { position:absolute; left:0; right:0; pointer-events:auto; }
   #home > .dummy { pointer-events:none; }   /* the dummy box covers the screen; only its svg and button take clicks */
   .dummy button { top:56%; margin-top:0; }
@@ -1092,7 +1094,9 @@ const Boot = (() => {
   const msgs = [[0, tr('Куём доспехи…')], [.35, tr('Точим мечи…')], [.65, tr('Будим героя…')], [.9, tr('Почти готово…')]];
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    shown = Math.min(target, shown + Math.max((target - shown) * 3.2 * dt, 0.32 * dt));           // eases toward the real progress, at least a steady crawl
+    if (shown < target) shown = Math.min(target, shown + Math.max((target - shown) * 2.6 * dt, 0.2 * dt));      // catches up with the real progress without a jump
+    else if (!done) shown += (Math.min(0.96, target + 0.12) - shown) * 0.45 * dt;                              // between real steps the bar keeps creeping, so it never stands still
+    if (done) shown = Math.min(1, shown + Math.max((1 - shown) * 2.4 * dt, 0.45 * dt));
     el.style.setProperty('--p', shown.toFixed(4)); $('bootPct').textContent = Math.round(shown * 100) + '%'; $('bootMsg').textContent = (msgs.filter(m => shown >= m[0]).pop() || msgs[0])[1];
     if (done && shown >= 0.999) {                                 // finale: the curtain fades while the real hero plays an animation; taps stay blocked until it ends
       el.classList.add('ready'); const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -3495,7 +3499,7 @@ async function buildGoblin() {
     svg.style.display = 'none';
     await Promise.race([preloadDuelClips(b.rig), new Promise(r => setTimeout(r, 9000))]);
     layoutGoblin(); if (!window.__nod) duelLoop();
-  } catch (e) { console.warn('[shooters] kept the svg fallback', e); }
+  } catch (e) { console.warn('[shooters] kept the svg fallback', e); document.body.classList.add('svgfb'); }
 }
 // two monsters stand on the same board and keep charging the hero (they are sprite creatures, the same ones as in the dungeon)
 const BEAST_DEFS = [{ beast: 'skeleton', cell: [7, 3] }, { beast: 'gnoll', cell: [7, 1] }];
@@ -3735,7 +3739,7 @@ app.ticker.add(() => {
 
 layout();
 {
-  tryLoadRemote().then(ok => { if (!ok) { status(tr('Экспорт рига не найден (assets/male/rig, assets/female/rig).'), true); Boot.finish(); } })
+  tryLoadRemote().then(ok => { if (!ok) { document.body.classList.add('svgfb'); status(tr('Экспорт рига не найден (assets/male/rig, assets/female/rig).'), true); Boot.finish(); } })
     .catch(e => { console.error(e); status(e.message, true); Boot.finish(); });
 }
 })();
