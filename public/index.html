@@ -423,9 +423,9 @@
   .ped::before { border:1px dashed rgba(255,214,130,.6); inset:0 2%; }
   .ped::after { border:1px solid rgba(255,214,130,.35); inset:6px 16%; }
   /* characteristics button + sheet */
-  .hbar { left:calc(var(--slot) + 30px); top:calc(88px + env(safe-area-inset-top)); display:flex; gap:6px; z-index:2; }
+  .hbar { left:calc(var(--slot) + 30px); top:calc(88px + env(safe-area-inset-top)); display:flex; gap:4px; z-index:2; }
   .hb { padding:0; display:flex; align-items:center; justify-content:center; color:#ffd98a; background:linear-gradient(155deg,#2c3450,#111522 70%); border:1px solid #f2b84b77; }
-  .hb .si { width:18px; height:18px; } .hb:active { transform:scale(.93); }
+  .hb .si { width:18px; height:18px; } .hb span { font:700 8.5px/1 var(--fnt); letter-spacing:.02em; white-space:nowrap; color:#ffd98acc; } .hb:active { transform:scale(.93); }
   #invCard .xpb { position:relative; height:16px; border-radius:8px; background:#05070d; border:1px solid #2f3856; overflow:hidden; margin:2px 0 12px; } #invCard .xpb i { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#3b82f6,#7dd3fc); } #invCard .xpb span { position:relative; display:block; text-align:center; font:700 10px/16px var(--fnt); color:#fff; text-shadow:0 1px 2px #000; }
   #invCard .sr { display:flex; gap:10px; align-items:flex-start; padding:7px 0; border-bottom:1px solid #ffffff10; }
   #invCard .sr > i { width:30px; height:30px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:9px; background:#ffffff0d; border:1px solid var(--c); } #invCard .sr > i .si { width:18px; height:18px; }
@@ -552,7 +552,7 @@
   body.home .battlebtn small { font-size:11px; border-radius:6px; padding:3px 6px; display:inline-flex; align-items:center; gap:3px; } body.home .battlebtn small .si { width:11px; height:11px; }
   body.home .bottomnav button { min-height:48px; font-size:9px; } body.home .bottomnav button .si { width:18px; height:18px; }
   .eq, .eq.lock, .it, .rs, .rr, .lt { border-radius:8px; } .eq::before, .it::before { border-radius:6px; }
-  .eq, .eq.lock { box-shadow:inset 0 0 0 1px #05060c, 0 2px 6px #0008; } .eq.full { box-shadow:inset 0 0 0 1px #05060c, 0 0 10px -4px var(--gb); } .hb { border-radius:8px; width:32px; height:32px; box-shadow:none; }
+  .eq, .eq.lock { box-shadow:inset 0 0 0 1px #05060c, 0 2px 6px #0008; } .eq.full { box-shadow:inset 0 0 0 1px #05060c, 0 0 10px -4px var(--gb); } .hb { border-radius:8px; width:46px; height:42px; flex-direction:column; gap:3px; box-shadow:none; }
   .inv-tabs { border-radius:8px; flex-wrap:nowrap; gap:3px; padding:3px; } .inv-tabs button { border-radius:6px; font-size:10.5px; flex:1 1 0; min-width:0; padding:7px 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:0; }
   @media (max-width:360px) { .inv-tabs button { font-size:10px; } } .inv-panel { border-radius:12px 12px 0 0; }
   #invDetail .card, .rankw .card { border-radius:12px 12px 0 0; } .afkw .card, #btResult .card { border-radius:12px; }
@@ -1040,7 +1040,7 @@
     <div id="inv">
       <div class="inv-top"><button id="invClose">←</button><b>Персонаж</b><span class="pw">БМ <i id="invPow" style="font-style:normal">0</i></span></div>
       <div id="invWho" style="text-align:center;font-size:13px;opacity:.8;margin-top:-4px"></div>
-      <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg></button><button id="btnRune" class="hb" type="button" title="Руны" aria-label="Руны"><svg class="si" viewBox="0 0 24 24"><use href="#i-rune"/></svg></button><button id="btnTal" class="hb" type="button" title="Таланты" aria-label="Таланты"><svg class="si" viewBox="0 0 24 24"><use href="#i-star"/></svg></button><button id="btnBest" class="hb" type="button" title="Надеть лучшее" aria-label="Надеть лучшее"><svg class="si" viewBox="0 0 24 24"><use href="#i-best"/></svg></button></div>
+      <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg><span>Статы</span></button><button id="btnRune" class="hb" type="button" title="Руны" aria-label="Руны"><svg class="si" viewBox="0 0 24 24"><use href="#i-rune"/></svg><span>Руны</span></button><button id="btnTal" class="hb" type="button" title="Таланты" aria-label="Таланты"><svg class="si" viewBox="0 0 24 24"><use href="#i-star"/></svg><span>Таланты</span></button><button id="btnBest" class="hb" type="button" title="Надеть лучшее" aria-label="Надеть лучшее"><svg class="si" viewBox="0 0 24 24"><use href="#i-best"/></svg><span>Лучшее</span></button></div>
       <div class="ped" aria-hidden="true"></div>
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
             <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReclass" type="button">🎭 Сменить облик и класс</button><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
