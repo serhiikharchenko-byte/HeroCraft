@@ -3046,7 +3046,7 @@ $('btAgain').onclick = () => dgMode ? dgAgain() : replayId ? replayBattle(replay
 $('btSpeed').textContent = '×' + battleSpeed;
 $('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
 $('btnBattle').onclick = enterBattle;
-window.__battle = { setTheme: t => { corridorTheme = t; layoutBattle(); }, setCorridor: v => { corridor = v; layoutBattle(); }, playEvent, dg: () => [dgHero, dgFoes, dgPhase], fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
+window.__battle = { drawBody, setTheme: t => { corridorTheme = t; layoutBattle(); }, setCorridor: v => { corridor = v; layoutBattle(); }, playEvent, dg: () => [dgHero, dgFoes, dgPhase], fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
 function setMode(m) { document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }
