@@ -627,6 +627,11 @@
   #boot .ham::after { content:''; position:absolute; left:6%; right:2%; bottom:-12%; height:9%; border-radius:50%; background:radial-gradient(ellipse at center, #000a 0%, transparent 70%); pointer-events:none; }
   #boot:not(:has(.fig.has)) { gap:56px; justify-content:center; } #boot:not(:has(.fig.has)) .load { width:min(76vw,320px) !important; } #boot:not(:has(.fig.has)) .bt { font-size:clamp(54px,18vw,76px); }
   #boot.ready .ham .hl { animation:bootHit .5s ease-out; }
+  #btnReclass { flex:none; width:100%; height:42px; margin:8px 0 0; border-radius:12px; border:1px solid #f2b84b66; background:#f2b84b1a; color:#f6d98e; font:700 13px var(--fnt); }
+  #rcCancel { position:fixed; z-index:6000; left:8px; top:calc(env(safe-area-inset-top,0px) + 10px); width:44px; height:44px; padding:0; font-size:18px !important; border-radius:50%; border:2px solid #2a170c; background:#b8306e; color:#fff; font:800 13px var(--fnt); } #rcCancel[hidden] { display:none; }
+  body.reclass #tab-name .lbl, body.reclass #tab-name .nickrow, body.reclass #nickMsg { display:none; } body.reclass #btnRandName { display:none; }
+  .it.cl { opacity:.5; } .it.cl::after { content:'🔒'; position:absolute; left:4px; top:3px; font-size:11px; }
+  .clnote { margin:6px 0; padding:7px 9px; border-radius:9px; background:#b8306e26; border:1px solid #b8306e66; color:#ffc2da; font:600 12px/1.35 var(--fnt); }
   #boot .fig { position:relative; z-index:1; width:min(70vw,300px); height:min(52vh,520px); } #boot .fig:empty, #boot .fig:not(.has) { display:none; }
   #boot .embers { display:none; }
   @keyframes ember { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.85; } 100% { transform:translate(var(--dx),-82vh); opacity:0; } }
@@ -901,6 +906,7 @@
 <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8.5h10.5a2.5 2.5 0 1 0-2.5-2.5M3 12.5h15a2.5 2.5 0 1 1-2.5 2.5M3 16.5h7"/></symbol>
 </defs></svg>
 
+<button id="rcCancel" type="button" hidden aria-label="Cancel">✕</button>
 <div id="pick"><div class="earth"></div>
   <div class="plank"><b class="cart">Выбери героя</b></div>
   <div class="gsw" id="pickGender"></div>
@@ -950,7 +956,7 @@
       <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg></button><button id="btnRune" class="hb" type="button" title="Руны" aria-label="Руны"><svg class="si" viewBox="0 0 24 24"><use href="#i-rune"/></svg></button><button id="btnTal" class="hb" type="button" title="Таланты" aria-label="Таланты"><svg class="si" viewBox="0 0 24 24"><use href="#i-star"/></svg></button><button id="btnBest" class="hb" type="button" title="Надеть лучшее" aria-label="Надеть лучшее"><svg class="si" viewBox="0 0 24 24"><use href="#i-best"/></svg></button></div>
       <div class="ped" aria-hidden="true"></div>
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
-            <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
+            <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><button id="btnReclass" type="button">🎭 Сменить облик и класс</button><button id="btnReset" hidden>↺ Создать персонажа заново</button></div>
       <div id="invDetail" hidden><div class="card" id="invCard"></div></div>
       <div id="invToast"></div>
     </div>
@@ -1541,23 +1547,23 @@ function buildAppearanceUI() {
 }
 
 // ------------------------------------------------------------------ creator wizard: 1 hero (pick screen) · 2 look · 3 body · 4 name
-let cStep = 1, cSub = 'skin';
+let cStep = 1, cSub = 'skin', reclass = false;
 const WIZ = [tr('Герой'), tr('Облик'), tr('Тело'), tr('Имя')], WIZ_TITLE = { 2: tr('Внешность'), 3: tr('Телосложение'), 4: tr('Имя героя') };
 function wizGo(step, sub) {
   cStep = step; if (sub) cSub = sub;
   const have = t => t === 'skin' ? $('skinBox').style.display !== 'none' : $('tab-' + t).children.length > 0;
   if (!have(cSub)) cSub = ['skin', 'face', 'hair'].find(have) || 'skin';
   document.body.dataset.cstep = step;
-  $('wizTitle').textContent = WIZ_TITLE[step] || tr('Создание персонажа');
+  $('wizTitle').textContent = step === 4 && reclass ? tr('Новый облик') : WIZ_TITLE[step] || tr('Создание персонажа');
   $('wizDots').innerHTML = WIZ.map((n, i) => '<i class="' + (i + 1 < step ? 'dn' : i + 1 === step ? 'on' : '') + '"><b>' + (i + 1 < step ? '✓' : i + 1) + '</b><span>' + n + '</span></i>').join('');
   $('tabs').style.display = step === 2 ? '' : 'none';
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === cSub));
   for (const t of ['skin', 'face', 'hair']) $('tab-' + t).hidden = !(step === 2 && cSub === t);
   $('tab-class').hidden = true; $('tab-body').hidden = step !== 3; $('tab-name').hidden = step !== 4;
   $('btnNext').hidden = step === 4; $('btnDone').hidden = step !== 4; $('btnRandomHero').hidden = step === 4;
-  $('btnRepick').textContent = tr('← Назад');
+  $('btnRepick').textContent = tr('← Назад'); $('btnDone').textContent = reclass ? tr('Сохранить') : tr('В бой!');
   zoomGoal = (step === 2 && (cSub === 'face' || cSub === 'hair') && document.body.dataset.mode === 'create') ? 1 : 0;
-  if (step === 4) { renderSummary(); if (!$('nickIn').value) { $('nickIn').value = randName(); $('nickIn').dispatchEvent(new Event('input')); } }
+  if (step === 4) { renderSummary(); if (!reclass && !$('nickIn').value) { $('nickIn').value = randName(); $('nickIn').dispatchEvent(new Event('input')); } }
   const sc = $('secCreator'); sc.classList.remove('anim'); void sc.offsetWidth; sc.classList.add('anim');
   requestAnimationFrame(() => { if (document.body.dataset.mode === 'create') layout(); });
   try { if (rigView && rigView.emotes && rigView.emotes.Smile) rigView.emote('Smile', 900); } catch (e) { }
@@ -2098,6 +2104,10 @@ const gradeStyle = g => { const c = gcol(g); return '--g:' + c + ';--ga:' + rgba
 function itoast(m) { const t = $('invToast'); t.textContent = m; t.classList.add('on'); clearTimeout(invTimer); invTimer = setTimeout(() => t.classList.remove('on'), 1800); }
 const invOf = slot => srv.inventory.find(i => i.equipped === slot);
 // БМ of the piece currently worn in the slot(s) this item could go to; the item is an upgrade if its БМ is higher
+// class rules for weapons: which hand-slots of an item the current class may use, and which classes may wield it at all
+function usableSlots(it) { const cls = (srv.classes || {})[srv.player.cls] || {}; return it.slots.filter(sl => !it.weapon || (sl === 'mainhand' ? cls.mainhand : sl === 'offhand' ? cls.offhand : null) === it.weapon); }
+function classesFor(it) { return Object.entries(srv.classes || {}).filter(([, c]) => it.slots.some(sl => (sl === 'mainhand' ? c.mainhand : sl === 'offhand' ? c.offhand : null) === it.weapon)).map(([, c]) => c.name); }
+const classLocked = it => !!it.weapon && !usableSlots(it).length;
 function powerUp(it) {
   if (it.equipped || it.power == null) return 0;
   const cls = srv.classes[srv.player.cls] || {}, ok = it.slots.filter(sl => !it.weapon || (sl === 'mainhand' ? cls.mainhand : sl === 'offhand' ? cls.offhand : null) === it.weapon);
@@ -2252,7 +2262,7 @@ function renderInv() {
   for (const st of stacks) { const d = document.createElement('div'); d.className = 'it stack'; d.title = st.name; d.innerHTML = '<span class="ic">' + st.ic + '</span><span class="cnt">' + st.n + '</span>'; d.onclick = () => showStack(st); grid.appendChild(d); }
   if (!list.length && !stacks.length) grid.innerHTML = '<div class="inv-empty">' + (invSlot ? tr('Нет подходящих предметов') : tr('Пусто — побеждай боссов, чтобы получить предметы')) + '</div>';
   for (const [i, it] of list.entries()) {
-    const d = document.createElement('div'); d.className = 'it' + (it.equipped ? ' on' : '') + (['B', 'A', 'S'].includes(it.grade) ? ' hi' : ''); d.style.setProperty('--i', Math.min(i, 19)); gradeVars(d, it.grade);
+    const d = document.createElement('div'); d.className = 'it' + (it.equipped ? ' on' : '') + (classLocked(it) ? ' cl' : '') + (['B', 'A', 'S'].includes(it.grade) ? ' hi' : ''); d.style.setProperty('--i', Math.min(i, 19)); gradeVars(d, it.grade);
     const dots = it.colors ? '<span class="dots">' + [it.colors.c1, it.colors.c2, it.colors.c3].filter(Boolean).map(c => '<i style="background:' + c + '"></i>').join('') + '</span>' : '';
     d.title = it.name; d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '') + (it.paints ? '<span class="pn">🎨' + it.paints + '</span>' : '') + '<span class="pw' + (powerUp(it) ? ' up' : '') + '">' + it.power + '</span>';
     if ((it.serial || 0) > invSeen() && !it.equipped) d.insertAdjacentHTML('beforeend', '<span class="newb">NEW</span>');
@@ -2279,11 +2289,13 @@ function showItem(it, fromSlot) {
   }
   for (const [k, v] of Object.entries(it.beff || it.bonus || {})) rows.push('<div class="st bonus sb"><span>✦ ' + STAT_RU[k] + '</span><b>+' + v + '%</b>' + rollBar(k, (it.bonus || {})[k], (it.brng || {})[k], '%') + '</div>');
   rows.push(qChip(it));
+  if (classLocked(it)) rows.push('<div class="clnote">' + tr('Это оружие не подходит классу «') + ((srv.classes[srv.player.cls] || {}).name || '') + tr('». Подходит: ') + classesFor(it).join(', ') + '.</div>');
   { const up = powerUp(it); rows.push('<div class="st pwr"><span>' + tr('БМ предмета') + '</span><b>' + it.power + (up ? ' <span class="up">▲ +' + up + '</span>' : '') + '</b></div>'); }
   let btns = '';
   if (it.equipped) btns += ('<button class="primary" data-a="un">' + tr('Снять') + '</button>');
   else if (it.listingId) btns += ('<button disabled>' + tr('На рынке') + '</button>');
-  else for (const sl of it.slots) btns += '<button class="primary" data-a="eq" data-s="' + sl + ('">' + tr('Надеть ')) + (SLOT_RU[sl] || sl) + '</button>';
+  else if (classLocked(it)) btns += '<button disabled>' + tr('Не для вашего класса') + '</button>';
+  else for (const sl of usableSlots(it)) btns += '<button class="primary" data-a="eq" data-s="' + sl + ('">' + tr('Надеть ')) + (SLOT_RU[sl] || sl) + '</button>';
   const recol = it.colorable && !it.listingId ? ('<button data-a="rc">' + tr('🎨 Перекрасить') + '</button>') : '';
   card.innerHTML = '<h3 style="color:' + gcol(it.grade) + ';-webkit-text-stroke:.5px #0006">' + (FAM_IC[it.family] || '') + ' ' + it.name + ('</h3><div class="sub">' + tr('Грейд ')) + (srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade) + ' · №' + it.serial + (it.equipped ? tr(' · надето') : '') + (it.paints ? ' · 🎨 ' + it.paints + '/' + srv.paint.maxPaints + ' (+' + it.paintBonus + '%)' : '') + '</div>' + rows.join('') + '<div class="row">' + btns + recol + ('<button data-a="x">' + tr('Закрыть') + '</button></div>');
   invIconUrl(it, fromSlot || it.equipped, 128).then(u => { if (!u) return; const h = card.querySelector('h3'); if (!h) return; const im = new Image(); im.className = 'icbig'; im.src = u; h.prepend(im); });
@@ -2327,6 +2339,25 @@ function showRecolor(it) {
   };
 }
 $('invClose').onclick = closeInv;
+
+// ------------------------------------------------------------------ change of look and class (everything must be taken off first; items are kept)
+async function startReclass() {
+  { const d = await api('GET', '/api/dungeon'); if (d.ok && d.data && d.data.run) { alert(tr('Сначала завершите забег в подземелье')); return; } }
+  const worn = srv.inventory.filter(i => i.equipped);
+  if (worn.length) {
+    if (!confirm(tr('Чтобы сменить класс, нужно снять все предметы (надето: ') + worn.length + tr('). Снять их сейчас? Предметы останутся у вас.'))) return;
+    for (const w of worn) { const r = await api('POST', '/api/unequip', { slot: w.equipped }); if (!r.ok) { itoast(r.message || tr('Не удалось снять')); return; } srv = r.data; srv.__t = Date.now(); }
+    renderInv();
+  }
+  closeInv(); reclass = true; document.body.classList.add('reclass'); $('rcCancel').hidden = false;
+  await applyHero(srv.hero); pickSel = heroClass; setMode('create'); document.body.classList.remove('picked'); openPick();
+}
+async function endReclass() {
+  reclass = false; document.body.classList.remove('reclass', 'picking', 'picked'); $('rcCancel').hidden = true;
+  await applyHero(srv.hero); setMode('game'); renderHud();
+}
+$('btnReclass').onclick = startReclass;
+$('rcCancel').onclick = endReclass;
 $('btnReset').onclick = async () => {
   clearDraft();
   if (!confirm(tr('Удалить персонажа, предметы и весь прогресс и создать нового? Это нельзя отменить.'))) return;
@@ -3426,6 +3457,10 @@ function randomAppearance() {
 }
 $('btnRandomHero').onclick = () => { if (cStep === 3) randomPreset(); else randomAppearance(); };
 $('btnDone').onclick = async () => {
+  if (reclass) {
+    const r = await api('POST', '/api/hero/change', heroJson()); if (!r.ok) { alert(r.message || tr('Не удалось сменить облик')); return; }
+    srv = r.data; srv.__t = Date.now(); serverHero = srv.hero; await endReclass(); itoast(tr('Облик и класс изменены')); return;
+  }
   if (srv && !srv.player.heroCreated) {
     const e = nickLocal($('nickIn').value); if (e) { $('nickMsg').style.color = ''; $('nickMsg').textContent = e; $('nickIn').focus(); return; }
     const r = await api('POST', '/api/hero/create', heroJson());

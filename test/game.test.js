@@ -760,3 +760,20 @@ test('market: filter by minimum quality and sort best first', async () => {
   assert.equal(all.length, 2); assert.ok(all[0].item.q >= all[1].item.q); assert.equal(all[0].item.id, a.id);
   const top = (await T.call(2202, 'GET', '/api/market?grade=C&mine=0&minQ=90')).data.map(l => l.item.id); assert.ok(top.includes(a.id) && !top.includes(b.id));
 });
+
+test('class change: only with everything taken off, items stay, weapons follow the new class', async () => {
+  const me0 = await mkHero(9101, 'guardian');
+  const worn = me0.inventory.filter(i => i.equipped); assert.ok(worn.length >= 4);
+  const look = { ...HERO('berserker'), body: 'Female' };
+  const no = await T.call(9101, 'POST', '/api/hero/change', look); assert.equal(no.error, 'wear_off');
+  for (const w of worn) assert.equal((await T.call(9101, 'POST', '/api/unequip', { slot: w.equipped })).ok, true);
+  assert.equal((await T.call(9101, 'POST', '/api/hero/change', { ...look, cls: 'nope' })).error, 'bad_class');
+  const ok = await T.call(9101, 'POST', '/api/hero/change', look); assert.equal(ok.ok, true, JSON.stringify(ok));
+  assert.equal(ok.data.player.cls, 'berserker'); assert.equal(ok.data.hero.body, 'Female');
+  assert.equal(ok.data.inventory.length, me0.inventory.length);                                     // nothing deleted
+  const sword = worn.find(i => i.family === 'sword'), mainEq = await T.call(9101, 'POST', '/api/equip', { itemId: sword.id, slot: 'mainhand' });
+  assert.equal(mainEq.error, 'class_rule');                                                          // one-handed sword is not for a two-hander
+  const wh = await T.db.tx(tx => items.mint(tx, T.content, 9101, T.content.templates.warhammer_d, 'test:wh9101', Date.now()));
+  assert.equal((await T.call(9101, 'POST', '/api/equip', { itemId: wh.id, slot: 'mainhand' })).ok, true);
+  assert.equal((await T.call(9101, 'POST', '/api/hero/change', look)).error, 'wear_off');
+});
