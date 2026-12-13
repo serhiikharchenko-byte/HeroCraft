@@ -623,6 +623,9 @@
   #boot .ham .hd { filter:grayscale(1) brightness(.55) contrast(1.1); opacity:.7; }
   #boot .ham .hl { position:absolute; inset:0; clip-path:inset(0 100% 0 0); will-change:clip-path; filter:drop-shadow(0 0 5px #e9a02888); }
   #boot .load { gap:0 !important; } #boot .ham .pc2 { position:absolute; left:2%; width:72%; bottom:60%; z-index:2; }
+  #boot .ham::before { content:''; position:absolute; left:-8%; right:-8%; top:-30%; bottom:-34%; background:radial-gradient(ellipse at center, #060a1488 0%, #060a1444 50%, transparent 70%); z-index:-1; pointer-events:none; }
+  #boot .ham::after { content:''; position:absolute; left:6%; right:2%; bottom:-12%; height:9%; border-radius:50%; background:radial-gradient(ellipse at center, #000a 0%, transparent 70%); pointer-events:none; }
+  #boot:not(:has(.fig.has)) { gap:56px; justify-content:center; } #boot:not(:has(.fig.has)) .load { width:min(76vw,320px) !important; } #boot:not(:has(.fig.has)) .bt { font-size:clamp(54px,18vw,76px); }
   #boot.ready .ham .hl { animation:bootHit .5s ease-out; }
   #boot .fig { position:relative; z-index:1; width:min(70vw,300px); height:min(52vh,520px); } #boot .fig:empty, #boot .fig:not(.has) { display:none; }
   #boot .embers { display:none; }
