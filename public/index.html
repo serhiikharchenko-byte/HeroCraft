@@ -612,6 +612,11 @@
   #boot .mark { width:64px; height:72px; filter:drop-shadow(0 6px 10px #00000066); }
   #boot .bt { font:800 26px var(--fnt); letter-spacing:.22em; padding-left:.22em; text-transform:uppercase; text-align:center; color:#f4e6c0; text-shadow:0 2px 0 #00000066; }
   #boot .bs { display:none; }
+  #boot .bar { position:relative; overflow:visible; } #boot .bar i { transform-origin:left center; }
+  #boot .bar .tip { position:absolute; left:-4.5px; top:50%; width:9px; height:38px; margin-top:-19px; z-index:2; transform:rotate(90deg) translateY(0); will-change:transform; filter:drop-shadow(0 0 3px #ffd36a99); }
+  #boot .fig > .slash { position:absolute; inset:auto; left:-20%; top:46%; width:140%; height:3px; background:linear-gradient(90deg,transparent,#fff 45%,#ffe9a8 55%,transparent); transform:rotate(-32deg) scaleX(0); opacity:0; pointer-events:none; z-index:3; }
+  #boot.ready .slash { animation:bootSlash .42s cubic-bezier(.2,.7,.2,1) forwards; } @keyframes bootSlash { 0% { opacity:1; transform:rotate(-32deg) scaleX(0); } 60% { opacity:1; transform:rotate(-32deg) scaleX(1); } 100% { opacity:0; transform:rotate(-32deg) scaleX(1); } }
+  #boot.ready .fig.has > img.col { animation:bootHit .5s ease-out; } @keyframes bootHit { 0% { filter:brightness(2.2); } 100% { filter:none; } }
   #boot .fig { position:relative; z-index:1; width:min(70vw,300px); height:min(52vh,520px); } #boot .fig:empty, #boot .fig:not(.has) { display:none; }
   #boot .embers { display:none; }
   @keyframes ember { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.85; } 100% { transform:translate(var(--dx),-82vh); opacity:0; } }
@@ -847,8 +852,8 @@
 <div id="boot"><div class="embers" id="bootEmb"></div>
   <div class="logo"><svg class="mark" viewBox="0 0 64 72" aria-hidden="true"><defs><radialGradient id="spk"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#ffe08a" stop-opacity=".8"/><stop offset="1" stop-color="#f2b84b" stop-opacity="0"/></radialGradient><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#d9891a"/></linearGradient></defs><image href="assets/ui/shield.png" x="5.2" y="0" width="53.6" height="72" preserveAspectRatio="xMidYMid meet"/><g class="sw swa"><image href="assets/ui/sword.png" x="25.5" y="7" width="13" height="56" preserveAspectRatio="none"/></g><g class="sw swb"><image href="assets/ui/sword.png" x="25.5" y="7" width="13" height="56" preserveAspectRatio="none"/></g><circle class="spark" cx="32" cy="33" r="9" fill="url(#spk)"/></svg>
     <div class="bt">HeroCraft</div><div class="bs"><i></i><span id="bootSub">Загрузка</span><i></i></div></div>
-  <div class="fig" id="bootFig"></div>
-  <div class="load"><div class="bar"><i></i></div><div class="pc2"><span class="bm" id="bootMsg"></span><b id="bootPct">0%</b></div></div></div>
+  <div class="fig" id="bootFig"><i class="slash"></i></div>
+  <div class="load"><div class="bar"><i></i><img class="tip" src="assets/ui/sword.png" alt=""></div><div class="pc2"><span class="bm" id="bootMsg"></span><b id="bootPct">0%</b></div></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-best" viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></symbol>
 <symbol id="i-league" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5v-6z" style="fill:currentColor;fill-opacity:.22"/><path d="M12 7.5l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" style="fill:currentColor;stroke:none"/></symbol>
@@ -1084,7 +1089,8 @@ const Boot = (() => {
   let own = null; try { own = localStorage.getItem('hc_boot_hero2'); } catch (e) { }
   const bar = el.querySelector('.bar i'); let col = null;
   if (own) { const f = $('bootFig'); f.classList.add('has'); const bw = document.createElement('img'); bw.className = 'bw'; bw.src = own; bw.alt = ''; col = document.createElement('img'); col.className = 'col'; col.id = 'bootF'; col.src = own; col.alt = ''; f.appendChild(bw); f.appendChild(col); }          // only a returning player sees a hero (their own); a newcomer sees just the logo
-  const parts = [[bar, v => ({ transform: 'scaleX(' + v + ')' })], col && [col, v => ({ opacity: v })]].filter(Boolean);
+  const tip = el.querySelector('.bar .tip'), BW = () => bar.parentNode.offsetWidth || 200;
+  const parts = [[bar, v => ({ transform: 'scaleX(' + v + ')' })], [tip, v => ({ transform: 'translateX(' + (v * BW() - 16) + 'px) rotate(90deg)' })], col && [col, v => ({ opacity: v })]].filter(Boolean);
   function go(to, ms) {                                           // one smooth move of every visual from where it is now to `to` (transforms on the compositor)
     const from = vNow(); v0 = from; vTo = Math.max(from, to); t0 = performance.now(); dur = ms;
     for (const [e, tf] of parts) {
