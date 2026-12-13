@@ -279,7 +279,7 @@ test('Talents: level gives points and no stats; branches gate, exclusive keyston
   assert.equal((await T.call(1095, 'POST', '/api/talent/learn', { node: 'w_exec' })).error, 'locked');         // tier 3 needs 9 points in the branch (it has 6)
   assert.ok(eye.data.stats.attack >= base.stats.attack + 15 && eye.data.stats.crit > base.stats.crit);
   const w = (await T.call(1095, 'GET', '/api/me')).data; assert.equal(w.talents.spent, 6);
-  const rs = await T.call(1095, 'POST', '/api/talent/reset', {}); assert.equal(rs.ok, true); assert.equal(rs.data.me.talents.spent, 0); assert.equal(rs.data.me.stats.attack, base.stats.attack);
+  const rs = await T.call(1095, 'POST', '/api/talent/reset', {}); assert.equal(rs.ok, true); assert.equal(rs.data.me.talents.spent, 0); assert.equal(rs.data.me.stats.attack, base.stats.attack); assert.equal(rs.data.cost, 0); assert.ok(rs.data.me.talents.resetCost > 0, 'second respec costs coins');
   assert.equal((await T.call(1095, 'POST', '/api/talent/reset', {})).error, 'nothing');
   await T.db.q('UPDATE players SET level=60 WHERE id=1095');
   const tal = require('../src/talents'), learnN = async (n, k) => { for (let i = 0; i < k; i++) await T.db.tx(tx => tal.learn(tx, T.content, 1095, n)); };        // direct calls: the HTTP rate limiter is not what is tested here

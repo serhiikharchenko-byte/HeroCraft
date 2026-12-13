@@ -143,7 +143,7 @@
     ' рун: ': ' runes: ',
     'Сильный бонус и штраф у каждой руны. Руны одной школы в ячейках дают бонус сета. Руны выдают за достижения.': 'Every rune has a strong bonus and a drawback. Runes of one school in the slots give a set bonus. Runes are given for achievements.',
     'Рун пока нет — их дают за достижения (меню → Достижения)': 'No runes yet — they are given for achievements (menu → Achievements)',
-    'Таланты': 'Talents', 'Сбросить таланты': 'Reset talents',
+    'Таланты': 'Talents', 'Сбросить таланты': 'Reset talents', 'бесплатно': 'free',
     'Очки талантов': 'Talent points',
     'Уровень героя даёт очки, а не характеристики. Всего ': 'Hero level gives points, not stats. Total ',
     ', потрачено ': ', spent ',
