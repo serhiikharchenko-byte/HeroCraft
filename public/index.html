@@ -3511,7 +3511,7 @@ async function buildBeasts() {
 }
 function placeBeast(b) {
   if (!grid || !b.root || b.root.destroyed) return; const cp = cellPos(b.def.cell[0], b.def.cell[1]), dep = depthK(b.def.cell[1] / 2), heroU = grid.heroU, gh = heroU * dep * FIELD.size;
-  const s = gh * (b.hero.beastK || b.B.k) * b.size / b.B.bodyH; b.root.scale.set(-s, s); b.root.position.set(cp.x + b.off, cp.y); b.root.zIndex = cp.y + 0.2;
+  const s = gh * (b.hero.beastK || b.B.k) * b.size * 0.7 / b.B.bodyH; b.root.scale.set(-s, s); b.root.position.set(cp.x + b.off, cp.y); b.root.zIndex = cp.y + 0.2;
   b.shadow.position.set(cp.x, cp.y); fieldShadow(b.shadow, grid.cw, grid.ry);
 }
 async function beastAttack(b, hb) {                      // the monster runs along its row towards the hero, bites, and trots back
