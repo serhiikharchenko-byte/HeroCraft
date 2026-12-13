@@ -1628,18 +1628,18 @@ $('pfClose').onclick = () => document.body.classList.remove('profile');
 
 // ------------------------------------------------------------------ services: shop / market / blacksmith (one overlay, three screens)
 const SVC = { kind: null, tab: null, sel: null, many: new Set(), shop: null, grade: '' };
-const CUR_IC = { coins: '🪙', gems: '💎', tokens: '🏅' };
+const CUR_IC = { coins: '🪙', gems: '💎', tokens: '🏅', scrolls: '📜' };
 const SVC_DEF = {
   shop: { title: () => tr('Магазин'), tabs: () => [['packs', tr('Паки')], ['arena', tr('Арена')], ['clan', tr('Клан')], ['regular', tr('Магазин')]] },
   market: { title: () => tr('Рынок'), tabs: () => [['buy', tr('Купить')], ['mine', tr('Мои лоты')], ['sell', tr('Продать')]] },
-  forge: { title: () => tr('Кузнец'), tabs: () => [['up', tr('Улучшение')], ['merge', tr('Слияние')], ['salv', tr('Разбор')], ['reroll', tr('Перековка')]] },
+  forge: { title: () => tr('Кузнец'), tabs: () => [['up', tr('Заточка')], ['reforge', tr('Перековка')], ['salv', tr('Разбор')], ['craft', tr('Крафт')]] },
 };
 const svcToast = m => { const t = $('svcToast'); t.textContent = m; t.classList.add('on'); clearTimeout(svcToast.t); svcToast.t = setTimeout(() => t.classList.remove('on'), 2200); };
 function openSvc(kind) {
   if (battleOn || document.body.classList.contains('battle') || !srv || !srv.player.heroCreated) return;
   closeScreens(); document.body.classList.add('svc'); Object.assign(SVC, { kind, tab: SVC_DEF[kind].tabs()[0][0], sel: null, many: new Set(), shop: null, grade: '' }); $('svcModal').hidden = true; renderSvc();
 }
-function svcCur() { const b = srv.balances; $('svcCur').innerHTML = ['coins', 'gems', 'tokens'].map(c => '<i title="' + c + '">' + CUR_IC[c] + ' ' + (b[c] || 0) + '</i>').join(''); }
+function svcCur() { const b = srv.balances; $('svcCur').innerHTML = (SVC.kind === 'forge' ? ['coins', 'scrolls', 'gems'] : ['coins', 'gems', 'tokens']).map(c => '<i title="' + c + '">' + CUR_IC[c] + ' ' + (b[c] || 0) + '</i>').join(''); }
 function svcSet(me) { if (me) { srv = me; srv.__t = Date.now(); } renderHud(); svcCur(); }
 function renderSvc() {
   const D = SVC_DEF[SVC.kind]; $('svcTitle').textContent = D.title(); svcCur(); $('svcFoot').className = ''; $('svcFoot').innerHTML = '';
@@ -1679,7 +1679,7 @@ async function svcShop() {
       bt.disabled = true; const r = await api('POST', '/api/shop/buy', { offer: o.id }); if (!r.ok) { svcToast(r.message || tr('Не удалось')); SVC.shop = null; renderSvc(); return; }
       svcSet(r.data.me); SVC.shop = null; const g = r.data.gained; let h = '';
       if (g.items.length) h += itemsOf(g.items.map(i => ({ ...i, family: (srv.inventory.find(x => x.id === i.id) || {}).family, name: i.name, plus: 0 })));
-      for (const [k, v] of Object.entries(g.give)) h += '<p>' + ({ potion: '🧪 ' + tr('Зелье здоровья'), rage: '🔥 ' + tr('Ярость'), ward: '🛡 ' + tr('Защита'), paint: '🎨 ' + tr('Краска'), paintparts: '💧 ' + tr('Части краски') }[k] || k) + ' ×' + v + '</p>';
+      for (const [k, v] of Object.entries(g.give)) h += '<p>' + ({ potion: '🧪 ' + tr('Зелье здоровья'), rage: '🔥 ' + tr('Ярость'), ward: '🛡 ' + tr('Защита'), paint: '🎨 ' + tr('Краска'), paintparts: '💧 ' + tr('Части краски'), scrolls: '📜 ' + tr('Свиток заточки') }[k] || k) + ' ×' + v + '</p>';
       if (g.energy) h += '<p>⚡ ' + tr('Энергия') + ' +' + g.energy + '</p>';
       svcModal(tr('Покупка!'), h); renderSvc();
     };
@@ -1703,25 +1703,25 @@ function svcForge() {
     const it = list.find(x => x.id === SVC.sel); if (it) foot(it);
   };
   if (SVC.tab === 'up') {
-    note(tr('Каждый плюс даёт +') + F.enhance.pctPerPlus + tr('% ко всем характеристикам предмета. Неудача стоит только монет.'));
+    note(tr('Заточка: монеты и свиток заточки. Предмет не ломается, при неудаче тратятся только монеты и свиток. Каждый плюс даёт +') + F.enhance.pctPerPlus + tr('% ко всем характеристикам. Чем выше плюс, тем ниже шанс: максимум почти не выпадает.'));
     sel1(sorted(freeItems({ equipped: true })), it => {
-      const max = it.plus >= F.enhance.maxPlus, cost = upCost(it), ch = Math.round((F.enhance.chance[it.plus] ?? .1) * 100), can = !max && (srv.balances.coins || 0) >= cost;
-      const f = svcFoot('<h4>' + esc(it.name) + ' · +' + it.plus + (max ? '' : ' → +' + (it.plus + 1)) + '</h4><div class="row2"><span>' + esc(statTxt(it)) + '</span></div>' + (max ? '<div class="row2"><b>' + tr('Максимум') + '</b></div>' : '<div class="row2"><span>' + tr('Шанс успеха') + '</span><b>' + ch + '%</b></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + cost + '</b></div>') + '<button class="go"' + (can ? '' : ' disabled') + '>' + tr('Улучшить') + '</button>');
-      f.querySelector('.go').onclick = () => run('/api/forge/upgrade', { itemId: it.id }, d => svcToast(d.success ? tr('Успех! +') + d.item.plus : tr('Не вышло — попробуй ещё'))).then(() => renderSvc());
+      const max = it.plus >= F.enhance.maxPlus, cost = upCost(it), sc = F.enhance.scrolls[it.plus] ?? 1, ch = Math.round((F.enhance.chance[it.plus] ?? .01) * 1000) / 10, can = !max && (srv.balances.coins || 0) >= cost && (srv.balances.scrolls || 0) >= sc;
+      const f = svcFoot('<h4>' + esc(it.name) + ' · +' + it.plus + (max ? '' : ' → +' + (it.plus + 1)) + '</h4><div class="row2"><span>' + esc(statTxt(it)) + '</span></div>' + (max ? '<div class="row2"><b>' + tr('Максимум') + '</b></div>' : '<div class="row2"><span>' + tr('Шанс успеха') + '</span><b>' + ch + '%</b></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + cost + ' · 📜 ' + sc + '</b></div>') + '<button class="go"' + (can ? '' : ' disabled') + '>' + tr('Заточить') + '</button>');
+      f.querySelector('.go').onclick = () => run('/api/forge/upgrade', { itemId: it.id }, d => svcToast(d.success ? tr('Успех! +') + d.item.plus : tr('Не вышло — предмет цел, попробуй ещё'))).then(() => renderSvc());
     });
-  } else if (SVC.tab === 'merge') {
-    note(tr('Три одинаковых предмета (тот же тип и грейд) сливаются в один предмет следующего грейда.'));
-    const groups = {}; for (const it of freeItems()) (groups[it.template] = groups[it.template] || []).push(it);
-    const list = Object.values(groups).filter(g => g.length >= F.merge.count || true).sort((a, b) => b.length - a.length || GRADE_ORDER.indexOf(a[0].grade) - GRADE_ORDER.indexOf(b[0].grade));
+  } else if (SVC.tab === 'reforge') {
+    note(tr('Перековка: два предмета одного типа и грейда сгорают, а взамен выходит один предмет того же типа и грейда с новыми случайными характеристиками.'));
+    const gk = it => it.family + '|' + it.grade, groups = {}; for (const it of freeItems()) (groups[gk(it)] = groups[gk(it)] || []).push(it);
+    const list = Object.values(groups).sort((a, b) => b.length - a.length || GRADE_ORDER.indexOf(a[0].grade) - GRADE_ORDER.indexOf(b[0].grade));
     if (!list.length) return empty(tr('Подходящих предметов нет'));
-    for (const g of list) { const it = g[0], ok = g.length >= F.merge.count && srv.order.indexOf(it.grade) < srv.order.length - 1; grid.appendChild(svcTile(it, { cnt: '×' + g.length, dim: !ok, sel: SVC.sel === it.template, click: () => { SVC.sel = it.template; renderSvc(); } })); } body.appendChild(grid);
+    for (const g of list) { const it = g[0]; grid.appendChild(svcTile(it, { cnt: '×' + g.length, dim: g.length < 2, sel: SVC.sel === gk(it), click: () => { SVC.sel = gk(it); renderSvc(); } })); } body.appendChild(grid);
     const g = groups[SVC.sel]; if (g) {
-      const it = g[0], nxt = srv.order[srv.order.indexOf(it.grade) + 1], cost = F.merge.cost[it.grade], can = g.length >= F.merge.count && nxt && (srv.balances.coins || 0) >= cost;
-      const f = svcFoot('<h4>' + F.merge.count + '× ' + esc(svcPlainName(it)) + ' → ' + (nxt ? esc(it.family ? svcPlainName(it) : '') + ' [' + nxt + ']' : '—') + '</h4><div class="row2"><span>' + tr('Есть') + '</span><b>' + g.length + ' / ' + F.merge.count + '</b></div>' + (nxt ? '<div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + cost + '</b></div>' : '<div class="row2"><b>' + tr('Максимальный грейд') + '</b></div>') + '<button class="go"' + (can ? '' : ' disabled') + '>' + tr('Слить') + '</button>');
-      f.querySelector('.go').onclick = () => { const ids = g.slice().sort((a, b) => a.plus - b.plus || a.serial - b.serial).slice(0, F.merge.count).map(x => x.id); run('/api/forge/merge', { itemIds: ids }, d => svcModal(tr('Новый предмет'), itemsOf([d.item]) + '<p>' + esc(statTxt(d.item)) + '</p>')).then(() => { SVC.sel = null; renderSvc(); }); };
+      const it = g[0], cost = F.reforge.cost[it.grade], can = g.length >= 2 && cost && (srv.balances.coins || 0) >= cost;
+      const f = svcFoot('<h4>2× ' + esc(svcPlainName(it)) + ' [' + it.grade + '] → 1</h4><div class="row2"><span>' + tr('Есть') + '</span><b>' + g.length + ' / 2</b></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + (cost || '—') + '</b></div><button class="go"' + (can ? '' : ' disabled') + '>' + tr('Перековать') + '</button>');
+      f.querySelector('.go').onclick = () => { const ids = g.slice().sort((a, b) => a.plus - b.plus || a.serial - b.serial).slice(0, 2).map(x => x.id); run('/api/forge/reforge', { itemIds: ids }, d => svcModal(tr('Новый предмет'), itemsOf([d.item]) + '<p>' + esc(statTxt(d.item)) + '</p>')).then(() => { SVC.sel = null; renderSvc(); }); };
     }
   } else if (SVC.tab === 'salv') {
-    note(tr('Разбор превращает ненужные предметы в монеты и части краски. Надетые и выставленные на рынок не показываются.'));
+    note(tr('Разбор превращает ненужные предметы в монеты, части краски и куски для крафта. Надетые и выставленные на рынок не показываются.'));
     const list = sorted(freeItems()); if (!list.length) return empty(tr('Подходящих предметов нет'));
     const chips = document.createElement('div'); chips.className = 'chips';
     for (const g of srv.order.slice(0, -1).filter(g => list.some(i => i.grade === g))) { const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Все ') + (g === 'NG' ? tr('обычные') : g); b.onclick = () => { for (const i of list) if (i.grade === g) SVC.many.add(i.id); renderSvc(); }; chips.appendChild(b); }
@@ -1729,17 +1729,21 @@ function svcForge() {
     body.appendChild(chips);
     for (const it of list) grid.appendChild(svcTile(it, { sel: SVC.many.has(it.id), mark: SVC.many.has(it.id) ? '✓' : '', click: () => { if (SVC.many.has(it.id)) SVC.many.delete(it.id); else if (SVC.many.size < F.salvage.max) SVC.many.add(it.id); renderSvc(); } })); body.appendChild(grid);
     if (SVC.many.size) {
-      const chosen = list.filter(i => SVC.many.has(i.id)); let coins = 0, parts = 0; for (const i of chosen) { coins += Math.floor(srv.grades[i.grade].value * F.salvage.coinsPct / 100 * (1 + i.plus * F.salvage.plusPct / 100)); parts += F.salvage.parts[i.grade] || 0; }
+      const chosen = list.filter(i => SVC.many.has(i.id)); let coins = 0, parts = 0; const pcs = {}; for (const i of chosen) { coins += Math.floor(srv.grades[i.grade].value * F.salvage.coinsPct / 100 * (1 + i.plus * F.salvage.plusPct / 100)); parts += F.salvage.parts[i.grade] || 0; if (F.salvage.pieces[i.grade]) pcs[i.grade] = (pcs[i.grade] || 0) + F.salvage.pieces[i.grade]; } const pcTxt = o => Object.entries(o || {}).map(([g, n]) => ' · 🧩 ' + g + ' ×' + n).join('');
       const f = svcFoot('<h4>' + tr('Разобрать: ') + chosen.length + '</h4><div class="row2"><span>' + tr('Получишь') + '</span><b>🪙 ' + coins + (parts ? ' · 💧 ' + parts : '') + '</b></div><button class="go">' + tr('Разобрать') + '</button>');
-      f.querySelector('.go').onclick = () => run('/api/forge/salvage', { itemIds: chosen.map(i => i.id) }, d => svcToast('🪙 +' + d.coins + (d.parts ? ' · 💧 +' + d.parts : ''))).then(() => { SVC.many = new Set(); renderSvc(); });
+      f.querySelector('.go').onclick = () => run('/api/forge/salvage', { itemIds: chosen.map(i => i.id) }, d => svcToast('🪙 +' + d.coins + (d.parts ? ' · 💧 +' + d.parts : '') + pcTxt(d.pieces))).then(() => { SVC.many = new Set(); renderSvc(); });
     }
   } else {
-    note(tr('Перековка заново выбирает случайные бонусы предмета (крит, уклонение, вампиризм…). Работает для грейда D и выше.'));
-    sel1(sorted(freeItems({ equipped: true }).filter(i => srv.grades[i.grade].bonus && srv.grades[i.grade].bonus.count > 0)), it => {
-      const cost = F.reroll.cost[it.grade], can = (srv.balances.coins || 0) >= cost, bon = o => Object.entries(o || {}).map(([k, v]) => STAT_RU[k] + ' +' + v + '%').join(', ') || '—';
-      const f = svcFoot('<h4>' + esc(it.name) + '</h4><div class="row2"><span>' + tr('Сейчас') + '</span><b>' + esc(bon(it.bonus)) + '</b></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + cost + '</b></div><button class="go"' + (can ? '' : ' disabled') + '>' + tr('Перековать') + '</button>');
-      f.querySelector('.go').onclick = () => run('/api/forge/reroll', { itemId: it.id }, d => svcToast(tr('Новые бонусы: ') + bon(d.item.bonus))).then(() => renderSvc());
-    });
+    note(tr('Куски падают в АФК. Когда накопится ') + F.craft.need + tr(' кусков одного грейда, их можно обменять на сундук этого грейда. В сундуке может оказаться предмет ниже грейдом.'));
+    const gl = Object.keys(F.craft.chests).filter(g => srv.order.includes(g) && F.afk.pieces[g]), nm = g => g === 'NG' ? tr('Без грейда') : g;
+    if (!gl.length) return empty(tr('Пока нет доступных сундуков'));
+    for (const g of gl) {
+      const have = srv.balances['piece_' + g] || 0, need = F.craft.need, odds = Object.entries(F.craft.chests[g]).map(([k, w]) => w + '% ' + nm(k)).join(' · '), can = have >= need;
+      const c = document.createElement('div'); c.className = 'lrow'; c.innerHTML = '<div class="lm"><b>' + tr('Сундук ') + g + '</b><small>🧩 ' + have + ' / ' + need + '</small><small>' + esc(odds) + '</small></div>';
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Открыть'); b.disabled = !can;
+      b.onclick = () => { b.disabled = true; run('/api/forge/craft', { grade: g }, d => svcModal(tr('Сундук ') + d.chest, itemsOf([d.item]) + '<p>' + esc(statTxt(d.item)) + '</p>')).then(() => renderSvc()); };
+      c.appendChild(b); body.appendChild(c);
+    }
   }
 }
 
@@ -1827,9 +1831,10 @@ async function collectNow(away) {
   const have = srv.balances.paintparts || 0, per = (srv.paint && srv.paint.perPaint) || 100;          // the take is shown as a card, so a drop of paint parts can't be missed
   const w = document.createElement('div'); w.className = 'afkw';
   w.innerHTML = '<div class="card"><h3>' + (away ? tr('С возвращением!') : tr('Добыча собрана')) + '</h3>' + (away ? '<div class="sub">' + tr('Пока вас не было ') + fmtAway(away) + '</div>' : '') + '<div class="lootl">' + lootRow('coin', tr('Монеты'), '+' + D.amount) + (D.exp ? lootRow('star', tr('Опыт'), '+' + D.exp) : '')
+    + (D.scrolls ? lootRow('scroll', tr('Свиток заточки'), '+' + D.scrolls) : '') + Object.entries(D.pieces || {}).map(([g, n]) => lootRow('anvil', tr('Куски ') + g, '+' + n)).join('')
     + (D.parts ? '<div class="lt" style="border-color:#7dd3fc88;background:#7dd3fc1c"><i>' + ico('drop') + '</i><span>' + tr('Выпала краска!') + '</span><b>+' + D.parts + '</b></div>' : '') + '</div>'
     + '<div class="sub" style="margin:8px 0 0">' + (D.parts ? tr('Частей краски: ') + have + ' / ' + per : tr('Краска в этот раз не выпала')) + '</div><div class="row"><button class="primary" id="afkOk">OK</button></div></div>';
-  document.body.appendChild(w); if (D.parts) Sfx.win && Sfx.win(); $('afkOk').onclick = () => w.remove();
+  document.body.appendChild(w); if (D.parts || D.scrolls || Object.keys(D.pieces || {}).length) Sfx.win && Sfx.win(); $('afkOk').onclick = () => w.remove();
 }
 $('dummy').querySelector('svg').onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); };
 $('bottomNav').onclick = e => {

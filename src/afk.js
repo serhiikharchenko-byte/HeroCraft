@@ -16,4 +16,10 @@ function accrued(content, p, bosses, now) {
 }
 // rare paint parts: the expected amount of the elapsed time, the fraction is rolled
 const rollParts = (a) => { const x = a.sec * a.partsPerSec, n = Math.floor(x); return n + (Math.random() < x - n ? 1 : 0); };
-module.exports = { beaten, rate, accrued, rollParts };
+const roll = x => { const n = Math.floor(x); return n + (Math.random() < x - n ? 1 : 0); };
+function rollDrops(content, a, bosses) {                       // crafting pieces (only of the grades that are in the game) and enchant scrolls, rolled like paint parts
+  const F = content.forge.afk, out = { scrolls: roll(a.sec * (F.scrollsPerSec + F.scrollsPerBoss * bosses)), pieces: {} };
+  for (const g of content.order) { const n = F.pieces[g] ? roll(a.sec * F.pieces[g]) : 0; if (n > 0) out.pieces[g] = n; }
+  return out;
+}
+module.exports = { beaten, rate, accrued, rollParts, rollDrops };

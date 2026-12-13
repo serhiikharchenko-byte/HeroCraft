@@ -22,6 +22,7 @@
       { "id": "rg_ward", "name": "Защита", "icon": "🛡", "price": { "coins": 400 }, "give": { "ward": 1 } },
       { "id": "rg_energy", "name": "Энергия +30", "icon": "⚡", "price": { "coins": 300 }, "energy": 30, "limit": { "per": "day", "n": 5 } },
       { "id": "rg_parts", "name": "Части краски ×20", "icon": "💧", "price": { "coins": 500 }, "give": { "paintparts": 20 }, "limit": { "per": "day", "n": 3 } },
+      { "id": "rg_scroll", "name": "Свиток заточки ×3", "icon": "📜", "price": { "coins": 900 }, "give": { "scrolls": 3 }, "limit": { "per": "day", "n": 5 } },
       { "id": "rg_paint", "name": "Краска", "icon": "🎨", "price": { "coins": 2500 }, "give": { "paint": 1 }, "limit": { "per": "week", "n": 2 } }
     ] }
   ]

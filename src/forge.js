@@ -1,4 +1,4 @@
-// Blacksmith: enhance (+1..+N), merge 3 identical items into the next grade, salvage, reroll bonus stats.
+// Blacksmith: enhance (coins + scroll, never breaks), reforge (2 identical-type items -> 1 new of the same type and grade), salvage (coins, paint, pieces), craft (pieces -> chest).
 // Items consumed by merge / salvage are "burned": owner_id = 0 (the system account) - the row stays for history, nobody can use it.
 const crypto = require('crypto');
 const { GameError } = require('./errors');
@@ -29,24 +29,24 @@ async function upgrade(tx, content, pid, itemId, now) {
   const F = content.forge; await players.lock(tx, pid);
   const it = await lockItem(tx, pid, itemId);
   if (it.plus >= F.enhance.maxPlus) throw new GameError('max_plus', 'Достигнут максимум улучшения', 409);
-  const cost = costOf(F, it.grade, it.plus), chance = F.enhance.chance[it.plus] ?? 0.1;
+  const cost = costOf(F, it.grade, it.plus), chance = F.enhance.chance[it.plus] ?? 0.01, scrolls = F.enhance.scrolls[it.plus] ?? 1;
   await economy.debit(tx, pid, 'coins', cost, 'forge_up', 'item', itemId + ':' + (it.forge_n + 1), now);
+  await economy.debit(tx, pid, 'scrolls', scrolls, 'forge_up_scroll', 'item', itemId + ':' + (it.forge_n + 1), now);
   const ok = Math.random() < chance;
   await tx.q('UPDATE items SET forge_n=forge_n+1, plus=plus+$2 WHERE id=$1', [itemId, ok ? 1 : 0]);
   if (await isEquipped(tx, itemId)) await require('./combat').refreshPower(tx, content, pid);
-  return { success: ok, cost, chance, item: await items.one(tx, content, itemId) };
+  return { success: ok, cost, scrolls, chance, item: await items.one(tx, content, itemId) };
 }
-async function merge(tx, content, pid, ids, now) {
+async function reforge(tx, content, pid, ids, now) {
   const F = content.forge; await players.lock(tx, pid);
-  if (!Array.isArray(ids) || ids.length !== F.merge.count) throw new GameError('bad_items', `Нужно ровно ${F.merge.count} предмета`);
-  const rows = await lockMany(tx, pid, ids, { unequipped: true });
-  if (new Set(rows.map(r => r.template_id)).size !== 1) throw new GameError('not_same', 'Нужны одинаковые предметы (один тип и грейд)', 409);
-  const grade = rows[0].grade, nxt = content.order[content.order.indexOf(grade) + 1];
-  if (!nxt) throw new GameError('max_grade', 'Это максимальный грейд', 409);
-  const cost = F.merge.cost[grade]; await economy.debit(tx, pid, 'coins', cost, 'forge_merge', 'items', h(ids), now);
+  if (!Array.isArray(ids) || ids.length !== 2) throw new GameError('bad_items', 'Нужно ровно 2 предмета');
+  const rows = await lockMany(tx, pid, ids, { unequipped: true }), fam = r => content.templates[r.template_id].family;
+  if (fam(rows[0]) !== fam(rows[1]) || rows[0].grade !== rows[1].grade) throw new GameError('not_same', 'Нужны два предмета одного типа и грейда', 409);
+  const grade = rows[0].grade, cost = F.reforge.cost[grade]; if (!cost) throw new GameError('bad_items', 'Этот грейд нельзя перековать', 409);
+  await economy.debit(tx, pid, 'coins', cost, 'forge_reforge', 'items', h(ids), now);
   await tx.q('UPDATE items SET owner_id=0 WHERE id = ANY($1)', [ids]);
-  const tpl = items.pickTemplate(content, nxt, { family: content.templates[rows[0].template_id].family });
-  const it = await items.mint(tx, content, pid, tpl, 'merge:' + h(ids), now);
+  const tpl = items.pickTemplate(content, grade, { family: fam(rows[0]) });
+  const it = await items.mint(tx, content, pid, tpl, 'reforge:' + h(ids), now);
   await require('./achievements').emit(tx, content, pid, 'item_gain', 1, now);
   return { cost, item: await items.one(tx, content, it.id) };
 }
@@ -54,23 +54,25 @@ async function salvage(tx, content, pid, ids, now) {
   const F = content.forge.salvage; await players.lock(tx, pid);
   if (!Array.isArray(ids) || !ids.length || ids.length > F.max) throw new GameError('bad_items', 'Выберите от 1 до ' + F.max + ' предметов');
   const rows = await lockMany(tx, pid, ids, { unequipped: true });
-  let coins = 0, parts = 0;
-  for (const r of rows) { coins += Math.floor(content.grades[r.grade].value * F.coinsPct / 100 * (1 + r.plus * F.plusPct / 100)); parts += F.parts[r.grade] || 0; }
+  let coins = 0, parts = 0; const pieces = {};
+  for (const r of rows) { coins += Math.floor(content.grades[r.grade].value * F.coinsPct / 100 * (1 + r.plus * F.plusPct / 100)); parts += F.parts[r.grade] || 0; if (F.pieces[r.grade]) pieces[r.grade] = (pieces[r.grade] || 0) + F.pieces[r.grade]; }
   await tx.q('UPDATE items SET owner_id=0 WHERE id = ANY($1)', [ids]);
   const key = h(ids);
   if (coins > 0) await economy.credit(tx, pid, 'coins', coins, 'salvage', 'items', key, now);
   if (parts > 0) await economy.credit(tx, pid, 'paintparts', parts, 'salvage_parts', 'items', key, now);
-  return { coins, parts, count: rows.length };
+  for (const [g, n] of Object.entries(pieces)) await economy.credit(tx, pid, 'piece_' + g, n, 'salvage_pieces', 'items', key, now);
+  return { coins, parts, pieces, count: rows.length };
 }
-async function reroll(tx, content, pid, itemId, now) {
-  const F = content.forge; await players.lock(tx, pid);
-  const it = await lockItem(tx, pid, itemId), g = content.grades[it.grade];
-  if (!g.bonus || !g.bonus.count) throw new GameError('no_bonus', 'У этого предмета нет бонусов', 409);
-  const cost = F.reroll.cost[it.grade];
-  await economy.debit(tx, pid, 'coins', cost, 'forge_reroll', 'item', itemId + ':' + (it.forge_n + 1), now);
-  const bonus = items.rollBonus(content, it.grade);
-  await tx.q('UPDATE items SET forge_n=forge_n+1, bonus=$2 WHERE id=$1', [itemId, JSON.stringify(bonus)]);
-  if (await isEquipped(tx, itemId)) await require('./combat').refreshPower(tx, content, pid);
-  return { cost, before: it.bonus, item: await items.one(tx, content, itemId) };
+async function craft(tx, content, pid, grade, now) {                  // N pieces of a grade -> a chest of that grade: one item, usually of a lower grade
+  const C = content.forge.craft, odds = C.chests[grade], pl = await players.lock(tx, pid);
+  if (!odds || !content.order.includes(grade)) throw new GameError('bad_grade', 'Для этого грейда нет сундука', 400);
+  const key = pid + ':' + now + ':' + crypto.randomUUID().slice(0, 8);
+  await economy.debit(tx, pid, 'piece_' + grade, C.need, 'craft_chest', 'chest', key, now);
+  let x = Math.random() * Object.values(odds).reduce((a, b) => a + b, 0), got = grade;
+  for (const [g, w] of Object.entries(odds)) { if ((x -= w) < 0) { got = g; break; } }
+  const tpl = items.pickTemplate(content, got, { cls: pl.cls || undefined });
+  const it = await items.mint(tx, content, pid, tpl, 'craft:' + key, now);
+  await require('./achievements').emit(tx, content, pid, 'item_gain', 1, now);
+  return { chest: grade, grade: got, item: await items.one(tx, content, it.id) };
 }
-module.exports = { upgrade, merge, salvage, reroll, costOf };
+module.exports = { upgrade, reforge, salvage, craft, costOf };

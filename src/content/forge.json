@@ -1,7 +1,106 @@
 {
-  "_doc": "Blacksmith. enhance: +1..maxPlus, each + adds pctPerPlus % to all item stats; cost = baseCost[grade] * growth^plus coins; chance[plus] = success chance of going from +plus to +plus+1 (a failure only costs the coins). merge: N identical items (same template) -> 1 item of the next grade. salvage: coins = value * coinsPct%, plus paint parts by grade. reroll: new random bonus stats (grades with bonuses).",
-  "enhance": { "maxPlus": 10, "pctPerPlus": 4, "baseCost": { "NG": 120, "D": 400, "C": 1200, "B": 3500, "A": 9000, "S": 25000 }, "growth": 1.45, "chance": [1, 1, 1, 0.85, 0.7, 0.55, 0.45, 0.35, 0.25, 0.15] },
-  "merge": { "count": 3, "cost": { "NG": 150, "D": 600, "C": 2000, "B": 6000, "A": 15000 } },
-  "salvage": { "coinsPct": 45, "plusPct": 20, "parts": { "NG": 0, "D": 1, "C": 3, "B": 8, "A": 20, "S": 50 }, "max": 30 },
-  "reroll": { "cost": { "D": 500, "C": 1500, "B": 4000, "A": 10000, "S": 30000 } }
+ "_doc": "Blacksmith. enhance (Заточка): +1..maxPlus, each + adds pctPerPlus % to all item stats; costs baseCost[grade]*growth^plus coins AND scrolls[plus] scrolls; chance[plus] = success chance, a failure never breaks the item (coins and scrolls are spent). reforge (Перековка): 2 items of the same family and grade -> 1 item of the same family and grade with new random stats; costs coins. salvage (Разбор): coins + paint parts + crafting pieces of the item's grade. craft (Крафт): `need` pieces of grade G -> a chest of grade G; chests[G] = weights of the grade the item drops at. afk: scrolls and pieces dropping while away (per second, rolled like paint parts).",
+ "enhance": {
+  "maxPlus": 10,
+  "pctPerPlus": 4,
+  "baseCost": {
+   "NG": 120,
+   "D": 400,
+   "C": 1200,
+   "B": 3500,
+   "A": 9000,
+   "S": 25000
+  },
+  "growth": 1.45,
+  "chance": [
+   1,
+   1,
+   0.85,
+   0.65,
+   0.45,
+   0.3,
+   0.18,
+   0.09,
+   0.035,
+   0.008
+  ],
+  "scrolls": [
+   1,
+   1,
+   1,
+   2,
+   2,
+   3,
+   4,
+   6,
+   9,
+   14
+  ]
+ },
+ "salvage": {
+  "coinsPct": 45,
+  "plusPct": 20,
+  "parts": {
+   "NG": 0,
+   "D": 1,
+   "C": 3,
+   "B": 8,
+   "A": 20,
+   "S": 50
+  },
+  "max": 30,
+  "pieces": {
+   "NG": 0,
+   "D": 8,
+   "C": 8,
+   "B": 8,
+   "A": 8,
+   "S": 8
+  }
+ },
+ "reforge": {
+  "cost": {
+   "D": 500,
+   "C": 1500,
+   "B": 4000,
+   "A": 10000,
+   "S": 30000
+  }
+ },
+ "craft": {
+  "need": 100,
+  "chests": {
+   "D": {
+    "D": 25,
+    "NG": 75
+   },
+   "C": {
+    "C": 25,
+    "D": 75
+   },
+   "B": {
+    "B": 25,
+    "C": 75
+   },
+   "A": {
+    "A": 25,
+    "B": 75
+   },
+   "S": {
+    "S": 25,
+    "A": 75
+   }
+  }
+ },
+ "afk": {
+  "scrollsPerSec": 0.0012,
+  "scrollsPerBoss": 0.0001,
+  "pieces": {
+   "D": 0.004,
+   "C": 0.0007,
+   "B": 0.0001,
+   "A": 2e-05,
+   "S": 4e-06
+  }
+ }
 }

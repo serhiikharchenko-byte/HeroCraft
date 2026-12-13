@@ -56,7 +56,9 @@ function createApi({ db, content, allowedAppearance, botToken }) {
       if (a.coins > 0) await economy.credit(tx, c.pid, 'coins', a.coins, 'collect', 'collect', c.pid + ':' + c.now, c.now);
       let level = null; if (a.exp > 0) { level = await players.addExp(tx, content, c.pid, a.exp); await combat.refreshPower(tx, content, c.pid); }
       const parts = afk.rollParts(a); if (parts > 0) await economy.credit(tx, c.pid, 'paintparts', parts, 'collect_paint', 'collect', c.pid + ':' + c.now, c.now);
-      return { amount: a.coins, exp: a.exp, parts, level, sec: Math.round(a.sec) };
+      const dr = afk.rollDrops(content, a, await afk.beaten(tx, c.pid)); if (dr.scrolls > 0) await economy.credit(tx, c.pid, 'scrolls', dr.scrolls, 'collect_scroll', 'collect', c.pid + ':' + c.now, c.now);
+      for (const [g, n] of Object.entries(dr.pieces)) await economy.credit(tx, c.pid, 'piece_' + g, n, 'collect_pieces', 'collect', c.pid + ':' + c.now, c.now);
+      return { amount: a.coins, exp: a.exp, parts, scrolls: dr.scrolls, pieces: dr.pieces, level, sec: Math.round(a.sec) };
     },
     'GET /api/bosses': (tx, c) => me.bossList(tx, content, c.pid),
     'POST /api/battle/pve': (tx, c) => combat.pve(tx, content, c.pid, str(c.body.bossId, 'bossId'), c.now),
@@ -64,9 +66,9 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/shop': (tx, c) => shop.list(tx, content, c.pid, c.now),
     'POST /api/shop/buy': async (tx, c) => { const r = await shop.buy(tx, content, c.pid, str(c.body.offer, 'offer'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/forge/upgrade': async (tx, c) => { const r = await forge.upgrade(tx, content, c.pid, str(c.body.itemId, 'itemId'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
-    'POST /api/forge/merge': async (tx, c) => { const r = await forge.merge(tx, content, c.pid, c.body.itemIds, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
+    'POST /api/forge/reforge': async (tx, c) => { const r = await forge.reforge(tx, content, c.pid, c.body.itemIds, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/forge/salvage': async (tx, c) => { const r = await forge.salvage(tx, content, c.pid, c.body.itemIds, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
-    'POST /api/forge/reroll': async (tx, c) => { const r = await forge.reroll(tx, content, c.pid, str(c.body.itemId, 'itemId'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
+    'POST /api/forge/craft': async (tx, c) => { const r = await forge.craft(tx, content, c.pid, str(c.body.grade, 'grade'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/dungeon/start': (tx, c) => dungeon.start(tx, content, c.pid, c.now),
     'POST /api/dungeon/fight': (tx, c) => dungeon.fight(tx, content, c.pid, c.now, !!(c.body && c.body.live)),
     'POST /api/dungeon/finish': (tx, c) => dungeon.finish(tx, content, c.pid, c.now),

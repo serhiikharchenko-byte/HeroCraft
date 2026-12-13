@@ -507,25 +507,28 @@ test('arena battles pay tokens', async () => {
   assert.equal(r.ok, true, JSON.stringify(r)); assert.ok(r.data.rewards.tokens >= 1);
 });
 
-test('blacksmith: enhance, merge three identical items, salvage, reroll', async () => {
+test('blacksmith: enhance with scrolls, reforge two of a kind, salvage into pieces, craft a chest', async () => {
   await mkHero(7003);
-  await T.db.tx(tx => economy.credit(tx, 7003, 'coins', 200000, 'test', 'fund', 'f' + Math.random(), 1));
+  await T.db.tx(async tx => { await economy.credit(tx, 7003, 'coins', 400000, 'test', 'fund', 'f' + Math.random(), 1); await economy.credit(tx, 7003, 'scrolls', 60, 'test', 'fund2', 'f' + Math.random(), 1); await economy.credit(tx, 7003, 'piece_D', 150, 'test', 'fund3', 'f' + Math.random(), 1); });
   const mintN = (tplId, n) => T.db.tx(async tx => { const out = []; for (let i = 0; i < n; i++) out.push((await items.mint(tx, T.content, 7003, T.content.templates[tplId], 'ft:' + tplId + Math.random(), 1)).id); return out; });
   const [a] = await mintN('sword_ng', 1);
-  let up, tries = 0, plus = 0; while (plus < 3 && tries++ < 6) { up = await T.call(7003, 'POST', '/api/forge/upgrade', { itemId: a }); assert.equal(up.ok, true, JSON.stringify(up)); plus = up.data.item.plus; }
-  assert.equal(plus, 3);                                                                       // +1..+3 are guaranteed
-  assert.ok(up.data.item.liftPct >= 12); assert.ok(up.data.item.power > 0);
-  const raw = await T.db.q('SELECT plus FROM items WHERE id=$1', [a]); assert.equal(raw[0].plus, 3);
-  const three = await mintN('dagger_ng', 3), m = await T.call(7003, 'POST', '/api/forge/merge', { itemIds: three });
-  assert.equal(m.ok, true, JSON.stringify(m)); assert.equal(m.data.item.grade, 'D'); assert.equal(m.data.item.family, 'dagger');
-  assert.equal((await T.db.q('SELECT count(*)::int n FROM items WHERE id = ANY($1) AND owner_id=7003', [three]))[0].n, 0);       // burned
-  const mix = await mintN('sword_ng', 2), mix2 = await mintN('dagger_ng', 1);
-  assert.equal((await T.call(7003, 'POST', '/api/forge/merge', { itemIds: [...mix, ...mix2] })).error, 'not_same');
-  const rr = await T.call(7003, 'POST', '/api/forge/reroll', { itemId: m.data.item.id }); assert.equal(rr.ok, true, JSON.stringify(rr)); assert.equal(Object.keys(rr.data.item.bonus).length, 1);
-  assert.equal((await T.call(7003, 'POST', '/api/forge/reroll', { itemId: a })).error, 'no_bonus');
-  const before = (await T.call(7003, 'GET', '/api/me')).data.balances.coins;
-  const sv = await T.call(7003, 'POST', '/api/forge/salvage', { itemIds: [...mix, ...mix2] }); assert.equal(sv.ok, true, JSON.stringify(sv)); assert.ok(sv.data.coins > 0);
-  assert.equal(sv.data.me.balances.coins, before + sv.data.coins);
+  let up, tries = 0, plus = 0; while (plus < 3 && tries++ < 8) { up = await T.call(7003, 'POST', '/api/forge/upgrade', { itemId: a }); assert.equal(up.ok, true, JSON.stringify(up)); plus = up.data.item.plus; }
+  assert.equal(plus, 3);                                                                       // +1..+2 are guaranteed, +3 is likely within a few tries; the item never breaks
+  assert.ok(up.data.scrolls >= 1); assert.ok(up.data.item.liftPct >= 12); assert.ok(up.data.item.power > 0);
+  const sc = (await T.call(7003, 'GET', '/api/me')).data.balances.scrolls; assert.ok(sc < 60);                // scrolls are spent
+  await T.db.tx(tx => economy.debit(tx, 7003, 'scrolls', sc, 'test', 'drain', 'd' + Math.random(), 1));
+  assert.equal((await T.call(7003, 'POST', '/api/forge/upgrade', { itemId: a })).error, 'insufficient_funds');        // no scroll, no enhance
+  const two = await mintN('dagger_d', 2), rf = await T.call(7003, 'POST', '/api/forge/reforge', { itemIds: two });
+  assert.equal(rf.ok, true, JSON.stringify(rf)); assert.equal(rf.data.item.grade, 'D'); assert.equal(rf.data.item.family, 'dagger');
+  assert.equal((await T.db.q('SELECT count(*)::int n FROM items WHERE id = ANY($1) AND owner_id=7003', [two]))[0].n, 0);       // burned
+  const mix = await mintN('sword_ng', 1), mix2 = await mintN('dagger_ng', 1);
+  assert.equal((await T.call(7003, 'POST', '/api/forge/reforge', { itemIds: [...mix, ...mix2] })).error, 'not_same');
+  const before = (await T.call(7003, 'GET', '/api/me')).data.balances, dd = await mintN('dagger_d', 1);
+  const sv = await T.call(7003, 'POST', '/api/forge/salvage', { itemIds: [...mix, ...mix2, ...dd] }); assert.equal(sv.ok, true, JSON.stringify(sv)); assert.ok(sv.data.coins > 0);
+  assert.equal(sv.data.me.balances.coins, before.coins + sv.data.coins); assert.ok(sv.data.pieces.D > 0); assert.equal(sv.data.me.balances.piece_D, before.piece_D + sv.data.pieces.D);
+  const ch = await T.call(7003, 'POST', '/api/forge/craft', { grade: 'D' }); assert.equal(ch.ok, true, JSON.stringify(ch)); assert.ok(['D', 'NG'].includes(ch.data.grade));
+  assert.equal(ch.data.me.balances.piece_D, sv.data.me.balances.piece_D - T.content.forge.craft.need);
+  assert.equal((await T.call(7003, 'POST', '/api/forge/craft', { grade: 'NG' })).error, 'bad_grade');
   const eq = (await T.call(7003, 'GET', '/api/me')).data.inventory.find(i => i.equipped);
   assert.equal((await T.call(7003, 'POST', '/api/forge/salvage', { itemIds: [eq.id] })).error, 'equipped');
   assert.equal((await T.call(7001, 'POST', '/api/forge/upgrade', { itemId: a })).error, 'not_owner');
