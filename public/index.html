@@ -3017,7 +3017,13 @@ async function buildGoblin() {
 const DEPTH_K = 0.3, DEPTH_Y = 0.5, depthK = d => 1 - DEPTH_K * d;      // perspective: a shooter at depth 1 is 30 % smaller and stands half a hero-height further up the screen
 // ---- the battlefield is a hex grid (pointy-top, odd rows shifted half a cell): every figure stands on a cell, the hero moves cell by cell
 const GRID_C = 6, GRID_R = 3;
-let grid = null, heroBusy = false, heroCell = [0, 0], gridG = null, gridHi = { path: [], cur: null, foe: null };
+const HERO_CELL = [0, 1];                                // the hero's own cell: second row, first column
+const heroUnit = () => { const r = rigView.root; return rigView.height * Math.abs(r._b ? r._b[1] : r.scale.y); };      // the hero's height at his base scale (before the row perspective)
+function heroPlace() {                                    // the hero stands in the centre of his cell, scaled like everything in that row
+  const r = rigView.root, hp = cellPos(HERO_CELL[0], HERO_CELL[1]), k = depthK(HERO_CELL[1] / 2); if (!r._b) r._b = [r.scale.x, r.scale.y];
+  r.position.set(hp.x, hp.y); r.scale.set(r._b[0] * k, r._b[1] * k); r.zIndex = hp.y + 0.5; r._s0 = [r._b[0], r._b[1]]; ground.scale.set(k); ground.position.set(hp.x - manifest.pivot.x * k, hp.y - manifest.pivot.y * k);
+}
+let grid = null, heroBusy = false, heroCell = HERO_CELL.slice(), gridG = null, gridHi = { path: [], cur: null, foe: null };
 const cellPos = (c, r) => ({ x: grid.x0 + (c + (r & 1 ? 0.5 : 0)) * grid.cw, y: grid.y0 - grid.ry * r });
 function cellNb(c, r) {
   const o = [[c - 1, r], [c + 1, r]], dc = r & 1 ? [0, 1] : [-1, 0];
@@ -3052,9 +3058,10 @@ function layoutGoblin() {
   if (!foes.length || !rigView || rigView.destroyed) return;
   for (const f of foes) f.h.root.visible = f.shadow.visible = homeOn();
   if (!homeOn() || zoomT > 0.001 || zoomGoal > 0 || Math.abs(world.scale.x - viewFull.sc) > viewFull.sc * 0.02 || !manifest || !manifest.pivot) return;
-  const hr = rigView.root, heroU = rigView.height * Math.abs(heroBusy && hr._s0 ? hr._s0[1] : hr.scale.y); if (!(heroU > 20)) return;
-  const sc = world.scale.x; rigView.root.zIndex = hr.y + 0.5;
+  const hr = rigView.root; if (!hr._b) hr._b = [hr.scale.x, hr.scale.y]; const heroU = heroUnit(); if (!(heroU > 20)) return;
+  const sc = world.scale.x;
   grid = { x0: manifest.pivot.x, y0: manifest.pivot.y, cw: app.screen.width * 0.8 / (GRID_C - 1) / sc, ry: heroU * DEPTH_Y * 0.5, heroU };
+  if (!heroBusy) heroPlace();
   for (const f of foes) {
     const cp = cellPos(f.def.cell[0], f.def.cell[1]), dep = depthK(f.def.cell[1] / 2), gh = heroU * f.def.ratio * dep, s = gh / f.h.height, fy = cp.y; f.x = cp.x;      // every figure stands in the centre of a hex cell; the rows further up the screen are smaller
     f.h.root.scale.set(-s * (f.def.sl ? 1 : 1.15), s); f.h.root.position.set(f.x, fy); f.h.root.zIndex = fy;
@@ -3112,11 +3119,11 @@ function dropLoot(f) {                                   // a coin pops out of t
 }
 // a short eased slide of a display object along x (used for the hero's charge and retreat)
 function slideX(o, to, ms, toY, toK, lin) {                          // toY: the hero steps a little towards the camera while running, so he passes IN FRONT of the other shooter
-  return new Promise(res => { const from = o.x, fromY = o.y, t0 = performance.now(); if (o._s0 === undefined) o._s0 = [o.scale.x, o.scale.y]; const fromK = o.scale.y / o._s0[1]; const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = lin ? p : p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (toY !== undefined) o.y = fromY + (toY - fromY) * e; if (toK !== undefined || (toY !== undefined && o === rigView.root)) { const kk = toK === undefined ? 1 - DEPTH_K * (manifest.pivot.y - o.y) / (Math.abs(o._s0[1]) * rigView.height * DEPTH_Y) : fromK + (toK - fromK) * e; o.scale.set(o._s0[0] * kk, o._s0[1] * kk); } if (o === rigView.root) { o.zIndex = o.y + 0.5; ground.x = o.x - manifest.pivot.x; ground.y = o.y - manifest.pivot.y; } if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
+  return new Promise(res => { const from = o.x, fromY = o.y, t0 = performance.now(); if (o._s0 === undefined) o._s0 = [o.scale.x, o.scale.y]; const fromK = o.scale.y / o._s0[1]; const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = lin ? p : p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (toY !== undefined) o.y = fromY + (toY - fromY) * e; if (toK !== undefined || (toY !== undefined && o === rigView.root)) { const kk = toK === undefined ? 1 - DEPTH_K * (manifest.pivot.y - o.y) / (Math.abs(o._s0[1]) * rigView.height * DEPTH_Y) : fromK + (toK - fromK) * e; o.scale.set(o._s0[0] * kk, o._s0[1] * kk); } if (o === rigView.root) { const gk = o.scale.y / o._s0[1]; o.zIndex = o.y + 0.5; ground.scale.set(gk); ground.position.set(o.x - manifest.pivot.x * gk, o.y - manifest.pivot.y * gk); } if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
 }
 function fireShot(kind, from, to, ms) {                // a drawn arrow on a small arc, or a fast tracer with a muzzle flash
   return new Promise(res => {
-    const a = new PIXI.Graphics(), U = Math.max(6, Math.abs(rigView.root.scale.y) * rigView.height * (kind === 'bow' ? 0.024 : 0.02));
+    const a = new PIXI.Graphics(), U = Math.max(6, heroUnit() * (kind === 'bow' ? 0.024 : 0.02));
     if (kind === 'mage') {
       for (const [r, al, col] of [[U * 5, .18, 0x2bd6c4], [U * 3.4, .35, 0x4be0d0], [U * 2.2, .9, 0xb9fff6], [U * 1.1, 1, 0xffffff]]) a.beginFill(col, al).drawCircle(0, 0, r).endFill();
       for (let k = 1; k <= 5; k++) a.beginFill(0x2bd6c4, .32 - k * .05).drawCircle(-U * 2.6 * k, 0, U * (2.4 - k * .35)).endFill();
@@ -3137,7 +3144,7 @@ const clipLen = (V, n) => { const c = V.A.meta.clips.find(x => x.name === n); re
 async function foeShoot(f, hb, gb) {                    // the shooter aims and fires; the shot flies to the hero, who flinches
   const casts = gb.rig.meta.clips.map(c => c.name).filter(n => f.def.shot.test(n)), shot = casts.length ? casts[Math.floor(Math.random() * casts.length)] : duelClip(gb.rig, /^aim (bow|rifle) front$/i), hit = duelClip(hb.rig, /^hit$/i), idle = duelClip(gb.rig, f.def.idle) || duelClip(gb.rig, /^idle$/i); if (!shot) return;
   await f.h.load(shot); if (hit) await rigView.load(hit); if (!homeOn()) return;
-  const len = clipLen(f.h, shot), U = Math.abs(rigView.root.scale.y) * rigView.height, gh = U * f.def.ratio;
+  const len = clipLen(f.h, shot), U = heroUnit(), gh = U * f.def.ratio;
   f.h.play(shot, { once: true, onEnd: () => idle && f.h.play(idle) });
   await sleep(Math.max(250, Math.min(1400, len * 1000 * (f.def.kind === 'rifle' ? .4 : .55))));
   if (!homeOn()) return;
@@ -3151,8 +3158,8 @@ async function heroStrike(f, hb, gb) {                  // the hero runs up to t
   const a = homeAttack(hb.rig, srv && srv.hero && srv.hero.items) || duelClip(hb.rig, /^attack/i), run = duelClip(hb.rig, /^run$/i) || duelClip(hb.rig, /^walk$/i), back = duelClip(hb.rig, /^walk back$/i) || duelClip(hb.rig, /^run back$/i) || run,
     idle = duelClip(hb.rig, /^idle$/i), hit = duelClip(gb.rig, /^hit$/i); if (!a) return;
   await rigView.load(a); if (run) await rigView.load(run); if (back) await rigView.load(back); if (hit) await f.h.load(hit); if (!homeOn()) return;
-  const x0 = manifest.pivot.x, U = Math.abs(rigView.root.scale.y) * rigView.height, path = grid && gridPath(heroCell, f.def.cell); if (!path) return;
-  heroBusy = true; rigView.root._s0 = [rigView.root.scale.x, rigView.root.scale.y];
+  const U = heroUnit(), path = grid && gridPath(heroCell, f.def.cell); if (!path) return;
+  heroBusy = true; rigView.root._s0 = [rigView.root._b[0], rigView.root._b[1]];
   const walk = async cells => { for (const c of cells) { const p = cellPos(c[0], c[1]), dx = p.x - rigView.root.x, dy = p.y - rigView.root.y; gridHi.cur = c; drawGrid(); await slideX(rigView.root, p.x, Math.max(150, Math.hypot(dx, dy) / (U * 1.9) * 1000), p.y, undefined, true); if (!homeOn()) return false; heroCell = c; } return true; };
   try {
     gridHi = { path: path.slice(1), cur: path[0], foe: f.def.cell }; drawGrid();
@@ -3164,7 +3171,7 @@ async function heroStrike(f, hb, gb) {                  // the hero runs up to t
     await sleep(Math.min(hitAt + 350, len * 1000 + 100));
     const way = path.slice(0, -1).reverse(); gridHi = { path: way, cur: heroCell, foe: null }; drawGrid();
     if (back) rigView.play(back); await walk(way);
-  } finally { heroBusy = false; heroCell = [0, 0]; gridHi = { path: [], cur: null, foe: null }; rigView.root.x = x0; rigView.root.y = manifest.pivot.y; if (rigView.root._s0) rigView.root.scale.set(rigView.root._s0[0], rigView.root._s0[1]); rigView.root.zIndex = manifest.pivot.y + 0.5; ground.x = 0; ground.y = 0; drawGrid(); if (idle && !rigView.destroyed) rigView.play(idle); }
+  } finally { heroBusy = false; heroCell = HERO_CELL.slice(); gridHi = { path: [], cur: null, foe: null }; heroPlace(); drawGrid(); if (idle && !rigView.destroyed) rigView.play(idle); }
   if (Math.random() < .35) hSay('gob' + f.i, goblinHead(f), sayFrom(TAUNT));
   await sleep(300); homeStance(rigView, hb.rig); homeStance(f.h, gb.rig, f.def.kind === 'rifle' ? /^idle holding rifle$/i : /^idle( |$)(?!.*(swim|rifle))/i);
 }
