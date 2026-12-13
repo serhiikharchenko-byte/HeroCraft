@@ -570,7 +570,9 @@
   #btLog .lg-feed { overflow:auto; padding:0 10px 10px; display:flex; flex-direction:column; gap:3px; -webkit-overflow-scrolling:touch; } #btLog .lg-e { display:flex; flex-wrap:wrap; align-items:center; gap:3px 6px; font-size:12px; padding:5px 8px; border-radius:8px; background:#ffffff08; color:#d6dbe8; } #btLog .lg-e.new { background:#ffffff14; }
   #btLog .lg-e .n { color:var(--dim); font-size:10px; width:22px; } #btLog .lg-e .w { color:#8fc2ff; font-weight:700; } #btLog .lg-e .w.foe { color:#ff9a9a; } #btLog .lg-e .d { margin-left:auto; font-weight:700; color:#fff; } #btLog .lg-e .d.heal { color:#7dffb0; } #btLog .lg-e .d.miss { color:var(--dim); font-weight:400; }
   #btLog .tg { font-size:10px; padding:1px 6px; border-radius:8px; background:#ffffff18; color:#fff; white-space:nowrap; } #btLog .tg.crit { background:#ff9d2e44; color:#ffd08a; } #btLog .tg.blk { background:#5aa0ff33; color:#a8cfff; } #btLog .tg.ctr { background:#c07bff33; color:#e0b8ff; } #btLog .tg.vamp { background:#ff5b7a33; color:#ffb3c1; } #btLog .tg.heal { background:#3be07a33; color:#9dffc0; } #btLog .tg.rage { background:#ff4d2e44; color:#ffb09a; } #btLog .tg.dbl { background:#4be0d033; color:#a6fff6; }
-  #evRow { display:none; } body.home #evRow { display:flex; position:absolute; left:8px; right:8px; top:calc(122px + env(safe-area-inset-top)); gap:4px; overflow-x:auto; scrollbar-width:none; z-index:3; pointer-events:none; } body.home #evRow::-webkit-scrollbar { display:none; }
+  #evRow { display:none; } body.home #evRow { display:flex; position:absolute; left:8px; right:8px; top:calc(122px + env(safe-area-inset-top)); gap:5px; align-items:center; z-index:3; pointer-events:none; }
+  #evRow .evTog { pointer-events:auto; flex:none; position:relative; width:30px; height:30px; min-height:0; padding:0; border-radius:50%; background:var(--glass); border:1px solid #ffd98a88; font-size:15px; line-height:1; box-shadow:0 2px 8px #0005; } #evRow .evTog b { position:absolute; top:-4px; right:-4px; min-width:15px; height:15px; border-radius:8px; background:#e8453c; color:#fff; font:700 9px/15px var(--fnt); text-align:center; border:1px solid #0008; } #evRow .evTog.on { background:#ffd98a33; } #evRow .evTog.pulse { animation:evpulse 1.6s ease-in-out infinite; } @keyframes evpulse { 50% { box-shadow:0 0 0 5px #ffd98a22, 0 2px 8px #0005; } }
+  #evRow .evList { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; max-width:0; opacity:0; transition:max-width .3s ease, opacity .2s ease; } #evRow .evList::-webkit-scrollbar { display:none; } #evRow.open .evList { max-width:calc(100vw - 58px); opacity:1; }
   #evRow .ev { pointer-events:auto; flex:none; display:flex; align-items:center; gap:4px; height:24px; padding:0 8px 0 5px; border-radius:12px; background:var(--glass); border:1px solid var(--hair); color:#fff; font:600 10px var(--fnt); box-shadow:0 2px 8px #0005; white-space:nowrap; animation:evin .4s ease both; }
   #evRow .ev i { font-style:normal; font-size:12px; line-height:1; } #evRow .ev b { font-weight:600; } #evRow .ev small { color:#ffd98a; font:600 9px var(--fnt); font-variant-numeric:tabular-nums; } #evRow .ev.boss { border-color:#ff8a5c88; background:linear-gradient(90deg,#4a1f1f99,var(--glass)); } #evRow .ev.sale { border-color:#7dffb088; background:linear-gradient(90deg,#1f4a3399,var(--glass)); } #evRow .ev.sale em { font-style:normal; color:#7dffb0; font-size:10px; }
   @keyframes evin { from { opacity:0; transform:translateY(-6px); } }
@@ -2993,13 +2995,16 @@ let replayId = null;                                   // set while a saved batt
 // ---- Мировой босс: подготовка (усиления за кристаллы) -> бои (попытки) -> рейтинг по сумме урона -> награда после окончания события
 
 // ---- временные события под меню: мировой босс (подготовка / бой) и скидки в магазине; всё считает сервер, здесь только показ и обратный отсчёт
-let evList = [], evAt = 0, evSkew = 0, evSig = '';
+let evList = [], evAt = 0, evSkew = 0, evSig = '', evOpen = false;
 const evLeft = ms => { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? d + tr(' д ') + h + tr(' ч') : h ? h + ':' + String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') : m + ':' + String(s % 60).padStart(2, '0'); };
 async function evTick() {
   if (!srv || !document.body.classList.contains('home')) return;
   if (Date.now() - evAt > 60000) { evAt = Date.now(); const r = await api('GET', '/api/events'); if (r.ok) { evList = r.data.events; evSkew = r.data.now - Date.now(); } }
-  const sig = evList.map(e => e.id + e.endsAt).join('|'), box = $('evRow');
-  if (sig !== evSig) { evSig = sig; box.innerHTML = '';
+  const sig = evList.map(e => e.id + e.endsAt).join('|'), row = $('evRow');
+  if (!row.firstChild) { const t = document.createElement('button'); t.type = 'button'; t.className = 'evTog'; t.setAttribute('aria-label', tr('События')); const l = document.createElement('div'); l.className = 'evList'; row.append(t, l);
+    t.onclick = e => { e.stopPropagation(); evOpen = !evOpen; row.classList.toggle('open', evOpen); t.classList.toggle('on', evOpen); t.classList.remove('pulse'); }; }
+  const tog = row.querySelector('.evTog'), box = row.querySelector('.evList');
+  if (sig !== evSig) { evSig = sig; box.innerHTML = ''; tog.innerHTML = '🔔' + (evList.length ? '<b>' + evList.length + '</b>' : ''); if (!evOpen && evList.length) tog.classList.add('pulse'); row.style.display = evList.length ? '' : 'none';
     for (const e of evList) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ev ' + e.kind; b.dataset.end = e.endsAt;
       b.innerHTML = '<i>' + e.icon + '</i><b>' + esc(tr(e.name)) + '</b>' + (e.kind === 'sale' ? '<em>−' + e.pct + '%</em>' : '<em style="font-style:normal;color:#ffb09a;font-size:10px">' + tr(e.label) + '</em>') + '<small></small>';
       b.onclick = () => e.kind === 'boss' ? openWorldBoss() : openSvc('shop'); box.appendChild(b); } }
