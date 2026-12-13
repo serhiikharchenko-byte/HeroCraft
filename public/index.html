@@ -643,6 +643,10 @@
   .gcard .gb { text-align:center; margin-bottom:14px; } .gcard .gb p { margin:3px 0; font:500 13px/1.3 var(--fnt); color:#c9d0e6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .gcard .gr { display:flex; gap:10px; } .gcard .gr button { flex:1; height:44px; border-radius:12px; font:800 14px var(--fnt); white-space:nowrap; border:1px solid #ffffff22; background:#ffffff10; color:#dfe5f7; }
   .gcard .gr .go { border-color:#ffe3a0aa; background:linear-gradient(#f7c65a,#e19a1c); color:#2a1a00; box-shadow:0 4px 14px #e19a1c40; } .gcard .gr .go.dg { border-color:#ff9a9aaa; background:linear-gradient(#ee6a6a,#b83030); color:#fff; box-shadow:0 4px 14px #b8303040; } .gcard .gr button:active { transform:translateY(1px); }
+  /* all in-game notices share one look with the dialogs: dark glass card, gold hairline, one line */
+  #toast, #invToast, #svcToast { box-sizing:border-box; width:max-content; max-width:92vw; background:linear-gradient(#1f2640,#12162a) !important; border:1px solid #f2b84b66 !important; border-radius:14px !important; color:#f4ead0 !important; font:700 13px/1.2 var(--fnt) !important; letter-spacing:.01em; padding:10px 16px !important; box-shadow:0 8px 24px #000a, inset 0 1px 0 #ffffff14 !important; white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis; text-align:center !important; }
+  #toast.on, #invToast.on, #svcToast.on { animation:tIn .22s ease-out; } @keyframes tIn { from { margin-top:8px; } to { margin-top:0; } }
+  #svcToast { bottom:22%; }
   #boot .fig { position:relative; z-index:1; width:min(70vw,300px); height:min(52vh,520px); } #boot .fig:empty, #boot .fig:not(.has) { display:none; }
   #boot .embers { display:none; }
   @keyframes ember { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.85; } 100% { transform:translate(var(--dx),-82vh); opacity:0; } }
@@ -1634,7 +1638,8 @@ const accrued = () => Math.floor(afkSec() * srv.collect.perSec);
 const fmtDur = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
 const fmtAway = t => { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60); return h ? h + tr(' ч ') + m + tr(' мин') : Math.max(1, m) + tr(' мин'); };
 let toastT = 0;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
+const fitToast = t => { t.style.fontSize = ''; for (let f = 13; f > 10 && t.scrollWidth > t.clientWidth + 1; f -= 0.5) t.style.fontSize = f + 'px'; };          // one line always: shrink the text a little before cutting it
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); fitToast(t); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
 const energyAt = () => srv.__t - (srv.energy.regenSec - (srv.energy.nextIn || srv.energy.regenSec)) * 1000;      // moment the current regen tick started
 const energyNow = () => Math.min(srv.energy.max, srv.energy.cur + Math.floor((Date.now() - energyAt()) / 1000 / srv.energy.regenSec));
 let goalT = 0;
@@ -1808,7 +1813,7 @@ const SVC_DEF = {
   market: { title: () => tr('Рынок'), tabs: () => [['buy', tr('Купить')], ['mine', tr('Мои лоты')], ['sell', tr('Продать')]] },
   forge: { title: () => tr('Кузнец'), tabs: () => [['up', tr('Заточка')], ['reforge', tr('Перековка')], ['salv', tr('Разбор')], ['craft', tr('Крафт')]] },
 };
-const svcToast = m => { const t = $('svcToast'); t.textContent = m; t.classList.add('on'); clearTimeout(svcToast.t); svcToast.t = setTimeout(() => t.classList.remove('on'), 2200); };
+const svcToast = m => { const t = $('svcToast'); t.textContent = m; t.classList.add('on'); fitToast(t); clearTimeout(svcToast.t); svcToast.t = setTimeout(() => t.classList.remove('on'), 2200); };
 function openSvc(kind) {
   if (battleOn || document.body.classList.contains('battle') || !srv || !srv.player.heroCreated) return;
   closeScreens(); document.body.classList.add('svc'); Object.assign(SVC, { kind, tab: SVC_DEF[kind].tabs()[0][0], sel: null, many: new Set(), shop: null, grade: '' }); $('svcModal').hidden = true; renderSvc();
@@ -2128,7 +2133,7 @@ function gameDialog({ icon = '', title = '', lines = [], ok = 'OK', cancel = nul
   });
 }
 const gameAlert = (title, lines, icon) => gameDialog({ icon: icon || '⚠️', title, lines: [].concat(lines || []), ok: tr('Понятно') });
-function itoast(m) { const t = $('invToast'); t.textContent = m; t.classList.add('on'); clearTimeout(invTimer); invTimer = setTimeout(() => t.classList.remove('on'), 1800); }
+function itoast(m) { const t = $('invToast'); t.textContent = m; t.classList.add('on'); fitToast(t); clearTimeout(invTimer); invTimer = setTimeout(() => t.classList.remove('on'), 1800); }
 const invOf = slot => srv.inventory.find(i => i.equipped === slot);
 // БМ of the piece currently worn in the slot(s) this item could go to; the item is an upgrade if its БМ is higher
 // class rules for weapons: which hand-slots of an item the current class may use, and which classes may wield it at all
