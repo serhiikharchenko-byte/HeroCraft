@@ -1894,7 +1894,7 @@ function svcForge() {
     if (!gl.length) return empty(tr('Пока нет доступных сундуков'));
     for (const g of gl) {
       const have = srv.balances['piece_' + g] || 0, need = F.craft.need, odds = Object.entries(F.craft.chests[g]).map(([k, w]) => w + '% ' + nm(k)).join(' · '), can = have >= need;
-      const c = document.createElement('div'); c.className = 'lrow'; c.innerHTML = '<div class="lm"><b>' + tr('Сундук ') + g + '</b><small>🧩 ' + have + ' / ' + need + '</small><small>' + esc(odds) + '</small></div>';
+      const c = document.createElement('div'); c.className = 'lrow'; c.innerHTML = '<div class="lm"><b>' + tr('Сундук ') + g + '</b><small>' + puzzleSvg(g, 12) + ' ' + have + ' / ' + need + '</small><small>' + esc(odds) + '</small></div>';
       const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Открыть'); b.disabled = !can;
       b.onclick = () => { b.disabled = true; run('/api/forge/craft', { grade: g }, d => svcModal(tr('Сундук ') + d.chest, itemsOf([d.item]) + '<p>' + esc(statTxt(d.item)) + '</p>')).then(() => renderSvc()); };
       c.appendChild(b); body.appendChild(c);
@@ -2134,13 +2134,14 @@ function putIcon(host, it, slot, px) {
 // stackable materials: every kind collapses into ONE inventory slot with a counter
 const CONS = { potion: { ic: '🧪', name: tr('Зелье здоровья') }, rage: { ic: '🔥', name: tr('Эликсир ярости') }, ward: { ic: '🛡️', name: tr('Эликсир стойкости') } };
 const consDesc = id => { const c = ((dgInfo && dgInfo.consumables) || {}).items; const d = c && c[id]; return d ? (id === 'potion' ? tr('Лечит ') + Math.round(d.healPct * 100) + tr('% здоровья между боями подземелья.') : '+' + d.pct + '% ' + STAT_RU[d.stat] + tr(' на следующие бои: ') + d.fights + '.') : ''; };
+const puzzleSvg = (g, px) => { const c = gcol(g); return '<svg viewBox="0 0 24 24" width="' + (px || 34) + '" height="' + (px || 34) + '" style="filter:drop-shadow(0 2px 3px #0008)"><path d="M4 7h4.2a2.6 2.6 0 1 1 5.6 0H18a1 1 0 0 1 1 1v3.4a2.6 2.6 0 1 1 0 5.2V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" fill="' + c + '" stroke="#0007" stroke-width="1.1" stroke-linejoin="round"/><path d="M5 9h3.4M5 9v10" stroke="#fff" stroke-opacity=".35" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'; };
 function stackCells() {
   const P = srv.paint, parts = srv.balances.paintparts || 0, n = srv.balances.paint || 0, out = [];
   if (n > 0) out.push({ ic: '🎨', n, name: tr('Краска'), desc: tr('Тратится на перекраску предмета; каждая краска на предмете даёт бонус к характеристикам (+3% / +7% / +11%).') });
   for (const id of Object.keys(CONS)) if ((srv.balances[id] || 0) > 0) out.push({ ic: CONS[id].ic, n: srv.balances[id], name: CONS[id].name, desc: consDesc(id) + ' ' + tr('Используется в подземелье.') });
   if (parts > 0) out.push({ ic: '💧', n: parts, name: tr('Части краски'), desc: tr('Падают в АФК-режиме. ') + P.perPaint + tr(' частей = 1 краска.'), craft: parts >= P.perPaint });
   const need = srv.forge && srv.forge.craft && srv.forge.craft.need;
-  if (need) for (const g of srv.order) { const c = srv.balances['piece_' + g] || 0; if (c > 0) out.push({ ic: '🧩', n: c, need, name: tr('Куски сундука ') + (g === 'NG' ? tr('без грейда') : g), desc: tr('Падают в АФК и при зачистке. ') + need + tr(' кусков одного грейда = сундук этого грейда (кузница → Сундуки).') }); }
+  if (need) for (const g of srv.order) { const c = srv.balances['piece_' + g] || 0; if (c > 0) out.push({ ic: puzzleSvg(g, 34), n: c, need, name: tr('Куски сундука ') + (g === 'NG' ? tr('без грейда') : g), desc: tr('Падают в АФК и при зачистке. ') + need + tr(' кусков одного грейда = сундук этого грейда (кузница → Сундуки).') }); }
   return out;
 }
 function showStack(st) {
