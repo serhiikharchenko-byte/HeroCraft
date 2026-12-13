@@ -55,8 +55,15 @@ function createApi({ db, content, allowedAppearance, botToken }) {
       const p = await players.lock(tx, c.pid), a = afk.accrued(content, p, await afk.beaten(tx, c.pid), c.now);
       if (a.sec < a.minSec || (a.coins <= 0 && a.exp <= 0)) return { amount: 0, exp: 0, parts: 0 };
       await tx.q('UPDATE players SET collect_at=$1 WHERE id=$2', [c.now, c.pid]);
-      return afk.pay(tx, content, c.pid, a, 'collect:' + c.pid + ':' + c.now, c.now);
+      const paid = await afk.pay(tx, content, c.pid, a, 'collect:' + c.pid + ':' + c.now, c.now);
+      await require('./pass').track(tx, content, c.pid, 'collect', 1, c.now);
+      return paid;
     },
+    'GET /api/pass': (tx, c) => require('./pass').info(tx, content, c.pid, c.now),
+    'POST /api/pass/quest': async (tx, c) => { const r = await require('./pass').claimQuest(tx, content, c.pid, str(c.body.id, 'id'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
+    'POST /api/pass/claim': async (tx, c) => { const b = c.body || {}, r = await require('./pass').claimLevels(tx, content, c.pid, c.now, b.lvl ? { lvl: int(b.lvl, 'lvl'), track: b.track === 'premium' ? 'premium' : 'free' } : null); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
+    'POST /api/sub/buy': async (tx, c) => { const r = await require('./pass').buySub(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
+    'POST /api/sub/drip': async (tx, c) => { const r = await require('./pass').claimDrip(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'GET /api/sweep': (tx, c) => sweep.info(tx, content, c.pid, c.now),
     'POST /api/sweep': async (tx, c) => { const r = await sweep.run(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'GET /api/events': (tx, c) => ({ now: c.now, events: require('./events').list(content, c.now) }),

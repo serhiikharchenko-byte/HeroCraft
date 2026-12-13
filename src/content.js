@@ -8,7 +8,7 @@ function load(dir = path.join(__dirname, 'content')) {
   const read = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   const economy = read('economy.json'), gradesJson = read('grades.json'), classes = read('classes.json');
   const families = read('item_families.json').families, talents = read('talents.json'), perksJson = read('perks.json'), perks = perksJson.perks, perkSchools = perksJson.schools;
-  const names = read('names.json'), dungeon = read('dungeon.json'), forge = read('forge.json'), shop = read('shop.json'), body = read('body.json'), worldboss = read('worldboss.json'), events = read('events.json'), referral = read('referral.json'), stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
+  const names = read('names.json'), dungeon = read('dungeon.json'), forge = read('forge.json'), shop = read('shop.json'), body = read('body.json'), worldboss = read('worldboss.json'), events = read('events.json'), referral = read('referral.json'), pass = read('pass.json'), stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
   const allOrder = gradesJson.order, grades = gradesJson.grades;
   // Only `active` grades are in the game for now (NG, D, C); B/A/S stay defined as future content: they never drop, never roll in rewards, and are hidden from the client's grade lists.
   const order = (gradesJson.active || allOrder).filter(g => grades[g]);
@@ -84,9 +84,12 @@ function load(dir = path.join(__dirname, 'content')) {
   for (const e of events.sales) { if (!(e.pct > 0 && e.pct < 100 && e.periodSec > 0 && e.lenSec > 0 && e.lenSec <= e.periodSec && e.offsetSec >= 0) || !(e.offers === 'all' || (Array.isArray(e.offers) && e.offers.length))) throw new Error(`events: bad sale ${e.id}`);
     if (Array.isArray(e.offers)) for (const id of e.offers) if (!shop.sections.some(sc => sc.offers.some(o => o.id === id))) throw new Error(`events: sale ${e.id} has unknown offer ${id}`); }
   { const r = referral; if (!r.friend || !r.inviter || !r.inviter.join || !Array.isArray(r.inviter.milestones) || r.inviter.milestones.some(m => !(m.lvl > 1))) throw new Error('referral config invalid'); }
-  const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perksJson, talents, stages, achievements, body, dungeon, forge, shop, worldboss, events, referral])).digest('hex').slice(0, 10);
+  { const P = pass; if (!(P.step > 0 && P.seasonDays > 0 && P.levels.length > 0 && P.quests.length > 0 && P.sub.priceGram > 0 && P.sub.days > 0 && P.sub.dripDays <= P.sub.days) || Number.isNaN(Date.parse(P.epoch))) throw new Error('pass config invalid');
+    const ok = b => Object.entries(b).every(([k, v]) => k === 'items' ? v.every(i => order.includes(i.grade)) : (k === 'exp' || economy.currencies.includes(k)) && v > 0);
+    P.levels.forEach((L, i) => { if (!ok(L.free) || !ok(L.premium)) throw new Error('pass level ' + (i + 1) + ' invalid'); }); }
+  const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perksJson, talents, stages, achievements, body, dungeon, forge, shop, worldboss, events, referral, pass])).digest('hex').slice(0, 10);
   const talentNodes = {}; for (const [bid, b] of Object.entries(talents.branches)) for (const [id, n] of Object.entries(b.nodes)) { talentNodes[id] = { ...n, branch: bid, id }; if (n.tier < 1 || n.tier > talents.gates.length || !(n.max >= 1)) throw new Error('talent ' + id + ': bad tier/max'); for (const x of n.excl || []) if (!b.nodes[x]) throw new Error('talent ' + id + ': unknown excl ' + x); }
-  return { referral, events, worldboss, talents, talentNodes, perkSchools, bonusPool: pool, dungeon, forge, shop, body, economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
+  return { pass, referral, events, worldboss, talents, talentNodes, perkSchools, bonusPool: pool, dungeon, forge, shop, body, economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
     catalogueHas(tpl) { return !this.catalogue || require('./catalogue').has(this.catalogue, tpl); },
     // display name by look: noun of the family + epithet; each look of a family gets its own pair (ordinal in the catalogue), without a catalogue the item serial is used
     itemName(tpl, look, serial) {

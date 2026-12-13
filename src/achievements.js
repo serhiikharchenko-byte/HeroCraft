@@ -1,6 +1,7 @@
 // emit(event, amount) updates progress; every reached tier pays its reward exactly once (grant key ach:<id>:<tier>).
 async function emit(tx, content, pid, event, amount, ts) {
   const { grant } = require('./grants');
+  await require('./pass').track(tx, content, pid, event, amount, ts);
   for (const [id, a] of Object.entries(content.achievements)) {
     if (a.event !== event) continue;
     const mode = a.mode || 'sum';

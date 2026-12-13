@@ -1,0 +1,269 @@
+{
+ "_doc": "Season pass: points from daily quests, a reward every `step` points; free column for everyone, premium column while the subscription is active. Sub: pay GRAM, get premium days, instant gems and a daily drip.",
+ "seasonDays": 30,
+ "epoch": "2026-01-01",
+ "step": 500,
+ "levels": [
+  {
+   "free": {
+    "coins": 500
+   },
+   "premium": {
+    "gems": 15
+   }
+  },
+  {
+   "free": {
+    "potion": 3
+   },
+   "premium": {
+    "rage": 3
+   }
+  },
+  {
+   "free": {
+    "coins": 800
+   },
+   "premium": {
+    "coins": 1500
+   }
+  },
+  {
+   "free": {
+    "gems": 5
+   },
+   "premium": {
+    "gems": 15
+   }
+  },
+  {
+   "free": {
+    "exp": 300
+   },
+   "premium": {
+    "items": [
+     {
+      "grade": "D"
+     }
+    ]
+   }
+  },
+  {
+   "free": {
+    "coins": 1000
+   },
+   "premium": {
+    "ward": 3
+   }
+  },
+  {
+   "free": {
+    "potion": 5
+   },
+   "premium": {
+    "gems": 20
+   }
+  },
+  {
+   "free": {
+    "gems": 8
+   },
+   "premium": {
+    "tokens": 3
+   }
+  },
+  {
+   "free": {
+    "coins": 1500
+   },
+   "premium": {
+    "coins": 3000
+   }
+  },
+  {
+   "free": {
+    "items": [
+     {
+      "grade": "D"
+     }
+    ]
+   },
+   "premium": {
+    "gems": 30,
+    "items": [
+     {
+      "grade": "D"
+     }
+    ]
+   }
+  },
+  {
+   "free": {
+    "coins": 2000
+   },
+   "premium": {
+    "gems": 25
+   }
+  },
+  {
+   "free": {
+    "rage": 3
+   },
+   "premium": {
+    "potion": 8
+   }
+  },
+  {
+   "free": {
+    "gems": 10
+   },
+   "premium": {
+    "coins": 5000
+   }
+  },
+  {
+   "free": {
+    "coins": 2500
+   },
+   "premium": {
+    "gems": 30
+   }
+  },
+  {
+   "free": {
+    "exp": 800
+   },
+   "premium": {
+    "items": [
+     {
+      "grade": "C"
+     }
+    ]
+   }
+  },
+  {
+   "free": {
+    "ward": 3
+   },
+   "premium": {
+    "rage": 5,
+    "ward": 5
+   }
+  },
+  {
+   "free": {
+    "gems": 12
+   },
+   "premium": {
+    "gems": 35
+   }
+  },
+  {
+   "free": {
+    "coins": 3500
+   },
+   "premium": {
+    "coins": 8000
+   }
+  },
+  {
+   "free": {
+    "tokens": 3
+   },
+   "premium": {
+    "tokens": 5
+   }
+  },
+  {
+   "free": {
+    "gems": 25,
+    "items": [
+     {
+      "grade": "D"
+     }
+    ]
+   },
+   "premium": {
+    "gems": 100,
+    "items": [
+     {
+      "grade": "C"
+     }
+    ]
+   }
+  }
+ ],
+ "quests": [
+  {
+   "id": "battle",
+   "event": [
+    "battle"
+   ],
+   "target": 5,
+   "points": 50,
+   "name": "Провести бои",
+   "desc": "Любые бои: боссы, подземелье, арена"
+  },
+  {
+   "id": "boss",
+   "event": [
+    "boss_win"
+   ],
+   "target": 2,
+   "points": 80,
+   "name": "Победить боссов",
+   "desc": "Боссы кампании и подземелья"
+  },
+  {
+   "id": "arena",
+   "event": [
+    "arena_win"
+   ],
+   "target": 2,
+   "points": 80,
+   "name": "Победы на арене",
+   "desc": "Выиграйте бои против игроков"
+  },
+  {
+   "id": "dungeon",
+   "event": [
+    "dungeon_floor"
+   ],
+   "target": 6,
+   "points": 80,
+   "name": "Этажи подземелья",
+   "desc": "Пройдите этажи подземелья"
+  },
+  {
+   "id": "forge",
+   "event": [
+    "enhance_ok",
+    "salvage",
+    "craft"
+   ],
+   "target": 2,
+   "points": 60,
+   "name": "Работа в кузнице",
+   "desc": "Заточка, разбор или крафт"
+  },
+  {
+   "id": "collect",
+   "event": [
+    "collect"
+   ],
+   "target": 1,
+   "points": 30,
+   "name": "Забрать доход",
+   "desc": "Заберите AFK-доход"
+  }
+ ],
+ "allBonus": 70,
+ "sub": {
+  "id": "sub",
+  "priceGram": 30,
+  "days": 30,
+  "instantGems": 100,
+  "dripGems": 20,
+  "dripDays": 14
+ }
+}
