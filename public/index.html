@@ -174,9 +174,6 @@
   .eq .gr { position:absolute; text-align:center; }
   .inv-panel { position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column; padding:10px 10px calc(10px + env(safe-area-inset-bottom)); }
   .it.stack .ic { font-size:34px; } .it .cnt { position:absolute; right:5px; bottom:4px; font:800 12px var(--fnt); color:#fff; text-shadow:0 1px 0 #000, 0 0 4px #000; }
-  .it .sn { right:auto !important; left:4px; bottom:4px !important; }
-  .it .pn { bottom:24px !important; } .it .dots { bottom:15px !important; }
-  .it .sn, .eq .sn { position:absolute; right:3px; bottom:2px; font:700 8px/1 var(--fnt); color:#fffc; text-shadow:0 1px 1px #000,0 0 3px #000; white-space:nowrap; pointer-events:none; }
   .it .pn { position:absolute; left:3px; bottom:13px; font:800 9px var(--fnt); color:#7ee0a0; text-shadow:0 1px 0 #000; }
   .it .pw { position:absolute; right:4px; bottom:4px; font:800 10px/1 var(--fnt); color:#d6dbe8; text-shadow:0 1px 0 #000, 0 0 3px #000; } .it .pw.up { color:#7ee787; } .it .pw.up::before { content:'▲'; font-size:7px; margin-right:2px; vertical-align:1px; }
   #invDetail .st.bonus span, .civ .st.bonus span { color:#c9a4ff; } #invDetail .st.bonus b, .civ .st.bonus b { color:#c9a4ff; } #invDetail .st.pwr b .up, .civ .st.pwr b .up { font-size:12px; }
@@ -1870,7 +1867,7 @@ function renderSvc() {
 const svcPlainName = it => it.name.replace(/ \[.*\]/, '');
 function svcTile(it, o = {}) {
   const d = document.createElement('div'); d.className = 'it' + (o.sel ? ' on' : '') + (o.dim ? ' dim' : ''); gradeVars(d, it.grade); d.title = it.name;
-  d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + (it.plus ? '<span class="pn">+' + it.plus + '</span>' : '') + (it.serial ? '<span class="sn">№' + it.serial + '</span>' : '') + (o.cnt ? '<span class="cntb">' + o.cnt + '</span>' : '') + (o.mark ? '<span class="mk">' + o.mark + '</span>' : '') + '<small>' + esc(svcPlainName(it)) + '</small>';
+  d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + (it.plus ? '<span class="pn">+' + it.plus + '</span>' : '') + (o.cnt ? '<span class="cntb">' + o.cnt + '</span>' : '') + (o.mark ? '<span class="mk">' + o.mark + '</span>' : '') + '<small>' + esc(svcPlainName(it)) + '</small>';
   putIcon(d, it, null, 96); if (o.click) d.onclick = o.click; return d;
 }
 const statTxt = it => (it.q !== undefined ? it.q + '% · ' : '') + Object.entries(it.eff || it.stats || {}).map(([k, v]) => STAT_RU[k] + ' ' + v).join(' · ') + Object.entries(it.beff || it.bonus || {}).map(([k, v]) => ' · ' + STAT_RU[k] + ' +' + v + '%').join('');
@@ -2079,7 +2076,7 @@ function chatItemCard(m) {
   info.innerHTML = '<b style="color:' + gcol(it.grade) + '">' + esc(it.name) + '</b><small>' + esc(statTxt(it)) + '</small>' + (m.price ? '<em>' + tr('Цена: ') + m.price.toLocaleString() + ' ' + curI('coins') + '</em>' : '') + (m.sale && m.sale !== 'active' ? '<span class="csold">' + (m.sale === 'sold' ? tr('Продано') : tr('Снято с продажи')) + '</span>' : '');
   if (m.sale && m.sale !== 'active') box.classList.add('gone');
   const up = powerUp(it) || 0, cmpS = it.slots && it.slots[0], cw = cmpS ? invOf(cmpS) : null, drop = !up && cw && it.power != null && it.power < (cw.power || 0) ? (cw.power || 0) - it.power : 0;
-  const cch = document.createElement('div'); cch.className = 'cch'; cch.innerHTML = '<span class="g">' + esc((srv.grades[it.grade] || {}).name || it.grade) + '</span>' + (it.plus ? '<span class="g">+' + it.plus + '</span>' : '') + (it.serial ? '<span class="g">№' + it.serial + '</span>' : '') + (up ? '<span class="up">▲ +' + up + ' ' + tr('вам') + '</span>' : drop ? '<span class="down">▼ −' + drop + '</span>' : '') + (it.paints ? '<span class="pt">' + tr('Краски ') + it.paints + ' · +' + (it.paintBonus || 0) + '%</span>' : '');
+  const cch = document.createElement('div'); cch.className = 'cch'; cch.innerHTML = '<span class="g">' + esc((srv.grades[it.grade] || {}).name || it.grade) + '</span>' + (it.plus ? '<span class="g">+' + it.plus + '</span>' : '') + (up ? '<span class="up">▲ +' + up + ' ' + tr('вам') + '</span>' : drop ? '<span class="down">▼ −' + drop + '</span>' : '') + (it.paints ? '<span class="pt">' + tr('Краски ') + it.paints + ' · +' + (it.paintBonus || 0) + '%</span>' : '');
   info.insertBefore(cch, info.querySelector('small'));
   box.append(tile, info); box.onclick = () => chatViewItem(m); return box;
 }
@@ -2351,7 +2348,7 @@ function renderInv() {
     if (locked) { const l = document.createElement('button'); l.className = 'eq lock'; l.disabled = true; l.title = label + tr(' (скоро)'); l.innerHTML = '<span class="ic">' + ico('lock') + '</span>'; box.appendChild(l); continue; }
     const it = invOf(slot), b = document.createElement('button'); b.className = 'eq' + (it ? ' full' : '') + (it && ['B', 'A', 'S'].includes(it.grade) ? ' hi' : '') + (invSlot === slot ? ' sel' : '');
     if (it) gradeVars(b, it.grade);
-    b.title = it ? it.name : label; b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ico(SLOT_SVG[slot] || 'sword')) + '</span><small>' + (it ? it.name.replace(/ \[.*\]/, '') : label) + '</small>' + (it && it.serial ? '<span class="sn">№' + it.serial + '</span>' : '') + (it && it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + (it && it.plus ? '<span class="pl">+' + it.plus + '</span>' : '') + (it && it.paints ? '<span class="pt" title="' + tr('Краска') + '">' + '<i></i>'.repeat(it.paints) + '</span>' : '');
+    b.title = it ? it.name : label; b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ico(SLOT_SVG[slot] || 'sword')) + '</span><small>' + (it ? it.name.replace(/ \[.*\]/, '') : label) + '</small>' + (it && it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + (it && it.plus ? '<span class="pl">+' + it.plus + '</span>' : '') + (it && it.paints ? '<span class="pt" title="' + tr('Краска') + '">' + '<i></i>'.repeat(it.paints) + '</span>' : '');
     b.onclick = () => { if (it) showItem(it, slot); else { invSlot = invSlot === slot ? null : slot; renderInv(); } };
     if (it) putIcon(b, it, slot, 72); else ghostIcon(b, slot, 72);
     box.appendChild(b); } };
@@ -2434,7 +2431,7 @@ function renderInv() {
   for (const [i, it] of list.entries()) {
     const d = document.createElement('div'); d.className = 'it' + (it.equipped ? ' on' : '') + (classLocked(it) ? ' cl' : '') + (['B', 'A', 'S'].includes(it.grade) ? ' hi' : ''); d.style.setProperty('--i', Math.min(i, 19)); gradeVars(d, it.grade);
     const dots = it.colors ? '<span class="dots">' + [it.colors.c1, it.colors.c2, it.colors.c3].filter(Boolean).map(c => '<i style="background:' + c + '"></i>').join('') + '</span>' : '';
-    d.title = it.name; d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.serial ? '<span class="sn">№' + it.serial + '</span>' : '') + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '') + (it.paints ? '<span class="pn">🎨' + it.paints + '</span>' : '') + '<span class="pw' + (powerUp(it) ? ' up' : '') + '">' + it.power + '</span>';
+    d.title = it.name; d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '') + (it.paints ? '<span class="pn">🎨' + it.paints + '</span>' : '') + '<span class="pw' + (powerUp(it) ? ' up' : '') + '">' + it.power + '</span>';
     if ((it.serial || 0) > invSeen() && !it.equipped) d.insertAdjacentHTML('beforeend', '<span class="newb">NEW</span>');
     putIcon(d, it, null, 96);
     d.onclick = () => showItem(it, null); grid.appendChild(d);
