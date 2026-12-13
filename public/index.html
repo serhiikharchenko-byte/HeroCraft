@@ -1568,9 +1568,7 @@ let welcomed = false;
 function maybeWelcome() {
   if (welcomed || !srv || !srv.player.heroCreated || !document.body.classList.contains('home')) return; welcomed = true;
   const C = srv.collect; if (C.away < 300 || C.ready <= 0) return;
-  const w = document.createElement('div'); w.className = 'afkw'; const coins = Math.floor(Math.min(C.capSec, C.sec) * C.perSec), ex = Math.floor(Math.min(C.capSec, C.sec) * C.expPerSec);
-  w.innerHTML = ('<div class="card"><h3>' + tr('С возвращением!') + '</h3><div class="sub">' + tr('Пока вас не было ')) + fmtAway(C.away) + '</div><div class="lootl">' + lootRow('coin', tr('Монеты'), '+' + coins) + (ex ? lootRow('star', tr('Опыт'), '+' + ex) : '') + ('</div><div class="row"><button class="primary" id="afkTake">' + tr('Забрать') + '</button></div></div>');
-  document.body.appendChild(w); $('afkTake').onclick = () => { w.remove(); $('btnCollect').click(); };
+  collectNow(C.away);
 }
 const LEAGUES = [[tr('Бронза'), '#c98a54', 0], [tr('Серебро'), '#c5ccd8', 1100], [tr('Золото'), '#f2b84b', 1300], [tr('Платина'), '#6fe0d2', 1500], [tr('Алмаз'), '#7dd3fc', 1800]];
 const leagueOf = r => { let l = LEAGUES[0]; for (const x of LEAGUES) if (r >= x[2]) l = x; return { name: l[0], c: l[1] }; };
@@ -1813,17 +1811,18 @@ setInterval(async () => {                                   // unread counter on
   if (badgeBusy || document.hidden || !document.body.classList.contains('home') || document.body.classList.contains('chat') || !srv || !srv.player.heroCreated) return; badgeBusy = true;
   try { const seen = chatSeen(); const r = await api('GET', '/api/chat' + (seen ? '?after=' + seen : '')); if (r.ok) { if (!seen) { const ms = r.data.messages; if (ms.length) localStorage.setItem(CHAT_SEEN, String(ms[ms.length - 1].id)); setChatBadge(0); } else setChatBadge(r.data.messages.filter(m => m.pid !== srv.player.id).length); } } finally { badgeBusy = false; }
 }, 12000);
-$('btnCollect').onclick = async () => {
+$('btnCollect').onclick = () => collectNow();
+async function collectNow(away) {
   const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit');
   const r = await api('POST', '/api/collect'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
   await srvRefresh(); renderHud(); const D = r.data; if (!(D.amount > 0)) { toast(tr('Пока нечего собирать')); return; }
   const have = srv.balances.paintparts || 0, per = (srv.paint && srv.paint.perPaint) || 100;          // the take is shown as a card, so a drop of paint parts can't be missed
   const w = document.createElement('div'); w.className = 'afkw';
-  w.innerHTML = '<div class="card"><h3>' + tr('Добыча собрана') + '</h3><div class="lootl">' + lootRow('coin', tr('Монеты'), '+' + D.amount) + (D.exp ? lootRow('star', tr('Опыт'), '+' + D.exp) : '')
+  w.innerHTML = '<div class="card"><h3>' + (away ? tr('С возвращением!') : tr('Добыча собрана')) + '</h3>' + (away ? '<div class="sub">' + tr('Пока вас не было ') + fmtAway(away) + '</div>' : '') + '<div class="lootl">' + lootRow('coin', tr('Монеты'), '+' + D.amount) + (D.exp ? lootRow('star', tr('Опыт'), '+' + D.exp) : '')
     + (D.parts ? '<div class="lt" style="border-color:#7dd3fc88;background:#7dd3fc1c"><i>' + ico('drop') + '</i><span>' + tr('Выпала краска!') + '</span><b>+' + D.parts + '</b></div>' : '') + '</div>'
     + '<div class="sub" style="margin:8px 0 0">' + (D.parts ? tr('Частей краски: ') + have + ' / ' + per : tr('Краска в этот раз не выпала')) + '</div><div class="row"><button class="primary" id="afkOk">OK</button></div></div>';
   document.body.appendChild(w); if (D.parts) Sfx.win && Sfx.win(); $('afkOk').onclick = () => w.remove();
-};
+}
 $('dummy').querySelector('svg').onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); };
 $('bottomNav').onclick = e => {
   const bt = e.target.closest('button'), n = bt && bt.dataset.nav; if (!n) return;
