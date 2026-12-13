@@ -82,7 +82,8 @@
  },
  "perkSlotsBase": 3,
  "market": {
-  "feePct": 5,
+  "feePct": 10,
+  "refSharePct": 50,
   "maxActive": 20,
   "minAccountAgeSec": 1800,
   "relistCooldownSec": 600,

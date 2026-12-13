@@ -44,13 +44,16 @@ async function buy(tx, content, pid, listingId, now) {
   const it = (await tx.q('SELECT * FROM items WHERE id=$1 FOR UPDATE', [l.item_id]))[0];
   if (!it || it.owner_id !== l.seller_id) throw new GameError('gone', 'Предмет недоступен', 409);
   const fee = Math.floor(l.price * cfg.feePct / 100), payout = l.price - fee;
+  const ref = (await tx.q('SELECT referrer FROM players WHERE id=$1', [l.seller_id]))[0], referrer = ref && ref.referrer && ref.referrer !== l.seller_id && ref.referrer !== pid ? Number(ref.referrer) : null;
+  const refReward = referrer ? Math.floor(fee * cfg.refSharePct / 100) : 0;                  // the seller's inviter gets half of the fee (the rest stays with the game); fixed per trade
   await debit(tx, pid, l.currency, l.price, 'market_buy', 'listing', l.id, now);
   await credit(tx, l.seller_id, l.currency, payout, 'market_sell', 'listing', l.id, now);
-  if (fee > 0) await credit(tx, 0, l.currency, fee, 'market_fee', 'listing', l.id, now);
+  if (fee - refReward > 0) await credit(tx, 0, l.currency, fee - refReward, 'market_fee', 'listing', l.id, now);
+  if (refReward > 0) await credit(tx, referrer, l.currency, refReward, 'market_ref', 'listing', l.id, now);
   const moved = await tx.q('UPDATE items SET owner_id=$1, locked_until=$2 WHERE id=$3 AND owner_id=$4 RETURNING id', [pid, now + cfg.relistCooldownSec * 1000, l.item_id, l.seller_id]);
   if (!moved.length) throw new GameError('gone', 'Предмет недоступен', 409);                  // rollback of everything above
   await tx.q(`UPDATE market_listings SET status='sold', buyer_id=$1, fee=$2, closed_at=$3 WHERE id=$4`, [pid, fee, now, l.id]);
-  await tx.q('INSERT INTO trades (listing_id,item_id,seller_id,buyer_id,currency,price,fee,ts) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [l.id, l.item_id, l.seller_id, pid, l.currency, l.price, fee, now]);
+  await tx.q('INSERT INTO trades (listing_id,item_id,seller_id,buyer_id,currency,price,fee,ts,referrer,ref_reward) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [l.id, l.item_id, l.seller_id, pid, l.currency, l.price, fee, now, referrer, refReward]);
   await require('./achievements').emit(tx, content, pid, 'item_gain', 1, now);
   return { itemId: l.item_id, price: l.price, fee };
 }

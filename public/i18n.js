@@ -466,6 +466,8 @@
   'бесплатно': 'free',
   'реванш': 'revenge',
   'Боёв на арене пока нет': 'No arena fights yet',
+  'Рынок: вы получаете ': 'Market: you get ',
+  '% с каждой продажи друга · заработано ': '% of every sale by a friend · earned ',
   'Скуу-у-уль...': 'Whiiine...',
   'Зачистка': 'Sweep',
   'Сразу весь доход АФК за ': 'All AFK income for ',

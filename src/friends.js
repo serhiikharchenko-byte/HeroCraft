@@ -14,8 +14,9 @@ async function info(tx, content, pid) {
   const done = new Set((await tx.q(`SELECT key FROM reward_grants WHERE player_id=$1 AND key LIKE $2`, [pid, `ref:${pid}:%`])).map(r => r.key));
   const ms = milestones(content), pend = {};
   const friends = fr.map(f => ({ id: Number(f.id), name: f.name, level: f.level, power: f.power, steps: ms.map(m => { const claimed = done.has(`ref:${pid}:${f.id}:${m.lvl}`), ready = !claimed && f.level >= m.lvl; if (ready) for (const [k, v] of Object.entries(m.bundle)) pend[k] = (pend[k] || 0) + v; return { lvl: m.lvl, join: m.join, bundle: m.bundle, claimed, ready }; }) }));
+  const mk = (await tx.q('SELECT COALESCE(SUM(ref_reward),0)::bigint AS s, COUNT(*)::int AS n FROM trades WHERE referrer=$1 AND ref_reward>0', [pid]))[0];
   const user = global.__botUsername || process.env.BOT_USERNAME || null;
-  return { link: user ? `https://t.me/${user}?start=ref_${pid}` : null, code: `ref_${pid}`, total, friends, pending: pend, welcome: cfg(content).friend, join: cfg(content).inviter.join, milestones: cfg(content).inviter.milestones };
+  return { link: user ? `https://t.me/${user}?start=ref_${pid}` : null, code: `ref_${pid}`, total, friends, pending: pend, welcome: cfg(content).friend, join: cfg(content).inviter.join, milestones: cfg(content).inviter.milestones, market: { earned: Number(mk.s), trades: mk.n, pct: content.economy.market.feePct * content.economy.market.refSharePct / 100, currency: content.economy.market.currency } };
 }
 async function claim(tx, content, pid, now) {
   const I = await info(tx, content, pid), paid = {}; let n = 0;

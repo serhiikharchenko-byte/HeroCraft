@@ -107,18 +107,18 @@ test('equip rules: foreign item, wrong class weapon, listed item', async () => {
 async function funded(id, coins) { await mkHero(id); await T.db.tx(tx => economy.credit(tx, id, 'coins', coins, 'test', 'fund', id + ':' + coins + ':' + Math.random(), 1)); }
 const mintFor = (id, tpl) => T.db.tx(tx => items.mint(tx, T.content, id, T.content.templates[tpl], 'test:' + tpl + ':' + id + ':' + Math.random(), Date.now()));
 
-test('market: list -> buy moves the unique item, takes 5% fee, records trade, conserves money', async () => {
+test('market: list -> buy moves the unique item, takes 10% fee, records trade, conserves money', async () => {
   await funded(2001, 0); await funded(2002, 1000);
   const it = await mintFor(2001, 'sword_c');
   const l = await T.call(2001, 'POST', '/api/market/list', { itemId: it.id, price: 400 }); assert.equal(l.ok, true, JSON.stringify(l));
   const sum = async () => Number((await T.db.q(`SELECT sum(amount)::int AS s FROM balances WHERE currency='coins'`))[0].s);
   const before = await sum();
   const b = await T.call(2002, 'POST', '/api/market/buy', { listingId: l.data.listingId }); assert.equal(b.ok, true, JSON.stringify(b));
-  assert.equal(b.data.fee, 20);
+  assert.equal(b.data.fee, 40);
   assert.equal((await T.db.q('SELECT owner_id FROM items WHERE id=$1', [it.id]))[0].owner_id, 2002);
-  assert.equal((await T.call(2001, 'GET', '/api/me')).data.balances.coins, 100 + 380);
-  assert.equal((await T.db.q('SELECT amount FROM balances WHERE player_id=0'))[0].amount >= 20, true);
-  assert.equal(await sum(), before);                                       // nothing created or destroyed (buyer -400, seller +380, system +20)
+  assert.equal((await T.call(2001, 'GET', '/api/me')).data.balances.coins, 100 + 360);
+  assert.equal((await T.db.q('SELECT amount FROM balances WHERE player_id=0'))[0].amount >= 40, true);
+  assert.equal(await sum(), before);                                       // nothing created or destroyed (buyer -400, seller +360, system +40)
   assert.equal((await T.call(2002, 'GET', '/api/market/history')).data[0].side, 'buy');
   assert.equal((await T.call(2001, 'GET', '/api/market/history')).data[0].side, 'sell');
   const relist = await T.call(2002, 'POST', '/api/market/list', { itemId: it.id, price: 400 }); assert.equal(relist.error, 'cooldown');
@@ -716,4 +716,18 @@ test('arena: journal shows attacks on us; a lost defence gives one free revenge'
     const again = await T.call(vid, 'POST', '/api/battle/arena', { revenge: r.data.battle.id }); assert.equal(again.error, 'no_revenge');
   } else assert.equal((await T.call(vid, 'POST', '/api/battle/arena', { revenge: r.data.battle.id })).error, 'no_revenge');
   const stranger = await T.call(3101, 'POST', '/api/battle/arena', { revenge: r.data.battle.id }); assert.equal(stranger.error, 'no_revenge');
+});
+
+test('market: half of the fee goes to the seller\'s inviter, the rest to the game; money is conserved', async () => {
+  await funded(2101, 0); await funded(2102, 1000); await funded(2103, 0);
+  await T.db.q('UPDATE players SET referrer=2103 WHERE id=2101');
+  const it = await mintFor(2101, 'sword_c');
+  const l = (await T.call(2101, 'POST', '/api/market/list', { itemId: it.id, price: 400 })).data;
+  const sum = async () => Number((await T.db.q(`SELECT sum(amount)::int AS s FROM balances WHERE currency='coins'`))[0].s);
+  const before = await sum(), c0 = Number((await T.call(2103, 'GET', '/api/me')).data.balances.coins || 0);
+  const b = await T.call(2102, 'POST', '/api/market/buy', { listingId: l.listingId }); assert.equal(b.ok, true, JSON.stringify(b));
+  assert.equal(Number((await T.call(2103, 'GET', '/api/me')).data.balances.coins || 0), c0 + 20, 'inviter gets 5% of the price');
+  assert.equal(await sum(), before);
+  const t = (await T.db.q('SELECT referrer, ref_reward FROM trades WHERE item_id=$1', [it.id]))[0]; assert.equal(Number(t.referrer), 2103); assert.equal(Number(t.ref_reward), 20);
+  const fr = (await T.call(2103, 'GET', '/api/friends')).data; assert.equal(fr.market.earned, 20);
 });
