@@ -8,7 +8,7 @@ function load(dir = path.join(__dirname, 'content')) {
   const read = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   const economy = read('economy.json'), gradesJson = read('grades.json'), classes = read('classes.json');
   const families = read('item_families.json').families, talents = read('talents.json'), perksJson = read('perks.json'), perks = perksJson.perks, perkSchools = perksJson.schools;
-  const dungeon = read('dungeon.json'), forge = read('forge.json'), shop = read('shop.json'), body = read('body.json'), worldboss = read('worldboss.json'), stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
+  const dungeon = read('dungeon.json'), forge = read('forge.json'), shop = read('shop.json'), body = read('body.json'), worldboss = read('worldboss.json'), events = read('events.json'), stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
   const allOrder = gradesJson.order, grades = gradesJson.grades;
   // Only `active` grades are in the game for now (NG, D, C); B/A/S stay defined as future content: they never drop, never roll in rewards, and are hidden from the client's grade lists.
   const order = (gradesJson.active || allOrder).filter(g => grades[g]);
@@ -73,9 +73,11 @@ function load(dir = path.join(__dirname, 'content')) {
   { const sw = economy.sweep; if (!sw || !(sw.sec > 0) || !(sw.free >= 0) || !Array.isArray(sw.gems) || sw.gems.some(g => !(g > 0))) throw new Error('economy.sweep invalid'); }
   { const w = worldboss, b = w.boost; if (!(w.cycleSec > w.prepSec && w.prepSec > 0 && w.attempts >= 1 && w.maxSec > 0 && w.rageEverySec > 0 && w.barHp > 0) || !w.bosses.length || b.gems.length < b.maxPurchases) throw new Error('worldboss config invalid');
     for (const x of w.bosses) { const bs = (x.appearance || {}).beast; if (!/^[a-z]+$/.test(bs || '') || !require('fs').existsSync(require('path').join(__dirname, '..', 'public', 'assets', 'beasts', bs + '.json'))) throw new Error(`worldboss ${x.id}: unknown beast`); } }
-  const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perksJson, talents, stages, achievements, body, dungeon, forge, shop, worldboss])).digest('hex').slice(0, 10);
+  for (const e of events.sales) { if (!(e.pct > 0 && e.pct < 100 && e.periodSec > 0 && e.lenSec > 0 && e.lenSec <= e.periodSec && e.offsetSec >= 0) || !(e.offers === 'all' || (Array.isArray(e.offers) && e.offers.length))) throw new Error(`events: bad sale ${e.id}`);
+    if (Array.isArray(e.offers)) for (const id of e.offers) if (!shop.sections.some(sc => sc.offers.some(o => o.id === id))) throw new Error(`events: sale ${e.id} has unknown offer ${id}`); }
+  const version = crypto.createHash('sha1').update(JSON.stringify([economy, gradesJson, classes, families, perksJson, talents, stages, achievements, body, dungeon, forge, shop, worldboss, events])).digest('hex').slice(0, 10);
   const talentNodes = {}; for (const [bid, b] of Object.entries(talents.branches)) for (const [id, n] of Object.entries(b.nodes)) { talentNodes[id] = { ...n, branch: bid, id }; if (n.tier < 1 || n.tier > talents.gates.length || !(n.max >= 1)) throw new Error('talent ' + id + ': bad tier/max'); for (const x of n.excl || []) if (!b.nodes[x]) throw new Error('talent ' + id + ': unknown excl ' + x); }
-  return { worldboss, talents, talentNodes, perkSchools, bonusPool: pool, dungeon, forge, shop, body, economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
+  return { events, worldboss, talents, talentNodes, perkSchools, bonusPool: pool, dungeon, forge, shop, body, economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
     catalogueHas(tpl) { return !this.catalogue || require('./catalogue').has(this.catalogue, tpl); },
     catalogue: null,                                  // set by setCatalogue(): real exported variants per body / slot
     setCatalogue(manifests) { this.catalogue = require('./catalogue').build(manifests); },

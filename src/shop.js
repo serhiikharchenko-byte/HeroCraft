@@ -3,6 +3,7 @@ const { GameError } = require('./errors');
 const economy = require('./economy');
 const players = require('./players');
 const { weighted } = require('./rng');
+const events = require('./events');
 
 const DAY = 86400000;
 const periodStart = (per, now) => per === 'week' ? Math.floor((now / DAY + 4) / 7) * 7 * DAY - 4 * DAY : Math.floor(now / DAY) * DAY;      // UTC day / ISO-like week (Monday)
@@ -18,7 +19,8 @@ async function list(tx, content, pid, now) {
     const offers = [];
     for (const o of s.offers) {
       const n = await used(tx, pid, o, now);
-      offers.push({ id: o.id, name: o.name, desc: o.desc || '', icon: o.icon || '📦', price: o.price, give: o.give || null, energy: o.energy || 0,
+      const d = events.discount(content, o.id, now), cur0 = Object.keys(o.price)[0];
+      offers.push({ id: o.id, name: o.name, desc: o.desc || '', icon: o.icon || '📦', price: d ? { [cur0]: events.priced(o.price[cur0], d) } : o.price, sale: d ? { pct: d.pct, was: o.price[cur0], name: d.name } : null, give: o.give || null, energy: o.energy || 0,
         pack: o.pack ? o.pack.items.map(it => oddsOf(content, it)) : null, limit: o.limit ? { per: o.limit.per, n: o.limit.n, left: Math.max(0, o.limit.n - n) } : null });
     }
     out.push({ id: s.id, name: s.name, currency: s.currency || null, offers });
@@ -37,7 +39,7 @@ async function buy(tx, content, pid, offerId, now) {
   if (o.limit && await used(tx, pid, o, now) >= o.limit.n) throw new GameError('limit', 'Лимит покупок исчерпан', 409);
   if (o.energy && players.energyNow(content, p, now) >= content.economy.energy.max) throw new GameError('energy_full', 'Энергия уже полная', 409);
   const buyId = (await tx.q('INSERT INTO shop_buys (player_id,offer_id,ts) VALUES ($1,$2,$3) RETURNING id', [pid, o.id, now]))[0].id;
-  const [cur, amt] = Object.entries(o.price)[0];
+  const [cur, amt0] = Object.entries(o.price)[0], amt = events.priced(amt0, events.discount(content, o.id, now));
   await economy.debit(tx, pid, cur, amt, 'shop', 'buy', buyId, now);
   const gained = { items: [], give: {}, energy: 0 };
   if (o.give) for (const [k, v] of Object.entries(o.give)) { await economy.credit(tx, pid, k, v, 'shop_give', 'buy', buyId + ':' + k, now); gained.give[k] = v; }

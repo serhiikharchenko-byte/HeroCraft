@@ -662,3 +662,18 @@ test('World boss: boosts only in preparation (priced, +20% each, max +100%), fig
     const rp = await T.call(4030, 'GET', '/api/battle?id=' + b.id); assert.equal(rp.ok, true, JSON.stringify(rp).slice(0, 200));
   } finally { clock.set(() => Date.now()); Object.assign(R, R0); }
 });
+
+test('Timed events: sales discount shop prices only inside their window (charged price = shown price); /api/events lists the boss and active sales', async () => {
+  await mkHero(4040); const economy = require('../src/economy'), DAY = 86400000, fri = (691200 + 604800 * 2000) * 1000 + 12 * 3600e3, tue = fri + 4 * DAY;
+  const fund = n => T.db.tx(tx => economy.credit(tx, 4040, 'gems', n, 'test', 'fund', 'g' + Math.random(), 1)), offer = async () => (await T.call(4040, 'GET', '/api/shop')).data.sections.flatMap(s => s.offers).find(o => o.id === 'pack_rare');
+  const R = T.content.economy.rate, R0 = { ...R }; R.burst = 1000;
+  try {
+    await fund(100);
+    clock.set(() => tue); let o = await offer(); assert.equal(o.price.gems, 20); assert.equal(o.sale, null);
+    assert.ok(!(await T.call(4040, 'GET', '/api/events')).data.events.some(e => e.kind === 'sale'));
+    clock.set(() => fri); o = await offer(); assert.equal(o.price.gems, 15); assert.equal(o.sale.was, 20); assert.equal(o.sale.pct, 25);
+    const ev = (await T.call(4040, 'GET', '/api/events')).data.events; assert.ok(ev.some(e => e.kind === 'boss' && e.endsAt > fri)); const sale = ev.find(e => e.id === 'weekend_packs'); assert.ok(sale && sale.endsAt > fri);
+    const b0 = (await T.call(4040, 'GET', '/api/me')).data.balances.gems, r = await T.call(4040, 'POST', '/api/shop/buy', { offer: 'pack_rare' }); assert.equal(r.ok, true, JSON.stringify(r));
+    assert.equal(r.data.me.balances.gems, b0 - 15, 'the discounted price is charged');
+  } finally { clock.set(() => Date.now()); Object.assign(R, R0); }
+});

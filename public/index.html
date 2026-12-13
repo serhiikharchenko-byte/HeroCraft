@@ -570,6 +570,11 @@
   #btLog .lg-feed { overflow:auto; padding:0 10px 10px; display:flex; flex-direction:column; gap:3px; -webkit-overflow-scrolling:touch; } #btLog .lg-e { display:flex; flex-wrap:wrap; align-items:center; gap:3px 6px; font-size:12px; padding:5px 8px; border-radius:8px; background:#ffffff08; color:#d6dbe8; } #btLog .lg-e.new { background:#ffffff14; }
   #btLog .lg-e .n { color:var(--dim); font-size:10px; width:22px; } #btLog .lg-e .w { color:#8fc2ff; font-weight:700; } #btLog .lg-e .w.foe { color:#ff9a9a; } #btLog .lg-e .d { margin-left:auto; font-weight:700; color:#fff; } #btLog .lg-e .d.heal { color:#7dffb0; } #btLog .lg-e .d.miss { color:var(--dim); font-weight:400; }
   #btLog .tg { font-size:10px; padding:1px 6px; border-radius:8px; background:#ffffff18; color:#fff; white-space:nowrap; } #btLog .tg.crit { background:#ff9d2e44; color:#ffd08a; } #btLog .tg.blk { background:#5aa0ff33; color:#a8cfff; } #btLog .tg.ctr { background:#c07bff33; color:#e0b8ff; } #btLog .tg.vamp { background:#ff5b7a33; color:#ffb3c1; } #btLog .tg.heal { background:#3be07a33; color:#9dffc0; } #btLog .tg.rage { background:#ff4d2e44; color:#ffb09a; } #btLog .tg.dbl { background:#4be0d033; color:#a6fff6; }
+  #evRow { display:none; } body.home #evRow { display:flex; position:absolute; left:8px; right:8px; top:calc(122px + env(safe-area-inset-top)); gap:4px; overflow-x:auto; scrollbar-width:none; z-index:3; pointer-events:none; } body.home #evRow::-webkit-scrollbar { display:none; }
+  #evRow .ev { pointer-events:auto; flex:none; display:flex; align-items:center; gap:4px; height:24px; padding:0 8px 0 5px; border-radius:12px; background:var(--glass); border:1px solid var(--hair); color:#fff; font:600 10px var(--fnt); box-shadow:0 2px 8px #0005; white-space:nowrap; animation:evin .4s ease both; }
+  #evRow .ev i { font-style:normal; font-size:12px; line-height:1; } #evRow .ev b { font-weight:600; } #evRow .ev small { color:#ffd98a; font:600 9px var(--fnt); font-variant-numeric:tabular-nums; } #evRow .ev.boss { border-color:#ff8a5c88; background:linear-gradient(90deg,#4a1f1f99,var(--glass)); } #evRow .ev.sale { border-color:#7dffb088; background:linear-gradient(90deg,#1f4a3399,var(--glass)); } #evRow .ev.sale em { font-style:normal; color:#7dffb0; font-size:10px; }
+  @keyframes evin { from { opacity:0; transform:translateY(-6px); } }
+  .tile i.sale { position:absolute; top:3px; left:3px; font-style:normal; font-size:9px; padding:1px 5px; border-radius:7px; background:#2f9e44; color:#fff; } .tile em s { opacity:.55; margin-right:3px; font-size:.85em; }
   .dgc { background:var(--glass); border:1px solid var(--hair); border-radius:8px; padding:12px; margin-bottom:8px; }
   .dgc h4 { margin:0 0 8px; font:700 11px var(--fnt); color:var(--mut); letter-spacing:.08em; text-transform:uppercase; }
   .dgs { display:flex; gap:4px; } .dgs i { flex:1; aspect-ratio:1; max-width:34px; border-radius:6px; border:1px solid var(--hair); background:#ffffff0a; display:flex; align-items:center; justify-content:center; font:700 11px var(--fnt); font-style:normal; color:var(--mut); }
@@ -906,6 +911,7 @@
       </div>
       <div class="amb" aria-hidden="true"></div>
       <div class="sidemenu" id="sideMenu"></div>
+      <div id="evRow"></div>
       <div class="goal" id="goalCard"><div class="gi"><svg class="si" viewBox="0 0 24 24"><use href="#i-target"/></svg></div><div class="gm"><b id="goalT">Цель</b><small id="goalS">—</small></div><div class="gbar"><i id="goalBar"></i></div></div>
       <div class="afk" id="afkCard"><div class="afk-m"><div class="afk-h"><span class="afk-t"><svg class="si" style="color:#f2b84b" viewBox="0 0 24 24"><use href="#i-coin"/></svg>АФК-доход</span><span class="afk-r" id="afkRate">—</span></div><div class="afk-bar"><i id="afkBar"></i></div><div class="afk-f"><span id="afkTime">—</span><span id="afkExp"></span></div></div><div class="afk-b"><button id="btnCollect">Забрать</button><button id="btnSweep">Зачистка</button></div></div>
       <button class="battlebtn" id="btnBattle"><span><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg>В БОЙ</span><small id="battleCost">25</small></button>
@@ -1763,7 +1769,7 @@ async function svcShop() {
   };
   for (const o of ofs) {                                                    // a 4-column board of tiles; the details and the buy button are in the footer
     const [cur, amt] = Object.entries(o.price)[0], have = srv.balances[cur] || 0, left = o.limit ? o.limit.left : null, t = document.createElement('button'); t.type = 'button'; t.className = 'tile' + (SVC.sel === o.id ? ' on' : '') + (have < amt || left === 0 ? ' dim' : '');
-    t.innerHTML = '<span class="oi">' + o.icon + '</span><b>' + esc(o.name) + '</b>' + (o.desc ? '<small>' + esc(o.desc) + '</small>' : '') + '<em>' + CUR_IC[cur] + ' ' + amt + '</em>' + (o.limit ? '<i class="lim">' + left + '/' + o.limit.n + '</i>' : '');
+    t.innerHTML = '<span class="oi">' + o.icon + '</span><b>' + esc(o.name) + '</b>' + (o.desc ? '<small>' + esc(o.desc) + '</small>' : '') + '<em>' + CUR_IC[cur] + ' ' + (o.sale ? '<s>' + o.sale.was + '</s>' : '') + amt + '</em>' + (o.sale ? '<i class="sale">−' + o.sale.pct + '%</i>' : '') + (o.limit ? '<i class="lim">' + left + '/' + o.limit.n + '</i>' : '');
     t.onclick = () => { SVC.sel = o.id; renderSvc(); }; grid.appendChild(t);
   }
   body.appendChild(grid);
@@ -2972,7 +2978,7 @@ function btLogRender() {
   $('btLog').querySelector('.lg-sum').innerHTML = B.fighters.map((f, i) => { const q = S[i], mx = f.maxHp || f.hp, hp = q.hp === null ? f.hp : q.hp;
     return '<div class="lg-p' + (i === 0 ? '' : ' foe') + '"><b>' + esc(f.name) + '</b><span style="font-size:12px;color:#fff">' + Math.max(0, hp) + ' / ' + mx + '</span><div class="hpb"><i style="width:' + Math.max(0, Math.min(100, hp / mx * 100)) + '%"></i></div>'
       + '<div class="lg-st"><span>⚔ ' + tr('урон') + ' <b>' + q.dealt + '</b></span><span>🩸 ' + tr('получено') + ' <b>' + q.taken + '</b></span><span>💥 ' + tr('криты') + ' <b>' + q.crit + '</b></span><span>💨 ' + tr('уклонения') + ' <b>' + q.dodge + '</b></span><span>🛡 ' + tr('блоки') + ' <b>' + q.block + '</b></span>' + (q.heal ? '<span>💚 <b>' + q.heal + '</b></span>' : '') + '</div></div>'; }).join('');
-  let h = '', lastRage = 0; for (let k = n - 1; k >= Math.max(0, n - 60); k--) { const e = B.log[k], a = e.a, d = e.d !== undefined ? e.d : 1 - e.a, tg = [];
+  let h = ''; for (let k = n - 1; k >= Math.max(0, n - 60); k--) { const e = B.log[k], a = e.a, d = e.d !== undefined ? e.d : 1 - e.a, tg = [];
     const who = '<span class="w' + (a === 0 ? '' : ' foe') + '">' + nm(a) + '</span>';
     if (e.rage) tg.push('<span class="tg rage">🔥 ' + tr('ярость') + ' ×' + e.rage + '</span>');
     if (e.t === 'heal') { h += '<div class="lg-e' + (k === n - 1 ? ' new' : '') + '"><span class="n">' + (k + 1) + '</span>' + who + '<span>' + tr('пьёт зелье') + '</span>' + tg.join('') + '<span class="d heal">+' + e.heal + '</span></div>'; continue; }
@@ -2985,6 +2991,21 @@ $('btLogB').onclick = () => { const b = $('btLog'); b.hidden = !b.hidden; btLogR
 $('btLogX').onclick = () => { $('btLog').hidden = true; };
 let replayId = null;                                   // set while a saved battle is being replayed
 // ---- Мировой босс: подготовка (усиления за кристаллы) -> бои (попытки) -> рейтинг по сумме урона -> награда после окончания события
+
+// ---- временные события под меню: мировой босс (подготовка / бой) и скидки в магазине; всё считает сервер, здесь только показ и обратный отсчёт
+let evList = [], evAt = 0, evSkew = 0, evSig = '';
+const evLeft = ms => { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? d + tr(' д ') + h + tr(' ч') : h ? h + ':' + String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') : m + ':' + String(s % 60).padStart(2, '0'); };
+async function evTick() {
+  if (!srv || !document.body.classList.contains('home')) return;
+  if (Date.now() - evAt > 60000) { evAt = Date.now(); const r = await api('GET', '/api/events'); if (r.ok) { evList = r.data.events; evSkew = r.data.now - Date.now(); } }
+  const sig = evList.map(e => e.id + e.endsAt).join('|'), box = $('evRow');
+  if (sig !== evSig) { evSig = sig; box.innerHTML = '';
+    for (const e of evList) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ev ' + e.kind; b.dataset.end = e.endsAt;
+      b.innerHTML = '<i>' + e.icon + '</i><b>' + esc(tr(e.name)) + '</b>' + (e.kind === 'sale' ? '<em>−' + e.pct + '%</em>' : '<em style="font-style:normal;color:#ffb09a;font-size:10px">' + tr(e.label) + '</em>') + '<small></small>';
+      b.onclick = () => e.kind === 'boss' ? openWorldBoss() : openSvc('shop'); box.appendChild(b); } }
+  for (const b of box.children) b.querySelector('small').textContent = evLeft(+b.dataset.end - (Date.now() + evSkew));
+}
+setInterval(evTick, 1000);
 let wbMode = false, wbTimer = 0;
 const wbDur = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h > 0 ? h + tr(' ч ') + m + tr(' мин') : m + tr(' мин ') + (s % 60) + tr(' с'); };
 const WB_STAT = { attack: ['sword', tr('Атака')], defense: ['shield', tr('Защита')], hp: ['heart', tr('Здоровье')] };
