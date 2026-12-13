@@ -790,6 +790,11 @@
   body.home .afk-b #btnCollect, body.home .afk-b #btnSweep { min-width:84px; font-size:10px; } body.home .afk-b #btnCollect { height:22px; } body.home .afk-b #btnSweep { height:20px; }
   .sidemenu .smList button { transform:translateY(-10px); opacity:0; transition:transform .28s ease var(--d,0ms), opacity .24s ease var(--d,0ms); } .sidemenu.open .smList button { transform:none; opacity:1; }
   .sidemenu .smTog { min-height:44px !important; width:100%; flex:none; } .sidemenu .smTog em { font-style:normal; font-size:9.5px; }
+  /* compact action buttons of the home screen: about half the old size, all inside their plates */
+  body.home #btnCollect, body.home #btnSweep, body.home .battlebtn { min-height:0 !important; width:100px !important; border-radius:8px; font-size:10px !important; }
+  body.home #btnCollect { height:22px !important; } body.home #btnSweep { height:20px !important; min-width:0 !important; }
+  body.home .battlebtn { height:30px !important; right:14px; bottom:calc(79px + env(safe-area-inset-bottom)); padding:0 8px !important; gap:4px !important; box-shadow:0 2px 0 #9a6410, inset 0 1px 0 #fff9 !important; } body.home .battlebtn span { font-size:11px !important; letter-spacing:.05em; } body.home .battlebtn small { font-size:9px !important; padding:1px 5px; } body.home .battlebtn svg { width:12px; height:12px; }
+  body.home .goal { padding-right:124px !important; } body.home .afk-b { gap:2px; }
 </style>
 </head>
 <body data-mode="boot">
