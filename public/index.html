@@ -2975,7 +2975,7 @@ async function tryLoadRemote() {
 
 // ------------------------------------------------------------------ home "dummies": two ugly painted shooters (bow + rifle), built from the same rig, living in the HERO's own Pixi stage (one canvas: draw order is a plain zIndex)
 const FOE_DEFS = [
-  { kind: 'bow', cell: [3, 0], skin: '#7f9c3a', colors: { hair: '#1f140a', facialhair: '#2a1a0c' }, idle: /^idle$/i, shot: /^shot bow front$/i,
+  { kind: 'bow', cell: [5, 0], skin: '#7f9c3a', colors: { hair: '#1f140a', facialhair: '#2a1a0c' }, idle: /^idle$/i, shot: /^shot bow front$/i,
     items: { helmet: 'Fantasy_05', armor: 'Fantasy_Set_04_Male', pants: 'Fantasy_Set_04_Male', boots: 'Fantasy_Set_04', gloves: 'Fantasy_Set_04', cape: 'Fantasy_01', offhand: 'Bow_02', ear: '02', hair: '12', facialhair: '07', eyes: '07', eyebrow: '04_2', mouth: '04_2', nose: '08', skindetails: 'Scars_01' },
     itemColors: { helmet: { c1: '#2f7a4f', c2: '#c0392b', c3: '#f2c14e' }, armor: { c1: '#a8692c', c2: '#c0392b', c3: '#f2c14e' }, pants: { c1: '#4f8a2e', c2: '#a8321f', c3: '#f2c14e' }, boots: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, gloves: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, cape: { c1: '#c0392b', c2: '#5a1a1a', c3: '#f2c14e' }, offhand: { c1: '#c9893b', c2: '#5a3a1c', c3: '#f2c14e' } },
     sliders: { Head: [1, 1], Ear: [1, 1], Neck: [0.1, 0.1], Body: [0.9, 0.75], UpperArm: [0.55, 0.95], LowerArm: [0.55, 0.95], Hand: [1, 0.9], UpperLeg: [0.3, 0.1], LowerLeg: [0.3, 0.1], Foot: [1, 0.8] }, ratio: 0.97 },
