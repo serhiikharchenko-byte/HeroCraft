@@ -80,7 +80,7 @@
   @keyframes hit { 0%{translate:0 0} 30%{translate:-4px 0} 65%{translate:3px 0} 100%{translate:0 0} }      /* a tiny shake: tilting the whole canvas swelled its bounding box by ~10% and swung the goblin's head sideways */
   .dummy button { width:100%; }
   .dummy .acc { margin-top:2px; }
-  .bottomnav { position:absolute; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(5,1fr); padding-bottom:env(safe-area-inset-bottom); }
+  .bottomnav { position:absolute; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(4,1fr); padding-bottom:env(safe-area-inset-bottom); }
   .bottomnav button { border:0; border-radius:0; background:none; }
   .bottomnav button:last-child { border-right:0; }
   #toast { position:absolute; left:50%; transform:translateX(-50%); opacity:0; transition:opacity .25s; pointer-events:none; white-space:nowrap; }
@@ -1082,7 +1082,7 @@
         <div class="acc" id="accInfo"></div>
       </div>
       <div class="bottomnav" id="bottomNav">
-        <button data-nav="hero" class="on"><svg class="si" viewBox="0 0 24 24"><use href="#i-helmet"/></svg><span>Герой</span></button><button data-nav="dungeons"><svg class="si" viewBox="0 0 24 24"><use href="#i-door"/></svg><span>Данжи</span></button><button data-nav="fights"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span>Бои</span></button><button data-nav="chat"><svg class="si" viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>Чат</span></button><button data-nav="clan"><svg class="si" viewBox="0 0 24 24"><use href="#i-shield"/></svg><span>Клан</span></button>
+        <button data-nav="hero" class="on"><svg class="si" viewBox="0 0 24 24"><use href="#i-helmet"/></svg><span>Герой</span></button><button data-nav="dungeons"><svg class="si" viewBox="0 0 24 24"><use href="#i-door"/></svg><span>Данжи</span></button><button data-nav="fights"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span>Бои</span></button><button data-nav="chat"><svg class="si" viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>Чат</span></button>
       </div>
       <div id="toast"></div>
     </div>
@@ -1707,7 +1707,7 @@ setInterval(saveDraft, 2500); addEventListener('pagehide', saveDraft); document.
 
 
 // ------------------------------------------------------------------ главный экран
-const HOME = { icons: ['gift', 'league', 'cart', 'anvil', 'cup', 'user', 'target', 'star', 'replay', 'scroll'], menu: [[tr('Магазин'), 'shop'], [tr('Пропуск'), 'pass'], [tr('Рынок'), 'market'], [tr('Кузнец'), 'forge'], [tr('Достижения'), 'ach'], [tr('Друзья'), 'friends'], [tr('Босс'), 'wb'], [tr('АТП'), 'atp'], [tr('История'), 'log'], [tr('О игре'), 'about']] };
+const HOME = { icons: ['gift', 'league', 'cart', 'anvil', 'cup', 'user', 'scroll'], menu: [[tr('Магазин'), 'shop'], [tr('Пропуск'), 'pass'], [tr('Рынок'), 'market'], [tr('Кузнец'), 'forge'], [tr('Достижения'), 'ach'], [tr('Друзья'), 'friends'], [tr('О игре'), 'about']] };
 const afkSec = () => Math.min(srv.collect.capSec, srv.collect.sec + Math.max(0, (Date.now() - (srv.__t || Date.now())) / 1000));
 const accrued = () => Math.floor(afkSec() * srv.collect.perSec);
 const fmtDur = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
@@ -1886,7 +1886,7 @@ const SVC_DEF = {
   talents: { title: () => tr('Таланты'), tabs: () => Object.entries(srv.talents.tree.branches).map(([id, b]) => [id, b.name]) },
   ach: { title: () => tr('Достижения'), tabs: () => [['list', tr('Все')]] },
   pass: { title: () => tr('Пропуск'), tabs: () => [['lv', tr('Награды')], ['q', tr('Задания')], ['sub', tr('Подписка')]] },
-  shop: { title: () => tr('Магазин'), tabs: () => [['packs', tr('Донат')], ['regular', tr('Расходники')], ['arena', tr('Арена')], ['clan', tr('Клан')]] },
+  shop: { title: () => tr('Магазин'), tabs: () => [['packs', tr('Донат')], ['regular', tr('Расходники')], ['arena', tr('Арена')]] },
   market: { title: () => tr('Рынок'), tabs: () => [['buy', tr('Купить')], ['mine', tr('Мои лоты')], ['sell', tr('Продать')]] },
   forge: { title: () => tr('Кузнец'), tabs: () => [['up', tr('Заточка')], ['reforge', tr('Перековка')], ['salv', tr('Разбор')], ['craft', tr('Крафт')]] },
 };
@@ -2497,7 +2497,7 @@ async function openSweep() {
 }
 $('bottomNav').onclick = e => {
   const bt = e.target.closest('button'), n = bt && bt.dataset.nav; if (!n) return;
-  if (n === 'hero') openInv(); else if (n === 'dungeons') openDungeon(); else if (n === 'chat') openChat(); else if (n === 'fights') openFights(); else if (n === 'clan') { chatTab = 'clan'; openChat(); }
+  if (n === 'hero') openInv(); else if (n === 'dungeons') openDungeon(); else if (n === 'chat') openChat(); else if (n === 'fights') openFights();
 };
 { const av = document.querySelector('.topbar .avw'); if (av) { av.style.cursor = 'pointer'; av.setAttribute('role', 'button'); av.onclick = () => openProfile(); } }                 // the profile opens from the avatar
 
