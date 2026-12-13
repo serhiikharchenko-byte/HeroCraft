@@ -188,6 +188,7 @@ test('perks: slot limit (4th needs Premium) and ownership', async () => {
   await mkHero(5001);
   await T.db.q(`INSERT INTO perk_owned (player_id, perk_id, ts) VALUES (5001,'swift',1),(5001,'vitality',1)`);
   assert.equal((await T.call(5001, 'POST', '/api/perk/set', { idx: 0, perkId: 'swift' })).ok, true);
+  { const rn = (await T.call(5001, 'GET', '/api/me')).data.perks.runes; assert.equal(rn.length, 2); assert.ok(rn.every(r => typeof r.id === 'string' && r.id.length >= 30 && r.perkId), 'every rune has its own id'); assert.equal(new Set(rn.map(r => r.id)).size, 2); }
   assert.equal((await T.call(5001, 'POST', '/api/perk/set', { idx: 1, perkId: 'berserk' })).error, 'not_owned');
   assert.equal((await T.call(5001, 'POST', '/api/perk/set', { idx: 3, perkId: 'vitality' })).status, 403);
   await T.db.q('UPDATE players SET premium_until=$1 WHERE id=5001', [Date.now() + 1e9]);

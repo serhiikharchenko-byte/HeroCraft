@@ -17,7 +17,7 @@ async function getMe(tx, content, pid, now) {
   const p = (await tx.q('SELECT * FROM players WHERE id=$1', [pid]))[0];
   const c = await combat.loadCombatant(tx, content, pid);
   const inv = await items.inventory(tx, content, pid);
-  const owned = (await tx.q('SELECT perk_id FROM perk_owned WHERE player_id=$1', [pid])).map(r => r.perk_id);
+  const runes = (await tx.q('SELECT id, perk_id FROM perk_owned WHERE player_id=$1 ORDER BY ts, id', [pid])).map(r => ({ id: r.id, perkId: r.perk_id })), owned = runes.map(r => r.perkId);
   const slots = await tx.q('SELECT idx, perk_id FROM perk_slots WHERE player_id=$1 ORDER BY idx', [pid]);
   const cur = players.energyNow(content, p, now), e = content.economy.energy;
   const next = cur >= e.max ? 0 : e.regenSec - Math.floor(((now - p.energy_at) / 1000) % e.regenSec);
@@ -25,7 +25,7 @@ async function getMe(tx, content, pid, now) {
     player: { id: p.id, name: p.nick || p.name, tgName: p.name, level: p.level, exp: p.exp, expNeed: expNeed(content, p.level), rating: p.rating, power: c.power, cls: p.cls, heroCreated: p.hero_created, premium: players.isPremium(p, now) },
     balances: await economy.balances(tx, pid), stats: c.stats, hero: c.appearance, bodyType: (p.hero || {}).body,
     energy: { cur, max: e.max, regenSec: e.regenSec, nextIn: next, costs: { pve: e.pve, arena: e.arena } },
-    inventory: inv, perks: { owned, slots, slotCount: content.economy.perkSlotsBase + (players.isPremium(p, now) ? content.economy.premium.perkSlots : 0), all: content.perks, schools: content.perkSchools }, talents: await require('./talents').info(tx, content, pid, p.level),
+    inventory: inv, perks: { owned, runes, slots, slotCount: content.economy.perkSlotsBase + (players.isPremium(p, now) ? content.economy.premium.perkSlots : 0), all: content.perks, schools: content.perkSchools }, talents: await require('./talents').info(tx, content, pid, p.level),
     classes: content.classes, grades: content.grades, order: content.order,
     collect: collectInfo(content, p, await afk.beaten(tx, pid), now),
     paint: content.economy.paint, forge: content.forge, marketCfg: { feePct: content.economy.market.feePct, priceBand: content.economy.market.priceBand, maxActive: content.economy.market.maxActive, currency: content.economy.market.currency },

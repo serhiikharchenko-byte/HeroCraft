@@ -21,8 +21,8 @@ async function grant(tx, content, pid, key, bundle, ts) {
     if (it) applied.items.push(it);
   }
   for (const perk of bundle.perks || []) {
-    const r = await tx.q('INSERT INTO perk_owned (player_id,perk_id,ts) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING perk_id', [pid, perk, ts]);
-    if (r.length) applied.perks.push(perk);
+    const r = await tx.q('INSERT INTO perk_owned (id,player_id,perk_id,ts) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id', [require('crypto').randomUUID(), pid, perk, ts]);
+    if (r.length) { applied.perks.push(perk); (applied.runes = applied.runes || []).push({ id: r[0].id, perkId: perk }); }
   }
   await tx.q('UPDATE reward_grants SET result=$1 WHERE key=$2', [JSON.stringify(applied), key]);
   if (applied.exp > 0) await require('./combat').refreshPower(tx, content, pid);       // level changed -> power changed
