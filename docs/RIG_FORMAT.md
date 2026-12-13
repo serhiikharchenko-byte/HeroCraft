@@ -48,3 +48,7 @@ Not yet verified against a real Unity export (mask model, tattoo crops) — send
 
 ## Packed tracks (`tracks/<clip>.bin`)
 After exporting, run `node tools/pack-tracks.js public/assets --rm`. It converts every `tracks/<clip>.json` to a binary file (u32 header length, JSON header, then float32 arrays `m`, `bm`, `ln`, `fx…`) that the player reads straight into typed arrays (no JSON.parse of ~400 KB per clip). The player prefers `.bin` and falls back to `.json`; `tools/validate-rig.js` and the tests read both (`tools/trackfile.js`).
+
+## Exporter rig7: everything + inverted character
+- **EVERYTHING** toggle (default on): no clip skip-list (Rifle/Bow/Climb/Swim/Talk… are exported too) and every weapon type is exported. Each extra `WeaponCategory` (bow, rifle…) becomes an extra loadout named after the enum value in lower-case, appended to `loadouts`.
+- **Inverted character** toggle: a second pass into `<body>_inv/` (`male_inv/`, `female_inv/`) with CC2D's own inversion switched on (weapon in the other hand). The member that does it is found by reflection on `CharacterViewer`; press **PROBE** to list candidates (written to the Console together with all clip names and `WeaponCategory` values) and type the right one into *Inversion member*. Deploy `<body>_inv/` next to `<body>/`.

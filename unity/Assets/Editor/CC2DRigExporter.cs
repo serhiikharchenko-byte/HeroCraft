@@ -26,7 +26,7 @@ namespace CC2DPixiExport
 #endif
     public class CC2DRigExporter : EditorWindow
     {
-        internal const string Build = "2026-12-12-rig6";
+        internal const string Build = "2026-12-13-rig7";
 
         sealed class SlotInfo
         {
@@ -45,7 +45,9 @@ namespace CC2DPixiExport
             new SlotInfo("bodyskin", "Body skin", SlotCategory.BodySkin, true) { tab = "body", required = true },
             new SlotInfo("skindetails", "Body accessory (tattoo/scar)", SlotCategory.SkinDetails, false),
         };
-        static readonly string[] Loadouts = { "none", "one", "two", "oneshield", "dual" };
+        static readonly string[] BaseLoadouts = { "none", "one", "two", "oneshield", "dual" };
+        static string[] Loadouts = BaseLoadouts;                   // "everything" mode appends one loadout per extra weapon category (bow / rifle / ...), named after the enum value, lower-case
+        static bool allStuff;                                      // true = no clip filter and bows / guns / rifles are exported too
 
         [SerializeField] CharacterViewer viewer;
         [SerializeField] bool bothBodies = true;
@@ -54,6 +56,9 @@ namespace CC2DPixiExport
         [SerializeField] int itemLimit = 0;                       // 0 = all
         [SerializeField] string excludeClips = "Rifle|Bow|Gun|Aim|Shot|Rapid|Swim|Climb|Crouch|Talk|Give|Receive|Push|Pull|Interact";
         [SerializeField] string includeOnly = "";                 // optional regex: only these clips
+        [SerializeField] bool everything = true;                 // every clip + every weapon type CC2D has
+        [SerializeField] bool exportMirrored = false;              // second pass with the CC2D character inversion switched on -> <body>_inv/
+        [SerializeField] string mirrorMember = "";                 // name of the CharacterViewer member that inverts the character (see PROBE)
         [SerializeField] bool[] slotOn;
         Vector2 scroll;
 
@@ -72,6 +77,10 @@ namespace CC2DPixiExport
             outputFolder = EditorGUILayout.TextField("Output folder", outputFolder);
             fps = EditorGUILayout.IntSlider(new GUIContent("Track fps", "30 is enough: the player interpolates"), fps, 10, 60);
             itemLimit = EditorGUILayout.IntField(new GUIContent("Items per slot (0 = all)", "Set 0 for the real export. 1-2 for a quick test."), itemLimit);
+            everything = EditorGUILayout.ToggleLeft("EVERYTHING: all clips + all weapon types (ignores the skip list)", everything);
+            exportMirrored = EditorGUILayout.ToggleLeft("Also export the INVERTED character (weapon in the other hand) to <body>_inv/", exportMirrored);
+            using (new EditorGUI.DisabledScope(!exportMirrored)) mirrorMember = EditorGUILayout.TextField(new GUIContent("Inversion member", "Name of the field / property / method of CharacterViewer that flips the character. Press PROBE to list candidates. Empty = auto (first candidate found)."), mirrorMember);
+            if (GUILayout.Button("PROBE: list inversion / animation members (see Console)")) Probe();
             excludeClips = EditorGUILayout.TextField(new GUIContent("Skip clips (regex)", "Clips whose name matches are not exported"), excludeClips);
             includeOnly = EditorGUILayout.TextField(new GUIContent("Only clips (regex, optional)", "Empty = all remaining clips"), includeOnly);
             EditorGUILayout.LabelField("Slots", EditorStyles.boldLabel);
@@ -93,7 +102,7 @@ namespace CC2DPixiExport
         static bool Supports(Part p, BodyType bt) { return p && (p.supportedBody == null || !p.supportedBody.Any() || p.supportedBody.Contains(bt)); }
         static bool WeaponOk(Part p)
         {
-            var w = p as Weapon; if (!w) return true;
+            var w = p as Weapon; if (!w || allStuff) return true;
             return w.weaponCategory == WeaponCategory.OneHanded || w.weaponCategory == WeaponCategory.TwoHanded || w.weaponCategory == WeaponCategory.Shield;   // bows / guns / rifles are never exported
         }
         static string Hex(Color c) { return "#" + ColorUtility.ToHtmlStringRGB(c).ToLowerInvariant(); }
@@ -205,6 +214,54 @@ namespace CC2DPixiExport
         }
 
         // ================================================================== export
+        static readonly System.Reflection.BindingFlags BF = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.FlattenHierarchy;
+        static readonly Regex MirrorRe = new Regex("flip|mirror|invert|inverse|reverse|swap|facing|direction|handed", RegexOptions.IgnoreCase);
+
+        IEnumerable<KeyValuePair<object, System.Reflection.MemberInfo>> MirrorCandidates()
+        {
+            if (!viewer) yield break;
+            var targets = new List<object> { viewer }; targets.AddRange(viewer.GetComponents<Component>().Where(c => c && c != viewer).Cast<object>());
+            foreach (var t in targets) foreach (var m in t.GetType().GetMembers(BF))
+            {
+                if (!MirrorRe.IsMatch(m.Name) || m is Type) continue;
+                if (m is System.Reflection.MethodInfo mi && (mi.IsSpecialName || mi.IsGenericMethod)) continue;
+                yield return new KeyValuePair<object, System.Reflection.MemberInfo>(t, m);
+            }
+        }
+
+        void Probe()
+        {
+            var sb = new StringBuilder("[CC2D-RIG] PROBE (send this list to the developer)\nCharacterViewer members that look like inversion / facing:\n");
+            foreach (var kv in MirrorCandidates()) sb.AppendLine("  " + kv.Key.GetType().Name + "." + kv.Value.MemberType + " " + kv.Value);
+            sb.AppendLine("Animator clips (" + (viewer ? "" : "no viewer") + "):");
+            var an = viewer ? viewer.GetComponent<Animator>() : null;
+            if (an && an.runtimeAnimatorController) foreach (var c in an.runtimeAnimatorController.animationClips.Where(c => c).Select(c => c.name).Distinct().OrderBy(x => x)) sb.AppendLine("  " + c);
+            sb.AppendLine("WeaponCategory values: " + string.Join(", ", Enum.GetNames(typeof(WeaponCategory))));
+            Debug.Log(sb.ToString());
+        }
+
+        /// <summary>Switch the CC2D inversion on / off by member name (field, property, or method with no argument / one bool). Returns a description, or null when nothing was found.</summary>
+        string SetMirror(bool on)
+        {
+            foreach (var kv in MirrorCandidates())
+            {
+                var m = kv.Value; if (!string.IsNullOrEmpty(mirrorMember) && !string.Equals(m.Name, mirrorMember, StringComparison.OrdinalIgnoreCase)) continue;
+                try
+                {
+                    var f = m as System.Reflection.FieldInfo; if (f != null && f.FieldType == typeof(bool)) { f.SetValue(f.IsStatic ? null : kv.Key, on); return "field " + m.Name; }
+                    var pr = m as System.Reflection.PropertyInfo; if (pr != null && pr.PropertyType == typeof(bool) && pr.CanWrite) { pr.SetValue(kv.Key, on, null); return "property " + m.Name; }
+                    var me = m as System.Reflection.MethodInfo; if (me != null)
+                    {
+                        var ps = me.GetParameters();
+                        if (ps.Length == 1 && ps[0].ParameterType == typeof(bool)) { me.Invoke(me.IsStatic ? null : kv.Key, new object[] { on }); return "method " + m.Name + "(" + on + ")"; }
+                        if (ps.Length == 0 && !string.IsNullOrEmpty(mirrorMember)) { me.Invoke(me.IsStatic ? null : kv.Key, null); return "method " + m.Name + "()"; }
+                    }
+                }
+                catch (Exception e) { Debug.LogWarning("[CC2D-RIG] inversion via " + m.Name + " failed: " + e.Message); }
+            }
+            return null;
+        }
+
         void ExportAll()
         {
             if (!viewer || EditorUtility.IsPersistent(viewer) || !viewer.transform.Find("Root")) { EditorUtility.DisplayDialog("CC2D Rig", "Assign a CharacterViewer instance from the scene (with a built 'Root').", "OK"); return; }
@@ -213,16 +270,21 @@ namespace CC2DPixiExport
             var origBody = viewer.bodyType; var origParts = new Dictionary<SlotCategory, Part>();
             foreach (SlotCategory c in Enum.GetValues(typeof(SlotCategory))) { try { origParts[c] = viewer.slots[c].assignedPart; } catch { } }
             var animator = viewer.GetComponent<Animator>(); bool animWas = animator && animator.enabled;
-            var log = new StringBuilder();
+            var log = new StringBuilder(); allStuff = everything;
+            Loadouts = BaseLoadouts;
+            if (everything) Loadouts = BaseLoadouts.Concat(Enum.GetValues(typeof(WeaponCategory)).Cast<WeaponCategory>().Where(w => w != WeaponCategory.OneHanded && w != WeaponCategory.TwoHanded && w != WeaponCategory.Shield).Select(w => w.ToString().ToLowerInvariant())).ToArray();
             try
             {
+                for (int pass = 0; pass < (exportMirrored ? 2 : 1); pass++)
                 foreach (var bt in bodies)
                 {
+                    if (pass == 1) { var how = SetMirror(true); if (how == null) { log.AppendLine("INVERSION: no usable member found - press PROBE, then type its name into 'Inversion member'. Inverted pass skipped."); break; } log.AppendLine("INVERSION via " + how); }
                     if (viewer.bodyType != bt) viewer.SetBodyType(bt);
                     if (!viewer.transform.Find("Root")) throw new Exception("Switching to " + bt + " did not build the rig.");
                     if (animator) animator.enabled = false;
-                    string dir = bothBodies ? Path.Combine(rootOut, bt.ToString().ToLowerInvariant()) : rootOut;
+                    string dir = bothBodies ? Path.Combine(rootOut, bt.ToString().ToLowerInvariant() + (pass == 1 ? "_inv" : "")) : (pass == 1 ? rootOut + "_inv" : rootOut);
                     new Body(this, bt, dir).Run(log);
+                    if (pass == 1) SetMirror(false);
                 }
                 Debug.Log("[CC2D-RIG] done.\n" + log);
                 EditorUtility.RevealInFinder(rootOut);
@@ -237,6 +299,7 @@ namespace CC2DPixiExport
                     if (viewer && viewer.bodyType != origBody) viewer.SetBodyType(origBody);
                     if (viewer) { foreach (var s in Slots) viewer.EquipPart(s.cat, (Part)null); foreach (var kv in origParts) if (kv.Value) viewer.EquipPart(kv.Key, kv.Value); }
                     if (animator) animator.enabled = animWas;
+                    if (exportMirrored) SetMirror(false);
                 }
                 catch (Exception e) { Debug.LogException(e); }
             }
@@ -540,8 +603,8 @@ namespace CC2DPixiExport
                 foreach (var fp in SetupData.weaponFXLinks.Values) { var ft = root.Find(fp); var fr = ft ? ft.GetComponent<SpriteRenderer>() : null; if (fr && !fxR.Contains(fr)) fxR.Add(fr); }
                 var an = v.GetComponent<Animator>();
                 var all = an && an.runtimeAnimatorController ? an.runtimeAnimatorController.animationClips.Where(c => c).Distinct().ToList() : new List<AnimationClip>();
-                Regex ex = string.IsNullOrEmpty(s.excludeClips) ? null : new Regex(s.excludeClips, RegexOptions.IgnoreCase);
-                Regex inc = string.IsNullOrEmpty(s.includeOnly) ? null : new Regex(s.includeOnly, RegexOptions.IgnoreCase);
+                Regex ex = allStuff || string.IsNullOrEmpty(s.excludeClips) ? null : new Regex(s.excludeClips, RegexOptions.IgnoreCase);
+                Regex inc = allStuff || string.IsNullOrEmpty(s.includeOnly) ? null : new Regex(s.includeOnly, RegexOptions.IgnoreCase);
                 var clips = all.Where(c => (ex == null || !ex.IsMatch(c.name)) && (inc == null || inc.IsMatch(c.name))).ToList();
                 var tracks = new List<Track>();
                 foreach (var c in clips) { int n = c.length <= 0.0001f ? 1 : Mathf.Max(2, Mathf.RoundToInt(c.length * s.fps)); tracks.Add(new Track { name = c.name, n = n, length = c.length, loop = c.isLooping }); }
@@ -554,6 +617,12 @@ namespace CC2DPixiExport
                     { "none", new Part[] { null, null } }, { "one", new[] { first(weapons, WeaponCategory.OneHanded), null } }, { "two", new[] { first(weapons, WeaponCategory.TwoHanded), null } },
                     { "oneshield", new[] { first(weapons, WeaponCategory.OneHanded), first(offs, WeaponCategory.Shield) } }, { "dual", new[] { first(weapons, WeaponCategory.OneHanded), first(offs, WeaponCategory.OneHanded) } },
                 };
+                foreach (var lo2 in Loadouts)                                      // bow / rifle / ...: main hand if CC2D offers such a weapon there, else the off hand
+                {
+                    if (setups.ContainsKey(lo2)) continue; WeaponCategory wc; if (!Enum.TryParse(lo2, true, out wc)) continue;
+                    var m1 = first(weapons, wc); var o1 = first(offs, wc);
+                    setups[lo2] = m1 ? new Part[] { m1, null } : new Part[] { null, o1 };
+                }
                 bool firstPass = true; int pi = 0;
                 foreach (var lo in Loadouts)
                 {
