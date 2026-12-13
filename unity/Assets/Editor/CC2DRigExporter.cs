@@ -233,6 +233,12 @@ namespace CC2DPixiExport
         {
             var sb = new StringBuilder("[CC2D-RIG] PROBE (send this list to the developer)\nCharacterViewer members that look like inversion / facing:\n");
             foreach (var kv in MirrorCandidates()) sb.AppendLine("  " + kv.Key.GetType().Name + "." + kv.Value.MemberType + " " + kv.Value);
+            sb.AppendLine("ALL public members declared by CharacterViewer and its CC2D base classes:");
+            if (viewer) for (var t = viewer.GetType(); t != null && t != typeof(MonoBehaviour) && t != typeof(Behaviour) && t != typeof(Component) && t != typeof(Object); t = t.BaseType)
+                foreach (var m in t.GetMembers(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.DeclaredOnly))
+                { if (m is System.Reflection.MethodInfo mi2 && mi2.IsSpecialName) continue; if (m is Type) continue; sb.AppendLine("  [" + t.Name + "] " + m.MemberType + " " + m); }
+            sb.AppendLine("Types of the CC2D assembly whose name hints at inversion / flipping:");
+            if (viewer) foreach (var t in viewer.GetType().Assembly.GetTypes().Where(t => MirrorRe.IsMatch(t.Name) || t.Name.IndexOf("Inver", StringComparison.OrdinalIgnoreCase) >= 0)) sb.AppendLine("  " + t.FullName);
             sb.AppendLine("Animator clips (" + (viewer ? "" : "no viewer") + "):");
             var an = viewer ? viewer.GetComponent<Animator>() : null;
             if (an && an.runtimeAnimatorController) foreach (var c in an.runtimeAnimatorController.animationClips.Where(c => c).Select(c => c.name).Distinct().OrderBy(x => x)) sb.AppendLine("  " + c);
