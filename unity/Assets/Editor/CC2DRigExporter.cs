@@ -107,13 +107,30 @@ namespace CC2DPixiExport
         }
         static string Hex(Color c) { return "#" + ColorUtility.ToHtmlStringRGB(c).ToLowerInvariant(); }
 
+        /// <summary>"Everything" mode: extra link tables of SetupData (bow / gun / rifle ...) found by name, so those weapons draw too.</summary>
+        static IEnumerable<string> ExtraWeaponLinks()
+        {
+            var res = new List<string>(); if (!allStuff) return res;
+            foreach (var m in typeof(SetupData).GetMembers(BF))
+            {
+                if (!Regex.IsMatch(m.Name, "bow|gun|rifle|arrow|quiver", RegexOptions.IgnoreCase)) continue;
+                object val = null;
+                try { var f = m as System.Reflection.FieldInfo; var pr = m as System.Reflection.PropertyInfo; if (f != null && f.IsStatic) val = f.GetValue(null); else if (pr != null && pr.GetIndexParameters().Length == 0 && pr.GetGetMethod(true) != null && pr.GetGetMethod(true).IsStatic) val = pr.GetValue(null, null); } catch { }
+                if (val == null) continue;
+                var str = val as string; if (str != null) { res.Add(str); continue; }
+                var d = val as System.Collections.IDictionary; if (d != null) { foreach (var x in d.Values) if (x is string) res.Add((string)x); continue; }
+                var en = val as System.Collections.IEnumerable; if (en != null) foreach (var x in en) if (x is string) res.Add((string)x);
+            }
+            return res;
+        }
+
         /// <summary>Renderers owned by a slot: the official CC2D link tables (no name filters).</summary>
         static IEnumerable<string> LinkPaths(SlotCategory c)
         {
             switch (c)
             {
-                case SlotCategory.MainHand: return SetupData.rWeaponLink.Values;
-                case SlotCategory.OffHand: return SetupData.lWeaponLink.Values.Concat(SetupData.shieldLink.Values);      // bows are not used
+                case SlotCategory.MainHand: return SetupData.rWeaponLink.Values.Concat(ExtraWeaponLinks());
+                case SlotCategory.OffHand: return SetupData.lWeaponLink.Values.Concat(SetupData.shieldLink.Values).Concat(ExtraWeaponLinks());      // bows are not used
                 case SlotCategory.Cape: return new[] { SetupData.capeLink };
                 case SlotCategory.Skirt: return new[] { SetupData.skirtLink };
                 default:
@@ -239,6 +256,8 @@ namespace CC2DPixiExport
                 { if (m is System.Reflection.MethodInfo mi2 && mi2.IsSpecialName) continue; if (m is Type) continue; sb.AppendLine("  [" + t.Name + "] " + m.MemberType + " " + m); }
             sb.AppendLine("Types of the CC2D assembly whose name hints at inversion / flipping:");
             if (viewer) foreach (var t in viewer.GetType().Assembly.GetTypes().Where(t => MirrorRe.IsMatch(t.Name) || t.Name.IndexOf("Inver", StringComparison.OrdinalIgnoreCase) >= 0)) sb.AppendLine("  " + t.FullName);
+            sb.AppendLine("SetupData members that mention bow / gun / rifle / weapon / link:");
+            foreach (var m in typeof(SetupData).GetMembers(BF)) if (Regex.IsMatch(m.Name, "bow|gun|rifle|weapon|link|arrow", RegexOptions.IgnoreCase) && !(m is System.Reflection.MethodInfo)) sb.AppendLine("  " + m.MemberType + " " + m);
             sb.AppendLine("Animator clips (" + (viewer ? "" : "no viewer") + "):");
             var an = viewer ? viewer.GetComponent<Animator>() : null;
             if (an && an.runtimeAnimatorController) foreach (var c in an.runtimeAnimatorController.animationClips.Where(c => c).Select(c => c.name).Distinct().OrderBy(x => x)) sb.AppendLine("  " + c);
