@@ -482,7 +482,7 @@ test('shop: coin / gem purchases, packs mint items, limits, not enough money, ar
   await mkHero(7001);
   const fund = (cur, n) => T.db.tx(tx => economy.credit(tx, 7001, cur, n, 'test', 'fund', cur + Math.random(), 1));
   const sh = await T.call(7001, 'GET', '/api/shop'); assert.equal(sh.ok, true, JSON.stringify(sh));
-  assert.deepEqual(sh.data.sections.map(s => s.id), ['packs', 'arena', 'clan', 'regular']); assert.equal(sh.data.sections[2].offers.length, 0);
+  assert.deepEqual(sh.data.sections.map(s => s.id), ['packs', 'regular', 'arena', 'clan']); assert.equal(sh.data.sections[3].offers.length, 0);
   assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_potion' })).error, 'insufficient_funds');
   await fund('coins', 20000);
   const inv0 = (await T.call(7001, 'GET', '/api/me')).data;

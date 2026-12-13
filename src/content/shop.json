@@ -1,29 +1,293 @@
 {
-  "_doc": "Shop sections. offer: price {currency: amount}; give {currency: n} (potion/rage/ward/paint/paintparts), energy n, pack {items:[{grades:{G:weight}}]} (items fit the buyer's class); limit {per: day|week, n}. Sections with no offers show 'soon'.",
-  "sections": [
-    { "id": "packs", "name": "Паки", "offers": [
-      { "id": "pack_common", "name": "Обычный пак", "desc": "1 предмет", "icon": "📦", "price": { "coins": 400 }, "pack": { "items": [{ "grades": { "NG": 75, "D": 25 } }] } },
-      { "id": "pack_rare", "name": "Редкий пак", "desc": "1 предмет, не ниже D", "icon": "🎁", "price": { "gems": 20 }, "pack": { "items": [{ "grades": { "D": 70, "C": 30 } }] } },
-      { "id": "pack_epic", "name": "Эпический пак", "desc": "3 предмета, гарантированно C", "icon": "💎", "price": { "gems": 60 }, "pack": { "items": [{ "grades": { "D": 100 } }, { "grades": { "D": 55, "C": 45 } }, { "grades": { "C": 100 } }] } },
-      { "id": "pack_supply", "name": "Набор припасов", "desc": "3 зелья, ярость, защита", "icon": "🧰", "price": { "coins": 600 }, "give": { "potion": 3, "rage": 1, "ward": 1 } }
-    ] },
-    { "id": "arena", "name": "Арена", "currency": "tokens", "offers": [
-      { "id": "ar_potion", "name": "Зелье здоровья ×2", "icon": "🧪", "price": { "tokens": 10 }, "give": { "potion": 2 } },
-      { "id": "ar_rage", "name": "Ярость", "icon": "🔥", "price": { "tokens": 15 }, "give": { "rage": 1 } },
-      { "id": "ar_ward", "name": "Защита", "icon": "🛡", "price": { "tokens": 15 }, "give": { "ward": 1 } },
-      { "id": "ar_paint", "name": "Краска", "icon": "🎨", "price": { "tokens": 40 }, "give": { "paint": 1 }, "limit": { "per": "week", "n": 3 } },
-      { "id": "ar_item", "name": "Предмет D", "desc": "гарантированно грейд D", "icon": "⚔️", "price": { "tokens": 60 }, "pack": { "items": [{ "grades": { "D": 100 } }] }, "limit": { "per": "week", "n": 3 } },
-      { "id": "ar_item_c", "name": "Предмет C", "desc": "гарантированно грейд C", "icon": "🗡", "price": { "tokens": 220 }, "pack": { "items": [{ "grades": { "C": 100 } }] }, "limit": { "per": "week", "n": 1 } }
-    ] },
-    { "id": "clan", "name": "Клан", "offers": [] },
-    { "id": "regular", "name": "Магазин", "offers": [
-      { "id": "rg_potion", "name": "Зелье здоровья", "icon": "🧪", "price": { "coins": 200 }, "give": { "potion": 1 } },
-      { "id": "rg_rage", "name": "Ярость", "icon": "🔥", "price": { "coins": 400 }, "give": { "rage": 1 } },
-      { "id": "rg_ward", "name": "Защита", "icon": "🛡", "price": { "coins": 400 }, "give": { "ward": 1 } },
-      { "id": "rg_energy", "name": "Энергия +30", "icon": "⚡", "price": { "coins": 300 }, "energy": 30, "limit": { "per": "day", "n": 5 } },
-      { "id": "rg_parts", "name": "Части краски ×20", "icon": "💧", "price": { "coins": 500 }, "give": { "paintparts": 20 }, "limit": { "per": "day", "n": 3 } },
-      { "id": "rg_scroll", "name": "Свиток заточки ×3", "icon": "📜", "price": { "coins": 900 }, "give": { "scrolls": 3 }, "limit": { "per": "day", "n": 5 } },
-      { "id": "rg_paint", "name": "Краска", "icon": "🎨", "price": { "coins": 2500 }, "give": { "paint": 1 }, "limit": { "per": "week", "n": 2 } }
-    ] }
-  ]
+ "_doc": "Shop sections. offer: price {currency: amount}; give {currency: n} (potion/rage/ward/paint/paintparts), energy n, pack {items:[{grades:{G:weight}}]} (items fit the buyer's class); limit {per: day|week, n}. Sections with no offers show 'soon'.",
+ "sections": [
+  {
+   "id": "packs",
+   "name": "Донат",
+   "offers": [
+    {
+     "id": "pack_common",
+     "name": "Обычный пак",
+     "desc": "1 предмет",
+     "icon": "📦",
+     "price": {
+      "coins": 400
+     },
+     "pack": {
+      "items": [
+       {
+        "grades": {
+         "NG": 75,
+         "D": 25
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "pack_rare",
+     "name": "Редкий пак",
+     "desc": "1 предмет, не ниже D",
+     "icon": "🎁",
+     "price": {
+      "gems": 20
+     },
+     "pack": {
+      "items": [
+       {
+        "grades": {
+         "D": 70,
+         "C": 30
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "pack_epic",
+     "name": "Эпический пак",
+     "desc": "3 предмета, гарантированно C",
+     "icon": "💎",
+     "price": {
+      "gems": 60
+     },
+     "pack": {
+      "items": [
+       {
+        "grades": {
+         "D": 100
+        }
+       },
+       {
+        "grades": {
+         "D": 55,
+         "C": 45
+        }
+       },
+       {
+        "grades": {
+         "C": 100
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "regular",
+   "name": "Расходники",
+   "offers": [
+    {
+     "id": "pack_supply",
+     "name": "Набор припасов",
+     "desc": "3 зелья, ярость, защита",
+     "icon": "🧰",
+     "price": {
+      "coins": 600
+     },
+     "give": {
+      "potion": 3,
+      "rage": 1,
+      "ward": 1
+     }
+    },
+    {
+     "id": "rg_potion",
+     "name": "Зелье здоровья",
+     "icon": "🧪",
+     "price": {
+      "coins": 200
+     },
+     "give": {
+      "potion": 1
+     }
+    },
+    {
+     "id": "rg_rage",
+     "name": "Ярость",
+     "icon": "🔥",
+     "price": {
+      "coins": 400
+     },
+     "give": {
+      "rage": 1
+     }
+    },
+    {
+     "id": "rg_ward",
+     "name": "Защита",
+     "icon": "🛡",
+     "price": {
+      "coins": 400
+     },
+     "give": {
+      "ward": 1
+     }
+    },
+    {
+     "id": "rg_energy",
+     "name": "Энергия +30",
+     "icon": "⚡",
+     "price": {
+      "coins": 300
+     },
+     "energy": 30,
+     "limit": {
+      "per": "day",
+      "n": 5
+     }
+    },
+    {
+     "id": "rg_parts",
+     "name": "Части краски ×20",
+     "icon": "💧",
+     "price": {
+      "coins": 500
+     },
+     "give": {
+      "paintparts": 20
+     },
+     "limit": {
+      "per": "day",
+      "n": 3
+     }
+    },
+    {
+     "id": "rg_scroll",
+     "name": "Свиток заточки ×3",
+     "icon": "📜",
+     "price": {
+      "coins": 900
+     },
+     "give": {
+      "scrolls": 3
+     },
+     "limit": {
+      "per": "day",
+      "n": 5
+     }
+    },
+    {
+     "id": "rg_paint",
+     "name": "Краска",
+     "icon": "🎨",
+     "price": {
+      "coins": 2500
+     },
+     "give": {
+      "paint": 1
+     },
+     "limit": {
+      "per": "week",
+      "n": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "arena",
+   "name": "Арена",
+   "currency": "tokens",
+   "offers": [
+    {
+     "id": "ar_potion",
+     "name": "Зелье здоровья ×2",
+     "icon": "🧪",
+     "price": {
+      "tokens": 10
+     },
+     "give": {
+      "potion": 2
+     }
+    },
+    {
+     "id": "ar_rage",
+     "name": "Ярость",
+     "icon": "🔥",
+     "price": {
+      "tokens": 15
+     },
+     "give": {
+      "rage": 1
+     }
+    },
+    {
+     "id": "ar_ward",
+     "name": "Защита",
+     "icon": "🛡",
+     "price": {
+      "tokens": 15
+     },
+     "give": {
+      "ward": 1
+     }
+    },
+    {
+     "id": "ar_paint",
+     "name": "Краска",
+     "icon": "🎨",
+     "price": {
+      "tokens": 40
+     },
+     "give": {
+      "paint": 1
+     },
+     "limit": {
+      "per": "week",
+      "n": 3
+     }
+    },
+    {
+     "id": "ar_item",
+     "name": "Предмет D",
+     "desc": "гарантированно грейд D",
+     "icon": "⚔️",
+     "price": {
+      "tokens": 60
+     },
+     "pack": {
+      "items": [
+       {
+        "grades": {
+         "D": 100
+        }
+       }
+      ]
+     },
+     "limit": {
+      "per": "week",
+      "n": 3
+     }
+    },
+    {
+     "id": "ar_item_c",
+     "name": "Предмет C",
+     "desc": "гарантированно грейд C",
+     "icon": "🗡",
+     "price": {
+      "tokens": 220
+     },
+     "pack": {
+      "items": [
+       {
+        "grades": {
+         "C": 100
+        }
+       }
+      ]
+     },
+     "limit": {
+      "per": "week",
+      "n": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "clan",
+   "name": "Клан",
+   "offers": []
+  }
+ ]
 }
