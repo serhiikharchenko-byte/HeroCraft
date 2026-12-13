@@ -210,7 +210,7 @@ test('auth: no header -> 401; initData signature checked', async () => {
 });
 
 const givePaint = (id, cur, n) => T.db.tx(tx => economy.credit(tx, id, cur, n, 'test', 'fund', id + ':' + cur + ':' + Math.random(), 1));
-test('recolor: needs paint, owner only, colours live on the item, reset is free, listed items refused', async () => {
+test('recolor: needs paint, owner only, colours live on the item, reset costs a paint and is required before a new colour, listed items refused', async () => {
   await funded(6001, 1000); await funded(6002, 1000); await givePaint(6001, 'paint', 5);
   const it = await mintFor(6001, 'armor_c');
   const bad = await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: { c1: 'red' } }); assert.equal(bad.error, 'bad_color');
@@ -219,7 +219,10 @@ test('recolor: needs paint, owner only, colours live on the item, reset is free,
   const inv = ok.data.inventory.find(i => i.id === it.id);
   assert.deepEqual(inv.colors, { c1: '#ff0000', c2: '#00ff00', c3: '#0000ff' }); assert.equal(inv.colorable, 3);
   assert.equal(ok.data.balances.paint, 4); assert.equal(inv.paints, 1); assert.equal(inv.paintBonus, 3);
-  assert.equal((await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: null })).data.inventory.find(i => i.id === it.id).colors, null);
+  assert.equal((await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: { c1: '#111111', c2: '#111111', c3: '#111111' } })).error, 'reset_first');
+  const rs = await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: null }); assert.equal(rs.ok, true, JSON.stringify(rs));
+  assert.equal(rs.data.inventory.find(i => i.id === it.id).colors, null); assert.equal(rs.data.balances.paint, 3);        // the reset took a paint
+  assert.equal((await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: null })).error, 'not_painted');
   await T.call(6001, 'POST', '/api/item/recolor', { itemId: it.id, colors: { c1: '#ffffff', c2: '#ffffff', c3: '#ffffff' } });
   await T.db.q('UPDATE items SET locked_until=0 WHERE id=$1', [it.id]);
   const l = await T.call(6001, 'POST', '/api/market/list', { itemId: it.id, price: 500 }); assert.equal(l.ok, true);
@@ -237,9 +240,10 @@ test('paint: 100 parts -> 1 paint; no paint, no recolour; 1/2/3 paints = +3/+7/+
   await givePaint(6101, 'paintparts', 1);
   const cr = await T.call(6101, 'POST', '/api/paint/craft', {}); assert.equal(cr.ok, true, JSON.stringify(cr));
   assert.equal(cr.data.balances.paint, 1); assert.equal(cr.data.balances.paintparts || 0, 0);
-  await givePaint(6101, 'paint', 4);
+  await givePaint(6101, 'paint', 7);
   const want = [3, 7, 11, 11], base = (await T.call(6101, 'GET', '/api/me')).data.inventory.find(i => i.id === it.id).stats;
   for (let n = 0; n < 4; n++) {
+    if (n) assert.equal((await T.call(6101, 'POST', '/api/item/recolor', { itemId: it.id, colors: null })).ok, true);
     const r = await T.call(6101, 'POST', '/api/item/recolor', { itemId: it.id, colors: { ...C, c1: '#11223' + n } }); assert.equal(r.ok, true, JSON.stringify(r));
     const x = r.data.inventory.find(i => i.id === it.id); assert.equal(x.paints, Math.min(3, n + 1)); assert.equal(x.paintBonus, want[n]);
     for (const k of Object.keys(base)) assert.ok(Math.abs(x.eff[k] - base[k] * (1 + want[n] / 100)) < 0.06, k);

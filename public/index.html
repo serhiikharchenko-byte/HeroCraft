@@ -2490,24 +2490,26 @@ function gamePicker(init, onChange) {
 function showRecolor(it) {
   const n = it.colorable, def = (it.equipped && manifestItemOf(it) && manifestItemOf(it).defaultColors) || [];
   const cols = it.colors ? [it.colors.c1, it.colors.c2, it.colors.c3] : [0, 1, 2].map(k => def[k] || '#ffffff');
-  const card = $('invCard'), names = [tr('Основной цвет'), tr('Второй цвет'), tr('Третий цвет')], PN = srv.paint; let sel = 0;
+  const card = $('invCard'), names = [tr('Основной цвет'), tr('Второй цвет'), tr('Третий цвет')], PN = srv.paint; let sel = 0; const painted = !!it.colors, noPaint = (srv.balances.paint || 0) < 1;
   card.innerHTML = '<div class="ihead"><div class="ibig"></div><div class="itx"><h3 style="color:' + gcol(it.grade) + '">' + esc(it.name) + '</h3><div class="chips"><span class="chip">' + tr('Перекраска') + '</span><span class="chip">' + tr('Краски ') + it.paints + '/' + PN.maxPaints + '</span></div></div></div>'
-    + '<div class="sub">' + tr('Тратит 1 краску · цвета остаются на предмете') + '</div><div class="sub">' + (it.paints < PN.maxPaints ? tr('Следующая краска: +') + PN.bonusPct[it.paints + 1] + '% ' + tr('к характеристикам') : tr('Максимум, бонус +') + PN.bonusPct[PN.maxPaints] + '%') + '</div>'
-    + '<div class="rcRows">' + cols.slice(0, n).map((c, k) => '<button type="button" class="rcRow' + (k ? '' : ' on') + '" data-k="' + k + '"><i style="background:' + c + '"></i><span>' + names[k] + '</span><em>' + c + '</em></button>').join('') + '</div><div class="rcPick"></div>'
-    + '<div class="row"><button class="primary" data-a="ok"' + ((srv.balances.paint || 0) < 1 ? ' disabled' : '') + '>' + tr('Применить') + '</button><button data-a="rs">' + tr('Исходные') + '</button><button data-a="bk">' + tr('Назад') + '</button></div>';
+    + '<div class="sub">' + tr('Покраска и сброс стоят по 1 краске · цвета остаются на предмете') + '</div><div class="sub">' + (it.paints < PN.maxPaints ? tr('Следующая краска: +') + PN.bonusPct[it.paints + 1] + '% ' + tr('к характеристикам') : tr('Максимум, бонус +') + PN.bonusPct[PN.maxPaints] + '%') + '</div>'
+    + '<div class="rcRows">' + cols.slice(0, n).map((c, k) => '<button type="button" class="rcRow' + (k || painted ? '' : ' on') + '" data-k="' + k + '"><i style="background:' + c + '"></i><span>' + names[k] + '</span><em>' + c + '</em></button>').join('') + '</div><div class="rcPick"></div>'
+    + (painted ? '<div class="sub warn">' + tr('Чтобы сменить цвет, сначала сбросьте прежний') + '</div><div class="row"><button class="primary" data-a="rs"' + (noPaint ? ' disabled' : '') + '>' + tr('Сбросить · 1 краска') + '</button><button data-a="bk">' + tr('Назад') + '</button></div>' : '<div class="row"><button class="primary" data-a="ok"' + (noPaint ? ' disabled' : '') + '>' + tr('Применить') + '</button><button data-a="bk">' + tr('Назад') + '</button></div>');
   invIconUrl(it, it.equipped, 128).then(u => { if (!u) return; const b = card.querySelector('.ibig'); if (!b) return; const im = new Image(); im.src = u; b.appendChild(im); });
   const read = () => { const o = {}; cols.slice(0, n).forEach((c, k) => { o['c' + (k + 1)] = c; }); return o; };
   const preview = () => { if (!it.equipped) return; previewSlot = it.equipped; itemCol[it.equipped] = read(); applyFrame(); };
   const pk = gamePicker(cols[0], c => { cols[sel] = c; const row = card.querySelector('.rcRow[data-k="' + sel + '"]'); row.querySelector('i').style.background = c; row.querySelector('em').textContent = c; preview(); });
-  card.querySelector('.rcPick').appendChild(pk);
+  if (!painted) card.querySelector('.rcPick').appendChild(pk);
   card.onclick = async e => {
-    const row = e.target.closest('.rcRow'); if (row) { sel = +row.dataset.k; card.querySelectorAll('.rcRow').forEach(x => x.classList.toggle('on', x === row)); pk.set(cols[sel]); return; }
+    const row = e.target.closest('.rcRow'); if (row && !painted) { sel = +row.dataset.k; card.querySelectorAll('.rcRow').forEach(x => x.classList.toggle('on', x === row)); pk.set(cols[sel]); return; }
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
     if (a === 'bk') { revertPreview(); showItem(it, null); return; }
     e.target.disabled = true;
     const r = await api('POST', '/api/item/recolor', { itemId: it.id, colors: a === 'rs' ? null : read() });
     if (!r.ok) { itoast(r.message || tr('Не удалось')); e.target.disabled = false; return; }
-    previewSlot = null; srv = r.data; srv.__t = Date.now(); $('invDetail').hidden = true; renderInv(); await applyHero(srv.hero); renderHud(); itoast(a === 'rs' ? tr('Цвета сброшены') : tr('Предмет перекрашен'));
+    previewSlot = null; srv = r.data; srv.__t = Date.now(); renderInv(); await applyHero(srv.hero); renderHud();
+    if (a === 'rs') { itoast(tr('Цвета сброшены')); const nx = srv.inventory.find(x => x.id === it.id); if (nx) { showRecolor(nx); return; } }
+    $('invDetail').hidden = true; itoast(tr('Предмет перекрашен'));
   };
 }
 $('invClose').onclick = closeInv;

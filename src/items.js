@@ -90,14 +90,21 @@ async function recolor(tx, content, pid, itemId, colors, now) {
   const it = r[0], tpl = content.templates[it.template_id];
   if (!tpl.colorable) throw new GameError('not_colorable', 'Этот предмет нельзя перекрашивать', 409);
   if ((await tx.q(`SELECT 1 FROM market_listings WHERE item_id=$1 AND status='active'`, [itemId])).length) throw new GameError('listed', 'Предмет выставлен на рынок', 409);
-  if (colors === null) { await tx.q('UPDATE items SET colors=NULL WHERE id=$1', [itemId]); return { cost: 0 }; }       // back to the original colours: free
+  const hasPaint = async () => (await economy.balances(tx, pid)).paint > 0;
+  if (colors === null) {                                                   // back to the original colours: costs 1 paint, and is the only way to change a colour that is already painted
+    if (!it.colors) throw new GameError('not_painted', 'Предмет не перекрашен', 409);
+    if (!await hasPaint()) throw new GameError('no_paint', 'Для сброса нужна краска', 402);
+    await economy.debit(tx, pid, 'paint', 1, 'recolor_reset', 'item', itemId + ':r' + (it.recolors || 0), now);
+    await tx.q('UPDATE items SET colors=NULL WHERE id=$1', [itemId]); return { cost: 1 };
+  }
+  if (it.colors) throw new GameError('reset_first', 'Сначала сбросьте прежний цвет (стоит 1 краску)', 409);
   const out = {};
   for (let k = 1; k <= tpl.colorable; k++) {
     const v = colors && colors['c' + k]; if (!HEX.test(v || '')) throw new GameError('bad_color', 'Неверный цвет c' + k);
     out['c' + k] = v.toLowerCase();
   }
   const cap = content.economy.paint.maxPaints;
-  if (!((await economy.balances(tx, pid)).paint > 0)) throw new GameError('no_paint', 'Нужна краска: собирайте части краски в АФК и создайте её', 402);
+  if (!await hasPaint()) throw new GameError('no_paint', 'Нужна краска: собирайте части краски в АФК и создайте её', 402);
   await economy.debit(tx, pid, 'paint', 1, 'recolor', 'item', itemId + ':' + (it.recolors + 1), now);
   await tx.q('UPDATE items SET colors=$1, recolors=recolors+1, paints=LEAST($3, paints+1) WHERE id=$2', [JSON.stringify(out), itemId, cap]);
   return { cost: 1 };
