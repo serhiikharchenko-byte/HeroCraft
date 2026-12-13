@@ -618,7 +618,7 @@
 
   /* boot screen: the hero is drawn bottom-up while the game loads (own picture when we have one, a golden silhouette on the first visit) */
   #boot { position:fixed; inset:0; z-index:5000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:#0a1220; transition:opacity .5s ease, visibility .5s; --p:0; --bh:0deg; overflow:hidden; }
-  #boot::before { content:''; position:absolute; inset:0; background:url(assets/bg/tex_wall.jpg) center top / 340px auto repeat; filter:brightness(.62) contrast(1.05); z-index:0; }          /* a dark stone-block wall */
+  #boot::before { content:''; position:absolute; inset:0; background:url(assets/bg/tex_slate.jpg) center top / 460px auto repeat; filter:brightness(1.7) contrast(1.1) saturate(1.1); z-index:0; }          /* the dark slate rock texture */
   #boot::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 70% 38% at 50% 46%, #ffb45a33 0%, #ffb45a14 45%, #0000 75%), radial-gradient(ellipse 120% 85% at 50% 45%, #0000 40%, #04060bcc 100%), radial-gradient(ellipse 80% 16% at 50% 24%, #050a1488 0%, #050a1444 60%, #0000 100%); z-index:0; pointer-events:none; }
   #boot.out { opacity:0; visibility:hidden; pointer-events:none; }
   #boot .logo { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:8px; }

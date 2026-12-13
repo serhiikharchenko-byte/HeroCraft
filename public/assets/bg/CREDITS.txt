@@ -4,4 +4,3 @@ dg_grass.png, dg_forest.png, dg_fall.png, dg_castles.png - same pack (Kenney, CC
 tex_slate.jpg, tex_stone.jpg - darkened, resized crops of seamless textures from "100 seamless textures" (opengameart.org/content/100-seamless-textures), CC0 / public domain
 scene_castle.jpg, scene_forest.jpg, scene_dusk.jpg - night scenes composed from layers of "Background Elements Redux" (Kenney, CC0 1.0) - hills, mountains, castle, trees, clouds, moon - recoloured; stars and glow drawn by us
 
-tex_wall.jpg: dark stone-block wall tile generated procedurally for this game (grain derived from the CC0 slate texture above).
