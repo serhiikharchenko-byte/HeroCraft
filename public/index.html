@@ -611,13 +611,16 @@
   @keyframes ember { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.85; } 100% { transform:translate(var(--dx),-82vh); opacity:0; } }
   #boot .fig > * { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; }
   #boot .ghost { opacity:.2; filter:brightness(0) invert(.75) drop-shadow(0 0 6px #f2b84b88); }
-  #boot .fill { clip-path:inset(calc((1 - var(--p)) * 100%) 0 0 0); }
+  /* the hero is revealed bottom-up by moving a window (transforms only, driven by the Web Animations API: it keeps running smoothly even while the main thread is busy loading) */
+  #boot .fig > .rv { overflow:hidden; transform:translateY(100%); will-change:transform; }
+  #boot .fig > .rv > img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; transform:translateY(-100%); will-change:transform; filter:drop-shadow(0 0 8px #f2b84b66); }
+  #boot .fig > .rvs { transform:translateY(100%); will-change:transform; pointer-events:none; }
   #boot svg.fill, #boot svg.ghost { color:#f2b84b; } #boot svg.fill { filter:drop-shadow(0 0 10px #f2b84b99); } #boot svg.ghost { filter:none; opacity:.16; }
-  #boot .fig > .scan { inset:auto -14% auto -14%; width:auto; height:3px; top:auto; bottom:calc(var(--p) * 100%); background:linear-gradient(90deg, transparent, #ffe9a8, transparent); box-shadow:0 0 16px 4px #f2b84baa; border-radius:3px; opacity:calc(1 - (var(--p) - .96) * 25); }
+  #boot .fig > .rvs > .scan { position:absolute; left:-14%; right:-14%; top:-2px; height:3px; background:linear-gradient(90deg, transparent, #ffe9a8, transparent); box-shadow:0 0 16px 4px #f2b84baa; border-radius:3px; }
   #boot .fig > .floor { inset:auto auto -8px 50%; width:120%; height:22px; transform:translateX(-50%); background:radial-gradient(ellipse at center, #000a 0%, transparent 70%); }
   #boot .load { position:relative; z-index:1; width:min(64vw,260px); display:flex; flex-direction:column; gap:9px; }
   #boot .bar { height:8px; border-radius:8px; background:#ffffff12; box-shadow:inset 0 1px 2px #0008, 0 0 0 1px #ffffff12; overflow:hidden; }
-  #boot .bar i { display:block; position:relative; height:100%; width:calc(var(--p) * 100%); border-radius:8px; background:linear-gradient(90deg, #d9891a, #ffe08a); box-shadow:0 0 12px #f2b84b99; overflow:hidden; }
+  #boot .bar i { display:block; position:relative; height:100%; width:100%; transform-origin:left center; transform:scaleX(0); will-change:transform; border-radius:8px; background:linear-gradient(90deg, #d9891a, #ffe08a); box-shadow:0 0 12px #f2b84b99; overflow:hidden; }
   #boot .bar i::after { content:''; position:absolute; inset:0; background:linear-gradient(100deg, transparent 30%, #ffffffaa 50%, transparent 70%); transform:translateX(-100%); animation:barShine 1.4s ease-in-out infinite; } @keyframes barShine { to { transform:translateX(100%); } }
   #boot .pc2 { display:flex; justify-content:space-between; align-items:baseline; font:600 11px var(--fnt); letter-spacing:.06em; color:#8f97b8; } #boot .pc2 b { font:800 12px var(--fnt); color:#f6e3b0; font-variant-numeric:tabular-nums; }
   #boot .bm { min-height:14px; }
@@ -1066,26 +1069,38 @@ let viewFull = { sc: 1, x: 0, y: 0 }, viewFace = { sc: 1, x: 0, y: 0 };
 // ---- boot screen: progress is driven by the real loading steps (rigs -> login -> hero), the picture fills in smoothly and never jumps backwards
 const Boot = (() => {
   const el = $('boot'); if (!el) return { set() {}, finish() {} };
-  let target = 0.06, shown = 0, done = false, intro = null, last = performance.now(); $('bootSub').textContent = tr('Загрузка');
+  let target = 0.06, v0 = 0, vTo = 0, t0 = performance.now(), dur = 1, done = false, intro = null, ended = false; $('bootSub').textContent = tr('Загрузка');
+  const bez = (x1, y1, x2, y2) => t => { if (t <= 0) return 0; if (t >= 1) return 1; let u = t; for (let i = 0; i < 8; i++) { const x = 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u - t, d = 3 * (1 - u) * (1 - u) * x1 + 6 * (1 - u) * u * (x2 - x1) + 3 * u * u * (1 - x2); if (Math.abs(d) < 1e-6) break; u -= x / d; } return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u; };
+  const EASE = [0.2, 0.6, 0.3, 1], ease = bez(...EASE), vNow = () => v0 + (vTo - v0) * ease(Math.min(1, (performance.now() - t0) / dur));
   let own = null; try { own = localStorage.getItem('hc_boot_hero2'); } catch (e) { }
-    if (own) { const f = $('bootFig'); f.classList.add('has'); for (const [id, cls] of [['bootF', 'fill']]) { const im = document.createElement('img'); im.className = cls; im.id = id; im.src = own; im.alt = ''; f.insertBefore(im, f.firstChild); } const sc = document.createElement('div'); sc.className = 'scan'; f.appendChild(sc); }          // only a returning player sees a hero (their own); a newcomer sees just the logo
+  const bar = el.querySelector('.bar i'); let rv = null, rvi = null, rvs = null;
+  if (own) { const f = $('bootFig'); f.classList.add('has'); rv = document.createElement('div'); rv.className = 'rv'; rvi = document.createElement('img'); rvi.id = 'bootF'; rvi.src = own; rvi.alt = ''; rv.appendChild(rvi); rvs = document.createElement('div'); rvs.className = 'rvs'; const sc = document.createElement('div'); sc.className = 'scan'; rvs.appendChild(sc); f.appendChild(rv); f.appendChild(rvs); }          // only a returning player sees a hero (their own); a newcomer sees just the logo
+  const parts = [[bar, v => 'scaleX(' + v + ')'], rv && [rv, v => 'translateY(' + (1 - v) * 100 + '%)'], rvi && [rvi, v => 'translateY(' + -(1 - v) * 100 + '%)'], rvs && [rvs, v => 'translateY(' + (1 - v) * 100 + '%)']].filter(Boolean);
+  function go(to, ms) {                                           // one smooth move of every visual from where it is now to `to` (transforms on the compositor)
+    const from = vNow(); v0 = from; vTo = Math.max(from, to); t0 = performance.now(); dur = ms;
+    for (const [e, tf] of parts) {
+      if (e.animate) { const old = e._an; e._an = e.animate([{ transform: tf(v0) }, { transform: tf(vTo) }], { duration: ms, easing: 'cubic-bezier(' + EASE.join(',') + ')', fill: 'forwards' }); if (old) old.cancel(); }
+      else e.style.transform = tf(vTo);
+    }
+  }
   for (let i = 0; i < 16; i++) { const e = document.createElement('span'); e.style.cssText = '--x:' + (Math.random() * 100).toFixed(1) + '%;--s:' + (2 + Math.random() * 3).toFixed(1) + 'px;--d:' + (5 + Math.random() * 5).toFixed(1) + 's;--w:-' + (Math.random() * 8).toFixed(1) + 's;--dx:' + ((Math.random() - .5) * 90).toFixed(0) + 'px'; $('bootEmb').appendChild(e); }
   const msgs = [[0, tr('Куём доспехи…')], [.35, tr('Точим мечи…')], [.65, tr('Будим героя…')], [.9, tr('Почти готово…')]];
-  function frame(now) {
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (shown < target) shown = Math.min(target, shown + Math.max((target - shown) * 2.6 * dt, 0.2 * dt));      // catches up with the real progress without a jump
-    else if (!done) shown += (Math.min(0.96, target + 0.12) - shown) * 0.45 * dt;                              // between real steps the bar keeps creeping, so it never stands still
-    if (done) shown = Math.min(1, shown + Math.max((1 - shown) * 2.4 * dt, 0.45 * dt));
-    el.style.setProperty('--p', shown.toFixed(4)); $('bootPct').textContent = Math.round(shown * 100) + '%'; $('bootMsg').textContent = (msgs.filter(m => shown >= m[0]).pop() || msgs[0])[1];
-    if (done && shown >= 0.999) {                                 // finale: the curtain fades while the real hero plays an animation; taps stay blocked until it ends
-      el.classList.add('ready'); const wait = ms => new Promise(r => setTimeout(r, ms));
-      Promise.race([Promise.all([wait(750), Promise.resolve().then(intro).catch(() => 0)]), wait(3200)]).then(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); });
-      return;
-    }
-    requestAnimationFrame(frame);
+  const aim = () => Math.min(0.96, target + 0.1);
+  go(aim(), 4000);
+  function text() {                                               // only the numbers and the message are updated by script; the picture and the bar move on their own
+    if (!el.isConnected) return; const v = vNow(); $('bootPct').textContent = Math.round(v * 100) + '%'; $('bootMsg').textContent = (msgs.filter(m => v >= m[0]).pop() || msgs[0])[1];
+    if (!ended) requestAnimationFrame(text);
   }
-  requestAnimationFrame(frame);
-  return { set(p) { target = Math.max(target, Math.min(p, 0.97)); }, finish(play) { intro = play || null; done = true; target = 1; } };
+  requestAnimationFrame(text);
+  function finale() {                                             // the curtain fades while the real hero plays an animation; taps stay blocked until it ends
+    if (ended) return; ended = true; $('bootPct').textContent = '100%'; $('bootMsg').textContent = msgs[3][1];
+    el.classList.add('ready'); const wait = ms => new Promise(r => setTimeout(r, ms));
+    Promise.race([Promise.all([wait(750), Promise.resolve().then(intro).catch(() => 0)]), wait(3200)]).then(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); });
+  }
+  return {
+    set(p) { target = Math.max(target, Math.min(p, 0.97)); if (!done) { const to = aim(), rest = Math.max(0, to - vNow()); go(to, Math.max(2500, rest * 14000)); } },       // each real step: a long ease-out towards a bit past it, so the bar never stands still
+    finish(play) { intro = play || null; done = true; target = 1; go(1, 450); setTimeout(finale, 470); }
+  };
 })();
 
 // the home hero's greeting after the boot screen: an attack combo from the rig clips that matches the class (guardian raises the shield first)
