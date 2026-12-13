@@ -423,9 +423,9 @@
   .ped::before { border:1px dashed rgba(255,214,130,.6); inset:0 2%; }
   .ped::after { border:1px solid rgba(255,214,130,.35); inset:6px 16%; }
   /* characteristics button + sheet */
-  .hbar { left:calc(var(--slot) + 30px); top:calc(88px + env(safe-area-inset-top)); display:flex; gap:4px; z-index:2; }
-  .hb { padding:0; display:flex; align-items:center; justify-content:center; color:#ffd98a; background:linear-gradient(155deg,#2c3450,#111522 70%); border:1px solid #f2b84b77; }
-  .hb .si { width:18px; height:18px; } .hb span { font:700 8.5px/1 var(--fnt); letter-spacing:.02em; white-space:nowrap; color:#ffd98acc; } .hb:active { transform:scale(.93); }
+  .hbar { left:0; right:0; justify-content:center; top:calc(88px + env(safe-area-inset-top)); display:flex; gap:5px; z-index:2; pointer-events:none; } .hbar .hb { pointer-events:auto; }
+  .hb { flex:none; padding:0; display:flex; align-items:center; justify-content:center; color:#aab3d6; background:linear-gradient(155deg,#2c3450,#111522 70%); border:1px solid #566087; }
+  .hb .si { width:18px; height:18px; } .hb span { font:600 9px/1 var(--fnt); white-space:nowrap; color:#9aa3c4; } .hb:active { transform:scale(.93); }
   #invCard .xpb { position:relative; height:16px; border-radius:8px; background:#05070d; border:1px solid #2f3856; overflow:hidden; margin:2px 0 12px; } #invCard .xpb i { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#3b82f6,#7dd3fc); } #invCard .xpb span { position:relative; display:block; text-align:center; font:700 10px/16px var(--fnt); color:#fff; text-shadow:0 1px 2px #000; }
   #invCard .sr { display:flex; gap:10px; align-items:flex-start; padding:7px 0; border-bottom:1px solid #ffffff10; }
   #invCard .sr > i { width:30px; height:30px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:9px; background:#ffffff0d; border:1px solid var(--c); } #invCard .sr > i .si { width:18px; height:18px; }
@@ -552,7 +552,7 @@
   body.home .battlebtn small { font-size:11px; border-radius:6px; padding:3px 6px; display:inline-flex; align-items:center; gap:3px; } body.home .battlebtn small .si { width:11px; height:11px; }
   body.home .bottomnav button { min-height:48px; font-size:9px; } body.home .bottomnav button .si { width:18px; height:18px; }
   .eq, .eq.lock, .it, .rs, .rr, .lt { border-radius:8px; } .eq::before, .it::before { border-radius:6px; }
-  .eq, .eq.lock { box-shadow:inset 0 0 0 1px #05060c, 0 2px 6px #0008; } .eq.full { box-shadow:inset 0 0 0 1px #05060c, 0 0 10px -4px var(--gb); } .hb { border-radius:8px; width:46px; height:42px; flex-direction:column; gap:3px; box-shadow:none; }
+  .eq, .eq.lock { box-shadow:inset 0 0 0 1px #05060c, 0 2px 6px #0008; } .eq.full { box-shadow:inset 0 0 0 1px #05060c, 0 0 10px -4px var(--gb); } .hb { border-radius:8px; width:52px; height:52px; flex-direction:column; gap:4px; box-shadow:inset 0 0 0 1px #05060c, 0 2px 6px #0008; }
   .inv-tabs { border-radius:8px; flex-wrap:nowrap; gap:3px; padding:3px; } .inv-tabs button { border-radius:6px; font-size:10.5px; flex:1 1 0; min-width:0; padding:7px 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:0; }
   @media (max-width:360px) { .inv-tabs button { font-size:10px; } } .inv-panel { border-radius:12px 12px 0 0; }
   #invDetail .card, .rankw .card { border-radius:12px 12px 0 0; } .afkw .card, #btResult .card { border-radius:12px; }
@@ -2548,7 +2548,7 @@ const invMax = () => (srv ? srv.inventory : []).reduce((m, i) => Math.max(m, i.s
 const invNew = () => (srv ? srv.inventory : []).filter(i => (i.serial || 0) > invSeen() && !i.equipped);
 // one screen at a time: entering a fight closes inventory / dungeon / history, and none of them can open over a fight
 const closeScreens = () => { const b = document.body; for (const c of ['inv', 'dg', 'hist', 'chat', 'profile', 'svc', 'sheet']) b.classList.remove(c); $('invDetail').hidden = true; };
-function openInv() { if (battleOn || document.body.classList.contains('battle')) return; invSlot = null; invTab = 'all'; document.body.classList.add('inv'); layout(); renderInv(); if (rigView && !rigView.destroyed) rigView.play('Idle'); }
+function openInv() { if (battleOn || document.body.classList.contains('battle')) return; invSlot = null; invTab = 'all'; sceneIdx = Math.floor(Math.random() * SCENES.length); document.body.classList.add('inv'); layout(); renderInv(); if (rigView && !rigView.destroyed) rigView.play('Idle'); }
 function closeInv() { $('invDetail').hidden = true; document.body.classList.remove('inv'); layout(); try { localStorage.setItem('hc_inv_seen', String(invMax())); } catch (e) { } renderNavDot(); }
 function renderNavDot() {
   const b = document.querySelector('#bottomNav [data-nav="hero"]'); if (!b) return; let d = b.querySelector('.dot'); const n = invNew().length;
@@ -3019,22 +3019,21 @@ function drawCorridor(g, w, h, P, gw, kw) {
     g.beginFill(0x000000, .1).drawEllipse(x, Math.min(h * 0.97, y), rw, h * 0.008).endFill();
   }
 }
-function drawSanctum(g, w, h) {                           // экран персонажа: тёмный зал с тёплым световым пятном и постаментом
+const SCENES = ['castle', 'forest', 'dusk']; let sceneIdx = 0;          // night backdrops of the hero screen (built from CC0 Kenney layers); one is picked at random each time the screen opens
+function drawSanctum(g, w, h) {                           // экран персонажа: ночная сцена за героем и постамент
   g.clear();
-  if (!g._wall) { g._wall = new PIXI.TilingSprite(PIXI.Texture.from('assets/bg/tex_slate.jpg'), w, h); g._wall.tileScale.set(0.75); g.addChildAt(g._wall, 0); }
-  g._wall.width = w; g._wall.height = h;                  // the painted slate wall (CC0 texture) instead of drawn stripes
-  const top = [0x0d1020, 0x05060b], N = 40;
-  for (let i = 0; i < N; i++) { const t = i / (N - 1), c = (a, b, sh) => Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t); g.beginFill((c(top[0], top[1], 16) << 16) | (c(top[0], top[1], 8) << 8) | c(top[0], top[1], 0), 0.3 + 0.45 * t).drawRect(0, h * i / N, w, h / N + 1).endFill(); }
-  const cx = w / 2, cy = h * 0.2;
-  for (let i = 14; i >= 1; i--) g.beginFill(0xf2b84b, 0.02 + 0.01 * (14 - i) / 14).drawEllipse(cx, cy, w * 0.62 * i / 14, h * 0.26 * i / 14).endFill();      // spotlight
-  const fy = h * 0.44;
+  if (!g._scene) { g._scene = new PIXI.Sprite(); g.addChildAt(g._scene, 0); }
+  const tx = PIXI.Texture.from('assets/bg/scene_' + SCENES[sceneIdx] + '.jpg'); g._scene.texture = tx;
+  const fit = () => { const k = Math.max(w / tx.width, h / tx.height); g._scene.scale.set(k); g._scene.position.set((w - tx.width * k) / 2, 0); };
+  if (tx.baseTexture.valid) fit(); else tx.baseTexture.once('loaded', fit);
+  const cx = w / 2, fy = h * 0.44;
   g.beginFill(0x000000, .35).drawEllipse(cx, fy + 4, w * 0.30, h * 0.036).endFill();
-  g.beginFill(0x1a2036).drawEllipse(cx, fy, w * 0.27, h * 0.03).endFill();
+  g.beginFill(0x1a2036, .85).drawEllipse(cx, fy, w * 0.27, h * 0.03).endFill();
   g.lineStyle(1.5, 0xf2b84b, .5).drawEllipse(cx, fy, w * 0.27, h * 0.03).lineStyle(1, 0xf2b84b, .25).drawEllipse(cx, fy, w * 0.2, h * 0.021).lineStyle(0);
 }
 function drawTown(g, w, h) {                             // главный экран / создание: городская площадь на закате
-  if (document.body.classList.contains('inv')) { if (g._wall) g._wall.visible = true; return drawSanctum(g, w, h); }
-  if (g._wall) g._wall.visible = false;
+  if (document.body.classList.contains('inv')) { if (g._scene) g._scene.visible = true; return drawSanctum(g, w, h); }
+  if (g._scene) g._scene.visible = false;
   const hor = h * 0.5;                                     // the floor starts well above the characters' feet (they stand ON it, not on its far edge)
   g.clear();
   skyStrips(g, w, 0, hor, [0x5aa3d8, 0xa7d0ea, 0xf6dba8]);

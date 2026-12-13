@@ -2,3 +2,4 @@ forest.png - "Background Elements Redux" (backgroundColorForest) by Kenney, CC0 
 https://opengameart.org/content/background-elements-redux  (https://kenney.nl)
 dg_grass.png, dg_forest.png, dg_fall.png, dg_castles.png - same pack (Kenney, CC0): the dungeon biomes
 tex_slate.jpg, tex_stone.jpg - darkened, resized crops of seamless textures from "100 seamless textures" (opengameart.org/content/100-seamless-textures), CC0 / public domain
+scene_castle.jpg, scene_forest.jpg, scene_dusk.jpg - night scenes composed from layers of "Background Elements Redux" (Kenney, CC0 1.0) - hills, mountains, castle, trees, clouds, moon - recoloured; stars and glow drawn by us
