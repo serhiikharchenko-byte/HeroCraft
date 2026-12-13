@@ -1186,8 +1186,7 @@ function layout() {
   const f = focusRect();
   if (f) { const k = Math.min(w / f.w, h / f.h) * 0.92; viewFace = { sc: k, x: w / 2 - (f.x + f.w / 2) * k, y: h / 2 - (f.y + f.h / 2) * k }; }
   else viewFace = viewFull;
-  ground.clear();
-  if (manifest && manifest.pivot) ground.beginFill(0x000000, .32).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.17, fw * 0.028).endFill().beginFill(0x000000, .22).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.11, fw * 0.016).endFill();       // contact shadow
+  drawGroundShadow(fw);
   applyView();
   if (battleOn) layoutBattle(); else { const bd = document.body, cr = bd.dataset.mode === 'create' || (bd.classList.contains('home') && !bd.classList.contains('inv')); homeBg.visible = !cr; if (!cr) drawTown(homeBg, w, h); }          // creator: the painted forest backdrop (CSS) instead of the town
 }
@@ -2423,7 +2422,7 @@ function dgLayout() {                                 // the run scene: one long
   bfar.visible = true; drawCorridor(bsky, dgTotal, h, corridorP(), bfar, KFAR); bsky.x = 0;
   bworld.sortableChildren = true; bfar.zIndex = -3e6; bsky.zIndex = -2e6;          // the hex board is drawn over the landscape, under the fighters
   const U = hero.m.frame.height / (hero.m.pixelsPerUnit || hero.m.frame.height), pxPerUnit = BF_HERO * w / U, groundY = h * 0.64;
-  const cw = dgCw(), x0 = dgX0(); arenaGeo = bfGeo(w, groundY, Math.ceil(dgTotal / cw) + 1);
+  const cw = dgCw(), x0 = dgX0(); arenaGeo = fieldGeo(w, groundY, Math.ceil(dgTotal / cw) + 1);
   for (const f of [hero, ...dgFoes]) {
     if (f !== hero) {                                 // the main enemy stands in a middle-row cell; helpers in the cells beside it, on the near / far row (k = 0: near row, 1: far row, 2: one cell further back ...)
       const C = Math.round((dgFoeX(f.floor) - x0) / cw - 0.5); f.row = 1;
@@ -2439,9 +2438,27 @@ function dgLayout() {                                 // the run scene: one long
   camSnap();
 }
 // ---- the arena fight stands on the same hex board as the home screen: both fighters stand in cell centres of the middle row; the attacker runs cell by cell to a cell near the target (steps are numbered only going forward)
-const ARENA_C = 6, BF_HERO = 1.25 * 0.85 * 0.371;          // identical to the home board (GRID_C columns, cell 0.16w, rows 0.0928w apart); BF_HERO: pxPerUnit = BF_HERO * w / U gives a middle-row hero as tall as the home hero
-const bfGeo = (w, gy, n) => ({ cw: w * 0.16, ry: w * 0.0928, x0: w * 0.1, gy, n });
-const rowK = r => (1 - 0.3 * (r / 2)) / 0.85;          // the home perspective: the near row is bigger, the far row smaller (DEPTH_K = 0.3)
+// ============ THE BATTLEFIELD: one system for the home screen, the arena fights and the dungeon run ============
+// A pointy-top hex board, 6 x 3 cells, odd rows shifted by half a cell, row 0 at the bottom. Everything is measured in screen widths so that every screen draws the same board:
+// the same cell, the same perspective (the far row is smaller), the same look of cells / path numbers / shadows. Screens only differ in WHERE the board stands and which units they use.
+const FIELD = { C: 6, R: 3, cw: 0.16, ry: 0.0928, x0: 0.1, hero: 0.371, depth: 0.3 };      // cell width, row distance, x of the low row's first cell, the hero's height (unscaled), perspective
+const depthK = d => 1 - FIELD.depth * d;                       // a figure d (= row / 2) away from the front is smaller
+const rowK = r => depthK(r / 2) / depthK(0.5);                  // relative to the middle row, where the fighters stand
+const BF_HERO = 1.25 * depthK(0.5) * FIELD.hero, ARENA_C = FIELD.C;          // pxPerUnit = BF_HERO * w / U makes a middle-row hero as tall as the home hero
+const fieldGeo = (w, gy, n) => ({ cw: w * FIELD.cw, ry: w * FIELD.ry, x0: w * FIELD.x0, y0: gy + w * FIELD.ry, gy, n });      // gy: y of the middle row; n: number of columns of a long board (the dungeon)
+const fieldXY = (g, c, r) => ({ x: g.x0 + (c + (r & 1 ? 0.5 : 0)) * g.cw, y: g.y0 - g.ry * r });
+const FIELD_LOOK = { fill: { none: [0xffffff, .1], foe: [0xff5b4d, .12], hot: [0xffd34d, .3], cur: [0x4be0d0, .42], tgt: [0xff5b4d, .38] }, line: { none: [0xffffff, .55], foe: [0xffffff, .55], hot: [0xffe28a, .85], cur: [0xb9fff6, .95], tgt: [0xff8a7d, .9] } };
+function fieldBoard(g, pool, parent, geo, cells) {          // cells: [{ x, y, st: 'foe' | 'hot' | 'cur' | 'tgt' | undefined, num }]; fills first, then every outline on top (no cell paints over its neighbour's edge), then the step numbers
+  const hw = geo.cw * 0.5, hh = geo.ry / 0.75 * 0.5, L = FIELD_LOOK, hex = (x, y) => g.moveTo(x, y - hh).lineTo(x + hw, y - hh / 2).lineTo(x + hw, y + hh / 2).lineTo(x, y + hh).lineTo(x - hw, y + hh / 2).lineTo(x - hw, y - hh / 2).closePath();
+  for (const q of cells) { const f = L.fill[q.st || 'none']; g.lineStyle(0).beginFill(f[0], f[1]); hex(q.x, q.y); g.endFill(); }
+  for (const hl of [false, true]) for (const q of cells) if ((!!q.st && q.st !== 'foe') === hl) { const l = L.line[q.st || 'none']; g.lineStyle(2, l[0], l[1]); hex(q.x, q.y); }
+  let n = 0; for (const q of cells) if (q.num) { let t = pool[n]; if (!t || t.destroyed) { t = pool[n] = new PIXI.Text('', { fontFamily: 'Russo One, sans-serif', fontSize: 15, fill: 0xffe28a, stroke: 0x0b3d36, strokeThickness: 3, align: 'center' }); t.anchor.set(0.5); t.zIndex = -1e6 + 1; }
+    if (t.parent !== parent) parent.addChild(t); t.text = String(q.num); t.visible = true; t.alpha = 1; t.scale.set(Math.max(0.5, hw / 31)); t.position.set(q.x, q.y + hh * 0.28); n++; }
+}
+function fieldShadow(g, cw, ry, x = 0, y = 0, k = 1) {          // a figure's shadow is the cell it stands on: a dark hexagon of the cell's shape (a smaller one inside for depth); k compensates a scaled parent
+  const hw = cw * 0.5 / k, hh = ry / 0.75 * 0.5 / k; g.clear();
+  for (const [m, al] of [[0.9, .3], [0.55, .22]]) { const w = hw * m, h = hh * m; g.beginFill(0x000000, al).moveTo(x, y - h).lineTo(x + w, y - h / 2).lineTo(x + w, y + h / 2).lineTo(x, y + h).lineTo(x - w, y + h / 2).lineTo(x - w, y - h / 2).closePath().endFill(); }
+}
 let arenaG = null, arenaT = [], arenaHi = { path: [], cur: null, foe: null }, arenaGeo = null;
 const arenaOn = () => battleOn;
 const arenaX = c => arenaGeo.x0 + (c + 0.5) * arenaGeo.cw, arenaCol = x => Math.max(0, Math.min((arenaGeo.n || ARENA_C) - 1, Math.round((x - arenaGeo.x0) / arenaGeo.cw - 0.5)));
@@ -2449,22 +2466,12 @@ function drawArena() {
   if (!arenaG || arenaG.destroyed) { arenaG = new PIXI.Graphics(); arenaG.zIndex = -1e6; }
   if (arenaG.parent !== bworld) bworld.addChild(arenaG);
   const g = arenaG; g.clear(); for (const t of arenaT) t.visible = false; g.visible = arenaOn() && !!arenaGeo; if (!g.visible) return;
-  const { cw, ry, gy } = arenaGeo, hw = cw * 0.5, hh = ry / 0.75 * 0.5, path = new Map(arenaHi.path.map((c, i) => [c, i + 1])), cells = [];
-  let c0 = 0, c1 = ARENA_C - 1; if (arenaGeo.n) { const half = app.screen.width / (2 * Math.max(.3, cam.z)) + cw * 2; c0 = Math.max(0, Math.floor((cam.x - half) / cw)); c1 = Math.min(arenaGeo.n - 1, Math.ceil((cam.x + half) / cw)); arenaGeo.lo = c0; }          // the long corridor: only the cells in view
-  for (let r = 0; r < 3; r++) for (let c = c0; c <= c1; c++) {
-    const x = arenaGeo.x0 + (c + (r === 1 ? 0.5 : 0)) * cw, y = gy - ry * (r - 1), mid = r === 1, hot = mid && path.has(c), cur = mid && arenaHi.cur === c, tgt = mid && arenaHi.foe === c;
-    cells.push({ x, y, c, r, hl: hot || cur || tgt, fill: tgt ? [0xff5b4d, .38] : cur ? [0x4be0d0, .42] : hot ? [0xffd34d, .3] : [0xffffff, .1], line: tgt ? [0xff8a7d, .9] : cur ? [0xb9fff6, .95] : hot ? [0xffe28a, .85] : [0xffffff, .55] });
-  }
-  const hex = (x, y) => g.moveTo(x, y - hh).lineTo(x + hw, y - hh / 2).lineTo(x + hw, y + hh / 2).lineTo(x, y + hh).lineTo(x - hw, y + hh / 2).lineTo(x - hw, y - hh / 2).closePath();
-  for (const q of cells) { g.lineStyle(0).beginFill(q.fill[0], q.fill[1]); hex(q.x, q.y); g.endFill(); }
-  for (const hl of [false, true]) for (const q of cells) if (q.hl === hl) { g.lineStyle(2, q.line[0], q.line[1]); hex(q.x, q.y); }
-  let n = 0; for (const [c, st] of path) { let t = arenaT[n]; if (!t || t.destroyed) { t = arenaT[n] = new PIXI.Text('', { fontFamily: 'Russo One, sans-serif', fontSize: 15, fill: 0xffe28a, stroke: 0x0b3d36, strokeThickness: 3, align: 'center' }); t.anchor.set(0.5); t.zIndex = -1e6 + 1; }
-    if (t.parent !== bworld) bworld.addChild(t); t.text = String(st); t.visible = true; t.scale.set(Math.max(0.5, hw / 31)); t.position.set(arenaX(c), gy + hh * 0.28); n++; }
+  const geo = arenaGeo, cw = geo.cw, path = new Map(arenaHi.path.map((c, i) => [c, i + 1])), cells = [];
+  let c0 = 0, c1 = FIELD.C - 1; if (geo.n) { const half = app.screen.width / (2 * Math.max(.3, cam.z)) + cw * 2; c0 = Math.max(0, Math.floor((cam.x - half) / cw)); c1 = Math.min(geo.n - 1, Math.ceil((cam.x + half) / cw)); }          // the long dungeon board: only the cells in view
+  for (let r = 0; r < FIELD.R; r++) for (let c = c0; c <= c1; c++) { const mid = r === 1, p = fieldXY(geo, c, r); cells.push({ x: p.x, y: p.y, st: mid && arenaHi.foe === c ? 'tgt' : mid && arenaHi.cur === c ? 'cur' : mid && path.has(c) ? 'hot' : undefined, num: mid && path.get(c) }); }
+  fieldBoard(g, arenaT, bworld, geo, cells);
 }
-function tileShadow(f) {                 // the shadow is the cell itself: a dark hexagon of the cell's shape lying under the figure (a smaller one inside it for depth)
-  const hw = arenaGeo.cw * 0.5, hh = arenaGeo.ry / 0.75 * 0.5; f.shadow.clear();
-  for (const [m, al] of [[0.9, .3], [0.55, .22]]) { const w = hw * m, h = hh * m; f.shadow.beginFill(0x000000, al).moveTo(0, -h).lineTo(w, -h / 2).lineTo(w, h / 2).lineTo(0, h).lineTo(-w, h / 2).lineTo(-w, -h / 2).closePath().endFill(); }
-}
+const tileShadow = f => fieldShadow(f.shadow, arenaGeo.cw, arenaGeo.ry);          // see fieldShadow
 function layoutBattle() {
   document.body.classList.toggle('arena', !corridor && !dgWorld);
   if (dgWorld) return dgLayout();
@@ -2474,7 +2481,7 @@ function layoutBattle() {
   if (!fighters.length) return;
   const A = fighters[0], U = A.m.frame.height / (A.m.pixelsPerUnit || A.m.frame.height);      // высота кадра героя A в мировых единицах
   const pxPerUnit = BF_HERO * w / U;                                                         // fighters exactly as big as on the home board
-  arenaGeo = arenaOn() ? bfGeo(w, groundY) : null;
+  arenaGeo = arenaOn() ? fieldGeo(w, groundY) : null;
   fighters.forEach((f, i) => {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
     f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1); if (f.helper) f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) - (f.nh - (i - 2)) * w * (arenaGeo ? 0.17 : 0.2); if (arenaGeo) f.homeX = f.baseX = arenaX(i === 0 ? 0 : f.helper ? ARENA_C - 2 - (f.nh - (i - 2)) : ARENA_C - 2);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
@@ -3232,9 +3239,8 @@ async function buildGoblin() {
     layoutGoblin(); if (!window.__nod) duelLoop();
   } catch (e) { console.warn('[shooters] kept the svg fallback', e); }
 }
-const DEPTH_K = 0.3, DEPTH_Y = 0.5, depthK = d => 1 - DEPTH_K * d;      // perspective: a shooter at depth 1 is 30 % smaller and stands half a hero-height further up the screen
 // ---- the battlefield is a hex grid (pointy-top, odd rows shifted half a cell): every figure stands on a cell, the hero moves cell by cell
-const GRID_C = 6, GRID_R = 3;
+const GRID_C = FIELD.C, GRID_R = FIELD.R;
 const HERO_CELL = [0, 1];                                // the hero's own cell: second row, first column
 const heroUnit = () => { const r = rigView.root; return rigView.height * Math.abs(r._b ? r._b[1] : r.scale.y); };      // the hero's height at his base scale (before the row perspective)
 function heroPlace() {                                    // the hero stands in the centre of his cell, scaled like everything in that row
@@ -3242,7 +3248,7 @@ function heroPlace() {                                    // the hero stands in 
   r.position.set(hp.x, hp.y); r.scale.set(r._b[0] * k, r._b[1] * k); r.zIndex = hp.y + 0.5; r._s0 = [r._b[0], r._b[1]]; ground.scale.set(k); ground.position.set(hp.x - manifest.pivot.x * k, hp.y - manifest.pivot.y * k);
 }
 let grid = null, heroBusy = false, gridG = null, gridHi = { path: [], cur: null, foe: null };
-const cellPos = (c, r) => ({ x: grid.x0 + (c + (r & 1 ? 0.5 : 0)) * grid.cw, y: grid.y0 - grid.ry * r });
+const cellPos = (c, r) => fieldXY(grid, c, r);
 function heroRoute(from, fc) {                           // the hero's way: hex steps up/down onto the target's row (always to the neighbour ahead), then cell by cell along the row to the free cell beside the target
   const taken = new Set(foes.map(f => f.def.cell.join(','))), off = r => r & 1 ? .5 : 0, free = (c, r) => c >= 0 && c < GRID_C && !taken.has(c + ',' + r);
   const goal = [-1, 1].map(d => [fc[0] + d, fc[1]]).find(c => free(c[0], c[1])); if (!goal) return null;
@@ -3252,25 +3258,20 @@ function heroRoute(from, fc) {                           // the hero's way: hex 
   return { cells, goal };
 }
 let gridT = [];
+function drawGroundShadow(fw) {            // the hero's shadow: on the home board it is the hexagon of his cell (like every shadow in the game), elsewhere a soft contact shadow
+  ground.clear(); if (!manifest || !manifest.pivot) return; let hex = false; try { hex = !!grid && homeOn(); } catch (e) { }
+  if (hex) fieldShadow(ground, grid.cw, grid.ry, manifest.pivot.x, manifest.pivot.y, depthK(HERO_CELL[1] / 2));
+  else ground.beginFill(0x000000, .32).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.17, fw * 0.028).endFill().beginFill(0x000000, .22).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.11, fw * 0.016).endFill();
+}
 function drawGrid() {
   if (!grid) return; if (!gridG || gridG.destroyed) { gridG = new PIXI.Graphics(); gridG.zIndex = -1e6; character.addChild(gridG); }
   const g = gridG; g.clear(); g.visible = homeOn(); for (const t of gridT) t.visible = false; if (!g.visible) return;
-  const key = c => c && c[0] + ',' + c[1], path = new Set(gridHi.path.map(key)), foeK = new Set(foes.map(f => key(f.def.cell)));
-  const cells = [];
+  const key = c => c && c[0] + ',' + c[1], path = new Map(gridHi.path.map((c, i) => [key(c), i + 1])), foeK = new Set(foes.map(f => key(f.def.cell))), cells = [];
   for (let r = 0; r < GRID_R; r++) for (let c = 0; c < GRID_C; c++) {
-    const { x, y } = cellPos(c, r), w = grid.cw * 0.5, h = grid.ry / 0.75 * 0.5, kk = key([c, r]);
-    const cur = key(gridHi.cur) === kk, hot = path.has(kk), tgt = key(gridHi.foe) === kk;
-    cells.push({ x, y, w, h, hl: tgt || cur || hot, fill: tgt ? [0xff5b4d, .38] : cur ? [0x4be0d0, .42] : hot ? [0xffd34d, .3] : foeK.has(kk) ? [0xff5b4d, .12] : [0xffffff, .1], line: tgt ? [0xff8a7d, .9] : cur ? [0xb9fff6, .95] : hot ? [0xffe28a, .85] : [0xffffff, .55] });
+    const p = cellPos(c, r), kk = key([c, r]), st = key(gridHi.foe) === kk ? 'tgt' : key(gridHi.cur) === kk ? 'cur' : path.has(kk) ? 'hot' : foeK.has(kk) ? 'foe' : undefined;
+    cells.push({ x: p.x, y: p.y, st, num: path.get(kk) });
   }
-  const order = new Map(gridHi.path.map((c, i) => [key(c), i + 1]));       
-  cells.forEach((q, n) => {
-    const c = n % GRID_C, r = Math.floor(n / GRID_C), kk = key([c, r]); let t = gridT[n]; if (!t || t.destroyed) { t = gridT[n] = new PIXI.Text('', { fontFamily: 'Russo One, sans-serif', fontSize: 15, fill: 0xffffff, stroke: 0x0b3d36, strokeThickness: 3, align: 'center' }); t.anchor.set(0.5); t.zIndex = -1e6 + 1; character.addChild(t); }
-    const st = order.get(kk), show = !!st; if (!show) { t.visible = false; return; }
-    t.text = String(st); t.visible = true; t.position.set(q.x, q.y + q.h * 0.28); t.alpha = 1; t.style.fill = 0xffe28a; t.scale.set(Math.max(0.5, q.w / 31));
-  });
-  const hex = (x, y, w, h) => g.moveTo(x, y - h).lineTo(x + w, y - h / 2).lineTo(x + w, y + h / 2).lineTo(x, y + h).lineTo(x - w, y + h / 2).lineTo(x - w, y - h / 2).closePath();
-  for (const q of cells) { g.lineStyle(0).beginFill(q.fill[0], q.fill[1]); hex(q.x, q.y, q.w, q.h); g.endFill(); }      // fills first, then every outline on top: no cell paints over its neighbour's edge
-  for (const hl of [false, true]) for (const q of cells) if (q.hl === hl) { g.lineStyle(2, q.line[0], q.line[1]); hex(q.x, q.y, q.w, q.h); }
+  fieldBoard(g, gridT, character, grid, cells);
 }
 // the shooters stand on the hero's floor line, facing him, spread over the width of the scene; the DOM "collect" plate sits in the middle under them
 function layoutGoblin() {
@@ -3279,12 +3280,12 @@ function layoutGoblin() {
   if (!homeOn() || zoomT > 0.001 || zoomGoal > 0 || Math.abs(world.scale.x - viewFull.sc) > viewFull.sc * 0.02 || !manifest || !manifest.pivot) return;
   const hr = rigView.root; if (!hr._b) hr._b = [hr.scale.x, hr.scale.y]; const heroU = heroUnit(); if (!(heroU > 20)) return;
   const sc = world.scale.x;
-  grid = { x0: manifest.pivot.x, y0: manifest.pivot.y, cw: app.screen.width * 0.8 / (GRID_C - 1) / sc, ry: heroU * DEPTH_Y * 0.5, heroU };
-  if (!heroBusy) heroPlace();
+  grid = { x0: manifest.pivot.x, y0: manifest.pivot.y, cw: app.screen.width * FIELD.cw / sc, ry: app.screen.width * FIELD.ry / sc, heroU };      // the same board as everywhere (FIELD), in the units of this container
+  if (!heroBusy) heroPlace(); drawGroundShadow(0);
   for (const f of foes) {
     const cp = cellPos(f.def.cell[0], f.def.cell[1]), dep = depthK(f.def.cell[1] / 2), gh = heroU * f.def.ratio * dep, s = gh / f.h.height, fy = cp.y; f.x = cp.x;      // every figure stands in the centre of a hex cell; the rows further up the screen are smaller
     f.h.root.scale.set(-s * (f.def.sl ? 1 : 1.15), s); f.h.root.position.set(f.x, fy); f.h.root.zIndex = fy;
-    f.shadow.position.set(f.x, fy); f.shadow.clear(); for (const [m, al] of [[1, .3], [.6, .22]]) { const rw = gh * 0.3 * m, rh = gh * 0.075 * m; f.shadow.beginFill(0x000000, al).moveTo(0, -2 - rh).lineTo(rw, -2).lineTo(0, -2 + rh).lineTo(-rw, -2).closePath().endFill(); }      // a rhombus: the shadow sits on the cell like a tile
+    f.shadow.position.set(f.x, fy); fieldShadow(f.shadow, grid.cw, grid.ry);
   }
   drawGrid();
   const d = $('dummy'), dw = 140; d.style.width = dw + 'px'; d.style.left = Math.round($('home').getBoundingClientRect().width * 0.5 - dw / 2) + 'px'; d.style.transform = 'none';
@@ -3347,7 +3348,7 @@ function dropLoot(f) {                                   // a coin pops out of t
 }
 // a short eased slide of a display object along x (used for the hero's charge and retreat)
 function slideX(o, to, ms, toY, toK, lin) {                          // toY: the hero steps a little towards the camera while running, so he passes IN FRONT of the other shooter
-  return new Promise(res => { const from = o.x, fromY = o.y, t0 = performance.now(); if (o._s0 === undefined) o._s0 = [o.scale.x, o.scale.y]; const fromK = o.scale.y / o._s0[1]; const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = lin ? p : p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (toY !== undefined) o.y = fromY + (toY - fromY) * e; if (toK !== undefined || (toY !== undefined && o === rigView.root)) { const kk = toK === undefined ? 1 - DEPTH_K * (manifest.pivot.y - o.y) / (Math.abs(o._s0[1]) * rigView.height * DEPTH_Y) : fromK + (toK - fromK) * e; o.scale.set(o._s0[0] * kk, o._s0[1] * kk); } if (o === rigView.root) { const gk = o.scale.y / o._s0[1]; o.zIndex = o.y + 0.5; ground.scale.set(gk); ground.position.set(o.x - manifest.pivot.x * gk, o.y - manifest.pivot.y * gk); } if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
+  return new Promise(res => { const from = o.x, fromY = o.y, t0 = performance.now(); if (o._s0 === undefined) o._s0 = [o.scale.x, o.scale.y]; const fromK = o.scale.y / o._s0[1]; const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = lin ? p : p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (toY !== undefined) o.y = fromY + (toY - fromY) * e; if (toK !== undefined || (toY !== undefined && o === rigView.root)) { const kk = toK === undefined ? 1 - FIELD.depth * (manifest.pivot.y - o.y) / (2 * grid.ry) : fromK + (toK - fromK) * e; o.scale.set(o._s0[0] * kk, o._s0[1] * kk); } if (o === rigView.root) { const gk = o.scale.y / o._s0[1]; o.zIndex = o.y + 0.5; ground.scale.set(gk); ground.position.set(o.x - manifest.pivot.x * gk, o.y - manifest.pivot.y * gk); } if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
 }
 function fireShot(kind, from, to, ms) {                // a drawn arrow on a small arc, or a fast tracer with a muzzle flash
   return new Promise(res => {
