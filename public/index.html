@@ -176,7 +176,7 @@
   .it.stack .ic { font-size:34px; } .it .cnt { position:absolute; right:5px; bottom:4px; font:800 12px var(--fnt); color:#fff; text-shadow:0 1px 0 #000, 0 0 4px #000; }
   .it .pn { position:absolute; left:3px; bottom:13px; font:800 9px var(--fnt); color:#7ee0a0; text-shadow:0 1px 0 #000; }
   .it .pw { position:absolute; right:4px; bottom:4px; font:800 10px/1 var(--fnt); color:#d6dbe8; text-shadow:0 1px 0 #000, 0 0 3px #000; } .it .pw.up { color:#7ee787; } .it .pw.up::before { content:'▲'; font-size:7px; margin-right:2px; vertical-align:1px; }
-  #invDetail .st.bonus span { color:#c9a4ff; } #invDetail .st.bonus b { color:#c9a4ff; } #invDetail .st.pwr b .up { font-size:12px; }
+  #invDetail .st.bonus span, .civ .st.bonus span { color:#c9a4ff; } #invDetail .st.bonus b, .civ .st.bonus b { color:#c9a4ff; } #invDetail .st.pwr b .up, .civ .st.pwr b .up { font-size:12px; }
   .inv-tabs { display:flex; } .inv-tabs button { flex:1; }
   .inv-tabs button.on { border-color:#7a2e08; }
   .inv-grid { flex:1; overflow:auto; display:grid; align-content:start; }
@@ -186,8 +186,8 @@
   .inv-empty { grid-column:1/-1; text-align:center; opacity:.7; padding:24px 0; }
   #invDetail { position:absolute; inset:0; display:flex; align-items:flex-end; } #invDetail[hidden] { display:none; }
   #invDetail .card { width:100%; max-height:92%; overflow:auto; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); }
-  #invDetail h3 { margin:0 0 2px; } #invDetail .sub { margin-bottom:10px; }
-  #invDetail .st { display:flex; justify-content:space-between; padding:3px 0; }
+  #invDetail h3, .civ h3 { margin:0 0 2px; } #invDetail .sub, .civ .sub { margin-bottom:10px; }
+  #invDetail .st, .civ .st { display:flex; justify-content:space-between; padding:3px 0; }
   #invCard .ihead, .civ .ihead { display:flex; align-items:center; gap:12px; margin-bottom:10px; } #invCard .ibig, .civ .ibig { flex:none; width:64px; height:64px; border-radius:14px; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--gc,#9aa3c4) 30%,#0b1020),#080b16); border:1px solid color-mix(in srgb,var(--gc,#9aa3c4) 70%,transparent); box-shadow:0 0 14px color-mix(in srgb,var(--gc,#9aa3c4) 25%,transparent) inset; } #invCard .ibig img, .civ .ibig img { width:54px; height:54px; object-fit:contain; filter:drop-shadow(0 2px 3px #000a); }
   #invCard .itx, .civ .itx { flex:1; min-width:0; } #invCard .itx h3, .civ .itx h3 { margin:0 0 6px; font-size:19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #invCard .chips, .civ .chips { display:flex; gap:5px; flex-wrap:nowrap; overflow:hidden; } #invCard .chip, .civ .chip { flex:none; padding:2px 8px; border-radius:999px; font:700 11px var(--fnt); background:#ffffff12; border:1px solid #ffffff1c; color:#cfd6f0; white-space:nowrap; } #invCard .chip.gr, .civ .chip.gr { color:var(--gc); border-color:color-mix(in srgb,var(--gc) 55%,transparent); background:color-mix(in srgb,var(--gc) 14%,transparent); } #invCard .chip.on, .civ .chip.on { color:#7ee787; border-color:#7ee78755; background:#7ee78714; } #invCard .chip.gold, .civ .chip.gold { color:#ffd166; border-color:#ffd16655; background:#ffd16614; }
   #invCard .row button { white-space:nowrap; min-width:0; }
@@ -196,8 +196,8 @@
   .ghue { position:relative; height:18px; border-radius:9px; border:1px solid #ffffff22; background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00); } .ghue i { position:absolute; top:-3px; width:12px; height:22px; margin-left:-6px; border-radius:6px; border:3px solid #fff; box-shadow:0 0 0 1px #0009; pointer-events:none; }
   .gpr { display:flex; gap:8px; align-items:center; } .gsw { flex:none; width:34px; height:34px; border-radius:9px; border:2px solid #fff6; } .ghex { flex:1; min-width:0; padding:8px 10px; border-radius:10px; border:1px solid var(--hair); background:#ffffff12; color:var(--txt); font:600 15px var(--fnt); text-transform:uppercase; outline:none; }
   .gpre { display:grid; grid-template-columns:repeat(8,1fr); gap:6px; } .gpre button { aspect-ratio:1; border-radius:8px; border:2px solid #ffffff33; padding:0; }
-  #invDetail .row { display:flex; gap:8px; margin-top:14px; } #invDetail .row button { flex:1; }
-  #invDetail .row button.primary { background:linear-gradient(var(--or1),var(--or2)); color:#fff; border-color:#7a2e08; text-shadow:0 1px 0 #7a2e08; }
+  #invDetail .row, .civ .row { display:flex; gap:8px; margin-top:14px; } #invDetail .row button, .civ .row button { flex:1; }
+  #invDetail .row button.primary, .civ .row button.primary { background:linear-gradient(var(--or1),var(--or2)); color:#fff; border-color:#7a2e08; text-shadow:0 1px 0 #7a2e08; }
   #invToast { position:absolute; left:50%; top:calc(60px + env(safe-area-inset-top)); transform:translateX(-50%); color:#fff; padding:8px 14px; border-radius:12px; font-size:15px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:6; } #invToast.on { opacity:1; }
 
   /* floating damage numbers and speech bubbles on the home screen */
@@ -278,9 +278,9 @@
   .inv-empty { font-size:13px; color:var(--mut); }
   #invDetail { background:#05070dcc; }
   #invDetail .card { background:var(--glass2); border-top:1px solid var(--hair); border-radius:20px 20px 0 0; color:var(--txt); }
-  #invDetail h3 { font-size:19px; font-weight:700; } #invDetail .sub { font-size:12px; color:var(--mut); opacity:1; }
-  #invDetail .st { font-size:14px; border-bottom:1px solid var(--hair); font-weight:500; } .up { color:#7ee787; } .down { color:#ff8b8b; }
-  #invDetail .row button { padding:10px 6px; border-radius:var(--r); font:600 14px var(--fnt); background:#ffffff10; color:var(--txt); border:1px solid var(--hair); }
+  #invDetail h3, .civ h3 { font-size:19px; font-weight:700; } #invDetail .sub, .civ .sub { font-size:12px; color:var(--mut); opacity:1; }
+  #invDetail .st, .civ .st { font-size:14px; border-bottom:1px solid var(--hair); font-weight:500; } .up { color:#7ee787; } .down { color:#ff8b8b; }
+  #invDetail .row button, .civ .row button { padding:10px 6px; border-radius:var(--r); font:600 14px var(--fnt); background:#ffffff10; color:var(--txt); border:1px solid var(--hair); }
   #invToast { font:500 13px var(--fnt); background:var(--glass2); border:1px solid var(--hair); }
   #hist { background:linear-gradient(#0d1224f2,#080b16f8); color:var(--txt); }
   #hist .top { font-size:16px; font-weight:700; }
@@ -757,6 +757,7 @@
   .profw .pf-b .st { display:flex; justify-content:space-between; padding:6px 2px; border-bottom:1px solid #ffffff12; font:600 14px var(--fnt); } .profw .pf-b .st.bonus { color:#9ad8ff; } .profw .pf-b .sub { color:var(--mut); font-size:12px; margin-bottom:6px; } .profw .pf-b .row { display:flex; gap:8px; margin-top:10px; } .profw .pf-b .row button { flex:1; min-height:44px; border-radius:11px; border:1px solid var(--hair); background:var(--glass); color:var(--txt); font:700 13px var(--fnt); } .profw .pf-b .row .primary { background:linear-gradient(#5b8cff,#3d66d8); border-color:#7fa6ff66; }
   .cdel { margin-left:4px; width:20px; height:20px; padding:0; border-radius:6px; border:0; background:#00000040; color:#ffd0d0; font:11px var(--fnt); } .civ .card { max-height:90%; overflow:auto; } .civ .ihead { position:relative; } .civ .ihead .rk-x { align-self:flex-start; } .civ .cols { display:flex; gap:5px; } .civ .cols i { width:20px; height:20px; border-radius:6px; border:2px solid #fff6; }
   .csold { align-self:flex-start; font:800 11px var(--fnt); color:#ffb4a8; background:#e5484d22; border:1px solid #e5484d55; padding:1px 8px; border-radius:999px; } .cItem.gone { opacity:.55; } .cNote { text-align:center; color:var(--mut); font:600 11px var(--fnt); margin:4px 0 2px; white-space:nowrap; } .cBuy { width:100%; min-height:46px; border-radius:12px; border:1px solid #7a2e08; background:linear-gradient(#ffb454,#e07b12); color:#2a1200; font:800 15px var(--fnt); margin-top:8px; }
+  .civ .card { background:var(--glass2); border-top:1px solid var(--hair); border-radius:20px 20px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); color:var(--txt); }
   .ibfb { font-size:30px; opacity:.8; }
   .cPrice { margin:8px 0; font:800 16px var(--fnt); color:#ffd166; text-align:center; }
   .cThread { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:12px; background:var(--glass); border:1px solid var(--hair); position:relative; cursor:pointer; } .cThread .cav { width:38px; height:38px; font-size:14px; } .cThread i { font:600 10px var(--fnt); font-style:normal; color:#f2b84b; } .cThread time { font:500 10px var(--fnt); color:#fff7; align-self:flex-start; } .cThread u { text-decoration:none; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#e5484d; font:800 11px/18px var(--fnt); text-align:center; color:#fff; }
@@ -2075,26 +2076,10 @@ function chatItemCard(m) {
 }
 function chatViewItem(m) {
   const it = m.item, w = document.createElement('div'); w.className = 'profw civ'; const mine = srv && m.pid === srv.player.id;
-  const cmpSlot = it.slots && it.slots.length ? it.slots[0] : null, cur = !mine && cmpSlot ? invOf(cmpSlot) : null, rows = [];
-  for (const k of Object.keys(STAT_RU)) {
-    const v = (it.eff || it.stats || {})[k] || 0, c = cur ? ((cur.eff || cur.stats || {})[k] || 0) : 0; if (!v && !c) continue;
-    const d = cur ? Math.round((v - c) * 10) / 10 : 0;
-    rows.push('<div class="st sb"><span>' + STAT_RU[k] + '</span><b>' + v + (d ? ' <span class="' + (d > 0 ? 'up' : 'down') + '">(' + (d > 0 ? '+' : '') + d + ')</span>' : '') + '</b>' + rollBar(k, (it.stats || {})[k], (it.rng || {})[k]) + '</div>');
-  }
-  for (const [k, v] of Object.entries(it.beff || it.bonus || {})) rows.push('<div class="st bonus sb"><span>✦ ' + STAT_RU[k] + '</span><b>+' + v + '%</b>' + rollBar(k, (it.bonus || {})[k], (it.brng || {})[k], '%') + '</div>');
-  rows.push(qChip(it));
-  if (it.colors) rows.push('<div class="st"><span>' + tr('Цвета') + '</span><b class="cols">' + Object.values(it.colors).map(c => '<i style="background:' + c + '"></i>').join('') + '</b></div>');
-  if (!mine && classLocked(it)) rows.push('<div class="clnote">' + tr('Это оружие не подходит вашему классу. Подходит: ') + classesFor(it).join(', ') + '.</div>');
-  const gain = mine ? 0 : (powerUp(it) || 0), drop = !mine && cur && !gain && it.power != null && it.power < (cur.power || 0) ? (cur.power || 0) - it.power : 0;
-  rows.push('<div class="st pwr"><span>' + tr('БМ предмета') + '</span><b>' + (it.power != null ? it.power : '—') + (gain ? ' <span class="up">▲ +' + gain + ' ' + tr('вам') + '</span>' : drop ? ' <span class="down">▼ −' + drop + '</span>' : '') + '</b></div>');
-  const gN = srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade;
-  w.innerHTML = '<div class="card"><div class="ihead"><div class="ibig"></div><div class="itx"><h3 style="color:' + gcol(it.grade) + '">' + esc(it.name) + (it.plus ? ' +' + it.plus : '') + '</h3><div class="chips"><span class="chip gr">' + esc(gN) + '</span>' + (it.serial ? '<span class="chip">№' + it.serial + '</span>' : '') + (it.paints ? '<span class="chip gold">' + tr('Краски ') + it.paints + ' · +' + (it.paintBonus || 0) + '%</span>' : '') + '<span class="chip">' + esc(m.nick) + '</span></div></div><button class="rk-x" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="pf-b">' + rows.join('') + (m.price ? '<div class="cPrice">' + tr('Цена: ') + m.price.toLocaleString() + ' ' + curI('coins') + '</div>' : '') +
+  w.innerHTML = '<div class="card">' + itemInfo(it, { chip: m.nick, head: '<button class="rk-x" aria-label="' + tr('Закрыть') + '">✕</button>' }) + (m.price ? '<div class="cPrice">' + tr('Цена: ') + m.price.toLocaleString() + ' ' + curI('coins') + '</div>' : '') +
     (!mine && m.sale === 'active' ? '<button class="primary cBuy" data-a="buy">' + tr('Купить') + ' · ' + (m.price + Math.floor(m.price * ((srv.marketCfg || {}).feePct || 0) / 100)).toLocaleString() + ' ' + curI('coins') + '</button><div class="cNote">' + tr('Цена с комиссией рынка, её платит покупатель') + '</div>' : m.sale && m.sale !== 'active' ? '<div class="cNote">' + (m.sale === 'sold' ? tr('Предмет уже продан') : tr('Предмет снят с продажи')) + '</div>' : '') +
-    (mine ? '' : '<div class="row"><button data-a="dm">✉ ' + tr('Написать продавцу') + '</button><button data-a="pf">' + tr('Профиль') + '</button></div>') + '</div></div>';
-  gradeVars(w.querySelector('.card'), it.grade);
-  { const bg = w.querySelector('.ibig'); bg.innerHTML = '<span class="ibfb">' + (FAM_IC[it.family] || '📦') + '</span>';              // placeholder until the rendered icon is ready (or if the rig is not loaded yet)
-    const put = u => { if (!u || !bg.isConnected) return false; const im = new Image(); im.src = u; bg.innerHTML = ''; bg.appendChild(im); return true; };
-    invIconUrl(it, null, 128).then(u => { if (!put(u)) setTimeout(() => invIconUrl(it, null, 128).then(put), 800); }); }
+    (mine ? '' : '<div class="row"><button data-a="dm">✉ ' + tr('Написать продавцу') + '</button><button data-a="pf">' + tr('Профиль') + '</button></div>') + '</div>';
+  gradeVars(w.querySelector('.card'), it.grade); itemIcon(w, it, null);
   document.body.appendChild(w); const close = () => w.remove(); w.querySelector('.rk-x').onclick = close;
   w.onclick = async e => { if (e.target === w) close(); const a = e.target.dataset && e.target.dataset.a;
     if (a === 'buy') { e.target.disabled = true; const r = await api('POST', '/api/market/buy', { listingId: m.listingId }); if (!r.ok) { e.target.disabled = false; toast(r.message || tr('Не удалось купить')); return; } if (r.data && r.data.me) { srv = r.data.me; srv.__t = Date.now(); try { renderHud(); } catch (x) {} } close(); toast(tr('Куплено: ') + it.name); chatPoll(true); return; }
@@ -2455,28 +2440,38 @@ function rollBar(k, v, r, unit) {          // how good the drop is: the rolled v
   if (!r || v === undefined) return ''; const a = r[0], b = r[1], f = b > a ? Math.max(0, Math.min(1, (v - a) / (b - a))) : 1, max = b > a && v >= b, u = unit || '', c = ROLL_C[k] || '#9aa3c4';
   return '<div class="rb' + (max ? ' max' : '') + '" style="--c:' + c + '"><div class="rt"><i style="width:' + Math.max(4, Math.round(f * 100)) + '%"></i></div><small>' + (max ? tr('МАКС') + ' · ' : '') + (b > a ? a + '–' + b + u : tr('фикс.')) + '</small></div>';
 }
-function showItem(it, fromSlot) {
-  const card = $('invCard'), rows = [];
-  const cmpSlot = it.equipped || (it.slots.length ? it.slots[0] : null), cur = cmpSlot ? invOf(cmpSlot) : null;
+// One item card for the whole game (inventory and chat use it): header with icon + chips, every stat with its roll bar, quality, colours, power and what it gives you over the worn piece
+function itemInfo(it, o = {}) {
+  const rows = [], cmpSlot = it.equipped || (it.slots && it.slots.length ? it.slots[0] : null), cur = cmpSlot ? invOf(cmpSlot) : null, st = it.eff || it.stats || {};
   for (const k of Object.keys(STAT_RU)) {
-    const v = (it.eff || it.stats)[k] || 0, c = cur && cur.id !== it.id ? ((cur.eff || cur.stats)[k] || 0) : 0; if (!v && !c) continue;
+    const v = st[k] || 0, c = cur && cur.id !== it.id ? ((cur.eff || cur.stats || {})[k] || 0) : 0; if (!v && !c) continue;
     const d = cur && cur.id !== it.id ? Math.round((v - c) * 10) / 10 : 0;
     rows.push('<div class="st sb"><span>' + STAT_RU[k] + '</span><b>' + v + (d ? ' <span class="' + (d > 0 ? 'up' : 'down') + '">(' + (d > 0 ? '+' : '') + d + ')</span>' : '') + '</b>' + rollBar(k, (it.stats || {})[k], (it.rng || {})[k]) + '</div>');
   }
   for (const [k, v] of Object.entries(it.beff || it.bonus || {})) rows.push('<div class="st bonus sb"><span>✦ ' + STAT_RU[k] + '</span><b>+' + v + '%</b>' + rollBar(k, (it.bonus || {})[k], (it.brng || {})[k], '%') + '</div>');
   rows.push(qChip(it));
+  if (it.colors) rows.push('<div class="st"><span>' + tr('Цвета') + '</span><b class="cols">' + Object.values(it.colors).map(c => '<i style="background:' + c + '"></i>').join('') + '</b></div>');
   if (classLocked(it)) rows.push('<div class="clnote">' + tr('Это оружие не подходит классу «') + ((srv.classes[srv.player.cls] || {}).name || '') + tr('». Подходит: ') + classesFor(it).join(', ') + '.</div>');
-  { const up = powerUp(it); rows.push('<div class="st pwr"><span>' + tr('БМ предмета') + '</span><b>' + it.power + (up ? ' <span class="up">▲ +' + up + '</span>' : '') + '</b></div>'); }
+  const up = powerUp(it), drop = !up && cur && cur.id !== it.id && it.power != null && it.power < (cur.power || 0) ? (cur.power || 0) - it.power : 0;
+  rows.push('<div class="st pwr"><span>' + tr('БМ предмета') + '</span><b>' + (it.power != null ? it.power : '—') + (up ? ' <span class="up">▲ +' + up + '</span>' : drop ? ' <span class="down">▼ −' + drop + '</span>' : '') + '</b></div>');
+  const gN = srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade, slotsTxt = (it.equipped ? [SLOT_RU2[it.equipped] || it.equipped] : (it.slots || []).map(x => SLOT_RU2[x] || x)).slice(0, 1).join('');
+  return '<div class="ihead"><div class="ibig"></div><div class="itx"><h3 style="color:' + gcol(it.grade) + '">' + esc(it.name) + (it.plus ? ' +' + it.plus : '') + '</h3><div class="chips"><span class="chip gr">' + esc(gN) + '</span>' + (it.equipped ? '<span class="chip on">' + tr('Надето') + '</span>' : '') + (slotsTxt ? '<span class="chip">' + esc(slotsTxt) + '</span>' : '') + (it.serial ? '<span class="chip">№' + it.serial + '</span>' : '') + (it.paints ? '<span class="chip gold">' + tr('Краски ') + it.paints + '/' + srv.paint.maxPaints + ' · +' + (it.paintBonus || 0) + '%</span>' : '') + (o.chip ? '<span class="chip">' + esc(o.chip) + '</span>' : '') + '</div></div>' + (o.head || '') + '</div>' + rows.join('');
+}
+function itemIcon(root, it, slot) {            // fills the .ibig of a card made by itemInfo: placeholder first, the rendered icon when the rig is ready
+  const bg = root.querySelector('.ibig'); if (!bg) return; bg.innerHTML = '<span class="ibfb">' + (FAM_IC[it.family] || '📦') + '</span>';
+  const put = u => { if (!u || !bg.isConnected) return false; const im = new Image(); im.src = u; bg.innerHTML = ''; bg.appendChild(im); return true; };
+  invIconUrl(it, slot, 128).then(u => { if (!put(u)) setTimeout(() => invIconUrl(it, slot, 128).then(put), 800); });
+}
+function showItem(it, fromSlot) {
+  const card = $('invCard');
   let btns = '';
   if (it.equipped) btns += ('<button class="primary" data-a="un">' + tr('Снять') + '</button>');
   else if (it.listingId) btns += ('<button disabled>' + tr('На рынке') + '</button>');
   else if (classLocked(it)) btns += '<button disabled>' + tr('Не для вашего класса') + '</button>';
   else for (const sl of usableSlots(it)) btns += '<button class="primary" data-a="eq" data-s="' + sl + ('">' + tr('Надеть ')) + (SLOT_RU[sl] || sl) + '</button>';
   const recol = it.colorable && !it.listingId ? ('<button data-a="rc">' + tr('Перекрасить') + '</button>') : '';
-  const gN = srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade, slotsTxt = (it.equipped ? [SLOT_RU2[it.equipped] || it.equipped] : (it.slots || []).map(x => SLOT_RU2[x] || x)).slice(0, 2).join(' / ');
-  card.innerHTML = '<div class="ihead"><div class="ibig"></div><div class="itx"><h3 style="color:' + gcol(it.grade) + '">' + esc(it.name) + '</h3><div class="chips"><span class="chip gr">' + esc(gN) + '</span>' + (it.equipped ? '<span class="chip on">' + tr('Надето') + '</span>' : '') + (slotsTxt ? '<span class="chip">' + esc(slotsTxt) + '</span>' : '') + '<span class="chip">№' + it.serial + '</span>' + (it.paints ? '<span class="chip gold">' + tr('Краски ') + it.paints + '/' + srv.paint.maxPaints + ' · +' + it.paintBonus + '%</span>' : '') + '</div></div></div>' + rows.join('') + '<div class="row">' + btns + recol + ('<button data-a="x">' + tr('Закрыть') + '</button></div>');
-  gradeVars(card, it.grade);
-  invIconUrl(it, fromSlot || it.equipped, 128).then(u => { if (!u) return; const h = card.querySelector('.ibig'); if (!h) return; const im = new Image(); im.src = u; h.appendChild(im); });
+  card.innerHTML = itemInfo(it) + '<div class="row">' + btns + recol + ('<button data-a="x">' + tr('Закрыть') + '</button></div>');
+  gradeVars(card, it.grade); itemIcon(card, it, fromSlot || it.equipped);
   card.onclick = async e => {
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
     if (a === 'x') { revertPreview(); $('invDetail').hidden = true; return; }
