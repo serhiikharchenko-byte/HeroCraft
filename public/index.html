@@ -1236,7 +1236,8 @@ function captureBootHero(n = 0) {          // the hero's own picture for the nex
   try {
     if (!rigView || rigView.destroyed || document.hidden) return;
     if (!/^idle/i.test(rigView.clip || '')) { if (n < 12) setTimeout(() => captureBootHero(n + 1), 700); return; }
-    rigView.emote(null); bootSnap(app.renderer.extract.canvas(rigView.root));          // exactly the in-game hero (own face and lips), resting expression
+    const ck = rigKey + '|' + (srv ? srv.player.id : ''); if (localStorage.getItem('hc_boot_key') === ck && localStorage.getItem('hc_boot_hero3')) return;          // the snapshot only changes with the look
+    rigView.emote(null); bootSnap(app.renderer.extract.canvas(rigView.root)); localStorage.setItem('hc_boot_key', ck);          // exactly the in-game hero (own face and lips), resting expression
   } catch (e) { }
 }
 function bootSnap(c) {
@@ -1247,7 +1248,7 @@ function bootSnap(c) {
      localStorage.setItem('hc_boot_hero3', o.toDataURL('image/png')); if (srv) localStorage.setItem('hc_boot_uid', String(srv.player.id));
   } catch (e) { }
 }
-let bootCapT = 0;
+let bootCapT = 0, rigErr = 0, rigStuck = 0;
 let rigView = null, rigToken = 0, rigTimer = 0, rigKey = '';
 const bodySliders = {};          // segment -> [width, length] (0..1, 0.5 = default): CC2D body sliders, set in the creator, stored on the server
 function rigLook() {
@@ -4368,7 +4369,11 @@ app.ticker.add(() => {
     zoomT = Math.abs(d) <= stp ? zoomGoal : zoomT + Math.sign(d) * stp;
     applyView();
   }
-  if (rigView && !battleOn) rigView.tick(app.ticker.deltaMS / 1000);
+  if (rigView && !battleOn) {
+    try { rigView.tick(app.ticker.deltaMS / 1000); } catch (e) { if (!rigErr) { rigErr = 1; console.error('rig tick', e); } }
+    const rv = rigView, now = performance.now();          // watchdog: a finished one-shot clip that never handed back to Idle must not leave the hero frozen
+    if (rv.ended && !rv.hold && !rv.destroyed) { if (!rigStuck) rigStuck = now; else if (now - rigStuck > 900) { rigStuck = 0; try { rv.play('Idle'); } catch (e) { } } } else rigStuck = 0;
+  }
   if (homeOn()) { for (const f of foes) if (!f.h.destroyed) f.h.tick(app.ticker.deltaMS / 1000); for (const [i, b] of beasts.entries()) { b.tick(app.ticker.deltaMS / 1000); beastPose(b, i); } }
 });
 
