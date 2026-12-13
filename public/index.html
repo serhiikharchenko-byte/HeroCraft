@@ -613,7 +613,7 @@
   #boot .ghost { opacity:.2; filter:brightness(0) invert(.75) drop-shadow(0 0 6px #f2b84b88); }
   /* the hero is revealed bottom-up by moving a window (transforms only, driven by the Web Animations API: it keeps running smoothly even while the main thread is busy loading) */
   #boot .fig > .rv { overflow:hidden; transform:translateY(100%); will-change:transform; }
-  #boot .fig > .rv > img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; transform:translateY(-100%); will-change:transform; filter:drop-shadow(0 0 8px #f2b84b66); }
+  #boot .fig > .rv > img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; transform:translateY(-100%); will-change:transform; }
   #boot .fig > .rvs { transform:translateY(100%); will-change:transform; pointer-events:none; }
   #boot svg.fill, #boot svg.ghost { color:#f2b84b; } #boot svg.fill { filter:drop-shadow(0 0 10px #f2b84b99); } #boot svg.ghost { filter:none; opacity:.16; }
   #boot .fig > .rvs > .scan { position:absolute; left:-14%; right:-14%; top:-2px; height:3px; background:linear-gradient(90deg, transparent, #ffe9a8, transparent); box-shadow:0 0 16px 4px #f2b84baa; border-radius:3px; }
