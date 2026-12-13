@@ -633,7 +633,8 @@
   .it.cl { opacity:.5; } .it.cl::after { content:'🔒'; position:absolute; left:4px; top:3px; font-size:11px; }
   .clnote { margin:6px 0; padding:7px 9px; border-radius:9px; background:#b8306e26; border:1px solid #b8306e66; color:#ffc2da; font:600 12px/1.35 var(--fnt); }
   .mkref { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:6px 0 0; padding:8px 12px; border-radius:10px; background:#f2b84b1a; border:1px solid #f2b84b44; color:#ffe28a; font:700 13px var(--fnt); white-space:nowrap; } .mkref b { color:#fff; } .mkref.sm { margin-top:4px; background:#ffffff0d; border-color:#ffffff18; color:#aeb7d0; font-weight:600; }
-  .pic { height:1.15em; width:auto; vertical-align:-.22em; filter:drop-shadow(0 2px 2px #0007); } .it.stack .ic .pic { height:74%; max-width:74%; object-fit:contain; } .dgslot .e .pic, .e .pic { height:1.5em; }
+  .it.stack .ic .shard { height:78% !important; max-width:78%; object-fit:contain; } .pic { height:1.15em; width:auto; vertical-align:-.22em; filter:drop-shadow(0 2px 2px #0007); } .it.stack .ic .pic { height:74%; max-width:74%; object-fit:contain; } .dgslot .e .pic, .e .pic { height:1.5em; }
+  .ci { height:1.25em; width:auto; vertical-align:-.3em; margin-right:1px; filter:drop-shadow(0 1px 1px #0008); }
   #boot .fig { position:relative; z-index:1; width:min(70vw,300px); height:min(52vh,520px); } #boot .fig:empty, #boot .fig:not(.has) { display:none; }
   #boot .embers { display:none; }
   @keyframes ember { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.85; } 100% { transform:translate(var(--dx),-82vh); opacity:0; } }
@@ -1788,6 +1789,7 @@ $('pfClose').onclick = () => document.body.classList.remove('profile');
 // ------------------------------------------------------------------ services: shop / market / blacksmith (one overlay, three screens)
 const SVC = { kind: null, tab: null, sel: null, many: new Set(), shop: null, grade: '' };
 const CUR_IC = { coins: '🪙', gems: '💎', tokens: '🏅', scrolls: '📜' };
+const curI = c => CUR_IC[c] ? '<img class="ci" src="assets/ui/cur_' + c + '.png" alt="">' : '';          // painted currency icons for HTML (CUR_IC stays plain text for toasts)
 const SVC_DEF = {
   about: { title: () => tr('О игре'), tabs: () => [['about', tr('О игре')]] },
   talents: { title: () => tr('Таланты'), tabs: () => Object.entries(srv.talents.tree.branches).map(([id, b]) => [id, b.name]) },
@@ -1801,7 +1803,7 @@ function openSvc(kind) {
   if (battleOn || document.body.classList.contains('battle') || !srv || !srv.player.heroCreated) return;
   closeScreens(); document.body.classList.add('svc'); Object.assign(SVC, { kind, tab: SVC_DEF[kind].tabs()[0][0], sel: null, many: new Set(), shop: null, grade: '' }); $('svcModal').hidden = true; renderSvc();
 }
-function svcCur() { const b = srv.balances; $('svcCur').innerHTML = (SVC.kind === 'forge' ? ['coins', 'scrolls', 'gems'] : ['coins', 'gems', 'tokens']).map(c => '<i title="' + c + '">' + CUR_IC[c] + ' ' + (b[c] || 0) + '</i>').join(''); }
+function svcCur() { const b = srv.balances; $('svcCur').innerHTML = (SVC.kind === 'forge' ? ['coins', 'scrolls', 'gems'] : ['coins', 'gems', 'tokens']).map(c => '<i title="' + c + '">' + curI(c) + ' ' + (b[c] || 0) + '</i>').join(''); }
 function svcSet(me) { if (me) { srv = me; srv.__t = Date.now(); } renderHud(); svcCur(); }
 function renderSvc() {
   const D = SVC_DEF[SVC.kind]; $('svcTitle').textContent = D.title(); svcCur(); $('svcFoot').className = ''; $('svcFoot').innerHTML = '';
@@ -1841,7 +1843,7 @@ async function svcShop() {
   };
   for (const o of ofs) {                                                    // a 4-column board of tiles; the details and the buy button are in the footer
     const [cur, amt] = Object.entries(o.price)[0], have = srv.balances[cur] || 0, left = o.limit ? o.limit.left : null, t = document.createElement('button'); t.type = 'button'; t.className = 'tile' + (SVC.sel === o.id ? ' on' : '') + (have < amt || left === 0 ? ' dim' : '');
-    t.innerHTML = '<span class="oi">' + o.icon + '</span><b>' + esc(o.name) + '</b>' + (o.desc ? '<small>' + esc(o.desc) + '</small>' : '') + '<em>' + CUR_IC[cur] + ' ' + (o.sale ? '<s>' + o.sale.was + '</s>' : '') + amt + '</em>' + (o.sale ? '<i class="sale">−' + o.sale.pct + '%</i>' : '') + (o.limit ? '<i class="lim">' + left + '/' + o.limit.n + '</i>' : '');
+    t.innerHTML = '<span class="oi">' + o.icon + '</span><b>' + esc(o.name) + '</b>' + (o.desc ? '<small>' + esc(o.desc) + '</small>' : '') + '<em>' + curI(cur) + ' ' + (o.sale ? '<s>' + o.sale.was + '</s>' : '') + amt + '</em>' + (o.sale ? '<i class="sale">−' + o.sale.pct + '%</i>' : '') + (o.limit ? '<i class="lim">' + left + '/' + o.limit.n + '</i>' : '');
     t.onclick = () => { SVC.sel = o.id; renderSvc(); }; grid.appendChild(t);
   }
   body.appendChild(grid);
@@ -1984,7 +1986,7 @@ async function svcMarket() {
     for (const l of r.data) {
       const b = document.createElement('button'); b.type = 'button';
       if (mine) { b.className = 'no'; b.textContent = tr('Снять'); b.onclick = async () => { b.disabled = true; const x = await api('POST', '/api/market/cancel', { listingId: l.listingId }); if (!x.ok) svcToast(x.message || tr('Не удалось')); else { await srvRefresh(); svcSet(); svcToast(tr('Лот снят')); } renderSvc(); }; }
-      else { const tot = l.price + (l.fee || 0); b.textContent = CUR_IC[l.currency] + ' ' + tot; b.title = tr('Цена ') + l.price + ' + ' + tr('комиссия ') + (l.fee || 0); b.disabled = (srv.balances[l.currency] || 0) < tot; b.onclick = async () => { b.disabled = true; const x = await api('POST', '/api/market/buy', { listingId: l.listingId }); if (!x.ok) { svcToast(x.message || tr('Не удалось')); renderSvc(); return; } svcSet(x.data.me); svcToast(tr('Куплено: ') + svcPlainName(l.item)); renderSvc(); }; }
+      else { const tot = l.price + (l.fee || 0); b.innerHTML = curI(l.currency) + ' ' + tot; b.title = tr('Цена ') + l.price + ' + ' + tr('комиссия ') + (l.fee || 0); b.disabled = (srv.balances[l.currency] || 0) < tot; b.onclick = async () => { b.disabled = true; const x = await api('POST', '/api/market/buy', { listingId: l.listingId }); if (!x.ok) { svcToast(x.message || tr('Не удалось')); renderSvc(); return; } svcSet(x.data.me); svcToast(tr('Куплено: ') + svcPlainName(l.item)); renderSvc(); }; }
       body.appendChild(row(l.item, b, mine ? tr('Цена: ') + CUR_IC[l.currency] + ' ' + l.price + tr(' (получишь всю сумму)') : tr('цена ') + l.price + ' + ' + tr('комиссия ') + (l.fee || 0)));
     }
   } else {
@@ -2150,7 +2152,7 @@ function putIcon(host, it, slot, px) {
 const POT = k => '<img class="pic" src="assets/ui/pot_' + k + '.png" alt="">';
 const CONS = { potion: { ic: POT('potion'), name: tr('Зелье здоровья') }, rage: { ic: POT('rage'), name: tr('Эликсир ярости') }, ward: { ic: POT('ward'), name: tr('Эликсир стойкости') } };
 const consDesc = id => { const c = ((dgInfo && dgInfo.consumables) || {}).items; const d = c && c[id]; return d ? (id === 'potion' ? tr('Лечит ') + Math.round(d.healPct * 100) + tr('% здоровья между боями подземелья.') : '+' + d.pct + '% ' + STAT_RU[d.stat] + tr(' на следующие бои: ') + d.fights + '.') : ''; };
-const puzzleSvg = (g, px) => { const c = gcol(g); return '<svg viewBox="0 0 24 24" width="' + (px || 34) + '" height="' + (px || 34) + '" style="filter:drop-shadow(0 2px 3px #0008)"><path d="M4 7h4.2a2.6 2.6 0 1 1 5.6 0H18a1 1 0 0 1 1 1v3.4a2.6 2.6 0 1 1 0 5.2V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" fill="' + c + '" stroke="#0007" stroke-width="1.1" stroke-linejoin="round"/><path d="M5 9h3.4M5 9v10" stroke="#fff" stroke-opacity=".35" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'; };
+const puzzleSvg = (g, px) => '<img class="shard" src="assets/ui/shard_' + (['NG', 'D', 'C', 'B', 'A', 'S'].includes(g) ? g : 'NG') + '.png" alt="" style="height:' + (px || 34) + 'px;width:auto;vertical-align:middle;filter:drop-shadow(0 2px 3px #0008)">';
 function stackCells() {
   const P = srv.paint, parts = srv.balances.paintparts || 0, n = srv.balances.paint || 0, out = [];
   if (n > 0) out.push({ ic: POT('paint'), n, name: tr('Краска'), desc: tr('Тратится на перекраску предмета; каждая краска на предмете даёт бонус к характеристикам (+3% / +7% / +11%).') });
