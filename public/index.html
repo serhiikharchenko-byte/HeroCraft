@@ -3023,21 +3023,15 @@ function heroPlace() {                                    // the hero stands in 
   const r = rigView.root, hp = cellPos(HERO_CELL[0], HERO_CELL[1]), k = depthK(HERO_CELL[1] / 2); if (!r._b) r._b = [r.scale.x, r.scale.y];
   r.position.set(hp.x, hp.y); r.scale.set(r._b[0] * k, r._b[1] * k); r.zIndex = hp.y + 0.5; r._s0 = [r._b[0], r._b[1]]; ground.scale.set(k); ground.position.set(hp.x - manifest.pivot.x * k, hp.y - manifest.pivot.y * k);
 }
-let grid = null, heroBusy = false, heroCell = HERO_CELL.slice(), gridG = null, gridHi = { path: [], cur: null, foe: null };
+let grid = null, heroBusy = false, gridG = null, gridHi = { path: [], cur: null, foe: null };
 const cellPos = (c, r) => ({ x: grid.x0 + (c + (r & 1 ? 0.5 : 0)) * grid.cw, y: grid.y0 - grid.ry * r });
-function cellNb(c, r) {
-  const o = [[c - 1, r], [c + 1, r]], dc = r & 1 ? [0, 1] : [-1, 0];
-  for (const dr of [-1, 1]) for (const d of dc) o.push([c + d, r + dr]);
-  return o.filter(([x, y]) => x >= 0 && y >= 0 && x < GRID_C && y < GRID_R);
-}
-function gridPath(from, foeCell) {                      // the shortest way over free cells to a cell next to the target (breadth-first)
-  const key = c => c[0] + ',' + c[1], taken = new Set(foes.map(f => key(f.def.cell))), goal = new Set(cellNb(foeCell[0], foeCell[1]).map(key).filter(k => !taken.has(k)));
-  const prev = new Map([[key(from), null]]), q = [from];
-  while (q.length) {
-    const c = q.shift(); if (goal.has(key(c))) { const out = []; for (let k = key(c); k; ) { const [x, y] = k.split(',').map(Number); out.unshift([x, y]); const p = prev.get(k); k = p ? key(p) : null; } return out; }
-    for (const n of cellNb(c[0], c[1])) if (!prev.has(key(n)) && !taken.has(key(n))) { prev.set(key(n), c); q.push(n); }
-  }
-  return null;
+function heroRoute(from, fc) {                           // the hero's way to the target: step to the target's row, then straight along it to the free cell beside the target
+  const taken = new Set(foes.map(f => f.def.cell.join(','))), off = r => r & 1 ? .5 : 0, free = (c, r) => c >= 0 && c < GRID_C && !taken.has(c + ',' + r);
+  const goal = [-1, 1].map(d => [fc[0] + d, fc[1]]).find(c => free(c[0], c[1])); if (!goal) return null;
+  const cells = [from.slice()], x0 = from[0] + off(from[1]), dr = Math.sign(fc[1] - from[1]);
+  if (dr) for (let r = from[1] + dr; r !== fc[1] + dr; r += dr) { let c = Math.max(0, Math.round(x0 - off(r) - 0.01)); if (!free(c, r)) c = Math.max(0, c - 1); cells.push([c, r]); }
+  const sg = Math.sign(goal[0] - cells[cells.length - 1][0]); while (sg && cells[cells.length - 1][0] !== goal[0]) cells.push([cells[cells.length - 1][0] + sg, fc[1]]);
+  return { cells, goal };
 }
 function drawGrid() {
   if (!grid) return; if (!gridG || gridG.destroyed) { gridG = new PIXI.Graphics(); gridG.zIndex = -1e6; character.addChild(gridG); }
@@ -3168,21 +3162,25 @@ async function heroStrike(f, hb, gb) {                  // the hero runs up to t
   const a = homeAttack(hb.rig, srv && srv.hero && srv.hero.items) || duelClip(hb.rig, /^attack/i), run = duelClip(hb.rig, /^run$/i) || duelClip(hb.rig, /^walk$/i), back = duelClip(hb.rig, /^walk back$/i) || duelClip(hb.rig, /^run back$/i) || run,
     idle = duelClip(hb.rig, /^idle$/i), hit = duelClip(gb.rig, /^hit$/i); if (!a) return;
   await rigView.load(a); if (run) await rigView.load(run); if (back) await rigView.load(back); if (hit) await f.h.load(hit); if (!homeOn()) return;
-  const U = heroUnit(), path = grid && gridPath(heroCell, f.def.cell); if (!path) return;
+  const U = heroUnit(), route = grid && heroRoute(HERO_CELL, f.def.cell); if (!route) return;
   heroBusy = true; rigView.root._s0 = [rigView.root._b[0], rigView.root._b[1]];
-  const walk = async cells => { for (const c of cells) { const p = cellPos(c[0], c[1]), dx = p.x - rigView.root.x, dy = p.y - rigView.root.y; gridHi.cur = c; drawGrid(); await slideX(rigView.root, p.x, Math.max(150, Math.hypot(dx, dy) / (U * 1.9) * 1000), p.y, undefined, true); if (!homeOn()) return false; heroCell = c; } return true; };
+  const R = rigView.root, home = cellPos(HERO_CELL[0], HERO_CELL[1]), goal = cellPos(route.goal[0], route.goal[1]), vMs = dy => Math.max(220, Math.abs(dy) / (U * 1.1) * 1000), hMs = dx => Math.max(260, Math.abs(dx) / (U * 1.8) * 1000);
   try {
-    gridHi = { path: path.slice(1), cur: path[0], foe: f.def.cell }; drawGrid();
+    gridHi = { path: route.cells.slice(1), cur: route.cells[0], foe: f.def.cell }; drawGrid();
     if (Math.random() < .45) hSay('hero', heroHead(), sayFrom(HERO_ATK));
-    if (run) rigView.play(run); if (!(await walk(path.slice(1)))) return;
-    gridHi.path = []; drawGrid();
+    if (run) rigView.play(run);
+    if (Math.abs(goal.y - R.y) > 1) { await slideX(R, R.x, vMs(goal.y - R.y), goal.y); if (!homeOn()) return; }          // first the hero steps up or down onto the target's row...
+    await slideX(R, goal.x, hMs(goal.x - R.x), goal.y, undefined, true); if (!homeOn()) return;                         // ...and only then runs along it in a straight line
+    gridHi.path = []; gridHi.cur = route.goal; drawGrid();
     await rigView.play(a, { once: true, onEnd: () => idle && rigView.play(idle) });
     const len = clipLen(rigView, a), hitAt = Math.round(Math.max(.25, Math.min(1.3, len * .55)) * 1000);
     setTimeout(() => { if (homeOn()) gobFlinch(f, false); }, hitAt);
     await sleep(Math.min(hitAt + 350, len * 1000 + 100));
-    const way = path.slice(0, -1).reverse(); gridHi = { path: way, cur: heroCell, foe: null }; drawGrid();
-    if (back) rigView.play(back); await walk(way);
-  } finally { heroBusy = false; heroCell = HERO_CELL.slice(); gridHi = { path: [], cur: null, foe: null }; heroPlace(); drawGrid(); if (idle && !rigView.destroyed) rigView.play(idle); }
+    gridHi = { path: route.cells.slice(0, -1).reverse(), cur: route.goal, foe: null }; drawGrid();
+    if (back) rigView.play(back);
+    await slideX(R, home.x, hMs(home.x - R.x), goal.y, undefined, true); if (!homeOn()) return;                         // back along the row, then onto his own row
+    if (Math.abs(home.y - R.y) > 1) await slideX(R, R.x, vMs(home.y - R.y), home.y);
+  } finally { heroBusy = false; gridHi = { path: [], cur: null, foe: null }; heroPlace(); drawGrid(); if (idle && !rigView.destroyed) rigView.play(idle); }
   if (Math.random() < .5) hSay('gob' + f.i, goblinHead(f), sayFrom(FOE_SAY[f.def.kind].taunt));
   await sleep(300); homeStance(rigView, hb.rig); homeStance(f.h, gb.rig, f.def.kind === 'rifle' ? /^idle holding rifle$/i : /^idle( |$)(?!.*(swim|rifle))/i);
 }
