@@ -128,7 +128,7 @@ async function commit(tx, content, pid, now, P) {
   const fr = floorReward(content, fi.floor);
   const items = [...run.items], perks = [...run.perks], loot = { coins: fr.coins, exp: fr.exp, items: [], perks: [] };
   if (fi.boss) {
-    for (const it of rollBossDrop(d.boss)) { items.push({ ...it, cls: p.cls }); loot.items.push(it.grade); }
+    for (const it of rollBossDrop(content, d.boss)) { items.push({ ...it, cls: p.cls }); loot.items.push(it.grade); }
     if (d.boss.perk && Math.random() < (d.boss.perkChance ?? 1)) { perks.push(d.boss.perk); loot.perks.push(d.boss.perk); }
   }
   const cons = { ...run.cons }, got = {}, gain = (id, n = 1) => { cons[id] = (cons[id] || 0) + n; got[id] = (got[id] || 0) + n; };
@@ -138,7 +138,7 @@ async function commit(tx, content, pid, now, P) {
   const next = { ...run, cons, buffs, coins: run.coins + fr.coins, exp: run.exp + fr.exp, items, perks, hp: Math.min(maxHp, res.hp[0] + Math.round(maxHp * d.healPct)) };
   if (!fi.boss && Math.random() < d.events.chance) {                       // something on the way to the next floor
     const E = d.events, type = weighted(E.weights), hpBefore = next.hp; let ev = { type, hpBefore };
-    if (type === 'chest') { const coins = Math.round(fr.coins * E.chest.coinsMult); next.coins += coins; ev = { ...ev, coins }; if (Math.random() < E.chest.itemChance) { const g = weighted(E.chest.grades); next.items = [...items, { grade: g, cls: p.cls }]; ev.grade = g; } }
+    if (type === 'chest') { const coins = Math.round(fr.coins * E.chest.coinsMult); next.coins += coins; ev = { ...ev, coins }; if (Math.random() < E.chest.itemChance * content.economy.drop.chestMult) { const g = weighted(require('./grants').dropWeights(content, E.chest.grades)); next.items = [...items, { grade: g, cls: p.cls }]; ev.grade = g; } }
     else { const heal = Math.round(maxHp * E.spring.healPct); next.hp = Math.min(maxHp, next.hp + heal); ev = { ...ev, heal: next.hp - hpBefore }; }
     if (type === 'chest' && Math.random() < d.consumables.chestChance) { const id = weighted(d.consumables.drops.weights); gain(id); ev.cons = id; next.cons = cons; }
     ev.hpAfter = next.hp; out.event = ev;

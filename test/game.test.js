@@ -363,7 +363,7 @@ test('bonus stats: the grade sets how many (and their % ranges); every item roll
   for (const g of ['NG', 'D', 'C', 'B', 'A', 'S']) {
     for (let n = 0; n < 12; n++) {
       const it = await mintFor(6201, 'armor_' + g.toLowerCase()), row = (await T.db.q('SELECT stats, bonus FROM items WHERE id=$1', [it.id]))[0];
-      assert.equal(Object.keys(row.bonus).length, G[g].bonus.count, g);
+      assert.ok(Object.keys(row.bonus).length <= G[g].bonus.count, g);          // each slot only fills with a chance
       for (const [k, v] of Object.entries(row.bonus)) { assert.ok(T.content.bonusPool.includes(k)); assert.ok(v >= G[g].bonus.ranges[k][0] && v <= G[g].bonus.ranges[k][1], g + k + v); }
       const tpl = T.content.templates['armor_' + g.toLowerCase()];
       for (const [k, [a, b]] of Object.entries(tpl.stats)) assert.ok(row.stats[k] >= a && row.stats[k] <= b);
@@ -730,4 +730,21 @@ test('market: half of the fee goes to the seller\'s inviter, the rest to the gam
   assert.equal(await sum(), before);
   const t = (await T.db.q('SELECT referrer, ref_reward FROM trades WHERE item_id=$1', [it.id]))[0]; assert.equal(Number(t.referrer), 2103); assert.equal(Number(t.ref_reward), 20);
   const fr = (await T.call(2103, 'GET', '/api/friends')).data; assert.equal(fr.market.earned, 20);
+});
+
+test('hardcore drops: skewed rolls, rare grades, quality score, bonus slots are luck', async () => {
+  const items = require('../src/items'), { dropWeights } = require('../src/grants');
+  const w = dropWeights(T.content, { NG: 50, D: 50 }); assert.ok(w.D < 50 * 0.7 && w.NG === 50, 'higher grades are rarer');
+  const tpl = T.content.templates.armor_c, rng = Object.values(tpl.stats)[0]; let high = 0, N = 600, bonusFull = 0, empty = 0;
+  const key = Object.keys(tpl.stats)[0], mid = rng[0] + (rng[1] - rng[0]) * 0.6;
+  for (let i = 0; i < N; i++) {
+    const st = {}; for (const [k, [a, b]] of Object.entries(tpl.stats)) st[k] = a + Math.round((b - a) * Math.pow(Math.random(), T.content.economy.drop.skew.stats));
+    if (st[key] >= mid) high++;
+    const b = items.rollBonus(T.content, 'C', T.content.economy.drop.skew.bonus), n = Object.keys(b).length; if (n === T.content.grades.C.bonus.count) bonusFull++; if (n === 0) empty++;
+  }
+  assert.ok(high / N < 0.25, 'a top-40% roll of a stat is uncommon: ' + high / N);
+  assert.ok(bonusFull / N < 0.5 && empty / N > 0.1, 'a full set of bonuses is lucky');
+  const perfect = { template_id: 'armor_c', grade: 'C', stats: Object.fromEntries(Object.entries(tpl.stats).map(([k, [, b]]) => [k, b])), bonus: Object.fromEntries(Object.entries(T.content.grades.C.bonus.ranges).slice(0, 2).map(([k, r]) => [k, r[1]])) };
+  assert.equal(items.quality(T.content, perfect).q, 100); assert.equal(items.quality(T.content, perfect).qn, 'Идеальный');
+  const worst = { ...perfect, stats: Object.fromEntries(Object.entries(tpl.stats).map(([k, [a]]) => [k, a])), bonus: {} }; assert.equal(items.quality(T.content, worst).q, 0);
 });

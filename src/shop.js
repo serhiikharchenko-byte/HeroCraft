@@ -45,7 +45,7 @@ async function buy(tx, content, pid, offerId, now) {
   if (o.give) for (const [k, v] of Object.entries(o.give)) { await economy.credit(tx, pid, k, v, 'shop_give', 'buy', buyId + ':' + k, now); gained.give[k] = v; }
   if (o.energy) { await addEnergy(tx, content, pid, o.energy, now); gained.energy = o.energy; }
   if (o.pack) {
-    const bundle = { items: o.pack.items.map(it => ({ grade: weighted(it.grades), cls: p.cls })) };
+    const paid = !!(o.price && o.price.gems), bundle = { items: o.pack.items.map(it => ({ grade: weighted(paid ? it.grades : require('./grants').dropWeights(content, it.grades)), cls: p.cls, paid })) };      // gem packs keep their stated odds and a gentler roll skew; coin packs follow the hardcore rarity
     const g = await require('./grants').grant(tx, content, pid, 'shop:' + buyId, bundle, now); gained.items = g.applied.items;
   }
   return { offer: o.id, gained, left: o.limit ? o.limit.n - (await used(tx, pid, o, now)) : null };

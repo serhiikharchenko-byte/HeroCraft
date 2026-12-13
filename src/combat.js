@@ -65,7 +65,7 @@ async function pve(tx, content, pid, bossId, now) {
   await saveBattle(tx, content, { id, kind: 'pve', pid, opponent: bossId, seed, snap, winner: res.winner, rounds: res.rounds, log: res.log, ts: now });
   let rewards = null;
   if (res.winner === 0) {
-    const bundle = { exp: boss.rewards.exp, coins: rollRange(boss.rewards.coins), items: rollBossDrop(boss).map(d => ({ ...d, cls: p.cls })), perks: boss.rewards.perk && Math.random() < (boss.rewards.perkChance ?? 1) ? [boss.rewards.perk] : [] };
+    const bundle = { exp: boss.rewards.exp, coins: rollRange(boss.rewards.coins), items: rollBossDrop(content, boss).map(d => ({ ...d, cls: p.cls })), perks: boss.rewards.perk && Math.random() < (boss.rewards.perkChance ?? 1) ? [boss.rewards.perk] : [] };
     const g = await grant(tx, content, pid, 'battle:' + id, bundle, now); rewards = g.applied;
     await tx.q(`INSERT INTO boss_progress (player_id,boss_id,wins) VALUES ($1,$2,1) ON CONFLICT (player_id,boss_id) DO UPDATE SET wins = boss_progress.wins + 1`, [pid, bossId]);
     await ach.emit(tx, content, pid, 'boss_win', 1, now);

@@ -54,6 +54,13 @@
   "premiumCapMult": 2,
   "minSec": 30
  },
+ "drop": {
+  "chanceMult": 0.4,
+  "chestMult": 0.5,
+  "gradeMult": { "D": 0.6, "C": 0.28, "B": 0.14, "A": 0.07, "S": 0.04 },
+  "skew": { "stats": 2.2, "bonus": 3, "paid": 1.5 },
+  "quality": [[0, "Слабый"], [25, "Обычный"], [50, "Хороший"], [72, "Отличный"], [90, "Идеальный"]]
+ },
  "arena": {
   "revengeSec": 86400,
   "window": 0.35,

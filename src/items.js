@@ -2,7 +2,9 @@ const crypto = require('crypto');
 const { GameError } = require('./errors');
 const { randInt, weighted } = require('./rng');
 
-function rollStats(tpl) { const s = {}; for (const [k, [a, b]] of Object.entries(tpl.stats)) s[k] = randInt(a, b); return s; }
+// A roll is skewed towards the low end (u^skew): most drops are mediocre, a top roll of every stat is rare - good gear is what the market is for.
+const skewRoll = (a, b, skew) => b <= a ? a : a + Math.round((b - a) * Math.pow(crypto.randomInt(0, 1000001) / 1000000, skew));
+function rollStats(tpl, skew = 1) { const s = {}; for (const [k, [a, b]] of Object.entries(tpl.stats)) s[k] = skewRoll(a, b, skew); return s; }
 
 // Creates a NEW unique item. mintKey is UNIQUE in the DB: the same reward can never mint the same item twice.
 // opts.min: the lowest roll of every stat; opts.plain: the plain "00" look (the first exported variant) - used for the starter kit
@@ -12,14 +14,22 @@ function plainLook(content, tpl) {
   return (c.find(e => /(^|_)00$/.test(e.key)) || c[0] || {}).key || null;
 }
 // bonus stats: the grade decides HOW MANY (grades.json -> bonus.count) and the % range of each; which ones is random, every item rolls its own
-function rollBonus(content, grade) {
-  const b = content.grades[grade].bonus, pool = [...content.bonusPool], out = {};
-  for (let n = 0; n < b.count && pool.length; n++) { const k = pool.splice(crypto.randomInt(0, pool.length), 1)[0]; out[k] = randInt(b.ranges[k][0], b.ranges[k][1]); }
+function rollBonus(content, grade, skew = 1) {          // every bonus slot is only filled with a chance (grades.json bonus.chance): a "proc" is a stroke of luck
+  const b = content.grades[grade].bonus, pool = [...content.bonusPool], out = {}, ch = b.chance === undefined ? 1 : b.chance;
+  for (let n = 0; n < b.count && pool.length; n++) { const k = pool.splice(crypto.randomInt(0, pool.length), 1)[0]; if (crypto.randomInt(0, 1000000) < ch * 1000000) out[k] = skewRoll(b.ranges[k][0], b.ranges[k][1], skew); }
   return out;
+}
+// how good an item's roll is, 0..100: the position of every main stat and every bonus slot inside its range (an empty bonus slot counts as 0)
+function quality(content, r) {
+  const t = content.templates[r.template_id], g = (content.grades[r.grade] || {}).bonus || { count: 0, ranges: {} }; let sum = 0, n = 0;
+  for (const [k, [a, b]] of Object.entries(t.stats)) { n++; sum += b > a ? Math.max(0, Math.min(1, ((r.stats || {})[k] - a) / (b - a))) : 1; }
+  const have = Object.entries(r.bonus || {}); for (const [k, v] of have) { const rg = g.ranges[k]; if (rg) sum += rg[1] > rg[0] ? Math.max(0, Math.min(1, (v - rg[0]) / (rg[1] - rg[0]))) : 1; }
+  n += g.count; const q = n ? Math.round(sum / n * 100) : 0, tiers = content.economy.drop.quality; let tier = 0; for (let i = 0; i < tiers.length; i++) if (q >= tiers[i][0]) tier = i;
+  return { q, qt: tier, qn: tiers[tier][1] };
 }
 const minStats = tpl => { const s = {}; for (const [k, [a]] of Object.entries(tpl.stats)) s[k] = a; return s; };
 async function mint(tx, content, pid, tpl, mintKey, ts, opts = {}) {
-  const id = crypto.randomUUID(), stats = opts.min ? minStats(tpl) : rollStats(tpl), look = opts.plain ? (plainLook(content, tpl) || content.rollLook(tpl)) : content.rollLook(tpl), bonus = opts.min ? {} : rollBonus(content, tpl.grade);
+  const D = content.economy.drop.skew, skS = opts.paid ? D.paid : D.stats, skB = opts.paid ? D.paid : D.bonus, id = crypto.randomUUID(), stats = opts.min ? minStats(tpl) : rollStats(tpl, skS), look = opts.plain ? (plainLook(content, tpl) || content.rollLook(tpl)) : content.rollLook(tpl), bonus = opts.min ? {} : rollBonus(content, tpl.grade, skB);
   const r = await tx.q(`INSERT INTO items (id,template_id,grade,stats,owner_id,mint_key,minted_at,look,bonus) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (mint_key) DO NOTHING RETURNING id, serial`,
     [id, tpl.id, tpl.grade, JSON.stringify(stats), pid, mintKey, ts, look, JSON.stringify(bonus)]);
   if (!r.length) return null;                                      // already minted for this key
@@ -94,7 +104,7 @@ async function recolor(tx, content, pid, itemId, colors, now) {
 }
 function publicItem(content, r) {
   const t = content.templates[r.template_id], pct = liftPct(content, r), lifted = o => Object.fromEntries(Object.entries(boosted(content, o, pct)).map(([k, v]) => [k, Math.round(v * 10) / 10]));
-  return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, paints: r.paints || 0, plus: r.plus || 0, bonus: r.bonus || {}, rng: t.stats, brng: ((content.grades[r.grade] || {}).bonus || {}).ranges || {}, power: itemPower(content, r), paintBonus: paintBonus(content, r.paints), liftPct: pct,
+  return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, paints: r.paints || 0, plus: r.plus || 0, bonus: r.bonus || {}, rng: t.stats, brng: ((content.grades[r.grade] || {}).bonus || {}).ranges || {}, ...quality(content, r), power: itemPower(content, r), paintBonus: paintBonus(content, r.paints), liftPct: pct,
     beff: pct ? lifted(r.bonus) : (r.bonus || {}), eff: pct ? lifted(r.stats) : r.stats,
     equipped: r.equipped_slot || null, listingId: r.listing_id || null, lockedUntil: Number(r.locked_until || 0) };
 }
@@ -104,4 +114,4 @@ async function one(tx, content, id) {
       (SELECT l.id FROM market_listings l WHERE l.item_id=i.id AND l.status='active') AS listing_id FROM items i LEFT JOIN equipped e ON e.item_id=i.id WHERE i.id=$1`, [id]);
   return r.length ? publicItem(content, r[0]) : null;
 }
-module.exports = { one, liftPct, totalStats, itemPower, rollBonus, boosted, paintBonus, recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem };
+module.exports = { quality, one, liftPct, totalStats, itemPower, rollBonus, boosted, paintBonus, recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem };

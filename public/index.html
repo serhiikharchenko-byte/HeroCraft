@@ -1658,7 +1658,7 @@ async function openPlayer(id) {
 function pfItem(w, it) {                              // item info on another player's profile: pure client, everything came with the profile
   let c = w.querySelector('.pf-item'); if (!c) { c = document.createElement('div'); c.className = 'pf-item'; w.appendChild(c); c.onclick = e => { if (e.target === c || e.target.dataset.a === 'x') c.remove(); }; }
   const rows = Object.keys(STAT_RU).filter(k => (it.eff || it.stats)[k]).map(k => '<div class="st"><span>' + STAT_RU[k] + '</span><b>' + (it.eff || it.stats)[k] + '</b></div>').join('')
-    + Object.entries(it.beff || it.bonus || {}).map(([k, v]) => '<div class="st bonus"><span>✦ ' + STAT_RU[k] + '</span><b>+' + v + '%</b></div>').join('') + '<div class="st pwr"><span>' + tr('БМ предмета') + '</span><b>' + it.power + '</b></div>';
+    + Object.entries(it.beff || it.bonus || {}).map(([k, v]) => '<div class="st bonus"><span>✦ ' + STAT_RU[k] + '</span><b>+' + v + '%</b></div>').join('') + qChip(it) + '<div class="st pwr"><span>' + tr('БМ предмета') + '</span><b>' + it.power + '</b></div>';
   c.innerHTML = '<div class="card"><h3 style="color:' + gcol(it.grade) + ';display:flex;align-items:center;gap:8px;text-transform:none"><span>' + esc(it.name) + (it.plus ? ' +' + it.plus : '') + '</span></h3><div class="sub">' + tr('Грейд ') + (srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade) + '</div>' + rows + '<div class="row"><button data-a="x">' + tr('Закрыть') + '</button></div></div>';
   invIconUrl(it, it.slot, 128).then(u => { const h = c.querySelector('h3'); if (!u || !h) return; const im = new Image(); im.className = 'icbig'; im.src = u; h.prepend(im); });
 }
@@ -1769,7 +1769,7 @@ function svcTile(it, o = {}) {
   d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + (it.plus ? '<span class="pn">+' + it.plus + '</span>' : '') + (o.cnt ? '<span class="cntb">' + o.cnt + '</span>' : '') + (o.mark ? '<span class="mk">' + o.mark + '</span>' : '') + '<small>' + esc(svcPlainName(it)) + '</small>';
   putIcon(d, it, null, 96); if (o.click) d.onclick = o.click; return d;
 }
-const statTxt = it => Object.entries(it.eff || it.stats || {}).map(([k, v]) => STAT_RU[k] + ' ' + v).join(' · ') + Object.entries(it.beff || it.bonus || {}).map(([k, v]) => ' · ' + STAT_RU[k] + ' +' + v + '%').join('');
+const statTxt = it => (it.q !== undefined ? it.q + '% · ' : '') + Object.entries(it.eff || it.stats || {}).map(([k, v]) => STAT_RU[k] + ' ' + v).join(' · ') + Object.entries(it.beff || it.bonus || {}).map(([k, v]) => ' · ' + STAT_RU[k] + ' +' + v + '%').join('');
 const svcFoot = html => { const f = $('svcFoot'); f.innerHTML = html; f.className = html ? 'on' : ''; return f; };
 function svcModal(title, inner) { const m = $('svcModal'); m.innerHTML = '<div class="card"><h3>' + title + '</h3>' + inner + '<button class="okb" id="svcOk">OK</button></div>'; m.hidden = false; $('svcOk').onclick = () => { m.hidden = true; }; return m; }
 const itemsOf = list => { const g = document.createElement('div'); g.className = 'svcGrid'; for (const it of list) g.appendChild(svcTile(it)); return g.outerHTML; };
@@ -2222,6 +2222,8 @@ function renderInv() {
 }
 const SLOT_RU = { mainhand: tr('в правую руку'), offhand: tr('в левую руку'), helmet: tr('на голову'), armor: tr('на тело'), gloves: tr('на руки'), pants: tr('на ноги'), boots: tr('на ступни'), skindetails: tr('на тело'), cape: tr('на спину') };
 const ROLL_C = { attack: '#ff8a6b', defense: '#6bb6ff', hp: '#ff6b81', speed: '#ffd166', crit: '#ff9f43', dodge: '#7ee0c3', vamp: '#ff6b81', critdmg: '#c9a4ff' };
+const Q_COL = ['#8d93a8', '#dfe3f0', '#6fdc8c', '#b48cff', '#ffd34d'];
+const qChip = it => it && it.q !== undefined ? '<div class="st"><span>' + tr('Качество') + '</span><b style="color:' + Q_COL[it.qt || 0] + '">' + it.q + '% · ' + tr(it.qn) + '</b></div>' : '';
 function rollBar(k, v, r, unit) {          // how good the drop is: the rolled value inside the possible range of this item (full bar + gold = the best possible roll)
   if (!r || v === undefined) return ''; const a = r[0], b = r[1], f = b > a ? Math.max(0, Math.min(1, (v - a) / (b - a))) : 1, max = b > a && v >= b, u = unit || '', c = ROLL_C[k] || '#9aa3c4';
   return '<div class="rb' + (max ? ' max' : '') + '" style="--c:' + c + '"><div class="rt"><i style="width:' + Math.max(4, Math.round(f * 100)) + '%"></i></div><small>' + (max ? tr('МАКС') + ' · ' : '') + (b > a ? a + '–' + b + u : tr('фикс.')) + '</small></div>';
@@ -2235,6 +2237,7 @@ function showItem(it, fromSlot) {
     rows.push('<div class="st sb"><span>' + STAT_RU[k] + '</span><b>' + v + (d ? ' <span class="' + (d > 0 ? 'up' : 'down') + '">(' + (d > 0 ? '+' : '') + d + ')</span>' : '') + '</b>' + rollBar(k, (it.stats || {})[k], (it.rng || {})[k]) + '</div>');
   }
   for (const [k, v] of Object.entries(it.beff || it.bonus || {})) rows.push('<div class="st bonus sb"><span>✦ ' + STAT_RU[k] + '</span><b>+' + v + '%</b>' + rollBar(k, (it.bonus || {})[k], (it.brng || {})[k], '%') + '</div>');
+  rows.push(qChip(it));
   { const up = powerUp(it); rows.push('<div class="st pwr"><span>' + tr('БМ предмета') + '</span><b>' + it.power + (up ? ' <span class="up">▲ +' + up + '</span>' : '') + '</b></div>'); }
   let btns = '';
   if (it.equipped) btns += ('<button class="primary" data-a="un">' + tr('Снять') + '</button>');

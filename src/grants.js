@@ -17,7 +17,7 @@ async function grant(tx, content, pid, key, bundle, ts) {
   let n = 0;
   for (const spec of bundle.items || []) {
     const tpl = spec.templateId ? content.templates[spec.templateId] : items.pickTemplate(content, spec.grade, spec);
-    const it = await items.mint(tx, content, pid, tpl, `${key}:${n++}`, ts, { min: !!spec.min, plain: !!spec.plain });
+    const it = await items.mint(tx, content, pid, tpl, `${key}:${n++}`, ts, { min: !!spec.min, plain: !!spec.plain, paid: !!spec.paid });
     if (it) applied.items.push(it);
   }
   for (const perk of bundle.perks || []) {
@@ -31,9 +31,11 @@ async function grant(tx, content, pid, key, bundle, ts) {
 }
 
 // boss drop: chance + grade weights from content (harder stage -> better grades)
-function rollBossDrop(boss) {
-  if (Math.random() >= boss.drop.chance) return [];
-  return [{ grade: weighted(boss.drop.grades) }];
+// hardcore drops: the chance is cut by economy.drop.chanceMult and every grade above NG is made rarer by economy.drop.gradeMult
+const dropWeights = (content, w) => { const m = content.economy.drop.gradeMult, o = {}; for (const [g, v] of Object.entries(w)) o[g] = v * (m[g] === undefined ? 1 : m[g]); return o; };
+function rollBossDrop(content, boss) {
+  if (Math.random() >= boss.drop.chance * content.economy.drop.chanceMult) return [];
+  return [{ grade: weighted(dropWeights(content, boss.drop.grades)) }];
 }
 const rollRange = ([a, b]) => randInt(a, b);
-module.exports = { grant, rollBossDrop, rollRange };
+module.exports = { grant, rollBossDrop, dropWeights, rollRange };
