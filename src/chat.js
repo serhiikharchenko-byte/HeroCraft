@@ -20,7 +20,13 @@ function clean(raw, allowEmpty) {
   return t;
 }
 const rowOut = r => ({ id: Number(r.id), pid: Number(r.player_id), nick: r.nick, level: r.level, text: r.text, ts: Number(r.ts), channel: r.channel || 'global',
-  to: r.to_pid == null ? null : Number(r.to_pid), item: r.item || null, price: r.price == null ? null : Number(r.price) });
+  to: r.to_pid == null ? null : Number(r.to_pid), item: r.item || null, price: r.price == null ? null : Number(r.price), listingId: r.listing_id == null ? null : Number(r.listing_id), sale: r.sale || null });
+// a trade offer is also a market lot: tell the reader whether it is still for sale
+async function withSale(tx, rows) {
+  const ids = [...new Set(rows.filter(r => r.listing_id != null).map(r => Number(r.listing_id)))]; if (!ids.length) return rows;
+  const st = await tx.q('SELECT id, status FROM market_listings WHERE id = ANY($1::bigint[])', [ids]), m = new Map(st.map(x => [Number(x.id), x.status]));
+  return rows.map(r => r.listing_id == null ? r : { ...r, sale: m.get(Number(r.listing_id)) || 'cancelled' });
+}
 
 const myClan = async (tx, pid) => { const r = await tx.q('SELECT c.id, c.name, c.tag FROM clan_members m JOIN clans c ON c.id=m.clan_id WHERE m.player_id=$1', [pid]); return r[0] || null; };
 function dmClause(pid, other) { return { sql: `channel='dm' AND ((player_id=$1 AND to_pid=$2) OR (player_id=$2 AND to_pid=$1))`, par: [pid, other] }; }
@@ -36,7 +42,7 @@ async function list(tx, pid, q = {}) {
   const rows = after
     ? await tx.q(`SELECT * FROM chat_messages WHERE ${where} AND id>$${n + 1} ORDER BY id ASC LIMIT $${n + 2}`, [...par, after, CFG.page])
     : (await tx.q(`SELECT * FROM chat_messages WHERE ${where} ORDER BY id DESC LIMIT $${n + 1}`, [...par, CFG.first])).reverse();
-  return { messages: rows.map(rowOut), me: pid };
+  return { messages: (await withSale(tx, rows)).map(rowOut), me: pid };
 }
 // direct-message threads of the player: the other side, the last line and how many of its messages are newer than what the player has read
 async function threads(tx, pid, seen = {}) {
@@ -55,7 +61,7 @@ async function post(tx, content, pid, body, now) {
   body = body || {}; const room = ROOMS.includes(body.channel) ? body.channel : 'global';
   const p = (await tx.q('SELECT nick, level, hero_created FROM players WHERE id=$1 FOR UPDATE', [pid]))[0];
   if (!p || !p.hero_created || !p.nick) throw new GameError('no_hero', 'Сначала создайте героя', 403);
-  const E = content.economy.chat; let scope = 0, to = null, item = null, itemId = null, price = null, perMinute = CFG.perMinute, cooldown = CFG.cooldownMs;
+  const E = content.economy.chat; let scope = 0, to = null, item = null, itemId = null, listingId = null, price = null, perMinute = CFG.perMinute, cooldown = CFG.cooldownMs;
   if (room === 'clan') { const c = await myClan(tx, pid); if (!c) throw new GameError('no_clan', 'Вы не состоите в клане', 403); scope = Number(c.id); }
   if (room === 'dm') {
     to = parseInt(body.to, 10); if (!Number.isInteger(to) || to === pid) throw new GameError('bad_request', 'Некорректный получатель');
@@ -79,17 +85,21 @@ async function post(tx, content, pid, body, now) {
   if (!itemId && last && last.text === text && now - Number(last.ts) < CFG.repeatMs) throw new GameError('repeat', 'Это сообщение уже отправлено', 409);
   const n = (await tx.q('SELECT count(*)::int AS n FROM chat_messages WHERE player_id=$1 AND channel=$2 AND ts>$3', [pid, room, now - 60000]))[0].n;
   if (n >= perMinute) throw new GameError('slow_down', 'Слишком много сообщений, подождите минуту', 429);
-  const r = await tx.q('INSERT INTO chat_messages (player_id, nick, level, text, ts, channel, scope, to_pid, item_id, item, price) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *',
-    [pid, p.nick, p.level, text, now, room, scope, to, itemId, item ? JSON.stringify(item) : null, price]);
+  if (room === 'trade' && itemId) {                                         // the offer goes to the market at the same price (the buyer pays the commission on top there)
+    listingId = (await require('./market').list(tx, content, pid, itemId, price, now)).listingId; item = await items.one(tx, content, itemId);
+  }
+  const r = await tx.q('INSERT INTO chat_messages (player_id, nick, level, text, ts, channel, scope, to_pid, item_id, item, price, listing_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *',
+    [pid, p.nick, p.level, text, now, room, scope, to, itemId, item ? JSON.stringify(item) : null, price, listingId]);
   if (room === 'dm') await tx.q(`DELETE FROM chat_messages WHERE channel='dm' AND ((player_id=$1 AND to_pid=$2) OR (player_id=$2 AND to_pid=$1)) AND id <= $3::bigint - $4::bigint`, [pid, to, Number(r[0].id), E.dm.keep]);
   else await tx.q('DELETE FROM chat_messages WHERE channel=$1 AND scope=$2 AND id <= $3::bigint - $4::bigint', [room, scope, Number(r[0].id), room === 'clan' ? E.clan.keep : CFG.keep]);
-  return rowOut(r[0]);
+  return rowOut({ ...r[0], sale: listingId ? 'active' : null });
 }
 // the author may take a message of theirs back (a sold-out trade offer, a typo)
 async function remove(tx, pid, id) {
-  const r = await tx.q('SELECT player_id FROM chat_messages WHERE id=$1', [id]);
+  const r = await tx.q('SELECT player_id, listing_id FROM chat_messages WHERE id=$1', [id]);
   if (!r.length) return { ok: true };
   if (Number(r[0].player_id) !== pid) throw new GameError('not_yours', 'Можно убрать только своё сообщение', 403);
+  if (r[0].listing_id != null) await tx.q(`UPDATE market_listings SET status='cancelled', closed_at=$2 WHERE id=$1 AND seller_id=$3 AND status='active'`, [r[0].listing_id, require('./clock').now(), pid]);   // taking the offer back takes the lot off the market
   await tx.q('DELETE FROM chat_messages WHERE id=$1', [id]); return { ok: true };
 }
 module.exports = { list, post, threads, clean, remove, CFG };

@@ -814,3 +814,19 @@ test('chat rooms: trade message carries an item with a price, direct messages, c
   const after = (await T.call(9202, 'GET', '/api/clan')).data.clan; assert.equal(after.owner, 9202, 'ownership passes on');
   assert.equal((await T.call(9202, 'POST', '/api/clan/leave', {})).data.clan, null); assert.equal((await T.call(9202, 'GET', '/api/clans')).data.length, 0, 'the empty clan is gone');
 });
+
+test('trade chat offer is also a market lot: buy from the chat offer, taking the message back cancels the lot', async () => {
+  const a = await mkHero(9211); await funded(9212, 5000);
+  const it = a.inventory[0]; await T.db.q('UPDATE items SET locked_until=0 WHERE id=$1', [it.id]);
+  const lo = (await T.call(9211, 'POST', '/api/chat', { channel: 'trade', itemId: it.id, price: 1 })); assert.equal(lo.error, 'price_band');
+  const ok = await T.call(9211, 'POST', '/api/chat', { channel: 'trade', itemId: it.id, price: 250 }); assert.equal(ok.ok, true, JSON.stringify(ok));
+  assert.ok(ok.data.listingId); assert.equal(ok.data.sale, 'active');
+  assert.equal((await T.call(9211, 'POST', '/api/market/list', { itemId: it.id, price: 250 })).error, 'listed');
+  const buy = await T.call(9212, 'POST', '/api/market/buy', { listingId: ok.data.listingId }); assert.equal(buy.ok, true, JSON.stringify(buy));
+  const seen = (await T.call(9212, 'GET', '/api/chat?channel=trade')).data.messages.find(m => m.id === ok.data.id); assert.equal(seen.sale, 'sold');
+  const b2 = (await T.call(9211, 'GET', '/api/me')).data.inventory[0];
+  await T.db.q('UPDATE items SET locked_until=0'); await T.db.q('UPDATE chat_messages SET ts=ts-60000');
+  const two = await T.call(9211, 'POST', '/api/chat', { channel: 'trade', itemId: b2.id, price: 250 }); assert.equal(two.ok, true, JSON.stringify(two));
+  assert.equal((await T.call(9211, 'POST', '/api/chat/delete', { id: two.data.id })).ok, true);
+  const row = await T.db.q('SELECT status FROM market_listings WHERE id=$1', [two.data.listingId]); assert.equal(row[0].status, 'cancelled');
+});

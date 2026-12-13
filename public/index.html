@@ -756,6 +756,7 @@
   .cinf em, .cPrice { display:flex; align-items:center; justify-content:flex-start; gap:5px; } .cPrice { justify-content:center; } .cinf em img, .cPrice img { display:inline-block; width:16px; height:16px; }
   .profw .pf-b .st { display:flex; justify-content:space-between; padding:6px 2px; border-bottom:1px solid #ffffff12; font:600 14px var(--fnt); } .profw .pf-b .st.bonus { color:#9ad8ff; } .profw .pf-b .sub { color:var(--mut); font-size:12px; margin-bottom:6px; } .profw .pf-b .row { display:flex; gap:8px; margin-top:10px; } .profw .pf-b .row button { flex:1; min-height:44px; border-radius:11px; border:1px solid var(--hair); background:var(--glass); color:var(--txt); font:700 13px var(--fnt); } .profw .pf-b .row .primary { background:linear-gradient(#5b8cff,#3d66d8); border-color:#7fa6ff66; }
   .cdel { margin-left:4px; width:20px; height:20px; padding:0; border-radius:6px; border:0; background:#00000040; color:#ffd0d0; font:11px var(--fnt); } .civ .card { max-height:90%; overflow:auto; } .civ .ihead { position:relative; } .civ .ihead .rk-x { align-self:flex-start; } .civ .cols { display:flex; gap:5px; } .civ .cols i { width:20px; height:20px; border-radius:6px; border:2px solid #fff6; }
+  .csold { align-self:flex-start; font:800 11px var(--fnt); color:#ffb4a8; background:#e5484d22; border:1px solid #e5484d55; padding:1px 8px; border-radius:999px; } .cItem.gone { opacity:.55; } .cNote { text-align:center; color:var(--mut); font:600 11px var(--fnt); margin:4px 0 2px; white-space:nowrap; } .cBuy { width:100%; min-height:46px; border-radius:12px; border:1px solid #7a2e08; background:linear-gradient(#ffb454,#e07b12); color:#2a1200; font:800 15px var(--fnt); margin-top:8px; }
   .cPrice { margin:8px 0; font:800 16px var(--fnt); color:#ffd166; text-align:center; }
   .cThread { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:12px; background:var(--glass); border:1px solid var(--hair); position:relative; cursor:pointer; } .cThread .cav { width:38px; height:38px; font-size:14px; } .cThread i { font:600 10px var(--fnt); font-style:normal; color:#f2b84b; } .cThread time { font:500 10px var(--fnt); color:#fff7; align-self:flex-start; } .cThread u { text-decoration:none; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#e5484d; font:800 11px/18px var(--fnt); text-align:center; color:#fff; }
   .cJoin { flex:none; height:32px; padding:0 12px; border-radius:9px; border:0; background:linear-gradient(#8bd24a,#5aa82a); color:#fff; font:700 12px var(--fnt); }
@@ -2067,7 +2068,8 @@ function openMsgMenu(pid, nick) {
 function chatItemCard(m) {
   const it = m.item, box = document.createElement('div'); box.className = 'cItem'; gradeVars(box, it.grade);
   const tile = svcTile(it); tile.classList.add('cTile'); const info = document.createElement('div'); info.className = 'cinf';
-  info.innerHTML = '<b style="color:' + gcol(it.grade) + '">' + esc(it.name) + '</b><small>' + esc(statTxt(it)) + '</small>' + (m.price ? '<em>' + tr('Цена: ') + m.price.toLocaleString() + ' ' + curI('coins') + '</em>' : '');
+  info.innerHTML = '<b style="color:' + gcol(it.grade) + '">' + esc(it.name) + '</b><small>' + esc(statTxt(it)) + '</small>' + (m.price ? '<em>' + tr('Цена: ') + m.price.toLocaleString() + ' ' + curI('coins') + '</em>' : '') + (m.sale && m.sale !== 'active' ? '<span class="csold">' + (m.sale === 'sold' ? tr('Продано') : tr('Снято с продажи')) + '</span>' : '');
+  if (m.sale && m.sale !== 'active') box.classList.add('gone');
   box.append(tile, info); box.onclick = () => chatViewItem(m); return box;
 }
 function chatViewItem(m) {
@@ -2086,11 +2088,14 @@ function chatViewItem(m) {
   rows.push('<div class="st pwr"><span>' + tr('БМ предмета') + '</span><b>' + (it.power != null ? it.power : '—') + (gain ? ' <span class="up">▲ +' + gain + ' ' + tr('вам') + '</span>' : drop ? ' <span class="down">▼ −' + drop + '</span>' : '') + '</b></div>');
   const gN = srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade;
   w.innerHTML = '<div class="card"><div class="ihead"><div class="ibig"></div><div class="itx"><h3 style="color:' + gcol(it.grade) + '">' + esc(it.name) + (it.plus ? ' +' + it.plus : '') + '</h3><div class="chips"><span class="chip gr">' + esc(gN) + '</span>' + (it.serial ? '<span class="chip">№' + it.serial + '</span>' : '') + (it.paints ? '<span class="chip gold">' + tr('Краски ') + it.paints + ' · +' + (it.paintBonus || 0) + '%</span>' : '') + '<span class="chip">' + esc(m.nick) + '</span></div></div><button class="rk-x" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="pf-b">' + rows.join('') + (m.price ? '<div class="cPrice">' + tr('Цена: ') + m.price.toLocaleString() + ' ' + curI('coins') + '</div>' : '') +
-    (mine ? '' : '<div class="row"><button class="primary" data-a="dm">✉ ' + tr('Написать продавцу') + '</button><button data-a="pf">' + tr('Профиль') + '</button></div>') + '</div></div>';
+    (!mine && m.sale === 'active' ? '<button class="primary cBuy" data-a="buy">' + tr('Купить') + ' · ' + (m.price + Math.floor(m.price * ((srv.marketCfg || {}).feePct || 0) / 100)).toLocaleString() + ' ' + curI('coins') + '</button><div class="cNote">' + tr('Цена с комиссией рынка, её платит покупатель') + '</div>' : m.sale && m.sale !== 'active' ? '<div class="cNote">' + (m.sale === 'sold' ? tr('Предмет уже продан') : tr('Предмет снят с продажи')) + '</div>' : '') +
+    (mine ? '' : '<div class="row"><button data-a="dm">✉ ' + tr('Написать продавцу') + '</button><button data-a="pf">' + tr('Профиль') + '</button></div>') + '</div></div>';
   gradeVars(w.querySelector('.card'), it.grade);
   invIconUrl(it, null, 128).then(u => { if (!u) return; const bg = w.querySelector('.ibig'); if (!bg) return; const im = new Image(); im.src = u; bg.appendChild(im); });
   document.body.appendChild(w); const close = () => w.remove(); w.querySelector('.rk-x').onclick = close;
-  w.onclick = e => { if (e.target === w) close(); const a = e.target.dataset && e.target.dataset.a; if (a === 'pf') { close(); openPlayer(m.pid); } if (a === 'dm') { close(); chatOpenDm({ pid: m.pid, nick: m.nick }, tr('Здравствуйте! Интересует «') + it.name + '»'); } };
+  w.onclick = async e => { if (e.target === w) close(); const a = e.target.dataset && e.target.dataset.a;
+    if (a === 'buy') { e.target.disabled = true; const r = await api('POST', '/api/market/buy', { listingId: m.listingId }); if (!r.ok) { e.target.disabled = false; toast(r.message || tr('Не удалось купить')); return; } if (r.data && r.data.me) { srv = r.data.me; srv.__t = Date.now(); try { renderHud(); } catch (x) {} } close(); toast(tr('Куплено: ') + it.name); chatPoll(true); return; }
+    if (a === 'pf') { close(); openPlayer(m.pid); } if (a === 'dm') { close(); chatOpenDm({ pid: m.pid, nick: m.nick }, tr('Здравствуйте! Интересует «') + it.name + '»'); } };
 }
 function chatRender(msgs, replace) {
   const box = $('chatList'), near = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
@@ -2105,7 +2110,7 @@ function chatRender(msgs, replace) {
     if (!me) av.onclick = () => openMsgMenu(m.pid, m.nick);
     const bub = document.createElement('div'); bub.className = 'cb'; const h = document.createElement('div'); h.className = 'h'; const n = document.createElement('span'); n.textContent = m.nick; n.style.color = 'hsl(' + nickHue(m.nick) + ' 80% 72%)'; if (!me) { n.className = 'tapn'; n.onclick = () => openMsgMenu(m.pid, m.nick); }
     const lv = document.createElement('i'); lv.textContent = tr('Ур. ') + m.level; const tm = document.createElement('time'); tm.textContent = fmtHm(m.ts); if (chatTab === 'dm') h.append(tm); else h.append(n, lv, tm);
-    if (me) { const x = document.createElement('button'); x.type = 'button'; x.className = 'cdel'; x.textContent = '✕'; x.setAttribute('aria-label', tr('Убрать')); x.onclick = async () => { if (!await gameDialog({ icon: '🗑', title: tr('Убрать сообщение?'), lines: [m.item ? tr('Объявление исчезнет из чата у всех') : tr('Сообщение исчезнет из чата у всех')], ok: tr('Убрать'), cancel: tr('Отмена'), danger: true })) return; const r = await api('POST', '/api/chat/delete', { id: m.id }); if (!r.ok) { toast(r.message || tr('Не удалось')); return; } d.remove(); chatMsgs = chatMsgs.filter(z => z.id !== m.id); }; h.append(x); }
+    if (me) { const x = document.createElement('button'); x.type = 'button'; x.className = 'cdel'; x.textContent = '✕'; x.setAttribute('aria-label', tr('Убрать')); x.onclick = async () => { if (!await gameDialog({ icon: '🗑', title: tr('Убрать сообщение?'), lines: [m.sale === 'active' ? tr('Предмет снимется с рынка, объявление исчезнет') : m.item ? tr('Объявление исчезнет из чата у всех') : tr('Сообщение исчезнет из чата у всех')], ok: tr('Убрать'), cancel: tr('Отмена'), danger: true })) return; const r = await api('POST', '/api/chat/delete', { id: m.id }); if (!r.ok) { toast(r.message || tr('Не удалось')); return; } d.remove(); chatMsgs = chatMsgs.filter(z => z.id !== m.id); }; h.append(x); }
     bub.appendChild(h); if (m.item) bub.appendChild(chatItemCard(m)); if (m.text) { const t = document.createElement('div'); t.className = 't'; t.textContent = m.text; bub.appendChild(t); }
     if (me || chatTab === 'dm') d.append(bub); else d.append(av, bub); box.appendChild(d); chatLast = Math.max(chatLast, m.id);
   }
@@ -2118,7 +2123,7 @@ async function chatPoll(first) {
     const full = first || chatTab !== 'global';                // rooms where messages can be taken back are re-read whole, so removals show up
     const r = await api('GET', '/api/chat?channel=' + chatTab + chatRoomQ() + (full ? '' : '&after=' + chatLast));
     if (gen !== chatGen) return;
-    if (!first && full && r.ok) { const same = r.data.messages.length === chatMsgs.length && r.data.messages.every((z, i) => z.id === chatMsgs[i].id); if (same) return; chatRender(r.data.messages, true); return; }
+    if (!first && full && r.ok) { const same = r.data.messages.length === chatMsgs.length && r.data.messages.every((z, i) => z.id === chatMsgs[i].id && z.sale === chatMsgs[i].sale); if (same) return; chatRender(r.data.messages, true); return; }
     if (!r.ok) { if (first) $('chatList').innerHTML = '<div class="empty">' + (r.message || tr('Ошибка')) + '</div>'; return; }
     if (first || r.data.messages.length) chatRender(r.data.messages, first);
     if (chatTab === 'global' && chatLast) localStorage.setItem(CHAT_SEEN, String(chatLast));
@@ -2178,7 +2183,7 @@ async function chatSend(extra) {
 $('chatForm').onsubmit = e => { e.preventDefault(); chatSend(); };
 $('chatItem').onclick = () => {                                                       // выставить свой предмет в чат
   const w = document.createElement('div'); w.className = 'profw'; let pick = null; const free = freeItems(), isTrade = chatTab === 'trade';
-  w.innerHTML = '<div class="card"><div class="pf-h"><b>' + tr('Предмет в чат') + '</b><button class="rk-x">✕</button></div><div class="pf-b"><div class="cGrid"></div><div class="cPick" hidden><div class="cRow"><input id="cpPrice" inputmode="numeric" placeholder="' + tr('Цена, монет') + '"' + (isTrade ? '' : ' hidden') + '></div><button type="button" class="pfBtn" id="cpGo">' + tr('Отправить') + '</button><div class="cErr" id="cpErr"></div></div></div></div>';
+  w.innerHTML = '<div class="card"><div class="pf-h"><b>' + tr('Предмет в чат') + '</b><button class="rk-x">✕</button></div><div class="pf-b"><div class="cGrid"></div><div class="cPick" hidden>' + (isTrade ? '<div class="cNote">' + tr('Предмет будет выставлен и на рынок по этой цене') + '</div>' : '') + '<div class="cRow"><input id="cpPrice" inputmode="numeric" placeholder="' + tr('Цена, монет') + '"' + (isTrade ? '' : ' hidden') + '></div><button type="button" class="pfBtn" id="cpGo">' + tr('Отправить') + '</button><div class="cErr" id="cpErr"></div></div></div></div>';
   document.body.appendChild(w); const close = () => w.remove(); w.querySelector('.rk-x').onclick = close; w.onclick = e => { if (e.target === w) close(); };
   const g = w.querySelector('.cGrid'); if (!free.length) g.innerHTML = '<div class="empty">' + tr('Нет свободных предметов') + '</div>';
   for (const it of free) { const t = svcTile(it, { click: () => { pick = it; g.querySelectorAll('.it').forEach(x => x.classList.remove('on')); t.classList.add('on'); w.querySelector('.cPick').hidden = false; (isTrade ? $('cpPrice') : $('cpGo')).focus(); } }); g.appendChild(t); }
@@ -3604,7 +3609,7 @@ async function openHist() {
   if (battleOn || document.body.classList.contains('battle')) return;
   document.body.classList.add('hist'); const box = $('histList'); box.innerHTML = ('<div class="empty">' + tr('Загрузка…') + '</div>');
   const r = await api('GET', '/api/history/battles'); if (!r.ok) { box.innerHTML = '<div class="empty">' + (r.message || tr('Ошибка')) + '</div>'; return; }
-  box.innerHTML = ''; if (!r.data.length) { box.innerHTML = ('<div class="empty">' + tr('Боёв пока нет. Победи босса — запись появится здесь.') + '</div>'); return; }
+  box.innerHTML = ''; if (!r.data.length) { box.innerHTML = ('<div class="empty">' + tr('Боёв пока нет') + '</div>'); return; }
   for (const b of r.data) {
     const rw = b.rewards || {}, bits = [rw.coins ? '🪙' + rw.coins : '', (rw.items || []).length ? '🎁' + rw.items.length : '', b.ratingDelta ? (b.ratingDelta > 0 ? '🏆+' : '🏆') + b.ratingDelta : ''].filter(Boolean).join(' ');
     const row = document.createElement('div'); row.className = 'row2';
