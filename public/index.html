@@ -195,9 +195,9 @@
   #invToast { position:absolute; left:50%; top:calc(60px + env(safe-area-inset-top)); transform:translateX(-50%); color:#fff; padding:8px 14px; border-radius:12px; font-size:15px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:6; } #invToast.on { opacity:1; }
 
   /* floating damage numbers and speech bubbles on the home screen */
-  .hfloat { position:absolute; z-index:7; pointer-events:none; transform:translate(-50%,-50%); font:800 20px/1 var(--fnt); color:#fff; text-shadow:0 0 3px #000, 0 2px 0 #000a, 0 0 8px #0008; -webkit-text-stroke:.6px #000; animation:hrise 1s cubic-bezier(.2,.8,.3,1) forwards; white-space:nowrap; }
-  .hfloat.crit { color:#ffb347; font-size:26px; } .hfloat.crit::after { content:'КРИТ!'; display:block; font-size:11px; letter-spacing:.1em; color:#ffe14a; text-align:center; margin-top:2px; }
-  .hfloat.me { color:#ff8b8b; font-size:16px; }
+  .hfloat { position:absolute; z-index:7; pointer-events:none; transform:translate(-50%,-50%); font:900 28px/1 var(--fnt); color:#fff; text-shadow:0 0 3px #000, 0 2px 0 #000a, 0 0 10px #000a; -webkit-text-stroke:.8px #000; animation:hrise 1s cubic-bezier(.2,.8,.3,1) forwards; white-space:nowrap; }
+  .hfloat.crit { color:#ffb347; font-size:36px; } .hfloat.crit::after { content:'КРИТ!'; display:block; font-size:11px; letter-spacing:.1em; color:#ffe14a; text-align:center; margin-top:2px; }
+  .hfloat.me { color:#ff8b8b; font-size:24px; }
   @keyframes hrise { 0% { opacity:0; transform:translate(-50%,-30%) scale(.5); } 15% { opacity:1; transform:translate(-50%,-70%) scale(1.25); } 30% { transform:translate(-50%,-90%) scale(1); } 100% { opacity:0; transform:translate(-50%,-260%) scale(1); } }
   .say { position:absolute; z-index:7; pointer-events:none; transform:translate(-50%,-100%); background:#fff; color:#1b1f2b; font:700 12px/1.15 var(--fnt); padding:6px 10px; border-radius:12px; box-shadow:0 4px 12px #0006; white-space:nowrap; animation:spop 1.7s ease forwards; transform-origin:50% 100%; }
   .say::after { content:''; position:absolute; left:50%; bottom:-5px; width:10px; height:10px; background:#fff; transform:translateX(-50%) rotate(45deg); border-radius:2px; }
@@ -3018,18 +3018,21 @@ function homeAttack(A, items) {                       // the swing that matches 
 async function homeStance(v, A) {                    // a different resting pose after each exchange
   try { if (!v || v.destroyed || !document.body.classList.contains('home')) return; const st = homeLast.get(A) || (homeLast.set(A, { v: 0 }), homeLast.get(A)), o = A.meta.clips.map(c => c.name).filter(n => /^idle/i.test(n) && n !== st.pose); if (!o.length) return; const n = o[Math.floor(Math.random() * o.length)]; await v.load(n); st.pose = n; v.play(n); } catch (e) { }
 }
+let duelTok = 0;
 async function duelStrike(att, def, dir, attBody, defBody) {
   const a = homeAttack(attBody.rig, att === gobHero ? GOBLIN.items : (srv && srv.hero && srv.hero.items)) || duelClip(attBody.rig, /^attack main hand 1$/i) || duelClip(attBody.rig, /^attack/i), hit = duelClip(defBody.rig, /^hit$/i), idle = duelClip(attBody.rig, /^idle$/i);
   if (!a) return;
   await att.load(a); if (hit) await def.load(hit);
   if (!document.body.classList.contains('home') || document.body.classList.contains('inv')) return;
   if (dir && gobApp) gobApp.view.style.transform = 'translateX(' + dir + ') scaleX(-1)';
-  if (def === gobHero) { gobBehind(true); setTimeout(() => gobBehind(false), 1100); }
-  await att.play(a, { once: true, onEnd: () => idle && att.play(idle) });
-  if (def === gobHero) { setTimeout(dropLoot, 320); setTimeout(() => goblinHurt(), 300); } else { setTimeout(heroHurt, 300); if (Math.random() < .3) hSay('gob', goblinHead(), sayFrom(TAUNT)); }
-  setTimeout(() => { if (hit && !def.destroyed) def.play(hit, { once: true, onEnd: () => def.play(duelClip(defBody.rig, /^idle$/i) || 'Idle') }); }, 260);
-  setTimeout(() => { if (gobApp) gobApp.view.style.transform = 'scaleX(-1)'; }, 700);
-  setTimeout(() => { if (Math.random() < .7) homeStance(att, attBody.rig); if (Math.random() < .7) homeStance(def, defBody.rig); }, 1000);
+  const tok = ++duelTok, free = () => { if (def === gobHero && tok === duelTok) setTimeout(() => tok === duelTok && gobBehind(false), 160); };   // the target stays behind the weapon for the whole swing (two-handers last longer)
+  if (def === gobHero) { gobBehind(true); setTimeout(free, 3200); }
+  await att.play(a, { once: true, onEnd: () => { free(); idle && att.play(idle); } });
+  const len = (att.track && att.track.length) || 1, hitAt = Math.round(Math.max(.25, Math.min(1.3, len * .55)) * 1000);   // the blow lands at the moment of impact, not at a fixed time
+  if (def === gobHero) { setTimeout(dropLoot, hitAt + 20); setTimeout(() => goblinHurt(), hitAt); } else { setTimeout(heroHurt, hitAt); if (Math.random() < .3) hSay('gob', goblinHead(), sayFrom(TAUNT)); }
+  setTimeout(() => { if (hit && !def.destroyed) def.play(hit, { once: true, onEnd: () => def.play(duelClip(defBody.rig, /^idle$/i) || 'Idle') }); }, hitAt - 40);
+  setTimeout(() => { if (gobApp) gobApp.view.style.transform = 'scaleX(-1)'; }, hitAt + 500);
+  setTimeout(() => { if (Math.random() < .7) homeStance(att, attBody.rig); if (Math.random() < .7) homeStance(def, defBody.rig); }, hitAt + 800);
 }
 (() => { const a = document.querySelector('.amb'); if (!a) return; for (let n = 0; n < 16; n++) { const m = document.createElement('i'); m.style.left = (Math.random() * 100) + '%'; m.style.setProperty('--d', (9 + Math.random() * 9).toFixed(1) + 's'); m.style.setProperty('--w', (-Math.random() * 14).toFixed(1) + 's'); m.style.setProperty('--x', ((Math.random() - .5) * 90).toFixed(0) + 'px'); a.appendChild(m); } })();
 // ---- home screen life: damage numbers and speech bubbles over the goblin / the hero
@@ -3057,6 +3060,11 @@ function dropLoot() {                                   // a coin pops out of th
   c.className = 'loot'; c.textContent = Math.random() < 0.2 ? '💎' : '🪙'; c.style.left = (r.left - home.left + r.width * 0.45 + (Math.random() - .5) * 30) + 'px'; c.style.top = (r.top - home.top + r.height * 0.4) + 'px';
   $('home').appendChild(c); setTimeout(() => c.remove(), 1100);
 }
+let duelWarm = false;
+async function duelWarmUp(hb, gb) {                    // load every swing / flinch / idle clip up front: the very first blow after opening the app plays in full
+  if (duelWarm) return; duelWarm = true;
+  try { for (const [A, V] of [[hb.rig, rigView], [gb.rig, gobHero]]) for (const c of A.meta.clips.map(x => x.name).filter(n => /^(attack|hit$|idle)/i.test(n)).slice(0, 14)) await V.load(c); } catch (e) { }
+}
 function duelLoop() {
   let turn = 0;
   setInterval(async () => {
@@ -3064,6 +3072,7 @@ function duelLoop() {
       const cl = document.body.classList; if (!cl.contains('home') || cl.contains('inv') || cl.contains('sheet') || battleOn || !rigView || !gobHero || rigView.destroyed || document.hidden) return;
       const hb = bodies[bodyIdx], gb = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig);
       if (!hb || !hb.rig || !gb) return;
+      if (!duelWarm) { duelWarmUp(hb, gb); return; }
       if (turn++ % 2 === 0) await duelStrike(gobHero, rigView, '-38%', gb, hb); else await duelStrike(rigView, gobHero, '', hb, gb);
     } catch (e) { }
   }, 1900);
