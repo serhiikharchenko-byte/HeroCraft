@@ -583,6 +583,9 @@
   .frw .fl { margin-top:8px; font-size:12px; } .frw .fl .f { padding:6px 8px; border-radius:9px; background:#ffffff0a; margin-bottom:4px; } .frw .fl .f > div { display:flex; justify-content:space-between; gap:8px; } .frw .fl .f b { color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .frw .st { display:flex; gap:4px; margin-top:4px; } .frw .st i { flex:1; font-style:normal; text-align:center; font-size:9px; padding:2px 0; border-radius:6px; background:#ffffff10; color:var(--dim); } .frw .st i.ready { background:#2f9e4466; color:#b8ffd0; } .frw .st i.done { background:#ffd98a22; color:#ffd98a; }
   .eq .pl { position:absolute; right:3px; top:3px; font:800 9px/1 var(--fnt); color:#ffd98a; text-shadow:0 1px 0 #000; } .eq .pt { position:absolute; right:3px; bottom:15px; display:flex; gap:2px; } .eq .pt i { width:6px; height:6px; border-radius:50% 50% 50% 0; transform:rotate(-45deg); background:#7dd3fc; border:1px solid #fff9; display:block; }
+  .fgw .card { max-width:420px; width:calc(100% - 24px); max-height:88vh; overflow:auto; text-align:left; } .fgw h3 { text-align:center; margin:0 0 8px; }
+  .fgw .md { display:flex; align-items:center; gap:10px; width:100%; margin:6px 0; padding:10px 12px; border-radius:12px; text-align:left; color:#fff; background:linear-gradient(135deg,#232a46,#141729); border:1px solid var(--hair); font:inherit; min-height:0; } .fgw .md .mi { font-size:24px; flex:none; width:34px; text-align:center; } .fgw .md b { display:block; font-size:14px; } .fgw .md small { color:var(--dim); font-size:11px; } .fgw .md .go { margin-left:auto; color:#ffd98a; font-size:11px; white-space:nowrap; } .fgw .md:disabled { opacity:.55; } .fgw .md.arena { border-color:#ff8a5c88; background:linear-gradient(135deg,#4a2420,#141729); }
+  .fgw .op { display:flex; align-items:center; gap:8px; padding:8px 10px; margin:5px 0; border-radius:11px; background:#ffffff0c; } .fgw .op .av { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(#4a5a86,#2b3556); font:700 14px var(--fnt); flex:none; } .fgw .op .m { flex:1; min-width:0; } .fgw .op b { display:block; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .fgw .op small { color:var(--dim); font-size:10.5px; } .fgw .op button { min-height:30px; padding:0 12px; white-space:nowrap; font-size:12px; background:linear-gradient(#ffd479,#e59a1f); color:#2a1a00; border:0; border-radius:9px; font-family:var(--fnt); box-shadow:0 2px 0 #9a6410; } .fgw .op.hard b { color:#ff9a9a; } .fgw .op.easy b { color:#9dffc0; }
   .dgc { background:var(--glass); border:1px solid var(--hair); border-radius:8px; padding:12px; margin-bottom:8px; }
   .dgc h4 { margin:0 0 8px; font:700 11px var(--fnt); color:var(--mut); letter-spacing:.08em; text-transform:uppercase; }
   .dgs { display:flex; gap:4px; } .dgs i { flex:1; aspect-ratio:1; max-width:34px; border-radius:6px; border:1px solid var(--hair); background:#ffffff0a; display:flex; align-items:center; justify-content:center; font:700 11px var(--fnt); font-style:normal; color:var(--mut); }
@@ -965,7 +968,7 @@
         <div class="acc" id="accInfo"></div>
       </div>
       <div class="bottomnav" id="bottomNav">
-        <button data-nav="hero" class="on"><svg class="si" viewBox="0 0 24 24"><use href="#i-helmet"/></svg><span>Герой</span></button><button data-nav="dungeons"><svg class="si" viewBox="0 0 24 24"><use href="#i-door"/></svg><span>Данжи</span></button><button data-nav="rank"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg><span>Рейтинг</span></button><button data-nav="chat"><svg class="si" viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>Чат</span></button><button data-nav="profile"><svg class="si" viewBox="0 0 24 24"><use href="#i-user"/></svg><span>Профиль</span></button>
+        <button data-nav="hero" class="on"><svg class="si" viewBox="0 0 24 24"><use href="#i-helmet"/></svg><span>Герой</span></button><button data-nav="dungeons"><svg class="si" viewBox="0 0 24 24"><use href="#i-door"/></svg><span>Данжи</span></button><button data-nav="fights"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span>Бои</span></button><button data-nav="chat"><svg class="si" viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>Чат</span></button><button data-nav="profile"><svg class="si" viewBox="0 0 24 24"><use href="#i-user"/></svg><span>Профиль</span></button>
       </div>
       <div id="toast"></div>
     </div>
@@ -1576,7 +1579,7 @@ setInterval(saveDraft, 2500); addEventListener('pagehide', saveDraft); document.
 
 
 // ------------------------------------------------------------------ главный экран
-const HOME = { icons: ['gift', 'cart', 'anvil', 'cup', 'user', 'target', 'star', 'replay', 'scroll'], menu: [[tr('Магазин'), 'shop'], [tr('Рынок'), 'market'], [tr('Кузнец'), 'forge'], [tr('Достижения'), 'ach'], [tr('Друзья'), 'friends'], [tr('Босс'), 'wb'], [tr('АТП'), 'atp'], [tr('Бои'), 'log'], [tr('О игре'), 'about']] };
+const HOME = { icons: ['gift', 'cart', 'anvil', 'cup', 'user', 'target', 'star', 'replay', 'scroll'], menu: [[tr('Магазин'), 'shop'], [tr('Рынок'), 'market'], [tr('Кузнец'), 'forge'], [tr('Достижения'), 'ach'], [tr('Друзья'), 'friends'], [tr('Босс'), 'wb'], [tr('АТП'), 'atp'], [tr('История'), 'log'], [tr('О игре'), 'about']] };
 const afkSec = () => Math.min(srv.collect.capSec, srv.collect.sec + Math.max(0, (Date.now() - (srv.__t || Date.now())) / 1000));
 const accrued = () => Math.floor(afkSec() * srv.collect.perSec);
 const fmtDur = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
@@ -2040,7 +2043,7 @@ async function openSweep() {
 $('dummy').querySelector('svg').onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); };
 $('bottomNav').onclick = e => {
   const bt = e.target.closest('button'), n = bt && bt.dataset.nav; if (!n) return;
-  if (n === 'hero') openInv(); else if (n === 'dungeons') openDungeon(); else if (n === 'chat') openChat(); else if (n === 'rank') openRank(); else if (n === 'profile') openProfile();
+  if (n === 'hero') openInv(); else if (n === 'dungeons') openDungeon(); else if (n === 'chat') openChat(); else if (n === 'fights') openFights(); else if (n === 'profile') openProfile();
 };
 
 // ------------------------------------------------------------------ экран персонажа: экипировка + инвентарь (данные только с сервера)
@@ -3058,6 +3061,44 @@ async function openFriends(I) {
   }
   if ($('frClaim')) $('frClaim').onclick = async () => { const x = await api('POST', '/api/friends/claim'); if (!x.ok) { toast(x.message || tr('Ошибка')); return; } await srvRefresh(); renderHud(); Sfx.win && Sfx.win(); toast(tr('Награда: ') + bd(x.data.paid)); openFriends(x.data.info); };
 }
+
+// ---- вкладка «Бои»: арена (PvP), клановая война (скоро), рейтинг и история
+let arMode = false;
+function openFights() {
+  if (battleOn || document.body.classList.contains('battle') || !srv) return; closeScreens();
+  const old = document.querySelector('.fgw'); if (old) old.remove();
+  const w = document.createElement('div'), my = srv.player.rating, lg = leagueOf(my); w.className = 'afkw fgw';
+  w.innerHTML = '<div class="card"><h3>⚔ ' + tr('Бои') + '</h3>'
+    + '<button class="md arena" data-m="arena"><span class="mi">🏟</span><div><b>' + tr('Арена') + '</b><small>' + tr('Бои с игроками · ') + lg.name + ' · 🏆 ' + my + '</small></div><span class="go">⚡' + ((srv.energy && srv.energy.costs && srv.energy.costs.arena) || 25) + '</span></button>'
+    + '<button class="md" data-m="clan" disabled><span class="mi">🛡</span><div><b>' + tr('Клановая война') + '</b><small>' + tr('Кланы воюют за территории') + '</small></div><span class="go">' + tr('Скоро') + '</span></button>'
+    + '<button class="md" data-m="rank"><span class="mi">🏆</span><div><b>' + tr('Рейтинг') + '</b><small>' + tr('Лучшие игроки по кубкам') + '</small></div></button>'
+    + '<button class="md" data-m="hist"><span class="mi">📜</span><div><b>' + tr('История боёв') + '</b><small>' + tr('Записи боёв, можно пересмотреть') + '</small></div></button>'
+    + '<div class="row" style="margin-top:8px"><button id="fgNo">' + tr('Закрыть') + '</button></div></div>';
+  document.body.appendChild(w); $('fgNo').onclick = () => w.remove();
+  w.onclick = e => { const m = e.target.closest('.md'); if (!m || m.disabled) return; const k = m.dataset.m; if (k === 'arena') openArena(); else { w.remove(); if (k === 'rank') openRank(); else if (k === 'hist') openHist(); } };
+}
+async function openArena() {
+  const r = await api('GET', '/api/arena/opponents'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
+  const w = document.querySelector('.fgw') || document.createElement('div'); if (!w.parentNode) { w.className = 'afkw fgw'; document.body.appendChild(w); }
+  const my = srv.player.power, cost = (srv.energy && srv.energy.arena) || 25;
+  w.innerHTML = '<div class="card"><h3>🏟 ' + tr('Арена') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px">' + tr('Ваш БМ ') + my + ' · 🏆 ' + srv.player.rating + ' · ⚡' + cost + tr(' за бой') + '</div>'
+    + r.data.map((o, i) => '<div class="op ' + (o.power > my * 1.15 ? 'hard' : o.power < my * .85 ? 'easy' : '') + '"><span class="av">' + esc(String(o.name).trim().charAt(0).toUpperCase()) + '</span><div class="m"><b>' + esc(o.name) + '</b><small>' + tr('Ур. ') + o.level + ' · ' + tr('БМ ') + o.power + ' · 🏆 ' + o.rating + '</small></div><button class="primary" data-i="' + i + '">' + tr('В бой') + '</button></div>').join('')
+    + '<div class="row" style="margin-top:8px"><button id="arBack">' + tr('Назад') + '</button><button id="arRef">' + tr('Обновить') + '</button></div></div>';
+  $('arBack').onclick = () => openFights(); $('arRef').onclick = () => openArena();
+  w.onclick = async e => { const b = e.target.closest('button[data-i]'); if (!b) return; b.disabled = true; await arenaFight(r.data[+b.dataset.i], w); };
+}
+async function arenaFight(o, w) {
+  if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
+  const r = await api('POST', '/api/battle/arena', { token: o.token });
+  if (!r.ok) { toast(r.error === 'no_energy' ? tr('Не хватает энергии') : (r.message || tr('Ошибка боя'))); openArena(); return; }
+  w.remove(); replayId = null; dgMode = false; wbMode = false; arMode = true; $('btHome').textContent = tr('К арене'); $('btAgain').textContent = tr('Ещё бой');
+  const win = await showBattle(r.data.battle); if (win === null) return;
+  const rw = r.data.rewards || {}, d = r.data.ratingDelta;
+  $('btResTitle').textContent = win ? tr('Победа!') : tr('Поражение'); $('btResTitle').className = win ? 'win' : 'lose';
+  $('btResText').innerHTML = '<div class="rwt">' + esc(o.name) + '</div><div class="lootl">' + lootRow('cup', tr('Кубки'), (d >= 0 ? '+' : '') + d + ' → ' + r.data.rating) + (rw.coins ? lootRow('coin', tr('Монеты'), '+' + rw.coins) : '') + (rw.tokens ? lootRow('star', tr('Жетоны арены'), '+' + rw.tokens) : '') + '</div>';
+  $('btInv').hidden = true; $('btAgain').disabled = false; $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
+  await srvRefresh(); srv.__t = Date.now(); renderHud();
+}
 let wbMode = false, wbTimer = 0;
 const wbDur = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h > 0 ? h + tr(' ч ') + m + tr(' мин') : m + tr(' мин ') + (s % 60) + tr(' с'); };
 const WB_STAT = { attack: ['sword', tr('Атака')], defense: ['shield', tr('Защита')], hp: ['heart', tr('Здоровье')] };
@@ -3093,7 +3134,7 @@ async function openWorldBoss(I) {
 async function wbFight() {
   if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
   const r = await api('POST', '/api/worldboss/fight'); if (!r.ok) { toast(r.message || tr('Ошибка боя')); return; }
-  replayId = null; dgMode = false; wbMode = true; document.body.classList.remove('dg'); $('btHome').textContent = tr('К боссу'); $('btAgain').textContent = tr('Ещё попытка');
+  replayId = null; dgMode = false; arMode = false; wbMode = true; document.body.classList.remove('dg'); $('btHome').textContent = tr('К боссу'); $('btAgain').textContent = tr('Ещё попытка');
   const B = r.data.battle, I = r.data.info; await showBattle(B);
   $('btResTitle').textContent = tr('Нанесено урона: ') + B.dmg; $('btResTitle').className = 'win';
   $('btResText').innerHTML = '<div class="rwt">' + tr('Продержались ') + B.sec + tr(' с') + '</div><div class="lootl">' + lootRow('star', tr('Ваш урон за событие'), String(I.dmg)) + lootRow('gift', tr('Место'), I.rank ? '#' + I.rank : '—') + '</div><div>' + tr('Осталось попыток: ') + (I.attempts - I.tries) + '</div>';
@@ -3101,7 +3142,7 @@ async function wbFight() {
 }
 
 async function startBattleSrv() {
-  replayId = null; dgMode = false; wbMode = false; $('btHome').textContent = tr('Продолжить'); $('btAgain').textContent = tr('Ещё бой');
+  replayId = null; dgMode = false; wbMode = false; arMode = false; $('btHome').textContent = tr('Продолжить'); $('btAgain').textContent = tr('Ещё бой');
   if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
   const bl = await api('GET', '/api/bosses'); if (!bl.ok) { toast(bl.message || tr('Ошибка сервера')); return; }
   const open = bl.data.flatMap(st => st.bosses).filter(b => b.unlocked); const boss = open[open.length - 1];
@@ -3303,7 +3344,7 @@ async function openHist() {
 $('histClose').onclick = () => document.body.classList.remove('hist');
 async function replayBattle(id) {
   const r = await api('GET', '/api/battle?id=' + encodeURIComponent(id)); if (!r.ok) { toast(r.message || tr('Запись не найдена')); return; }
-  document.body.classList.remove('hist'); replayId = id; dgMode = false; wbMode = false; $('btHome').textContent = tr('Продолжить');
+  document.body.classList.remove('hist'); replayId = id; dgMode = false; wbMode = false; arMode = false; $('btHome').textContent = tr('Продолжить');
   const win = await showBattle(r.data.battle); if (win === null) return;
   $('btResTitle').textContent = win ? tr('Победа!') : tr('Поражение'); $('btResTitle').className = win ? 'win' : 'lose';
   $('btResText').innerHTML = ('<div>' + tr('Запись боя · ')) + fmtTs(r.data.ts) + '</div>'; $('btInv').hidden = true; $('btAgain').textContent = tr('▶ Ещё раз');
@@ -3311,9 +3352,9 @@ async function replayBattle(id) {
 }
 function leaveBattle() { dgFightBusy = false; $('dgSlots').hidden = true; dgWorld = false; corridor = false; sceneK = 1; $('dgBanner').hidden = true; battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btInv').onclick = () => { leaveBattle(); openInv(); };
-const backFromBattle = () => { const was = replayId; leaveBattle(); if (wbMode) { wbMode = false; $('btAgain').disabled = false; openWorldBoss(); } else if (dgMode) { dgMode = false; openDungeon(); } else if (was) { replayId = null; openHist(); } };
+const backFromBattle = () => { const was = replayId; leaveBattle(); if (arMode) { arMode = false; openArena(); } else if (wbMode) { wbMode = false; $('btAgain').disabled = false; openWorldBoss(); } else if (dgMode) { dgMode = false; openDungeon(); } else if (was) { replayId = null; openHist(); } };
 $('btFlee').onclick = backFromBattle; $('btHome').onclick = backFromBattle;
-$('btAgain').onclick = () => wbMode ? wbFight() : dgMode ? dgAgain() : replayId ? replayBattle(replayId) : enterBattle();
+$('btAgain').onclick = () => arMode ? (leaveBattle(), arMode = false, openArena()) : wbMode ? wbFight() : dgMode ? dgAgain() : replayId ? replayBattle(replayId) : enterBattle();
 $('btSpeed').textContent = '×' + battleSpeed;
 $('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
 $('btnBattle').onclick = enterBattle;
