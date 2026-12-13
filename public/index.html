@@ -1114,7 +1114,7 @@
 // Telegram Mini App: optional, never required.
 let serverHero = null;                      // filled by the server login (/api/me)
 let srv = null, srvHeaders = null;          // srv = last /api/me snapshot (server is the source of truth for money, items, battles)
-const TR_KEYS = new Set(['name', 'message', 'opponent', 'desc', 'title']);
+const TR_KEYS = new Set(['name', 'message', 'opponent', 'desc', 'title', 'blurb', 'label']);
 function trDeep(o) { if (!o || typeof o !== 'object') return; for (const k in o) { const v = o[k]; if (typeof v === 'string') { if (TR_KEYS.has(k)) o[k] = tr(v); } else trDeep(v); } }
 async function api(method, path, body) {
   try {
