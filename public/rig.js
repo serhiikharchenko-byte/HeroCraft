@@ -169,6 +169,7 @@
     static loadoutOf(assets, items) {
       const cat = s => { const it = assets.item(s, (items || {})[s]); return it ? it.weaponCategory : null; };
       const m = cat('mainhand'), o = cat('offhand');
+      for (const c of [o, m]) if (c === 'Bow' || c === 'Gun' || c === 'Rifle') return c.toLowerCase();
       if (m === 'TwoHanded') return 'two';
       if (m === 'OneHanded' && o === 'OneHanded') return 'dual';
       if (m === 'OneHanded' && o === 'Shield') return 'oneshield';

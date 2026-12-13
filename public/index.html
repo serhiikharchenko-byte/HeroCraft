@@ -2945,65 +2945,48 @@ async function tryLoadRemote() {
   return true;
 }
 
-// ------------------------------------------------------------------ home "dummy": a small stocky goblin built from the same rig (green skin, big ears, short legs)
-const GOBLIN = { body: 'Male', skin: '#6fae3c', colors: { hair: '#3b2a14' },
-  items: { ear: '02', helmet: 'Fantasy_Set_02_Male', armor: 'Fantasy_Set_02_Male', pants: 'Fantasy_Set_02_Male', boots: 'Fantasy_Set_02', gloves: 'Fantasy_Set_02', mainhand: 'Axe_01', eyebrow: '03', mouth: '05', nose: '03' },
-  itemColors: { helmet: { c1: '#7a4a24', c2: '#b3262d', c3: '#e0b93a' }, armor: { c1: '#7a4a24', c2: '#b3262d', c3: '#e0b93a' }, pants: { c1: '#4e3320', c2: '#8f1f26', c3: '#c9a24a' }, boots: { c1: '#4e3320', c2: '#2d1d10', c3: '#c9a24a' }, gloves: { c1: '#4e3320', c2: '#2d1d10', c3: '#c9a24a' }, mainhand: { c1: '#9aa3ad', c2: '#5a3a1c', c3: '#e0b93a' } },
-  sliders: { Head: [0.8, 0.7], Ear: [1, 1], Neck: [0.7, 0.2], Body: [1, 0.2], UpperArm: [0.75, 0.3], LowerArm: [0.75, 0.3], Hand: [0.8, 0.7], UpperLeg: [0.85, 0.15], LowerLeg: [0.85, 0.15], Foot: [0.8, 0.7] },
-  stretch: 1.3 };                                       // extra width when the export has no body sliders yet
-let gobApp = null, gobHero = null, gobSl = false, gobShadow = null;
+// ------------------------------------------------------------------ home "dummy": an ugly painted archer, built from the same rig, living in the HERO's own Pixi stage (one canvas, so the draw order is a plain zIndex)
+const GOBLIN = { body: 'Male', skin: '#7f9c3a', colors: { hair: '#1f140a', facialhair: '#2a1a0c' },
+  items: { helmet: 'Fantasy_05', armor: 'Fantasy_Set_04_Male', pants: 'Fantasy_Set_04_Male', boots: 'Fantasy_Set_04', gloves: 'Fantasy_Set_04', cape: 'Fantasy_01', offhand: 'Bow_02',
+    ear: '02', hair: '12', facialhair: '07', eyes: '07', eyebrow: '04_2', mouth: '04_2', nose: '08', skindetails: 'Scars_01' },
+  itemColors: { helmet: { c1: '#2f7a4f', c2: '#c0392b', c3: '#f2c14e' }, armor: { c1: '#a8692c', c2: '#c0392b', c3: '#f2c14e' }, pants: { c1: '#4f8a2e', c2: '#a8321f', c3: '#f2c14e' }, boots: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, gloves: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, cape: { c1: '#c0392b', c2: '#5a1a1a', c3: '#f2c14e' }, offhand: { c1: '#c9893b', c2: '#5a3a1c', c3: '#f2c14e' } },
+  sliders: { Head: [1, 1], Ear: [1, 1], Neck: [0.1, 0.1], Body: [0.9, 0.75], UpperArm: [0.55, 0.95], LowerArm: [0.55, 0.95], Hand: [1, 0.9], UpperLeg: [0.3, 0.1], LowerLeg: [0.3, 0.1], Foot: [1, 0.8] },
+  ratio: 0.8, gap: 1.0, stretch: 1.15 };                   // ratio: height against the hero; gap: distance from the hero in hero heights (he shoots from range)
+let gobHero = null, gobSl = false, gobShadow = null, gobX = 0;
+const homeOn = () => document.body.classList.contains('home') && !document.body.classList.contains('inv') && !document.body.classList.contains('sheet') && !battleOn;
 async function buildGoblin() {
   try {
-    const b = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig); if (!b || gobApp) return;
-    const svg = $('dummy').querySelector('svg');
-    const man = b.manifest, has = (slot, id) => { const sl = man.slots.find(x => x.id === slot); return sl && sl.items.some(i => i.id === id); };
+    const b = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig); if (!b || gobHero) return;
+    const svg = $('dummy').querySelector('svg'), man = b.manifest, has = (slot, id) => { const sl = man.slots.find(x => x.id === slot); return sl && sl.items.some(i => i.id === id); };
     const items = {}; for (const [k, v] of Object.entries(GOBLIN.items)) if (has(k, v)) items[k] = v;
     const h = await Rig.RigHero.create(b.rig, { items, skin: GOBLIN.skin, colors: GOBLIN.colors, itemColors: GOBLIN.itemColors });
     gobSl = h.setSliders(GOBLIN.sliders);
     await h.load('Idle'); await h.play('Idle'); h.ground();
-    gobApp = new PIXI.Application({ width: 100, height: 100, backgroundAlpha: 0, antialias: true, resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true });
-    gobShadow = new PIXI.Graphics(); gobApp.stage.addChild(gobShadow, h.root); gobHero = h;
-    gobApp.ticker.add(() => { if (document.body.classList.contains('home')) h.tick(gobApp.ticker.deltaMS / 1000); });
-    gobApp.view.onclick = () => { const d = $('dummy'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); h.emote('Hurt', 400); goblinHurt(undefined, true); dropLoot(); };
-    svg.style.display = 'none'; $('dummy').insertBefore(gobApp.view, svg);
-    gobApp.view.style.transition = 'transform .28s ease-out'; gobApp.view.style.left = gobApp.view.style.top = '0'; gobApp.view.style.bottom = 'auto';
-    window.__gob = () => [gobHero, gobApp, rigView, app.view.getBoundingClientRect(), rigView.root.getGlobalPosition(), $('home').getBoundingClientRect()]; layoutGoblin(); if (!window.__nod) duelLoop();
-  } catch (e) { console.warn('[goblin] kept the svg fallback', e); }
+    gobShadow = new PIXI.Graphics(); gobShadow.zIndex = -5; gobHero = h; h.root.zIndex = 1;
+    character.addChild(gobShadow, h.root); rigView.root.zIndex = 2;
+    svg.style.display = 'none'; layoutGoblin(); if (!window.__nod) duelLoop();
+  } catch (e) { console.warn('[archer] kept the svg fallback', e); }
 }
-// the goblin stands on the same floor line as the hero, facing him, at striking distance; everything is sized from the hero's on-screen height
+// the archer stands on the hero's floor line, facing him, `gap` hero-heights away (kept on screen); the DOM "collect" plate sits under him
 function layoutGoblin() {
-  if (!gobApp || !gobHero || !rigView || rigView.destroyed || !document.body.classList.contains('home') || document.body.classList.contains('inv') || zoomT > 0.001 || zoomGoal > 0 || battleOn || Math.abs(world.scale.x - viewFull.sc) > viewFull.sc * 0.02) return;      // not while the hero camera is zooming (creator -> home) or on other screens
-  const home = $('home').getBoundingClientRect(), vr = app.view.getBoundingClientRect(), hp = rigView.root.getGlobalPosition();
-  const heroH = rigView.height * Math.abs(rigView.root.worldTransform.d); if (!(heroH > 20)) return;
-  const feetY = vr.top - home.top + hp.y, heroX = vr.left - home.left + hp.x;
-  const gh = Math.min(heroH * (gobSl ? 0.62 : 0.55), home.height * 0.3, home.width * 0.55), W = Math.round(gh * 1.15), H = Math.round(gh * 1.15), key = [W, H, Math.round(feetY), Math.round(heroX)].join();
-  if (key === gobApp._key) return; gobApp._key = key;
-  gobApp.renderer.resize(W, H);
-  if (gobShadow) { gobShadow.clear().beginFill(0x000000, .32).drawEllipse(W / 2, H - 3, W * 0.27, Math.max(3, W * 0.045)).endFill().beginFill(0x000000, .22).drawEllipse(W / 2, H - 3, W * 0.17, Math.max(2, W * 0.026)).endFill(); }
-  const k = gh / gobHero.height; gobHero.root.scale.set(k * (gobSl ? 1 : GOBLIN.stretch), k); gobHero.root.position.set(W / 2, H - 2);
-  if (!isFinite(feetY + heroX + W)) return;
-  const gx = Math.max(W / 2 + 8, Math.min(home.width - W / 2 - 8, heroX + heroH * 0.55));
-  const v = gobApp.view.style; v.width = W + 'px'; v.height = H + 'px'; v.left = Math.round(Math.max(W, 120) / 2 - W / 2) + 'px'; v.top = Math.round(feetY - H + 2) + 'px'; v.transform = 'scaleX(-1)';
-  const d = $('dummy'), dw = Math.max(W, 120); d.style.width = dw + 'px'; d.style.left = Math.round(gx - dw / 2) + 'px'; d.style.transform = 'none';
+  if (!gobHero || !rigView || rigView.destroyed) return;
+  gobHero.root.visible = gobShadow.visible = homeOn();
+  if (!homeOn() || zoomT > 0.001 || zoomGoal > 0 || Math.abs(world.scale.x - viewFull.sc) > viewFull.sc * 0.02 || !manifest || !manifest.pivot) return;
+  const hr = rigView.root, heroU = rigView.height * Math.abs(hr.scale.y); if (!(heroU > 20)) return;
+  const sc = world.scale.x, gh = heroU * GOBLIN.ratio, s = gh / gobHero.height, half = gh * 0.55;
+  let dx = heroU * GOBLIN.gap; const maxX = (app.screen.width - 10 - world.position.x) / sc - half; dx = Math.max(heroU * 0.7, Math.min(dx, maxX - manifest.pivot.x));
+  gobX = manifest.pivot.x + dx; gobHero.root.scale.set(-s * (gobSl ? 1 : GOBLIN.stretch), s); gobHero.root.position.set(gobX, manifest.pivot.y);
+  gobShadow.position.set(gobX, manifest.pivot.y); gobShadow.clear().beginFill(0x000000, .32).drawEllipse(0, -2, gh * 0.3, gh * 0.05).endFill().beginFill(0x000000, .22).drawEllipse(0, -2, gh * 0.18, gh * 0.03).endFill();
+  const home = $('home').getBoundingClientRect(), vr = app.view.getBoundingClientRect(), gx = vr.left - home.left + world.position.x + gobX * sc, d = $('dummy'), dw = 140;
+  d.style.width = dw + 'px'; d.style.left = Math.round(gx - dw / 2) + 'px'; d.style.transform = 'none';
 }
 window.addEventListener('resize', () => setTimeout(layoutGoblin, 60));
-setInterval(() => { layoutGoblin(); if (gobApp) { const on = document.body.classList.contains('home') && !document.body.classList.contains('inv') && !battleOn; if (on && !gobApp.ticker.started) gobApp.start(); else if (!on && gobApp.ticker.started) gobApp.stop(); } }, 500);
+setInterval(layoutGoblin, 400);
+function gobRect() { if (!gobHero) return null; const vr = app.view.getBoundingClientRect(), h = $('home').getBoundingClientRect(), b = gobHero.root.getBounds(), g = gobHero.root.getGlobalPosition(); return { x: vr.left - h.left + b.x, y: vr.top - h.top + b.y, w: b.width, h: b.height, cx: vr.left - h.left + g.x }; }
+function gobFlinch(sound) { if (!gobHero) return; const hit = duelClip(gobHero.A, /^hit$/i); gobHero.emote('Hurt', 400); if (hit) gobHero.load(hit).then(() => gobHero.play(hit, { once: true, onEnd: () => gobHero.play('Idle') })); goblinHurt(undefined, sound); dropLoot(); }
+app.view.addEventListener('pointerdown', e => { if (!gobHero || !homeOn()) return; const r = app.view.getBoundingClientRect(), b = gobHero.root.getBounds(); if (b.contains(e.clientX - r.left, e.clientY - r.top)) gobFlinch(true); });
 // the goblin and the hero on the home screen trade blows: one attacks (lunge + swing), the other flinches
 const duelClip = (A, re) => { const c = A.meta.clips.find(x => re.test(x.name)); return c ? c.name : null; };
-// the goblin is a separate canvas above the hero's: while the hero swings, tuck it *behind* the hero's canvas so the weapon is drawn in front of the target
-let gobBack = null;
-function gobBehind(on) {
-  if (!gobApp) return; const v = gobApp.view;
-  if (on && !gobBack) {
-    const r = v.getBoundingClientRect(), st = $('stage').getBoundingClientRect();
-    gobBack = { par: v.parentNode, next: v.nextSibling, left: v.style.left, top: v.style.top, pe: v.style.pointerEvents };
-    app.view.style.position = 'relative'; app.view.style.zIndex = '1';
-    $('stage').insertBefore(v, app.view); Object.assign(v.style, { position: 'absolute', zIndex: '0', left: (r.left - st.left) + 'px', top: (r.top - st.top) + 'px', bottom: 'auto', transformOrigin: '50% 100%', pointerEvents: 'none' });
-  } else if (!on && gobBack) {
-    const b = gobBack; gobBack = null; b.par.insertBefore(v, b.next);
-    Object.assign(v.style, { position: '', zIndex: '', left: b.left, top: b.top, bottom: '', transformOrigin: '', pointerEvents: b.pe });
-  }
-}
 const homeLast = new Map();
 function homeAttack(A, items) {                       // the swing that matches what is held: two-hander / one-hander / dual wield / fists (same rules as in fights)
   const kind = slot => { const it = A.item(slot, (items || {})[slot]), c = it && it.weaponCategory; return c === 'TwoHanded' ? 'two' : c === 'OneHanded' ? 'one' : c === 'Shield' ? 'shield' : null; };
@@ -3018,22 +3001,6 @@ function homeAttack(A, items) {                       // the swing that matches 
 async function homeStance(v, A) {                    // a different resting pose after each exchange
   try { if (!v || v.destroyed || !document.body.classList.contains('home')) return; const st = homeLast.get(A) || (homeLast.set(A, { v: 0 }), homeLast.get(A)), o = A.meta.clips.map(c => c.name).filter(n => /^idle/i.test(n) && n !== st.pose); if (!o.length) return; const n = o[Math.floor(Math.random() * o.length)]; await v.load(n); st.pose = n; v.play(n); } catch (e) { }
 }
-let duelTok = 0;
-async function duelStrike(att, def, dir, attBody, defBody) {
-  const a = homeAttack(attBody.rig, att === gobHero ? GOBLIN.items : (srv && srv.hero && srv.hero.items)) || duelClip(attBody.rig, /^attack main hand 1$/i) || duelClip(attBody.rig, /^attack/i), hit = duelClip(defBody.rig, /^hit$/i), idle = duelClip(attBody.rig, /^idle$/i);
-  if (!a) return;
-  await att.load(a); if (hit) await def.load(hit);
-  if (!document.body.classList.contains('home') || document.body.classList.contains('inv')) return;
-  if (dir && gobApp) gobApp.view.style.transform = 'translateX(' + dir + ') scaleX(-1)';
-  const tok = ++duelTok, free = () => { if (def === gobHero && tok === duelTok) setTimeout(() => tok === duelTok && gobBehind(false), 160); };   // the target stays behind the weapon for the whole swing (two-handers last longer)
-  if (def === gobHero) { gobBehind(true); setTimeout(free, 3200); }
-  await att.play(a, { once: true, onEnd: () => { free(); idle && att.play(idle); } });
-  const len = (att.track && att.track.length) || 1, hitAt = Math.round(Math.max(.25, Math.min(1.3, len * .55)) * 1000);   // the blow lands at the moment of impact, not at a fixed time
-  if (def === gobHero) { setTimeout(dropLoot, hitAt + 20); setTimeout(() => goblinHurt(), hitAt); } else { setTimeout(heroHurt, hitAt); if (Math.random() < .3) hSay('gob', goblinHead(), sayFrom(TAUNT)); }
-  setTimeout(() => { if (hit && !def.destroyed) def.play(hit, { once: true, onEnd: () => def.play(duelClip(defBody.rig, /^idle$/i) || 'Idle') }); }, hitAt - 40);
-  setTimeout(() => { if (gobApp) gobApp.view.style.transform = 'scaleX(-1)'; }, hitAt + 500);
-  setTimeout(() => { if (Math.random() < .7) homeStance(att, attBody.rig); if (Math.random() < .7) homeStance(def, defBody.rig); }, hitAt + 800);
-}
 (() => { const a = document.querySelector('.amb'); if (!a) return; for (let n = 0; n < 16; n++) { const m = document.createElement('i'); m.style.left = (Math.random() * 100) + '%'; m.style.setProperty('--d', (9 + Math.random() * 9).toFixed(1) + 's'); m.style.setProperty('--w', (-Math.random() * 14).toFixed(1) + 's'); m.style.setProperty('--x', ((Math.random() - .5) * 90).toFixed(0) + 'px'); a.appendChild(m); } })();
 // ---- home screen life: damage numbers and speech bubbles over the goblin / the hero
 const PAIN = [tr('Ай, больно!'), tr('Ой-ой-ой!'), tr('Моя голова!'), tr('За что?!'), tr('Эй, аккуратнее!'), tr('Мамочки!'), tr('Ай! Мои монетки!'), tr('Потише, а?'), tr('Больно же!'), tr('Ууух!'), tr('Это было грубо!'), tr('Я всё расскажу вождю!'), tr('Мои зелёные ушки!'), tr('Ты что, серьёзно?!'), tr('Я же маленький!'), tr('Хватит меня бить!'), tr('Ай, колено!'), tr('Я это запомню!'), tr('Так нечестно!'), tr('Ну всё, я обиделся!'), tr('Бока мои, бока!'), tr('Ой, в глазах звёздочки!'), tr('Это мой выходной!'), tr('Позовите маму!'), tr('Я вообще-то работаю!'), tr('Эй! Я только причесался!'), tr('Ай-яй-яй!'), tr('Пощады!'), tr('Ты слишком сильный!'), tr('Ай! За ухо-то зачем?'), tr('Хр-р... больно!'), tr('Я упал бы, да не могу!'), tr('Мои зубы! Хотя... ладно.'), tr('Эй, это был мой любимый синяк!')];
@@ -3043,7 +3010,7 @@ const lastSaid = {};                                       // a phrase does not 
 const bag = {};
 function sayFrom(list) { const id = list.length + list[0]; let b = bag[id]; if (!b || !b.length) { b = bag[id] = list.map((_, i) => i); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } if (lastSaid[id] === b[b.length - 1]) b.unshift(b.pop()); } const k = b.pop(); lastSaid[id] = k; return list[k]; }
 const homeBox = () => $('home').getBoundingClientRect();
-function goblinHead() { if (!gobApp) return null; const r = gobApp.view.getBoundingClientRect(), h = homeBox(); return { x: r.left - h.left + r.width * 0.5, y: r.top - h.top + r.height * 0.1 }; }
+function goblinHead() { const r = gobRect(); return r && { x: r.cx, y: r.y + r.h * 0.1 }; }
 function heroHead() { if (!rigView || rigView.destroyed) return null; const vr = app.view.getBoundingClientRect(), h = homeBox(), g = rigView.root.getGlobalPosition(), hh = rigView.height * Math.abs(rigView.root.worldTransform.d); return { x: vr.left - h.left + g.x, y: vr.top - h.top + g.y - hh * 0.97 }; }
 function hFloat(at, text, cls) { if (!at) return; const e = document.createElement('div'); e.className = 'hfloat ' + (cls || ''); e.textContent = text; e.style.left = (at.x + (Math.random() - .5) * 22) + 'px'; e.style.top = (at.y + (Math.random() - .5) * 8) + 'px'; $('home').appendChild(e); setTimeout(() => e.remove(), 1050); }
 const saying = new Set();
@@ -3055,27 +3022,71 @@ function goblinHurt(crit, sound) {                              // a blow lands 
   if (sound) (crit ? Sfx.crit() : Sfx.hit(1));          // only for taps: the background duel stays quiet
 }
 function heroHurt() { const at = heroHead(); hFloat(at && { x: at.x - 30, y: at.y + 30 }, '−' + (2 + Math.floor(Math.random() * 6)), 'me'); if (Math.random() < .3) hSay('hero', at, sayFrom(HERO_SAY)); }
-function dropLoot() {                                   // a coin pops out of the goblin when the hero lands a blow
-  if (!gobApp) return; const r = gobApp.view.getBoundingClientRect(), home = $('home').getBoundingClientRect(), c = document.createElement('span');
-  c.className = 'loot'; c.textContent = Math.random() < 0.2 ? '💎' : '🪙'; c.style.left = (r.left - home.left + r.width * 0.45 + (Math.random() - .5) * 30) + 'px'; c.style.top = (r.top - home.top + r.height * 0.4) + 'px';
+function dropLoot() {                                   // a coin pops out of the archer when the hero lands a blow
+  const r = gobRect(); if (!r) return; const c = document.createElement('span');
+  c.className = 'loot'; c.textContent = Math.random() < 0.2 ? '💎' : '🪙'; c.style.left = (r.cx + (Math.random() - .5) * 30) + 'px'; c.style.top = (r.y + r.h * 0.4) + 'px';
   $('home').appendChild(c); setTimeout(() => c.remove(), 1100);
 }
-let duelWarm = false;
-async function duelWarmUp(hb, gb) {                    // load every swing / flinch / idle clip up front: the very first blow after opening the app plays in full
-  if (duelWarm) return; duelWarm = true;
-  try { for (const [A, V] of [[hb.rig, rigView], [gb.rig, gobHero]]) for (const c of A.meta.clips.map(x => x.name).filter(n => /^(attack|hit$|idle)/i.test(n)).slice(0, 14)) await V.load(c); } catch (e) { }
+// a short eased slide of a display object along x (used for the hero's charge and retreat)
+function slideX(o, to, ms) {
+  return new Promise(res => { const from = o.x, t0 = performance.now(); const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
 }
-function duelLoop() {
-  let turn = 0;
-  setInterval(async () => {
+function fireArrow(from, to, ms) {                     // a drawn arrow flying on a small arc to the hero
+  return new Promise(res => {
+    const a = new PIXI.Graphics(), U = Math.max(6, Math.abs(rigView.root.scale.y) * rigView.height * 0.024);
+    a.lineStyle(U * 0.9, 0x6b4a22).moveTo(-U * 9, 0).lineTo(U * 3, 0); a.lineStyle(0).beginFill(0xd8dde2).moveTo(U * 6, 0).lineTo(U * 2.6, -U * 1.6).lineTo(U * 2.6, U * 1.6).endFill();
+    a.lineStyle(U * 0.7, 0xb3262d).moveTo(-U * 9, 0).lineTo(-U * 11, -U * 1.6).moveTo(-U * 9, 0).lineTo(-U * 11, U * 1.6); a.zIndex = 40; character.addChild(a);
+    const t0 = performance.now(), tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), x = from.x + (to.x - from.x) * p, arc = -Math.sin(p * Math.PI) * U * 5, y = from.y + (to.y - from.y) * p + arc, dy = (to.y - from.y) - Math.cos(p * Math.PI) * U * 5 * Math.PI;
+      a.position.set(x, y); a.rotation = Math.atan2(dy, to.x - from.x); if (p >= 1) { app.ticker.remove(tk); a.destroy(); res(); } }; app.ticker.add(tk);
+  });
+}
+const clipLen = (V, n) => { const c = V.A.meta.clips.find(x => x.name === n); return c ? c.length : 1; };
+async function archerShoot(hb, gb) {                    // the archer draws and looses an arrow; it flies to the hero, who flinches
+  const shot = duelClip(gb.rig, /^shot bow front$/i) || duelClip(gb.rig, /^aim bow front$/i), hit = duelClip(hb.rig, /^hit$/i), idle = duelClip(gb.rig, /^idle$/i); if (!shot) return;
+  await gobHero.load(shot); if (hit) await rigView.load(hit); if (!homeOn()) return;
+  rigView.root.zIndex = 1; gobHero.root.zIndex = 2;
+  const len = clipLen(gobHero, shot), U = Math.abs(rigView.root.scale.y) * rigView.height, gh = U * GOBLIN.ratio;
+  gobHero.play(shot, { once: true, onEnd: () => idle && gobHero.play(idle) });
+  await sleep(Math.max(250, Math.min(1400, len * 1000 * .55)));
+  if (!homeOn()) return;
+  const from = { x: gobHero.root.x - gh * 0.45, y: gobHero.root.y - gh * 0.58 }, to = { x: rigView.root.x + U * 0.12, y: rigView.root.y - U * 0.55 };
+  await fireArrow(from, to, 420); if (!homeOn()) return;
+  heroHurt(); if (hit && !rigView.destroyed) rigView.play(hit, { once: true, onEnd: () => rigView.play(duelClip(hb.rig, /^idle$/i) || 'Idle') });
+  await sleep(500); homeStance(gobHero, gb.rig); homeStance(rigView, hb.rig);
+}
+async function heroStrike(hb, gb) {                     // the hero runs up to the archer, hits, and walks back
+  const a = homeAttack(hb.rig, srv && srv.hero && srv.hero.items) || duelClip(hb.rig, /^attack/i), run = duelClip(hb.rig, /^run$/i) || duelClip(hb.rig, /^walk$/i), back = duelClip(hb.rig, /^walk back$/i) || duelClip(hb.rig, /^run back$/i) || run,
+    idle = duelClip(hb.rig, /^idle$/i), hit = duelClip(gb.rig, /^hit$/i); if (!a) return;
+  await rigView.load(a); if (run) await rigView.load(run); if (back) await rigView.load(back); if (hit) await gobHero.load(hit); if (!homeOn()) return;
+  const x0 = manifest.pivot.x, U = Math.abs(rigView.root.scale.y) * rigView.height, stop = Math.max(x0, gobHero.root.x - U * 0.62);
+  rigView.root.zIndex = 2; gobHero.root.zIndex = 1;
+  try {
+    if (run) rigView.play(run); await slideX(rigView.root, stop, Math.max(250, (stop - x0) / (U * 1.6) * 1000)); if (!homeOn()) return;
+    await rigView.play(a, { once: true, onEnd: () => idle && rigView.play(idle) });
+    const len = clipLen(rigView, a), hitAt = Math.round(Math.max(.25, Math.min(1.3, len * .55)) * 1000);
+    setTimeout(() => { if (homeOn()) gobFlinch(false); }, hitAt);
+    await sleep(Math.min(hitAt + 350, len * 1000 + 100));
+    if (back) rigView.play(back); await slideX(rigView.root, x0, Math.max(250, (stop - x0) / (U * 1.1) * 1000));
+  } finally { rigView.root.x = x0; if (idle && !rigView.destroyed) rigView.play(idle); }
+  if (Math.random() < .35) hSay('gob', goblinHead(), sayFrom(TAUNT));
+  await sleep(300); homeStance(rigView, hb.rig); homeStance(gobHero, gb.rig);
+}
+let duelWarm = false;
+async function duelWarmUp(hb, gb) {                    // load every clip the duel uses up front: the very first exchange after opening the app plays in full
+  if (duelWarm) return; duelWarm = true;
+  try { for (const [A, V] of [[hb.rig, rigView], [gb.rig, gobHero]]) for (const c of A.meta.clips.map(x => x.name).filter(n => /^(attack|hit$|idle|run|walk back|shot bow front)/i.test(n)).slice(0, 24)) await V.load(c); } catch (e) { }
+}
+async function duelLoop() {
+  let turn = 0; await sleep(1200);
+  for (;;) {
     try {
-      const cl = document.body.classList; if (!cl.contains('home') || cl.contains('inv') || cl.contains('sheet') || battleOn || !rigView || !gobHero || rigView.destroyed || document.hidden) return;
-      const hb = bodies[bodyIdx], gb = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig);
-      if (!hb || !hb.rig || !gb) return;
-      if (!duelWarm) { duelWarmUp(hb, gb); return; }
-      if (turn++ % 2 === 0) await duelStrike(gobHero, rigView, '-38%', gb, hb); else await duelStrike(rigView, gobHero, '', hb, gb);
-    } catch (e) { }
-  }, 1900);
+      if (!homeOn() || document.hidden || !rigView || rigView.destroyed || !gobHero || !manifest || !manifest.pivot || zoomT > 0.001) { await sleep(500); continue; }
+      const hb = bodies[bodyIdx], gb = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig); if (!hb || !hb.rig || !gb) { await sleep(500); continue; }
+      if (!duelWarm) { await duelWarmUp(hb, gb); continue; }
+      if (turn++ % 2 === 0) await archerShoot(hb, gb); else await heroStrike(hb, gb);
+      await sleep(900);
+    } catch (e) { await sleep(900); }
+  }
 }
 
 app.ticker.add(() => {
@@ -3085,6 +3096,7 @@ app.ticker.add(() => {
     applyView();
   }
   if (rigView && !battleOn) rigView.tick(app.ticker.deltaMS / 1000);
+  if (gobHero && !gobHero.destroyed && homeOn()) gobHero.tick(app.ticker.deltaMS / 1000);
 });
 
 layout();
