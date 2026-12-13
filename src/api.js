@@ -93,6 +93,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/player': (tx, c) => require('./profile').view(tx, content, parseInt(c.query.id, 10)),
     'GET /api/chat': (tx, c) => chat.list(tx, c.pid, { channel: c.query.channel, after: parseInt(c.query.after, 10), with: c.query.with }),
     'POST /api/chat': (tx, c) => chat.post(tx, content, c.pid, c.body, c.now),
+    'POST /api/chat/delete': (tx, c) => chat.remove(tx, c.pid, parseInt(c.body && c.body.id, 10)),
     'POST /api/chat/dms': (tx, c) => chat.threads(tx, c.pid, c.body && c.body.seen),
     'GET /api/clan': (tx, c) => clans.mine(tx, content, c.pid),
     'GET /api/clans': (tx) => clans.list(tx, content),

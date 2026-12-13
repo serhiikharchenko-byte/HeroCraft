@@ -85,4 +85,11 @@ async function post(tx, content, pid, body, now) {
   else await tx.q('DELETE FROM chat_messages WHERE channel=$1 AND scope=$2 AND id <= $3::bigint - $4::bigint', [room, scope, Number(r[0].id), room === 'clan' ? E.clan.keep : CFG.keep]);
   return rowOut(r[0]);
 }
-module.exports = { list, post, threads, clean, CFG };
+// the author may take a message of theirs back (a sold-out trade offer, a typo)
+async function remove(tx, pid, id) {
+  const r = await tx.q('SELECT player_id FROM chat_messages WHERE id=$1', [id]);
+  if (!r.length) return { ok: true };
+  if (Number(r[0].player_id) !== pid) throw new GameError('not_yours', 'Можно убрать только своё сообщение', 403);
+  await tx.q('DELETE FROM chat_messages WHERE id=$1', [id]); return { ok: true };
+}
+module.exports = { list, post, threads, clean, remove, CFG };
