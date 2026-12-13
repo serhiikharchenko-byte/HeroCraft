@@ -603,6 +603,12 @@
   #boot { position:fixed; inset:0; z-index:5000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; background:radial-gradient(ellipse 70% 50% at 50% 42%, #2a2f55 0%, #141729 55%, #0b0d18 100%); transition:opacity .55s ease, visibility .55s; --p:0; }
   #boot.out { opacity:0; visibility:hidden; pointer-events:none; }
   #boot .logo { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:8px; }
+  /* the crossed swords on the logo are the real rig sword (assets/ui/sword.png, cut from the CC2D item atlas): they swing in, clash with a flash, then rest */
+  #boot .mark .sw { transform-box:view-box; transform-origin:32px 35px; }
+  #boot .mark .swa { animation:swA 1s cubic-bezier(.2,1.25,.4,1) .15s both; } #boot .mark .swb { animation:swB 1s cubic-bezier(.2,1.25,.4,1) .15s both; }
+  @keyframes swA { from { transform:rotate(-100deg); opacity:0; } 12% { opacity:1; } to { transform:rotate(-36deg); opacity:1; } } @keyframes swB { from { transform:rotate(100deg); opacity:0; } 12% { opacity:1; } to { transform:rotate(36deg); opacity:1; } }
+  #boot .mark .spark { transform-box:fill-box; transform-origin:center; opacity:0; animation:spark .5s ease-out .95s both; } @keyframes spark { 0% { opacity:.95; transform:scale(.2); } 100% { opacity:0; transform:scale(2.2); } }
+  @media (prefers-reduced-motion:reduce) { #boot .mark .sw, #boot .mark .spark { animation:none; } #boot .mark .swa { transform:rotate(-36deg); } #boot .mark .swb { transform:rotate(36deg); } }
   #boot .mark { width:64px; height:72px; filter:drop-shadow(0 0 14px #f2b84b88); animation:bootMark 2.6s ease-in-out infinite; } @keyframes bootMark { 0%,100% { transform:translateY(0); filter:drop-shadow(0 0 10px #f2b84b66); } 50% { transform:translateY(-3px); filter:drop-shadow(0 0 20px #f2b84bcc); } }
   #boot .bt { font:900 30px var(--fnt); letter-spacing:.16em; padding-left:.16em; text-transform:uppercase; text-align:center; background:linear-gradient(#fff2c4, #f2b84b 60%, #d9891a); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 2px 0 #00000088); }
   #boot .bs { display:flex; align-items:center; gap:10px; font:600 10px var(--fnt); letter-spacing:.34em; text-transform:uppercase; color:#8f97b8; } #boot .bs i { width:34px; height:1px; background:linear-gradient(90deg, transparent, #f2b84b99); } #boot .bs i:last-child { transform:scaleX(-1); }
@@ -839,7 +845,7 @@
 </head>
 <body data-mode="boot">
 <div id="boot"><div class="embers" id="bootEmb"></div>
-  <div class="logo"><svg class="mark" viewBox="0 0 64 72" aria-hidden="true"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#d9891a"/></linearGradient></defs><path d="M32 3l25 8v22c0 16-10 27-25 36C17 60 7 49 7 33V11z" fill="#1a1e3a" stroke="url(#bg1)" stroke-width="3" stroke-linejoin="round"/><path d="M20 20l24 24M44 20L20 44" stroke="url(#bg1)" stroke-width="4.5" stroke-linecap="round"/><path d="M17 17l6 2-4 4zM47 17l-6 2 4 4z" fill="url(#bg1)"/><circle cx="32" cy="32" r="4" fill="#1a1e3a" stroke="url(#bg1)" stroke-width="2.5"/></svg>
+  <div class="logo"><svg class="mark" viewBox="0 0 64 72" aria-hidden="true"><defs><radialGradient id="spk"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#ffe08a" stop-opacity=".8"/><stop offset="1" stop-color="#f2b84b" stop-opacity="0"/></radialGradient><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#d9891a"/></linearGradient></defs><path d="M32 3l25 8v22c0 16-10 27-25 36C17 60 7 49 7 33V11z" fill="#1a1e3a" stroke="url(#bg1)" stroke-width="3" stroke-linejoin="round"/><g class="sw swa"><image href="assets/ui/sword.png" x="25.5" y="7" width="13" height="56" preserveAspectRatio="none"/></g><g class="sw swb"><image href="assets/ui/sword.png" x="25.5" y="7" width="13" height="56" preserveAspectRatio="none"/></g><circle class="spark" cx="32" cy="33" r="9" fill="url(#spk)"/></svg>
     <div class="bt">HeroCraft</div><div class="bs"><i></i><span id="bootSub">Загрузка</span><i></i></div></div>
   <div class="fig" id="bootFig"></div>
   <div class="load"><div class="bar"><i></i></div><div class="pc2"><span class="bm" id="bootMsg"></span><b id="bootPct">0%</b></div></div></div>
