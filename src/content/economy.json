@@ -32,7 +32,7 @@
   "hp": 0.2,
   "attack": 3,
   "defense": 2,
-  "speed": 1,
+  "speed": 3,
   "crit": 2,
   "dodge": 2,
   "vamp": 4,
@@ -40,6 +40,8 @@
  },
  "battle": {
   "maxRounds": 40,
+  "speedCap": 2,
+  "speedJitter": 0.16,
   "critMult": 1.5
  },
  "collect": {

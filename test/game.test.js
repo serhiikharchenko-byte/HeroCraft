@@ -563,3 +563,13 @@ test('Public profile: look, gear, stats, runes of another player; no private dat
   assert.equal((await T.call(1301, 'GET', '/api/player?id=999999')).error, 'no_player');
   assert.equal((await T.call(1301, 'GET', '/api/player?id=abc')).error, 'no_player');
 });
+
+test('Turn meter: the faster fighter acts proportionally more often, capped at 2:1; equal speed is fair', async () => {
+  const { simulate } = require('../src/battle');
+  const st = o => ({ hp: 100000, attack: 1, defense: 0, speed: 10, crit: 0, dodge: 0, vamp: 0, critdmg: 0, ...o });
+  const ratio = (sa, sb) => { let a = 0, b = 0; for (let s = 1; s <= 40; s++) for (const e of simulate(T.content, { stats: st({ speed: sa }) }, { stats: st({ speed: sb }) }, s).log) e.a === 0 ? a++ : b++; return a / b; };
+  assert.ok(Math.abs(ratio(10, 10) - 1) < 0.05, 'equal speed -> equal turns');
+  assert.ok(ratio(15, 10) > 1.35 && ratio(15, 10) < 1.65, '15 vs 10 -> about 3 turns for every 2');
+  assert.ok(ratio(60, 10) > 1.85 && ratio(60, 10) < 2.15, 'the ratio is capped at 2:1');
+  assert.ok(ratio(10, 60) < 0.54 && ratio(10, 60) > 0.46, 'and symmetric');
+});
