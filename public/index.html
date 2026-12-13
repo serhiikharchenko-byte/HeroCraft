@@ -617,9 +617,7 @@
   .kit { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; } .kit span { font:700 11px var(--fnt); color:var(--txt); background:var(--glass); border:1px solid var(--hair); border-radius:8px; padding:6px 10px; }
 
   /* boot screen: the hero is drawn bottom-up while the game loads (own picture when we have one, a golden silhouette on the first visit) */
-  #boot { position:fixed; inset:0; z-index:5000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:#0a1220; transition:opacity .5s ease, visibility .5s; --p:0; --bh:0deg; overflow:hidden; }
-  #boot::before { content:''; position:absolute; inset:0; background:url(assets/bg/tex_slate.jpg) center top / 460px auto repeat; filter:brightness(1.7) contrast(1.1) saturate(1.1); z-index:0; }          /* the dark slate rock texture */
-  #boot::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 70% 38% at 50% 46%, #ffb45a33 0%, #ffb45a14 45%, #0000 75%), radial-gradient(ellipse 120% 85% at 50% 45%, #0000 40%, #04060bcc 100%), radial-gradient(ellipse 80% 16% at 50% 24%, #050a1488 0%, #050a1444 60%, #0000 100%); z-index:0; pointer-events:none; }
+  #boot { position:fixed; inset:0; z-index:5000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; background:linear-gradient(180deg, #06121ccc 0%, #0a1c26b3 55%, #05101acc 100%), url(assets/bg/forest.png) center bottom / cover no-repeat, #0a1c26; transition:opacity .5s ease, visibility .5s; --p:0; }      /* the same forest as the home screen, dimmed: the curtain lifts onto a familiar picture */
   #boot.out { opacity:0; visibility:hidden; pointer-events:none; }
   #boot .logo { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:8px; }
   /* the crossed swords on the logo are the real rig sword (assets/ui/sword.png, cut from the CC2D item atlas): they swing in, clash with a flash, then rest */
