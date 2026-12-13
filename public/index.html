@@ -739,6 +739,8 @@
   .chips { display:flex; gap:6px; margin:0 0 8px; flex-wrap:wrap; } .chips button { padding:6px 12px; border-radius:16px; border:1px solid var(--hair); background:var(--glass); color:#aeb6d4; font:700 11px var(--fnt); } .chips button.on { background:#f2b84b26; border-color:#f2b84b88; color:#ffd98a; }
   #svcModal { position:absolute; inset:0; z-index:9; background:#05070dd9; display:flex; align-items:center; justify-content:center; } #svcModal[hidden] { display:none; } #svcModal .card { width:min(86vw,330px); max-height:80vh; overflow:auto; padding:18px 14px 14px; border-radius:18px; background:var(--glass2,#151a2c); border:1px solid var(--hair); text-align:center; } #svcModal h3 { margin:0 0 10px; font:800 19px var(--fnt); color:#ffd98a; } #svcModal .svcGrid { grid-template-columns:repeat(3,1fr); margin-bottom:10px; } #svcModal .okb { width:100%; min-height:44px; border:0; border-radius:12px; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 14px var(--fnt); } #svcModal p { margin:4px 0; font-size:13px; }
   #svcToast { position:absolute; left:50%; bottom:24%; transform:translateX(-50%); z-index:10; max-width:80%; padding:9px 14px; border-radius:12px; background:#000c; color:#fff; font:700 13px var(--fnt); text-align:center; opacity:0; pointer-events:none; transition:opacity .2s; } #svcToast.on { opacity:1; }
+  #invDetail .st.sb { flex-wrap:wrap; } .rb { flex:0 0 100%; display:flex; align-items:center; gap:8px; margin:3px 0 1px; } .rb .rt { flex:1; height:6px; border-radius:3px; background:#0c1020; overflow:hidden; } .rb .rt i { display:block; height:100%; border-radius:3px; background:var(--c); } .rb small { font:600 10px var(--fnt); color:var(--mut); min-width:70px; text-align:right; white-space:nowrap; }
+  .rb.max .rt { box-shadow:0 0 0 1px #f2b84b88, 0 0 8px #f2b84b66; } .rb.max .rt i { background:linear-gradient(90deg,var(--c),#ffe08a); } .rb.max small { color:#ffd98a; }
 </style>
 </head>
 <body data-mode="boot">
@@ -2002,15 +2004,20 @@ function renderInv() {
   { const used = list.length + stacks.length, cells = Math.max(20, Math.ceil(used / 5) * 5); if (used) for (let k = used; k < cells; k++) { const v = document.createElement('div'); v.className = 'it void'; grid.appendChild(v); } }
 }
 const SLOT_RU = { mainhand: tr('в правую руку'), offhand: tr('в левую руку'), helmet: tr('на голову'), armor: tr('на тело'), gloves: tr('на руки'), pants: tr('на ноги'), boots: tr('на ступни'), skindetails: tr('на тело'), cape: tr('на спину') };
+const ROLL_C = { attack: '#ff8a6b', defense: '#6bb6ff', hp: '#ff6b81', speed: '#ffd166', crit: '#ff9f43', dodge: '#7ee0c3', vamp: '#ff6b81', critdmg: '#c9a4ff' };
+function rollBar(k, v, r, unit) {          // how good the drop is: the rolled value inside the possible range of this item (full bar + gold = the best possible roll)
+  if (!r || v === undefined) return ''; const a = r[0], b = r[1], f = b > a ? Math.max(0, Math.min(1, (v - a) / (b - a))) : 1, max = v >= b, u = unit || '', c = ROLL_C[k] || '#9aa3c4';
+  return '<div class="rb' + (max ? ' max' : '') + '" style="--c:' + c + '"><div class="rt"><i style="width:' + Math.max(4, Math.round(f * 100)) + '%"></i></div><small>' + (max ? tr('МАКС') + ' · ' : '') + a + '–' + b + u + '</small></div>';
+}
 function showItem(it, fromSlot) {
   const card = $('invCard'), rows = [];
   const cmpSlot = it.equipped || (it.slots.length ? it.slots[0] : null), cur = cmpSlot ? invOf(cmpSlot) : null;
   for (const k of Object.keys(STAT_RU)) {
     const v = (it.eff || it.stats)[k] || 0, c = cur && cur.id !== it.id ? ((cur.eff || cur.stats)[k] || 0) : 0; if (!v && !c) continue;
     const d = cur && cur.id !== it.id ? Math.round((v - c) * 10) / 10 : 0;
-    rows.push('<div class="st"><span>' + STAT_RU[k] + '</span><b>' + v + (d ? ' <span class="' + (d > 0 ? 'up' : 'down') + '">(' + (d > 0 ? '+' : '') + d + ')</span>' : '') + '</b></div>');
+    rows.push('<div class="st sb"><span>' + STAT_RU[k] + '</span><b>' + v + (d ? ' <span class="' + (d > 0 ? 'up' : 'down') + '">(' + (d > 0 ? '+' : '') + d + ')</span>' : '') + '</b>' + rollBar(k, (it.stats || {})[k], (it.rng || {})[k]) + '</div>');
   }
-  for (const [k, v] of Object.entries(it.beff || it.bonus || {})) rows.push('<div class="st bonus"><span>✦ ' + STAT_RU[k] + '</span><b>+' + v + '%</b></div>');
+  for (const [k, v] of Object.entries(it.beff || it.bonus || {})) rows.push('<div class="st bonus sb"><span>✦ ' + STAT_RU[k] + '</span><b>+' + v + '%</b>' + rollBar(k, (it.bonus || {})[k], (it.brng || {})[k], '%') + '</div>');
   { const up = powerUp(it); rows.push('<div class="st pwr"><span>' + tr('БМ предмета') + '</span><b>' + it.power + (up ? ' <span class="up">▲ +' + up + '</span>' : '') + '</b></div>'); }
   let btns = '';
   if (it.equipped) btns += ('<button class="primary" data-a="un">' + tr('Снять') + '</button>');
