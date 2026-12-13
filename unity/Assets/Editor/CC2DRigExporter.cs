@@ -527,6 +527,30 @@ namespace CC2DPixiExport
 
             static string Aff(Matrix4x4 m) { return F(m.m00, 5) + "," + F(m.m10, 5) + "," + F(m.m01, 5) + "," + F(m.m11, 5) + "," + F(m.m03, 4) + "," + F(m.m13, 4); }
 
+            bool bowLogged;
+            void LogBow(Part part, Dictionary<Renderer, Sprite> before)
+            {
+                var sb = new StringBuilder("[CC2D-RIG] BOW DIAGNOSTIC (" + bt + ", part " + part.name + ", slot OffHand). Send this whole message to the developer.\n");
+                sb.AppendLine("bowLink entries:");
+                foreach (var kv in SetupData.bowLink)
+                {
+                    var t = root.Find(kv.Value); var r = t ? t.GetComponent<Renderer>() : null; var sr = r as SpriteRenderer; Rend rr = null; if (r) byR.TryGetValue(r, out rr);
+                    sb.AppendLine("  " + kv.Key + " -> " + kv.Value + " | found=" + (t != null) + " renderer=" + (r ? r.GetType().Name : "none") + " sprite=" + (sr && sr.sprite ? sr.sprite.name : "null") + " enabled=" + (r && r.enabled) + " active=" + (t && t.gameObject.activeInHierarchy) + " inRig=" + (rr != null) + " slot=" + (rr != null ? rr.slot : "-"));
+                }
+                sb.AppendLine("arrowLink = " + SetupData.arrowLink);
+                sb.AppendLine("SpriteRenderers whose sprite CHANGED when the bow was equipped:");
+                int n = 0;
+                foreach (var r in root.GetComponentsInChildren<SpriteRenderer>(true))
+                {
+                    Sprite was; before.TryGetValue(r, out was); if (was == r.sprite) continue; n++;
+                    Rend rr; byR.TryGetValue(r, out rr);
+                    sb.AppendLine("  " + PathOf(root, r.transform) + " : " + (was ? was.name : "null") + " -> " + (r.sprite ? r.sprite.name : "null") + " | inRig=" + (rr != null) + (rr != null ? " slot=" + rr.slot : ""));
+                }
+                if (n == 0) sb.AppendLine("  (none: equipping did not change any SpriteRenderer)");
+                sb.AppendLine("Bow part: texture=" + (part.texture ? part.texture.name : "null") + " supported=" + (part.supportedBody == null ? "all" : string.Join(",", part.supportedBody.Select(x => x.ToString()).ToArray())));
+                Debug.Log(sb.ToString());
+            }
+
             // ---------------------------------------------------------- items
             ItemOut ExportItem(SlotInfo sl, Part part, string id, string name, string pkg)
             {
@@ -534,7 +558,11 @@ namespace CC2DPixiExport
                 var w = part as Weapon; if (w) it.wcat = w.weaponCategory.ToString();
                 snap.RestorePose(); snap.RestoreVis();
                 foreach (var q in Slots) v.EquipPart(q.cat, (Part)null);
+                Dictionary<Renderer, Sprite> before = null;
+                bool bowProbe = part is Weapon && ((Weapon)part).weaponCategory == WeaponCategory.Bow && !bowLogged;
+                if (bowProbe) before = root.GetComponentsInChildren<SpriteRenderer>(true).ToDictionary(r => (Renderer)r, r => r.sprite);
                 if (part) v.EquipPart(sl.cat, part);
+                if (bowProbe) { bowLogged = true; LogBow(part, before); }
                 // the skin must be present to read tattoo layout
                 if (sl != null && sl.cat == SlotCategory.SkinDetails) { var sk = (PartList.Static.FindParts(SlotCategory.BodySkin) ?? new List<Part>()).FirstOrDefault(p => Supports(p, bt)); if (sk) v.EquipPart(SlotCategory.BodySkin, sk); }
 
