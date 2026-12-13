@@ -27,11 +27,7 @@
   "crit": 5,
   "dodge": 3
  },
- "perLevel": {
-  "hp": 12,
-  "attack": 2,
-  "defense": 1
- },
+ "perLevel": {},
  "power": {
   "hp": 0.2,
   "attack": 3,

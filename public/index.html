@@ -741,6 +741,7 @@
   #svcCur { display:flex; gap:5px; } #svcCur i { font:700 11px var(--fnt); font-style:normal; padding:4px 7px; border-radius:8px; background:var(--glass); border:1px solid var(--hair); font-variant-numeric:tabular-nums; white-space:nowrap; }
   .svcTabs { display:flex; gap:4px; padding:3px; border-radius:11px; background:#05070dcc; border:1px solid #232a40; margin-bottom:8px; } .svcTabs button { flex:1; min-width:0; padding:8px 2px; border:0; border-radius:8px; background:transparent; color:#8d96b8; font:700 11.5px var(--fnt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .svcTabs button.on { background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; }
   #svcBody { flex:1; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; padding:2px 1px 8px; } .svcNote { color:var(--mut); font-size:12px; margin:2px 2px 8px; } .svcEmpty { margin:30px 10px; text-align:center; color:#fff9; font-size:13px; }
+  .tHead { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; } .tHead b { display:block; font:400 15px var(--fnt); color:#ffd98a; } .tHead small { color:#9aa3c4; font:400 10px var(--fnt); } .tReset { flex:none; padding:8px 10px; border-radius:10px; border:1px solid #ffffff22; background:#ffffff12; color:#fff; font:400 11px var(--fnt); } .tReset:disabled { opacity:.4; } .tRow { margin-bottom:10px; } .tRow.lock { opacity:.55; } .tTier { font:400 10.5px var(--fnt); color:#9aa3c4; margin:0 0 5px 2px; } .tGrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .tNode { display:flex; flex-direction:column; align-items:flex-start; gap:4px; text-align:left; padding:10px; border-radius:13px; background:linear-gradient(180deg,#1b2036,#10131f); border:1px solid #2a3150; color:#fff; min-height:84px; } .tNode b { font:400 13px/1.15 var(--fnt); } .tNode small { font:400 10px/1.25 var(--fnt); } .tNode .bon { color:#8ee6a0; } .tNode .cur { color:#ff8b8b; } .tNode .pips { display:flex; gap:3px; } .tNode .pips i { width:9px; height:9px; border-radius:50%; background:#05070d; border:1px solid #3d4764; } .tNode .pips i.on { background:var(--tc); border-color:var(--tc); box-shadow:0 0 6px var(--tc); } .tNode.has { border-color:var(--tc); } .tNode.can { border-color:#f2b84b; box-shadow:0 0 12px -2px #f2b84b66; } .tNode.max { box-shadow:0 0 12px -4px var(--tc); } .tNode.blk { opacity:.45; }
   .ach { padding:10px 12px; margin-bottom:8px; border-radius:14px; background:linear-gradient(180deg,#1b2036,#10131f); border:1px solid #2a3150; } .ach.done { opacity:.75; border-color:#3f7a4f; } .ach .ah { display:flex; justify-content:space-between; gap:8px; } .ach .ah b { font:400 14px var(--fnt); } .ach .ah span { font:400 12px var(--fnt); color:#ffd98a; } .ach small { display:block; color:#9aa3c4; font:400 10.5px var(--fnt); margin:2px 0 7px; } .abar { height:6px; border-radius:4px; background:#05070d; overflow:hidden; } .abar i { display:block; height:100%; background:linear-gradient(90deg,#f59e0b,#ffd479); } .atiers { margin-top:8px; display:flex; flex-direction:column; gap:4px; } .at { display:flex; gap:8px; align-items:baseline; font:400 10.5px/1.3 var(--fnt); color:#8d96b8; } .at em { flex:none; min-width:36px; font-style:normal; color:#c4cae0; } .at.cur { color:#fff; } .at.cur em { color:#ffd98a; } .at.ok { color:#6fcf86; } .at .rn { color:#c9a6ff; font-weight:400; }
   .svcTiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .svcTiles .tile { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:5px; min-height:168px; padding:14px 8px 10px; border-radius:16px; background:radial-gradient(120% 90% at 50% 0%,#262d4a,#10131f 70%); border:1px solid #2a3150; color:#fff; text-align:center; overflow:hidden; box-shadow:0 6px 16px #0006; } .svcTiles .tile.on { border-color:#f2b84b; box-shadow:0 0 0 1px #f2b84b88, 0 0 16px #f2b84b55; } .svcTiles .tile .oi { font-size:58px; line-height:1.05; filter:drop-shadow(0 4px 6px #0008); } .svcTiles .tile b { font:400 14px/1.15 var(--fnt); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .svcTiles .tile small { font:400 10.5px/1.25 var(--fnt); color:#9aa3c4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .svcTiles .tile em { margin-top:auto; font:400 14px/1 var(--fnt); font-style:normal; color:#2a1a00; background:linear-gradient(180deg,#ffd479,#e59a1f); border-radius:10px; padding:8px 14px; box-shadow:0 2px 0 #9a6410; } .svcTiles .tile.dim em { background:#3a3f55; color:#ff9b9b; box-shadow:none; } .svcTiles .tile .lim { position:absolute; top:8px; right:10px; font:400 10px/1 var(--fnt); font-style:normal; color:#9aa3c4; background:#00000055; border-radius:6px; padding:3px 5px; }
   .svcOffers { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .offer { position:relative; display:flex; flex-direction:column; gap:4px; padding:10px; border-radius:14px; background:var(--glass); border:1px solid var(--hair); } .offer .oi { font-size:34px; line-height:1; text-align:center; } .offer b { font-size:13px; text-align:center; } .offer small { color:var(--mut); font-size:10.5px; text-align:center; line-height:1.25; } .offer .odds { color:#9fd0ff; }
@@ -1516,7 +1517,7 @@ setInterval(saveDraft, 2500); addEventListener('pagehide', saveDraft); document.
 
 
 // ------------------------------------------------------------------ главный экран
-const HOME = { icons: ['gift', 'cart', 'anvil', 'cup', 'scroll', 'star', 'replay'], menu: [[tr('Магазин'), 'shop'], [tr('Рынок'), 'market'], [tr('Кузнец'), 'forge'], [tr('Достижения'), 'ach'], [tr('События'), 'events'], [tr('АТП'), 'atp'], [tr('Бои'), 'log']] };
+const HOME = { icons: ['gift', 'cart', 'anvil', 'cup', 'star', 'scroll', 'star', 'replay'], menu: [[tr('Магазин'), 'shop'], [tr('Рынок'), 'market'], [tr('Кузнец'), 'forge'], [tr('Достижения'), 'ach'], [tr('Таланты'), 'talents'], [tr('События'), 'events'], [tr('АТП'), 'atp'], [tr('Бои'), 'log']] };
 const afkSec = () => Math.min(srv.collect.capSec, srv.collect.sec + Math.max(0, (Date.now() - (srv.__t || Date.now())) / 1000));
 const accrued = () => Math.floor(afkSec() * srv.collect.perSec);
 const fmtDur = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
@@ -1613,7 +1614,7 @@ function renderHud() {
   maybeWelcome(); loadGoal();
 }
 setInterval(() => { if (document.body.classList.contains('home')) renderHud(); }, 500);
-$('sideMenu').innerHTML = ''; const smList = document.createElement('div'); smList.className = 'smList'; const smTog = document.createElement('button'); smTog.type = 'button'; smTog.className = 'smTog'; smTog.setAttribute('aria-label', tr('Меню')); const smIc = o => '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + (o ? 'x' : 'menu') + '"/></svg></span><em>' + tr('Меню') + '</em>'; smTog.innerHTML = smIc(false); smTog.onclick = e => { e.stopPropagation(); const o = $('sideMenu').classList.toggle('open'); smTog.innerHTML = smIc(o); }; $('sideMenu').appendChild(smTog); $('sideMenu').appendChild(smList); document.addEventListener('click', e => { if (!e.target.closest('#sideMenu') && $('sideMenu').classList.contains('open')) { $('sideMenu').classList.remove('open'); smTog.innerHTML = smIc(false); } }); HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.dataset.n = name; b.onclick = () => name === 'log' ? openHist() : name === 'dungeons' ? openDungeon() : name === 'chat' ? openChat() : (name === 'shop' || name === 'market' || name === 'forge' || name === 'ach') ? openSvc(name) : toast(txt + tr(' — скоро')); b.style.setProperty('--d', (i * 45) + 'ms'); smList.appendChild(b); });
+$('sideMenu').innerHTML = ''; const smList = document.createElement('div'); smList.className = 'smList'; const smTog = document.createElement('button'); smTog.type = 'button'; smTog.className = 'smTog'; smTog.setAttribute('aria-label', tr('Меню')); const smIc = o => '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + (o ? 'x' : 'menu') + '"/></svg></span><em>' + tr('Меню') + '</em>'; smTog.innerHTML = smIc(false); smTog.onclick = e => { e.stopPropagation(); const o = $('sideMenu').classList.toggle('open'); smTog.innerHTML = smIc(o); }; $('sideMenu').appendChild(smTog); $('sideMenu').appendChild(smList); document.addEventListener('click', e => { if (!e.target.closest('#sideMenu') && $('sideMenu').classList.contains('open')) { $('sideMenu').classList.remove('open'); smTog.innerHTML = smIc(false); } }); HOME.menu.forEach(([txt, name], i) => { const b = document.createElement('button'); b.innerHTML = '<span><svg class="si" viewBox="0 0 24 24"><use href="#i-' + HOME.icons[i] + '"/></svg></span><em>' + txt + '</em>'; b.dataset.n = name; b.onclick = () => name === 'log' ? openHist() : name === 'dungeons' ? openDungeon() : name === 'chat' ? openChat() : (name === 'shop' || name === 'market' || name === 'forge' || name === 'ach' || name === 'talents') ? openSvc(name) : toast(txt + tr(' — скоро')); b.style.setProperty('--d', (i * 45) + 'ms'); smList.appendChild(b); });
 // ------------------------------------------------------------------ profile: language, sound, battle speed, support
 function openProfile() {
   if (battleOn || document.body.classList.contains('battle') || !srv) return; closeScreens(); document.body.classList.add('profile'); renderProfile();
@@ -1643,6 +1644,7 @@ $('pfClose').onclick = () => document.body.classList.remove('profile');
 const SVC = { kind: null, tab: null, sel: null, many: new Set(), shop: null, grade: '' };
 const CUR_IC = { coins: '🪙', gems: '💎', tokens: '🏅', scrolls: '📜' };
 const SVC_DEF = {
+  talents: { title: () => tr('Таланты'), tabs: () => Object.entries(srv.talents.tree.branches).map(([id, b]) => [id, b.name]) },
   ach: { title: () => tr('Достижения'), tabs: () => [['list', tr('Все')]] },
   shop: { title: () => tr('Магазин'), tabs: () => [['packs', tr('Донат')], ['regular', tr('Расходники')], ['arena', tr('Арена')], ['clan', tr('Клан')]] },
   market: { title: () => tr('Рынок'), tabs: () => [['buy', tr('Купить')], ['mine', tr('Мои лоты')], ['sell', tr('Продать')]] },
@@ -1659,7 +1661,7 @@ function renderSvc() {
   const D = SVC_DEF[SVC.kind]; $('svcTitle').textContent = D.title(); svcCur(); $('svcFoot').className = ''; $('svcFoot').innerHTML = '';
   const tabs = $('svcTabs'); tabs.innerHTML = ''; tabs.style.display = D.tabs().length < 2 ? 'none' : '';
   for (const [id, name] of D.tabs()) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.className = id === SVC.tab ? 'on' : ''; b.onclick = () => { SVC.tab = id; SVC.sel = null; SVC.many = new Set(); renderSvc(); }; tabs.appendChild(b); }
-  ({ shop: svcShop, market: svcMarket, forge: svcForge, ach: svcAch })[SVC.kind]();
+  ({ shop: svcShop, market: svcMarket, forge: svcForge, ach: svcAch, talents: svcTalents })[SVC.kind]();
 }
 const svcPlainName = it => it.name.replace(/ \[.*\]/, '');
 function svcTile(it, o = {}) {
@@ -1762,6 +1764,31 @@ function svcForge() {
       b.onclick = () => { b.disabled = true; run('/api/forge/craft', { grade: g }, d => svcModal(tr('Сундук ') + d.chest, itemsOf([d.item]) + '<p>' + esc(statTxt(d.item)) + '</p>')).then(() => renderSvc()); };
       c.appendChild(b); body.appendChild(c);
     }
+  }
+}
+
+// ---- talent tree: level gives points (no stats); three independent branches, keystones exclude each other
+const T_PCT = { crit: 1, dodge: 1, vamp: 1, critdmg: 1 };
+const tmods = m => Object.entries(m || {}).map(([k, v]) => (v.add ? (v.add > 0 ? '+' : '−') + Math.abs(v.add) + (T_PCT[k] ? '%' : '') : '') + (v.mul ? (v.mul > 0 ? '+' : '−') + Math.abs(Math.round(v.mul * 1000) / 10) + '%' : '') + ' ' + (STAT_RU[k] || k)).join(', ');
+function svcTalents() {
+  const body = $('svcBody'), T = srv.talents, B = T.tree.branches, br = B[SVC.tab] ? SVC.tab : Object.keys(B)[0], b = B[br]; body.innerHTML = '';
+  const spent = Object.keys(b.nodes).reduce((t, n) => t + (T.ranks[n] || 0), 0);
+  const head = document.createElement('div'); head.className = 'tHead'; head.innerHTML = '<div><b>' + tr('Очки талантов') + ': ' + T.free + '</b><small>' + tr('Уровень героя даёт очки, а не характеристики. Всего ') + T.total + tr(', потрачено ') + T.spent + '</small></div><button type="button" class="tReset"' + (T.spent ? '' : ' disabled') + '>' + tr('Сбросить таланты') + ' · ' + T.resetCost + '</button>';
+  body.appendChild(head);
+  head.querySelector('.tReset').onclick = async () => { const r = await api('POST', '/api/talent/reset', {}); if (!r.ok) { svcToast(r.message || tr('Не удалось')); return; } svcSet(r.data.me); svcToast(tr('Таланты сброшены')); renderSvc(); };
+  const note = document.createElement('div'); note.className = 'svcNote'; note.style.color = b.color; note.textContent = b.blurb + ' · ' + tr('в ветке очков: ') + spent; body.appendChild(note);
+  for (let tier = 1; tier <= T.tree.gates.length; tier++) {
+    const gate = T.tree.gates[tier - 1], open = spent >= gate, row = document.createElement('div'); row.className = 'tRow' + (open ? '' : ' lock');
+    row.innerHTML = '<div class="tTier">' + tr('Ступень ') + tier + (gate ? ' · ' + (open ? '✓ ' : '🔒 ') + tr('нужно очков в ветке: ') + gate : '') + '</div>';
+    const grid = document.createElement('div'); grid.className = 'tGrid';
+    for (const [id, n] of Object.entries(b.nodes).filter(([, n]) => n.tier === tier)) {
+      const r = T.ranks[id] || 0, maxed = r >= n.max, blocked = (n.excl || []).some(x => T.ranks[x] > 0), can = open && !maxed && !blocked && T.free > 0;
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'tNode' + (r ? ' has' : '') + (maxed ? ' max' : '') + (can ? ' can' : '') + (blocked ? ' blk' : '') + (n.max === 1 ? ' key' : ''); c.style.setProperty('--tc', b.color);
+      c.innerHTML = '<b>' + esc(n.name) + '</b><span class="pips">' + Array.from({ length: n.max }, (_, i) => '<i class="' + (i < r ? 'on' : '') + '"></i>').join('') + '</span><small class="bon">' + esc(tmods(n.mods)) + (n.max > 1 ? tr(' за ранг') : '') + '</small>' + (n.curse ? '<small class="cur">' + esc(tmods(n.curse)) + '</small>' : '') + (blocked ? '<small class="cur">' + tr('несовместимо с выбранным') + '</small>' : '');
+      c.onclick = async () => { if (!can) { svcToast(!open ? tr('Нужно ') + gate + tr(' очков в этой ветке') : blocked ? tr('Нельзя вместе с выбранным талантом') : maxed ? tr('Талант изучен полностью') : tr('Нет свободных очков')); return; } const x = await api('POST', '/api/talent/learn', { node: id }); if (!x.ok) { svcToast(x.message || tr('Не удалось')); return; } svcSet(x.data); renderSvc(); };
+      grid.appendChild(c);
+    }
+    row.appendChild(grid); body.appendChild(row);
   }
 }
 
@@ -3212,7 +3239,7 @@ async function heroStrike(f, hb, gb) {                  // the hero runs up to t
     const len = clipLen(rigView, a), hitAt = Math.round(Math.max(.25, Math.min(1.3, len * .55)) * 1000);
     setTimeout(() => { if (homeOn()) gobFlinch(f, false); }, hitAt);
     await sleep(Math.min(hitAt + 350, len * 1000 + 100));
-    const way = route.cells.slice(0, -1).reverse(); gridHi = { path: way, cur: route.goal, foe: null }; drawGrid();
+    const way = route.cells.slice(0, -1).reverse(); gridHi = { path: [], cur: route.goal, foe: null }; drawGrid();   // steps are numbered only going forward
     if (back) rigView.play(back);
     for (const c of way) if (!(await stepTo(c))) return;
   } finally { heroBusy = false; gridHi = { path: [], cur: null, foe: null }; heroPlace(); drawGrid(); if (idle && !rigView.destroyed) rigView.play(idle); }

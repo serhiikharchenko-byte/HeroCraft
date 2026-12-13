@@ -8,6 +8,7 @@ const combat = require('./combat');
 const market = require('./market');
 const shop = require('./shop');
 const forge = require('./forge');
+const talents = require('./talents');
 const perks = require('./perks');
 const afk = require('./afk');
 const ach = require('./achievements');
@@ -65,6 +66,8 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/dungeon': (tx, c) => dungeon.info(tx, content, c.pid),
     'GET /api/shop': (tx, c) => shop.list(tx, content, c.pid, c.now),
     'POST /api/shop/buy': async (tx, c) => { const r = await shop.buy(tx, content, c.pid, str(c.body.offer, 'offer'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
+    'POST /api/talent/learn': async (tx, c) => { await talents.learn(tx, content, c.pid, str(c.body.node, 'node')); return me.getMe(tx, content, c.pid, c.now); },
+    'POST /api/talent/reset': async (tx, c) => { const r = await talents.reset(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/forge/upgrade': async (tx, c) => { const r = await forge.upgrade(tx, content, c.pid, str(c.body.itemId, 'itemId'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/forge/reforge': async (tx, c) => { const r = await forge.reforge(tx, content, c.pid, c.body.itemIds, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/forge/salvage': async (tx, c) => { const r = await forge.salvage(tx, content, c.pid, c.body.itemIds, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },

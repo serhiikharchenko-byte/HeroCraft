@@ -1,0 +1,347 @@
+{
+ "_doc": "Talent tree. Level gives pointsPerLevel points (level 1 = 0) and NO stats. A node: tier (row), max ranks (1 point each), mods per rank, curse (a keystone's drawback, once), excl = node ids that cannot be learned together with it. gates[tier] = points that must already be spent IN THIS BRANCH to open the tier. Respec costs resetBase + resetPerLevel*level coins.",
+ "pointsPerLevel": 1,
+ "resetBase": 200,
+ "resetPerLevel": 100,
+ "gates": [
+  0,
+  4,
+  9,
+  15
+ ],
+ "branches": {
+  "war": {
+   "name": "Воин",
+   "color": "#ff7a59",
+   "blurb": "Сила удара и критические атаки",
+   "nodes": {
+    "w_str": {
+     "name": "Сила",
+     "tier": 1,
+     "max": 5,
+     "mods": {
+      "attack": {
+       "add": 3
+      }
+     }
+    },
+    "w_heavy": {
+     "name": "Тяжёлый удар",
+     "tier": 1,
+     "max": 5,
+     "mods": {
+      "critdmg": {
+       "add": 8
+      }
+     }
+    },
+    "w_eye": {
+     "name": "Зоркий глаз",
+     "tier": 2,
+     "max": 4,
+     "mods": {
+      "crit": {
+       "add": 3
+      }
+     }
+    },
+    "w_rage": {
+     "name": "Боевой пыл",
+     "tier": 2,
+     "max": 4,
+     "mods": {
+      "attack": {
+       "mul": 0.02
+      }
+     }
+    },
+    "w_exec": {
+     "name": "Добивание",
+     "tier": 3,
+     "max": 3,
+     "mods": {
+      "critdmg": {
+       "add": 12
+      }
+     }
+    },
+    "w_thirst": {
+     "name": "Жажда крови",
+     "tier": 3,
+     "max": 3,
+     "mods": {
+      "vamp": {
+       "add": 1.5
+      }
+     }
+    },
+    "w_berserk": {
+     "name": "Берсерк",
+     "tier": 4,
+     "max": 1,
+     "mods": {
+      "attack": {
+       "mul": 0.2
+      }
+     },
+     "curse": {
+      "defense": {
+       "mul": -0.15
+      }
+     },
+     "excl": [
+      "w_duel"
+     ]
+    },
+    "w_duel": {
+     "name": "Дуэлянт",
+     "tier": 4,
+     "max": 1,
+     "mods": {
+      "crit": {
+       "add": 12
+      },
+      "critdmg": {
+       "add": 30
+      }
+     },
+     "curse": {
+      "hp": {
+       "mul": -0.1
+      }
+     },
+     "excl": [
+      "w_berserk"
+     ]
+    }
+   }
+  },
+  "guard": {
+   "name": "Страж",
+   "color": "#5fb0ff",
+   "blurb": "Здоровье, броня и выносливость",
+   "nodes": {
+    "g_vit": {
+     "name": "Живучесть",
+     "tier": 1,
+     "max": 5,
+     "mods": {
+      "hp": {
+       "add": 45
+      }
+     }
+    },
+    "g_plate": {
+     "name": "Закалка",
+     "tier": 1,
+     "max": 5,
+     "mods": {
+      "defense": {
+       "add": 4
+      }
+     }
+    },
+    "g_skin": {
+     "name": "Толстая кожа",
+     "tier": 2,
+     "max": 4,
+     "mods": {
+      "defense": {
+       "mul": 0.02
+      }
+     }
+    },
+    "g_heart": {
+     "name": "Крепкое сердце",
+     "tier": 2,
+     "max": 4,
+     "mods": {
+      "hp": {
+       "mul": 0.025
+      }
+     }
+    },
+    "g_stand": {
+     "name": "Стойкость",
+     "tier": 3,
+     "max": 3,
+     "mods": {
+      "hp": {
+       "add": 60
+      },
+      "defense": {
+       "add": 3
+      }
+     }
+    },
+    "g_counter": {
+     "name": "Контрудар",
+     "tier": 3,
+     "max": 3,
+     "mods": {
+      "attack": {
+       "add": 3
+      },
+      "dodge": {
+       "add": 2
+      }
+     }
+    },
+    "g_bastion": {
+     "name": "Бастион",
+     "tier": 4,
+     "max": 1,
+     "mods": {
+      "hp": {
+       "mul": 0.25
+      },
+      "defense": {
+       "mul": 0.15
+      }
+     },
+     "curse": {
+      "speed": {
+       "mul": -0.2
+      }
+     },
+     "excl": [
+      "g_unbreak"
+     ]
+    },
+    "g_unbreak": {
+     "name": "Несокрушимый",
+     "tier": 4,
+     "max": 1,
+     "mods": {
+      "defense": {
+       "add": 30
+      },
+      "dodge": {
+       "add": 8
+      }
+     },
+     "curse": {
+      "attack": {
+       "mul": -0.12
+      }
+     },
+     "excl": [
+      "g_bastion"
+     ]
+    }
+   }
+  },
+  "shadow": {
+   "name": "Тень",
+   "color": "#b48cff",
+   "blurb": "Скорость, уклонение и внезапные удары",
+   "nodes": {
+    "s_swift": {
+     "name": "Проворство",
+     "tier": 1,
+     "max": 5,
+     "mods": {
+      "speed": {
+       "add": 6
+      }
+     }
+    },
+    "s_dodge": {
+     "name": "Уклончивость",
+     "tier": 1,
+     "max": 5,
+     "mods": {
+      "dodge": {
+       "add": 3
+      }
+     }
+    },
+    "s_crit": {
+     "name": "Удар в спину",
+     "tier": 2,
+     "max": 4,
+     "mods": {
+      "crit": {
+       "add": 3
+      }
+     }
+    },
+    "s_agile": {
+     "name": "Ловкость",
+     "tier": 2,
+     "max": 4,
+     "mods": {
+      "speed": {
+       "mul": 0.025
+      }
+     }
+    },
+    "s_bleed": {
+     "name": "Кровопускание",
+     "tier": 3,
+     "max": 3,
+     "mods": {
+      "vamp": {
+       "add": 1.5
+      }
+     }
+    },
+    "s_fox": {
+     "name": "Хитрость",
+     "tier": 3,
+     "max": 3,
+     "mods": {
+      "dodge": {
+       "add": 3
+      },
+      "attack": {
+       "add": 2
+      }
+     }
+    },
+    "s_assassin": {
+     "name": "Убийца",
+     "tier": 4,
+     "max": 1,
+     "mods": {
+      "crit": {
+       "add": 15
+      },
+      "speed": {
+       "mul": 0.1
+      }
+     },
+     "curse": {
+      "hp": {
+       "mul": -0.15
+      }
+     },
+     "excl": [
+      "s_ghost"
+     ]
+    },
+    "s_ghost": {
+     "name": "Призрак",
+     "tier": 4,
+     "max": 1,
+     "mods": {
+      "dodge": {
+       "add": 15
+      },
+      "speed": {
+       "mul": 0.08
+      }
+     },
+     "curse": {
+      "defense": {
+       "mul": -0.15
+      }
+     },
+     "excl": [
+      "s_assassin"
+     ]
+    }
+   }
+  }
+ }
+}

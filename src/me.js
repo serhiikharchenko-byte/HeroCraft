@@ -25,7 +25,7 @@ async function getMe(tx, content, pid, now) {
     player: { id: p.id, name: p.nick || p.name, tgName: p.name, level: p.level, exp: p.exp, expNeed: expNeed(content, p.level), rating: p.rating, power: c.power, cls: p.cls, heroCreated: p.hero_created, premium: players.isPremium(p, now) },
     balances: await economy.balances(tx, pid), stats: c.stats, hero: c.appearance, bodyType: (p.hero || {}).body,
     energy: { cur, max: e.max, regenSec: e.regenSec, nextIn: next, costs: { pve: e.pve, arena: e.arena } },
-    inventory: inv, perks: { owned, slots, slotCount: content.economy.perkSlotsBase + (players.isPremium(p, now) ? content.economy.premium.perkSlots : 0), all: content.perks, schools: content.perkSchools },
+    inventory: inv, perks: { owned, slots, slotCount: content.economy.perkSlotsBase + (players.isPremium(p, now) ? content.economy.premium.perkSlots : 0), all: content.perks, schools: content.perkSchools }, talents: await require('./talents').info(tx, content, pid, p.level),
     classes: content.classes, grades: content.grades, order: content.order,
     collect: collectInfo(content, p, await afk.beaten(tx, pid), now),
     paint: content.economy.paint, forge: content.forge, marketCfg: { feePct: content.economy.market.feePct, priceBand: content.economy.market.priceBand, maxActive: content.economy.market.maxActive, currency: content.economy.market.currency },

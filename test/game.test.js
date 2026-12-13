@@ -265,6 +265,29 @@ test('Runes: only from achievements; bonus + curse; school set bonuses', async (
   const al = await T.call(1090, 'GET', '/api/achievements'); assert.ok(al.data.length >= 10);
 });
 
+test('Talents: level gives points and no stats; branches gate, exclusive keystones, respec', async () => {
+  await mkHero(1095);
+  const me0 = (await T.call(1095, 'GET', '/api/me')).data; assert.equal(me0.talents.free, 0);
+  assert.equal((await T.call(1095, 'POST', '/api/talent/learn', { node: 'w_str' })).error, 'no_points');
+  await T.db.q('UPDATE players SET level=30 WHERE id=1095'); await T.db.tx(tx => economy.credit(tx, 1095, 'coins', 100000, 'test', 'fund', 'tf', 1));
+  const base = (await T.call(1095, 'GET', '/api/me')).data; assert.equal(base.talents.free, 29); assert.equal(base.talents.tree.branches.war.name, 'Воин');
+  assert.ok(Object.keys(base.talents.tree.branches).length >= 3);
+  for (let i = 0; i < 5; i++) assert.equal((await T.call(1095, 'POST', '/api/talent/learn', { node: 'w_str' })).ok, true);
+  assert.equal((await T.call(1095, 'POST', '/api/talent/learn', { node: 'w_str' })).error, 'max_rank');
+  const eye = await T.call(1095, 'POST', '/api/talent/learn', { node: 'w_eye' }); assert.equal(eye.ok, true);
+  assert.equal((await T.call(1095, 'POST', '/api/talent/learn', { node: 'g_skin' })).error, 'locked');         // another branch is independent: its tier gate counts only its own points
+  assert.equal((await T.call(1095, 'POST', '/api/talent/learn', { node: 'w_exec' })).error, 'locked');         // tier 3 needs 9 points in the branch (it has 6)
+  assert.ok(eye.data.stats.attack >= base.stats.attack + 15 && eye.data.stats.crit > base.stats.crit);
+  const w = (await T.call(1095, 'GET', '/api/me')).data; assert.equal(w.talents.spent, 6);
+  const rs = await T.call(1095, 'POST', '/api/talent/reset', {}); assert.equal(rs.ok, true); assert.equal(rs.data.me.talents.spent, 0); assert.equal(rs.data.me.stats.attack, base.stats.attack);
+  assert.equal((await T.call(1095, 'POST', '/api/talent/reset', {})).error, 'nothing');
+  await T.db.q('UPDATE players SET level=60 WHERE id=1095');
+  const tal = require('../src/talents'), learnN = async (n, k) => { for (let i = 0; i < k; i++) await T.db.tx(tx => tal.learn(tx, T.content, 1095, n)); };        // direct calls: the HTTP rate limiter is not what is tested here
+  await learnN('w_str', 5); await learnN('w_heavy', 5); await learnN('w_eye', 4); await learnN('w_rage', 1); await learnN('w_exec', 3); await learnN('w_thirst', 1);
+  await learnN('w_berserk', 1);                                                                                       // the keystone: tier 4 needs 15 points in the branch
+  await assert.rejects(T.db.tx(tx => tal.learn(tx, T.content, 1095, 'w_duel')), e => e.code === 'excl' || /Нельзя вместе/.test(e.message));           // one of the two keystones only
+});
+
 test('AFK: rate grows with cleared bosses, window is capped, exp is paid, too-early claim pays nothing', async () => {
   await mkHero(4010);
   const afk = require('../src/afk'), c = T.content.economy.collect, t0 = Date.now();
