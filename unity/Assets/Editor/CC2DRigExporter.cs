@@ -481,7 +481,7 @@ namespace CC2DPixiExport
                 var fx = new List<Transform>();
                 foreach (var p in SetupData.weaponFXLinks.Values.Concat(SetupData.muzzleFXLinks.Values).Concat(new[] { SetupData.arrowLink, "Root/FX" })) { var t = root.Find(p); if (t) fx.Add(t); }
                 if (v.skins != null) foreach (var r in v.skins) if (r) skinSet.Add(r);
-                var all = root.GetComponentsInChildren<Renderer>(true).Where(r => IsDrawable(r) && !fx.Any(f => r.transform.IsChildOf(f)) && !SetupData.bowLink.Values.Any(p => root.Find(p) == r.transform)).ToList();
+                var all = root.GetComponentsInChildren<Renderer>(true).Where(r => IsDrawable(r) && !fx.Any(f => r.transform.IsChildOf(f)) && (allStuff || !SetupData.bowLink.Values.Any(p => root.Find(p) == r.transform))).ToList();     // bow renderers are skipped unless EVERYTHING is on
                 var owner = new Dictionary<Renderer, string>();
                 foreach (var sl in Slots)
                 {
