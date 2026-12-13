@@ -76,6 +76,7 @@
   {
    "name": "Лесной волк",
    "appearance": {
+    "beast": "wolf",
     "body": "Female",
     "skin": "#8a8a8a",
     "items": {

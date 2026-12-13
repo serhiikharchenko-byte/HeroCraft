@@ -2305,7 +2305,44 @@ function faceFill(h, name) {
   if (!colors.eyebrow) colors.eyebrow = colors.hair; if (!colors.eyes) colors.eyes = pk(['#3b5bdb', '#2f8f4e', '#8a5a2b', '#b3392e', '#d9a21f'], 8);
   return { items, colors };
 }
-const newFighter = (hero, mirror, name) => new RigFighter(hero, mirror, name);
+// ---- animal fighters: a frame-animated sprite (Free Foes by Robert Pinero, packed by tools/make-beast.py) instead of a skeletal rig. It answers the same calls as RigFighter, so strike / hit / death / layout work unchanged
+const BEASTS = {};
+function loadBeast(n) {
+  return BEASTS[n] || (BEASTS[n] = (async () => {
+    const meta = await (await fetch('assets/beasts/' + n + '.json')).json(), tex = await PIXI.Assets.load('assets/beasts/' + n + '.png'), bt = tex.baseTexture;
+    const frames = Array.from({ length: Math.round(bt.width / meta.w) }, (_, i) => new PIXI.Texture(bt, new PIXI.Rectangle(i * meta.w, 0, meta.w, meta.h)));
+    return { ...meta, frames };
+  })());
+}
+class BeastFighter extends RigFighter {
+  async init() {
+    const B = this.B = await loadBeast(this.hero.beast); this.caster = false; this.magic = 0x8a5cff; this.size = this.hero.scale > 0 ? this.hero.scale : 1;
+    this.sp = new PIXI.Sprite(B.frames[0]); this.sp.anchor.set(0.5, B.feet / B.h); this.sp.scale.x = -1;          // the art looks left; the root's mirror turns it to the hero
+    this.root = new PIXI.Container(); this.view = this.root; this.root.addChild(this.sp);
+    this.cn = 'idle'; this.ct = Math.random(); this.once = false; this.hold = false;
+    const k = (this.hero.beastK || 0.5) * this.size;                                    // body height as a share of a hero's
+    this.rh = { emote() { }, fx: [], objs: [], track: { length: 1 }, t: 0, pose() { }, root: this.root, height: B.h, A: { meta: { renderers: {} } }, destroy: () => { try { this.sp.destroy(); } catch (e) { } } };
+    this.A = { meta: { clips: Object.keys(B.clips).map(n => ({ name: n })) } };
+    this.m = { frame: { height: B.h * 1.25 / k }, pixelsPerUnit: 0, bodyType: 'beast', animations: Object.entries(B.clips).map(([n, c]) => ({ name: n, frames: c.f.length, fps: c.fps })) };
+    this.flt = new PIXI.ColorMatrixFilter(); this.shadow = new PIXI.Graphics();
+  }
+  clip(re) { return Object.keys(this.B.clips).find(n => re.test(n)) || null; }
+  idleName() { return 'idle'; } hitName() { return 'hit'; } deathName() { return 'die'; } walkName() { return 'walk'; } backName() { return null; } blockName() { return null; }
+  loadout() { return { main: null, off: null }; }
+  attackName() { return 'attack'; }
+  combatClips() { return Object.keys(this.B.clips); }
+  loadAnim(n) { return Promise.resolve(!!n); }
+  async stance() { }
+  play(n, once, hold) { if (!n || !this.B.clips[n]) return; if (n === this.cn && !once && !hold) return; this.cn = n; this.ct = 0; this.once = !!once; this.hold = !!hold; this.paint(); }
+  paint() { const c = this.B.clips[this.cn], i = Math.min(c.f.length - 1, Math.floor(this.ct * c.fps)); this.sp.texture = this.B.frames[c.f[i]]; }
+  tick(dt) {
+    if (performance.now() < hitStopUntil || !this.B) return; this.ct += dt * spd(); const c = this.B.clips[this.cn], n = c.f.length;
+    if (this.ct * c.fps >= n) { if (this.once) { if (this.hold) this.ct = (n - 0.001) / c.fps; else { this.cn = 'idle'; this.once = false; this.ct = 0; } } else this.ct %= n / c.fps; }
+    this.paint();
+  }
+  destroyBake() { try { this.sp.destroy(); } catch (e) { } }
+}
+const newFighter = (hero, mirror, name) => hero && hero.beast ? new BeastFighter(hero, mirror, name) : new RigFighter(hero, mirror, name);
 
 const mixc = (a, b, t) => { const ch = s => [(a >> s) & 255, (b >> s) & 255]; return [16, 8, 0].reduce((o, s) => { const [x, y] = ch(s); return (o << 8) | Math.round(x + (y - x) * t); }, 0); };
 function skyStrips(g, w, y0, y1, stops, x0 = 0) {              // вертикальный градиент полосами
