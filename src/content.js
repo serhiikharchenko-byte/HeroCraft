@@ -8,7 +8,7 @@ function load(dir = path.join(__dirname, 'content')) {
   const read = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   const economy = read('economy.json'), gradesJson = read('grades.json'), classes = read('classes.json');
   const families = read('item_families.json').families, talents = read('talents.json'), perksJson = read('perks.json'), perks = perksJson.perks, perkSchools = perksJson.schools;
-  const dungeon = read('dungeon.json'), forge = read('forge.json'), shop = read('shop.json'), body = read('body.json'), worldboss = read('worldboss.json'), events = read('events.json'), referral = read('referral.json'), stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
+  const names = read('names.json'), dungeon = read('dungeon.json'), forge = read('forge.json'), shop = read('shop.json'), body = read('body.json'), worldboss = read('worldboss.json'), events = read('events.json'), referral = read('referral.json'), stages = read('bosses.json').stages, achievements = read('achievements.json').achievements, bots = read('bots.json');
   const allOrder = gradesJson.order, grades = gradesJson.grades;
   // Only `active` grades are in the game for now (NG, D, C); B/A/S stay defined as future content: they never drop, never roll in rewards, and are hidden from the client's grade lists.
   const order = (gradesJson.active || allOrder).filter(g => grades[g]);
@@ -80,6 +80,14 @@ function load(dir = path.join(__dirname, 'content')) {
   const talentNodes = {}; for (const [bid, b] of Object.entries(talents.branches)) for (const [id, n] of Object.entries(b.nodes)) { talentNodes[id] = { ...n, branch: bid, id }; if (n.tier < 1 || n.tier > talents.gates.length || !(n.max >= 1)) throw new Error('talent ' + id + ': bad tier/max'); for (const x of n.excl || []) if (!b.nodes[x]) throw new Error('talent ' + id + ': unknown excl ' + x); }
   return { referral, events, worldboss, talents, talentNodes, perkSchools, bonusPool: pool, dungeon, forge, shop, body, economy, order, grades, classes, families, templates, perks, stages, bossById, bossOrder, achievements, bots, version,
     catalogueHas(tpl) { return !this.catalogue || require('./catalogue').has(this.catalogue, tpl); },
+    // display name by look: noun of the family + epithet; each look of a family gets its own pair (ordinal in the catalogue), without a catalogue the item serial is used
+    itemName(tpl, look, serial) {
+      const nouns = names.nouns[tpl.family], M = names.epithets.length; if (!nouns) return tpl.name;
+      let n = serial || 0;
+      if (look && this.catalogue) { const c = require('./catalogue').candidates(this.catalogue, tpl, 'Male', tpl.slots[0]).map(e => e.key).filter((k, i, a) => a.indexOf(k) === i).sort(), i = c.indexOf(look); if (i >= 0) n = i; }
+      const N = nouns.length, off = [...tpl.family].reduce((a, ch) => a + ch.charCodeAt(0), 0), q = Math.floor(n / N);
+      return nouns[n % N] + ' ' + names.epithets[(n * 7 + q + off) % M] + (tpl.grade === 'NG' ? '' : ' [' + tpl.grade + ']');
+    },
     catalogue: null,                                  // set by setCatalogue(): real exported variants per body / slot
     setCatalogue(manifests) { this.catalogue = require('./catalogue').build(manifests); },
     rollLook(tpl, slot) { return this.catalogue ? require('./catalogue').rollLook(this.catalogue, tpl, slot || tpl.slots[0], Math.random) : null; },

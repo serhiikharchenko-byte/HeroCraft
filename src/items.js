@@ -33,7 +33,7 @@ async function mint(tx, content, pid, tpl, mintKey, ts, opts = {}) {
   const r = await tx.q(`INSERT INTO items (id,template_id,grade,stats,owner_id,mint_key,minted_at,look,bonus) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (mint_key) DO NOTHING RETURNING id, serial`,
     [id, tpl.id, tpl.grade, JSON.stringify(stats), pid, mintKey, ts, look, JSON.stringify(bonus)]);
   if (!r.length) return null;                                      // already minted for this key
-  return { id, serial: r[0].serial, template_id: tpl.id, grade: tpl.grade, stats, bonus, name: tpl.name };
+  return { id, serial: r[0].serial, template_id: tpl.id, grade: tpl.grade, stats, bonus, name: content.itemName(tpl, look, r[0].serial) };
 }
 function pickTemplate(content, grade, filter) {                    // filter: {slot?, family?, weaponKinds?}
   const c = filter && filter.cls ? content.classes[filter.cls] : null;
@@ -112,7 +112,7 @@ async function recolor(tx, content, pid, itemId, colors, now) {
 }
 function publicItem(content, r) {
   const t = content.templates[r.template_id], pct = liftPct(content, r), lifted = o => Object.fromEntries(Object.entries(boosted(content, o, pct)).map(([k, v]) => [k, Math.round(v * 10) / 10]));
-  return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, paints: r.paints || 0, plus: r.plus || 0, bonus: r.bonus || {}, rng: t.stats, brng: ((content.grades[r.grade] || {}).bonus || {}).ranges || {}, ...quality(content, r), power: itemPower(content, r), paintBonus: paintBonus(content, r.paints), liftPct: pct,
+  return { id: r.id, serial: r.serial, template: r.template_id, name: content.itemName(t, r.look, r.serial), family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, paints: r.paints || 0, plus: r.plus || 0, bonus: r.bonus || {}, rng: t.stats, brng: ((content.grades[r.grade] || {}).bonus || {}).ranges || {}, ...quality(content, r), power: itemPower(content, r), paintBonus: paintBonus(content, r.paints), liftPct: pct,
     beff: pct ? lifted(r.bonus) : (r.bonus || {}), eff: pct ? lifted(r.stats) : r.stats,
     equipped: r.equipped_slot || null, listingId: r.listing_id || null, lockedUntil: Number(r.locked_until || 0), starter: /^starter:/.test(r.mint_key || '') };
 }
