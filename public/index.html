@@ -618,8 +618,8 @@
 
   /* boot screen: the hero is drawn bottom-up while the game loads (own picture when we have one, a golden silhouette on the first visit) */
   #boot { position:fixed; inset:0; z-index:5000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:#0a1220; transition:opacity .5s ease, visibility .5s; --p:0; --bh:0deg; overflow:hidden; }
-  #boot::before { content:''; position:absolute; inset:0; background:url(assets/bg/scene_castle.jpg) center top / cover no-repeat; filter:hue-rotate(var(--bh)) saturate(1.35) brightness(1.7) contrast(1.05); z-index:0; }          /* the night castle, a different colour on every launch */
-  #boot::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 80% 16% at 50% 24%, #050a14aa 0%, #050a1455 60%, #0000 100%), linear-gradient(180deg, #0000 0%, #0000 62%, #05080fb0 100%); z-index:0; pointer-events:none; }
+  #boot::before { content:''; position:absolute; inset:0; background:url(assets/bg/tex_wall.jpg) center top / 340px auto repeat; filter:brightness(.62) contrast(1.05); z-index:0; }          /* a dark stone-block wall */
+  #boot::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 70% 38% at 50% 46%, #ffb45a33 0%, #ffb45a14 45%, #0000 75%), radial-gradient(ellipse 120% 85% at 50% 45%, #0000 40%, #04060bcc 100%), radial-gradient(ellipse 80% 16% at 50% 24%, #050a1488 0%, #050a1444 60%, #0000 100%); z-index:0; pointer-events:none; }
   #boot.out { opacity:0; visibility:hidden; pointer-events:none; }
   #boot .logo { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:8px; }
   /* the crossed swords on the logo are the real rig sword (assets/ui/sword.png, cut from the CC2D item atlas): they swing in, clash with a flash, then rest */
@@ -1189,7 +1189,6 @@ let viewFull = { sc: 1, x: 0, y: 0 }, viewFace = { sc: 1, x: 0, y: 0 };
 // ---- boot screen: progress is driven by the real loading steps (rigs -> login -> hero), the picture fills in smoothly and never jumps backwards
 const Boot = (() => {
   const el = $('boot'); if (!el) return { set() {}, finish() {} };
-  el.style.setProperty('--bh', Math.floor(Math.random() * 360) + 'deg');
   let target = 0.06, v0 = 0, vTo = 0, t0 = performance.now(), dur = 1, done = false, intro = null, ended = false; $('bootSub').textContent = tr('Выкуй свою легенду');
   const bez = (x1, y1, x2, y2) => t => { if (t <= 0) return 0; if (t >= 1) return 1; let u = t; for (let i = 0; i < 8; i++) { const x = 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u - t, d = 3 * (1 - u) * (1 - u) * x1 + 6 * (1 - u) * u * (x2 - x1) + 3 * u * u * (1 - x2); if (Math.abs(d) < 1e-6) break; u -= x / d; } return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u; };
   const EASE = [0.2, 0.6, 0.3, 1], ease = bez(...EASE), vNow = () => v0 + (vTo - v0) * ease(Math.min(1, (performance.now() - t0) / dur));
