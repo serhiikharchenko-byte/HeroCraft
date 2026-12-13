@@ -635,6 +635,8 @@
   .mkref { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:6px 0 0; padding:8px 12px; border-radius:10px; background:#f2b84b1a; border:1px solid #f2b84b44; color:#ffe28a; font:700 13px var(--fnt); white-space:nowrap; } .mkref b { color:#fff; } .mkref.sm { margin-top:4px; background:#ffffff0d; border-color:#ffffff18; color:#aeb7d0; font-weight:600; }
   .it.stack .ic .shard { height:58% !important; max-width:58%; object-fit:contain; } .pic { height:1.15em; width:auto; vertical-align:-.22em; filter:drop-shadow(0 2px 2px #0007); } .it.stack .ic .pic { height:74%; max-width:74%; object-fit:contain; } .dgslot .e .pic, .e .pic { height:1.5em; }
   .ev i .ci { height:22px; margin:0; vertical-align:middle; } .atiers .ci { height:1.1em; }
+  .fgw .md .mi { display:flex; align-items:center; justify-content:center; width:38px; } .mimg { height:36px; width:auto; filter:drop-shadow(0 2px 3px #0009); } .msv { width:26px; height:26px; color:#f2b84b; }
+  button .msv { color:inherit; } .msv.sm { width:1.1em; height:1.1em; display:inline-block; vertical-align:-.2em; } .op small, .op .ci { white-space:nowrap; }
   .ci.big { height:1.9em; margin-right:4px; } .oi .ci.big { height:44px; margin:0; } .ci { height:1.25em; width:auto; vertical-align:-.3em; margin-right:1px; filter:drop-shadow(0 1px 1px #0008); }
   .gdlg { position:fixed; inset:0; z-index:9600; display:flex; align-items:center; justify-content:center; background:#04060cb3; backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); animation:gIn .18s ease-out; } .gdlg.out { opacity:0; transition:opacity .16s; }
   @keyframes gIn { from { opacity:0; } } @keyframes gPop { from { transform:translateY(10px) scale(.96); opacity:0; } }
@@ -1853,7 +1855,7 @@ async function svcShop() {
     svcSet(r.data.me); SVC.shop = null; const g = r.data.gained; let h = '';
     if (g.items.length) h += itemsOf(g.items.map(i => ({ ...i, family: (srv.inventory.find(x => x.id === i.id) || {}).family, name: i.name, plus: 0 })));
     for (const [k, v] of Object.entries(g.give)) h += '<p>' + ({ potion: picI('🧪') + ' ' + tr('Зелье здоровья'), rage: picI('🔥') + ' ' + tr('Ярость'), ward: picI('🛡') + ' ' + tr('Защита'), paint: picI('🎨') + ' ' + tr('Краска'), paintparts: picI('💧') + ' ' + tr('Части краски'), scrolls: picI('📜') + ' ' + tr('Свиток заточки') }[k] || k) + ' ×' + v + (CONS[k] ? '<br><small style="color:var(--mut)">' + consDesc(k) + '</small>' : '') + '</p>';
-    if (g.energy) h += '<p>⚡ ' + tr('Энергия') + ' +' + g.energy + '</p>';
+    if (g.energy) h += '<p><img class="ci" src="assets/ui/ic_energy.png" alt=""> ' + tr('Энергия') + ' +' + g.energy + '</p>';
     svcModal(tr('Покупка!'), h); renderSvc();
   };
   for (const o of ofs) {                                                    // a 4-column board of tiles; the details and the buy button are in the footer
@@ -3176,30 +3178,30 @@ function openFights() {
   if (battleOn || document.body.classList.contains('battle') || !srv) return; closeScreens();
   const old = document.querySelector('.fgw'); if (old) old.remove();
   const w = document.createElement('div'), my = srv.player.rating, lg = leagueOf(my); w.className = 'afkw fgw';
-  w.innerHTML = '<div class="card"><h3>⚔ ' + tr('Бои') + '</h3>'
-    + '<button class="md arena" data-m="arena"><span class="mi">🏟</span><div><b>' + tr('Арена') + '</b><small>' + tr('Бои с игроками · ') + lg.name + ' · 🏆 ' + my + '</small></div><span class="go">⚡' + ((srv.energy && srv.energy.costs && srv.energy.costs.arena) || 25) + '</span></button>'
-    + '<button class="md" data-m="clan" disabled><span class="mi">🛡</span><div><b>' + tr('Клановая война') + '</b><small>' + tr('Кланы воюют за территории') + '</small></div><span class="go">' + tr('Скоро') + '</span></button>'
-    + '<button class="md" data-m="rank"><span class="mi">🏆</span><div><b>' + tr('Рейтинг') + '</b><small>' + tr('Лучшие игроки по кубкам') + '</small></div></button>'
-    + '<button class="md" data-m="hist"><span class="mi">📜</span><div><b>' + tr('История боёв') + '</b><small>' + tr('Записи боёв, можно пересмотреть') + '</small></div></button>'
+  w.innerHTML = '<div class="card"><h3><svg class="si msv" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.15em"><use href="#i-sword"/></svg> ' + tr('Бои') + '</h3>'
+    + '<button class="md arena" data-m="arena"><span class="mi"><img class="mimg" src="assets/ui/menu_arena.png" alt=""></span><div><b>' + tr('Арена') + '</b><small>' + lg.name + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + my + '</small></div><span class="go"><img class="ci" src="assets/ui/ic_energy.png" alt=""> ' + ((srv.energy && srv.energy.costs && srv.energy.costs.arena) || 25) + '</span></button>'
+    + '<button class="md" data-m="clan" disabled><span class="mi"><img class="mimg" src="assets/ui/menu_clan.png" alt=""></span><div><b>' + tr('Клановая война') + '</b><small>' + tr('Кланы воюют за территории') + '</small></div><span class="go">' + tr('Скоро') + '</span></button>'
+    + '<button class="md" data-m="rank"><span class="mi"><img class="mimg" src="assets/ui/menu_rank.png" alt=""></span><div><b>' + tr('Рейтинг') + '</b><small>' + tr('Лучшие игроки по кубкам') + '</small></div></button>'
+    + '<button class="md" data-m="hist"><span class="mi"><svg class="si msv" viewBox="0 0 24 24"><use href="#i-scroll"/></svg></span><div><b>' + tr('История боёв') + '</b><small>' + tr('Записи боёв, можно пересмотреть') + '</small></div></button>'
     + '<div class="row" style="margin-top:8px"><button id="fgNo">' + tr('Закрыть') + '</button></div></div>';
   document.body.appendChild(w); $('fgNo').onclick = () => w.remove();
-  api('GET', '/api/arena/log').then(r => { const n = r.ok ? r.data.filter(e => e.revenge).length : 0, g = w.querySelector('.md.arena .go'); if (n && g) { g.textContent = '🔥 ' + n + ' ' + tr('реванш'); g.style.color = '#ff9a5a'; } });
+  api('GET', '/api/arena/log').then(r => { const n = r.ok ? r.data.filter(e => e.revenge).length : 0, g = w.querySelector('.md.arena .go'); if (n && g) { g.innerHTML = '<img class="ci" src="assets/ui/pot_rage.png" alt=""> ' + n + ' ' + tr('реванш'); g.style.color = '#ff9a5a'; } });
   w.onclick = e => { const m = e.target.closest('.md'); if (!m || m.disabled) return; const k = m.dataset.m; if (k === 'arena') openArena(); else { w.remove(); if (k === 'rank') openRank(); else if (k === 'hist') openHist(); } };
 }
 async function openArena() {
   const r = await api('GET', '/api/arena/opponents'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
   const w = document.querySelector('.fgw') || document.createElement('div'); if (!w.parentNode) { w.className = 'afkw fgw'; document.body.appendChild(w); }
   const my = srv.player.power, cost = (srv.energy && srv.energy.arena) || 25;
-  w.innerHTML = '<div class="card"><h3>🏟 ' + tr('Арена') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px">' + tr('Ваш БМ ') + my + ' · 🏆 ' + srv.player.rating + ' · ⚡' + cost + tr(' за бой') + '</div>'
-    + r.data.map((o, i) => '<div class="op ' + (o.power > my * 1.15 ? 'hard' : o.power < my * .85 ? 'easy' : '') + '"><span class="av">' + esc(String(o.name).trim().charAt(0).toUpperCase()) + '</span><div class="m"><b>' + esc(o.name) + '</b><small>' + tr('Ур. ') + o.level + ' · ' + tr('БМ ') + o.power + ' · 🏆 ' + o.rating + '</small></div><button class="primary" data-i="' + i + '">' + tr('В бой') + '</button></div>').join('')
-    + '<div class="row" style="margin-top:8px"><button id="arBack">' + tr('Назад') + '</button><button id="arLog">📜 ' + tr('Журнал') + '</button><button id="arRef">' + tr('Обновить') + '</button></div></div>';
+  w.innerHTML = '<div class="card"><h3>' + '<img class="ci big" src="assets/ui/menu_arena.png" alt=""> ' + tr('Арена') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px">' + tr('Ваш БМ ') + my + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + srv.player.rating + ' · <img class="ci" src="assets/ui/ic_energy.png" alt="">' + cost + tr(' за бой') + '</div>'
+    + r.data.map((o, i) => '<div class="op ' + (o.power > my * 1.15 ? 'hard' : o.power < my * .85 ? 'easy' : '') + '"><span class="av">' + esc(String(o.name).trim().charAt(0).toUpperCase()) + '</span><div class="m"><b>' + esc(o.name) + '</b><small>' + tr('Ур. ') + o.level + ' · ' + tr('БМ ') + o.power + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + o.rating + '</small></div><button class="primary" data-i="' + i + '">' + tr('В бой') + '</button></div>').join('')
+    + '<div class="row" style="margin-top:8px"><button id="arBack">' + tr('Назад') + '</button><button id="arLog"><svg class="si msv sm" viewBox="0 0 24 24"><use href="#i-scroll"/></svg> ' + tr('Журнал') + '</button><button id="arRef">' + tr('Обновить') + '</button></div></div>';
   $('arBack').onclick = () => openFights(); $('arRef').onclick = () => openArena(); $('arLog').onclick = () => openArenaLog();
   w.onclick = async e => { const b = e.target.closest('button[data-i]'); if (!b) return; b.disabled = true; await arenaFight(r.data[+b.dataset.i], w); };
 }
 async function openArenaLog() {
   const r = await api('GET', '/api/arena/log'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
   const w = document.querySelector('.fgw') || document.createElement('div'); if (!w.parentNode) { w.className = 'afkw fgw'; document.body.appendChild(w); }
-  w.innerHTML = '<div class="card"><h3>📜 ' + tr('Журнал арены') + '</h3><div class="arlog">' + (r.data.length ? r.data.map((e, i) => '<div class="op ' + (e.win ? 'easy' : 'hard') + '"><span class="av">' + (e.dir === 'in' ? '🛡' : '⚔') + '</span><div class="m"><b>' + esc(e.name) + '</b><small>' + (e.dir === 'in' ? '🛡 ' : '⚔ ') + (e.win ? tr('победа') : tr('поражение')) + ' · 🏆' + (e.delta > 0 ? '+' : '') + e.delta + ' · ' + fmtTs(e.ts) + '</small></div>'
+  w.innerHTML = '<div class="card"><h3><svg class="si msv" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.15em"><use href="#i-scroll"/></svg> ' + tr('Журнал арены') + '</h3><div class="arlog">' + (r.data.length ? r.data.map((e, i) => '<div class="op ' + (e.win ? 'easy' : 'hard') + '"><span class="av">' + (e.dir === 'in' ? '🛡' : '⚔') + '</span><div class="m"><b>' + esc(e.name) + '</b><small>' + (e.dir === 'in' ? '🛡 ' : '⚔ ') + (e.win ? tr('победа') : tr('поражение')) + ' · <img class="ci" src="assets/ui/menu_rank.png" alt="">' + (e.delta > 0 ? '+' : '') + e.delta + ' · ' + fmtTs(e.ts) + '</small></div>'
     + (e.revenge ? '<button class="primary" data-rv="' + i + '" title="' + tr('бесплатно') + '">' + tr('Реванш') + '</button>' : '') + '<button data-pl="' + i + '" title="' + tr('Воспроизвести') + '">▶</button></div>').join('') : '<div class="empty">' + tr('Боёв на арене пока нет') + '</div>')
     + '</div><div class="row" style="margin-top:8px"><button id="arBack">' + tr('Назад') + '</button></div></div>';
   $('arBack').onclick = () => openArena();
@@ -3299,7 +3301,7 @@ function dgRender() {
   h += '<div class="dgc"><h4>' + tr('Следующий враг') + '</h4><div class="dgn"><div><b>' + esc(nx.name) + '</b><small style="color:' + hard + '">' + tr('Сила ') + pw + ' · ' + tr('ваша ') + my + '</small></div>' + (nx.boss ? '<span class="tag bs">' + tr('Босс') + '</span>' : nx.elite ? '<span class="tag el">' + tr('Элита') + '</span>' : '') + '</div></div>';
   h += '<div class="dgb">' + (run
     ? '<button class="primary" id="dgGo">' + tr('⚔️ Вперёд') + '</button><button id="dgLeave">' + tr('Забрать добычу и выйти') + '</button>'
-    : '<button class="primary" id="dgGo">' + tr('Войти в подземелье') + ' · ' + I.energy + ' ⚡</button>') + '</div>';
+    : '<button class="primary" id="dgGo">' + tr('Войти в подземелье') + ' · ' + I.energy + ' <img class="ci" src="assets/ui/ic_energy.png" alt=""></button>') + '</div>';
   h += '<div class="dgt" style="margin-top:10px">' + tr('Здоровье не восстанавливается полностью между этажами. Погибнете — потеряете половину монет и опыта, предметы и руну. Выйти можно в любой момент: добыча достанется целиком.') + '</div>';
   h = '<button class="dgc wbEntry" id="wbGo"><b>🐉 ' + tr('Мировой босс') + '</b><small>' + tr('Рейтинг по нанесённому урону') + '</small></button>' + h;
   $('dgBody').innerHTML = h; $('wbGo').onclick = () => openWorldBoss(); $('dgGo').onclick = () => run ? dgEnter() : dgStart(); if (run) $('dgLeave').onclick = dgLeave;
@@ -3454,7 +3456,7 @@ async function openHist() {
   for (const b of r.data) {
     const rw = b.rewards || {}, bits = [rw.coins ? '🪙' + rw.coins : '', (rw.items || []).length ? '🎁' + rw.items.length : '', b.ratingDelta ? (b.ratingDelta > 0 ? '🏆+' : '🏆') + b.ratingDelta : ''].filter(Boolean).join(' ');
     const row = document.createElement('div'); row.className = 'row2';
-    row.innerHTML = '<span class="r">' + (b.win ? '🏆' : '💀') + ('</span><div class="m"><b></b><small></small></div><button title="' + tr('Воспроизвести') + '">▶</button>');
+    row.innerHTML = '<span class="r">' + (b.win ? '<img class="ci" src="assets/ui/menu_rank.png" alt="">' : '💀') + ('</span><div class="m"><b></b><small></small></div><button title="' + tr('Воспроизвести') + '">▶</button>');
     row.querySelector('b').textContent = b.opponent; row.querySelector('small').textContent = (b.kind === 'pve' ? tr('Босс') : b.kind === 'dungeon' ? tr('Подземелье') : tr('Арена')) + ' · ' + b.rounds + tr(' р. · ') + fmtTs(b.ts) + (bits ? ' · ' + bits : '');
     row.querySelector('button').onclick = () => replayBattle(b.id); box.appendChild(row);
   }
