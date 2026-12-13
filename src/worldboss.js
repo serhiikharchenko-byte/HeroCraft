@@ -64,7 +64,7 @@ async function info(tx, content, pid, now) {
   const unclaimed = await pending(tx, content, pid, T.event);
   return { event: T.event, phase: T.phase, now, prepEnd: T.prepEnd, end: T.end, boss: { id: b.id, name: b.name, scale: b.scale, appearance: b.appearance, lines: b.lines || null },
     boost: { stepPct: w.boost.stepPct, max: w.boost.maxPurchases, gems: w.boost.gems, have: boostsOf(e) }, attempts: w.attempts, tries: e.tries, dmg: Number(e.dmg), best: Number(e.best), rank: await rankOf(tx, T.event, e),
-    top, players: Number(tot.n), total: Number(tot.d), rageEverySec: w.rageEverySec, rageStep: w.rageStep, rewards: w.rewards, unclaimed };
+    top, players: Number(tot.n), total: Number(tot.d), rageEverySec: w.rageEverySec, rageStep: w.rageStep, maxSec: w.maxSec, rewards: w.rewards, unclaimed };
 }
 async function pending(tx, content, pid, cur) {
   const rows = await tx.q('SELECT * FROM wb_entries WHERE player_id=$1 AND event<$2 AND NOT claimed AND dmg>0 ORDER BY event DESC LIMIT 10', [pid, cur]), out = [];

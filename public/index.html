@@ -892,6 +892,9 @@
   .hsh .r { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 10px; margin-bottom:4px; border-radius:10px; background:#ffffff0b; font:700 13px var(--fnt); white-space:nowrap; } .hsh .r span { min-width:0; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:7px; color:#cfd6f0; } .hsh .r span i { flex:none; display:inline-flex; } .hsh .r span .si { width:16px; height:16px; } .hsh .r b { flex:none; color:#fff; } .hsh .r b.g { color:#7ee787; } .hsh .r b.y { color:#ffd98a; }
   .hsh .acts { display:flex; gap:8px; margin-top:12px; } .hsh .acts button { flex:1; min-height:44px; border-radius:12px; border:1px solid var(--hair); background:var(--glass); color:#e8ecff; font:800 13px var(--fnt); } .hsh .acts button.primary { border:0; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; }
   .hsh .bar { height:8px; margin:2px 0 6px; border-radius:6px; background:#0008; overflow:hidden; } .hsh .bar i { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#f2b84b,#ffd98a); }
+  .svcNote.tap, .sub.tap { cursor:pointer; color:#ffd98a !important; } .svcNote.tap:active, .sub.tap:active { opacity:.7; }
+  .chips.scroll { flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; } .chips.scroll::-webkit-scrollbar { display:none; } .chips.scroll button { flex:none; white-space:nowrap; }
+  .hsh .hd .ib img { width:30px; height:30px; object-fit:contain; }
   .afk, .goal, .xpb2, .enrow, .topbar .bm, .topbar .pill { cursor:pointer; }
   #svcModal { position:absolute; inset:0; z-index:9; background:#05070dd9; display:flex; align-items:center; justify-content:center; } #svcModal[hidden] { display:none; } #svcModal .card { width:min(86vw,330px); max-height:80vh; overflow:auto; padding:18px 14px 14px; border-radius:18px; background:var(--glass2,#151a2c); border:1px solid var(--hair); text-align:center; } #svcModal h3 { margin:0 0 10px; font:800 19px var(--fnt); color:#ffd98a; } #svcModal .svcGrid { grid-template-columns:repeat(3,1fr); margin-bottom:10px; } #svcModal .okb { width:100%; min-height:44px; border:0; border-radius:12px; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 14px var(--fnt); } #svcModal p { margin:4px 0; font-size:13px; }
   #svcToast { position:absolute; left:50%; bottom:24%; transform:translateX(-50%); z-index:10; max-width:80%; padding:9px 14px; border-radius:12px; background:#000c; color:#fff; font:700 13px var(--fnt); text-align:center; opacity:0; pointer-events:none; transition:opacity .2s; } #svcToast.on { opacity:1; }
@@ -1947,7 +1950,7 @@ const upCost = it => Math.ceil(srv.forge.enhance.baseCost[it.grade] * Math.pow(s
 function svcForge() {
   const body = $('svcBody'), F = srv.forge, grid = document.createElement('div'); grid.className = 'svcGrid'; body.innerHTML = '';
   const sorted = l => l.sort((a, b) => GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade) || (b.equipped ? 1 : 0) - (a.equipped ? 1 : 0) || b.serial - a.serial);
-  const note = t => { const n = document.createElement('div'); n.className = 'svcNote'; n.textContent = t; body.appendChild(n); };
+  const note = (t, info) => { const n = document.createElement('div'); n.className = 'svcNote'; n.textContent = t; if (info) { n.classList.add('tap'); n.textContent = t + ' ›'; n.onclick = info; } body.appendChild(n); };
   const empty = t => { const e = document.createElement('div'); e.className = 'svcEmpty'; e.textContent = t; body.appendChild(e); };
   const run = async (path, payload, ok) => { const r = await api('POST', path, payload); if (!r.ok) { svcToast(r.message || tr('Не удалось')); return null; } svcSet(r.data.me); ok(r.data); return r.data; };
   const sel1 = (list, foot) => {
@@ -1956,14 +1959,14 @@ function svcForge() {
     const it = list.find(x => x.id === SVC.sel); if (it) foot(it);
   };
   if (SVC.tab === 'up') {
-    note(tr('Не ломается · плюс даёт +') + F.enhance.pctPerPlus + tr('% к статам'));
+    note(tr('Не ломается · плюс даёт +') + F.enhance.pctPerPlus + tr('% к статам'), () => forgeInfo('enhance'));
     sel1(sorted(freeItems({ equipped: true })), it => {
       const max = it.plus >= F.enhance.maxPlus, cost = upCost(it), sc = F.enhance.scrolls[it.plus] ?? 1, ch = Math.round((F.enhance.chance[it.plus] ?? .01) * 1000) / 10, can = !max && (srv.balances.coins || 0) >= cost && (srv.balances.scrolls || 0) >= sc;
       const f = svcFoot('<h4>' + esc(it.name) + ' · +' + it.plus + (max ? '' : ' → +' + (it.plus + 1)) + '</h4><div class="row2"><span>' + esc(statTxt(it)) + '</span></div>' + (max ? '<div class="row2"><b>' + tr('Максимум') + '</b></div>' : '<div class="row2"><span>' + tr('Шанс успеха') + '</span><b>' + ch + '%</b></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + cost + ' · 📜 ' + sc + '</b></div>') + '<button class="go"' + (can ? '' : ' disabled') + '>' + tr('Заточить') + '</button>');
       f.querySelector('.go').onclick = () => run('/api/forge/upgrade', { itemId: it.id }, d => svcToast(d.success ? tr('Успех! +') + d.item.plus : tr('Не вышло — предмет цел, попробуй ещё'))).then(() => renderSvc());
     });
   } else if (SVC.tab === 'reforge') {
-    note(tr('Перековка: два предмета одного типа и грейда сгорают, а взамен выходит один предмет того же типа и грейда с новыми случайными характеристиками.'));
+    note(tr('Два предмета сгорают — выходит один новый'), () => forgeInfo('reforge'));
     const gk = it => it.family + '|' + it.grade, groups = {}; for (const it of freeItems()) (groups[gk(it)] = groups[gk(it)] || []).push(it);
     const list = Object.values(groups).sort((a, b) => b.length - a.length || GRADE_ORDER.indexOf(a[0].grade) - GRADE_ORDER.indexOf(b[0].grade));
     if (!list.length) return empty(tr('Подходящих предметов нет'));
@@ -1974,7 +1977,7 @@ function svcForge() {
       f.querySelector('.go').onclick = () => { const ids = g.slice().sort((a, b) => a.plus - b.plus || a.serial - b.serial).slice(0, 2).map(x => x.id); run('/api/forge/reforge', { itemIds: ids }, d => svcReveal(tr('Новый предмет'), d.item)).then(() => { SVC.sel = null; renderSvc(); }); };
     }
   } else if (SVC.tab === 'salv') {
-    note(tr('Разбор превращает ненужные предметы в монеты, части краски и куски для крафта. Надетые и выставленные на рынок не показываются.'));
+    note(tr('Ненужное → монеты, краска и куски'), () => forgeInfo('salvage'));
     const list = sorted(freeItems()); if (!list.length) return empty(tr('Подходящих предметов нет'));
     const chips = document.createElement('div'); chips.className = 'chips';
     for (const g of srv.order.slice(0, -1).filter(g => list.some(i => i.grade === g))) { const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Все ') + (g === 'NG' ? tr('обычные') : g); b.onclick = () => { for (const i of list) if (i.grade === g) SVC.many.add(i.id); renderSvc(); }; chips.appendChild(b); }
@@ -1987,7 +1990,7 @@ function svcForge() {
       f.querySelector('.go').onclick = () => run('/api/forge/salvage', { itemIds: chosen.map(i => i.id) }, d => svcToast('🪙 +' + d.coins + (d.parts ? ' · 💧 +' + d.parts : '') + pcTxt(d.pieces))).then(() => { SVC.many = new Set(); renderSvc(); });
     }
   } else {
-    note(tr('Куски падают в АФК. Когда накопится ') + F.craft.need + tr(' кусков одного грейда, их можно обменять на сундук этого грейда. В сундуке может оказаться предмет ниже грейдом.'));
+    note(tr('Куски падают в АФК · на сундук ') + F.craft.need, () => forgeInfo('craft'));
     const gl = Object.keys(F.craft.chests).filter(g => srv.order.includes(g) && F.afk.pieces[g]), nm = g => g === 'NG' ? tr('Без грейда') : g;
     if (!gl.length) return empty(tr('Пока нет доступных сундуков'));
     for (const g of gl) {
@@ -2064,8 +2067,9 @@ async function svcMarket() {
   if (SVC.tab === 'buy' || SVC.tab === 'mine') {
     const mine = SVC.tab === 'mine', r = await api('GET', '/api/market?mine=' + (mine ? 1 : 0) + '&sort=' + (mine ? 'new' : 'price_asc') + '&limit=60' + (!mine && SVC.grade ? '&grade=' + SVC.grade : '') + (!mine && SVC.minQ ? '&minQ=' + SVC.minQ : '') + (!mine && SVC.qsort ? '&sort=q_desc' : '')); if (SVC.tab !== (mine ? 'mine' : 'buy')) return;
     body.innerHTML = ''; if (!r.ok) { body.innerHTML = '<div class="svcEmpty">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
-    if (!mine) { const chips = document.createElement('div'); chips.className = 'chips'; for (const g of ['', ...srv.order]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = g ? (g === 'NG' ? tr('Обычные') : g) : tr('Все'); b.className = SVC.grade === g ? 'on' : ''; b.onclick = () => { SVC.grade = g; renderSvc(); }; chips.appendChild(b); } body.appendChild(chips);
-      const qc = document.createElement('div'); qc.className = 'chips'; for (const [mq, lb] of [[0, tr('Любое качество')], [50, tr('Хорошее+')], [72, tr('Отличное+')], [90, tr('Идеальное')]]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = lb; b.className = (SVC.minQ || 0) === mq ? 'on' : ''; b.onclick = () => { SVC.minQ = mq; renderSvc(); }; qc.appendChild(b); }
+    marketNote(body, M);
+    if (!mine) { const chips = document.createElement('div'); chips.className = 'chips scroll'; for (const g of ['', ...srv.order]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = g ? (g === 'NG' ? tr('Обычные') : g) : tr('Все'); b.className = SVC.grade === g ? 'on' : ''; b.onclick = () => { SVC.grade = g; renderSvc(); }; chips.appendChild(b); } body.appendChild(chips);
+      const qc = document.createElement('div'); qc.className = 'chips scroll'; for (const [mq, lb] of [[0, tr('Любое качество')], [50, tr('Хорошее+')], [72, tr('Отличное+')], [90, tr('Идеальное')]]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = lb; b.className = (SVC.minQ || 0) === mq ? 'on' : ''; b.onclick = () => { SVC.minQ = mq; renderSvc(); }; qc.appendChild(b); }
       const so = document.createElement('button'); so.type = 'button'; so.textContent = SVC.qsort ? tr('Сначала лучшие') : tr('Сначала дешёвые'); so.className = SVC.qsort ? 'on' : ''; so.onclick = () => { SVC.qsort = !SVC.qsort; renderSvc(); }; qc.appendChild(so); body.appendChild(qc); }
     if (!r.data.length) { const e = document.createElement('div'); e.className = 'svcEmpty'; e.textContent = mine ? tr('У тебя нет выставленных лотов') : tr('Лотов пока нет — выставь свой предмет первым'); body.appendChild(e); return; }
     for (const l of r.data) {
@@ -2075,7 +2079,7 @@ async function svcMarket() {
       body.appendChild(row(l.item, b, mine ? tr('Цена: ') + CUR_IC[l.currency] + ' ' + l.price + tr(' (получишь всю сумму)') : tr('цена ') + l.price + ' + ' + tr('комиссия ') + (l.fee || 0)));
     }
   } else {
-    body.innerHTML = ''; const n = document.createElement('div'); n.className = 'svcNote'; n.textContent = tr('Комиссию ') + M.feePct + tr('% платит покупатель сверху — вы получаете всю цену. Надетые и только что купленные предметы продать нельзя.'); body.appendChild(n);
+    body.innerHTML = ''; marketNote(body, M);
     const now = Date.now(), list = freeItems().filter(i => (i.lockedUntil || 0) <= now && !i.starter).sort((a, b) => GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade) || b.serial - a.serial);
     if (!list.length) { const e = document.createElement('div'); e.className = 'svcEmpty'; e.textContent = tr('Подходящих предметов нет'); body.appendChild(e); return; }
     const grid = document.createElement('div'); grid.className = 'svcGrid'; for (const it of list) grid.appendChild(svcTile(it, { sel: SVC.sel === it.id, click: () => { SVC.sel = it.id; renderSvc(); } })); body.appendChild(grid);
@@ -2243,6 +2247,51 @@ function lootCard(D, title, sub) {            // the take of a collect / sweep a
 }
 
 // ---- info sheets: tap a block of the home screen to read what it is, its numbers and what they depend on (one line per row, never wrapped)
+// ---- the blacksmith explains each tab with the real numbers of the config
+function forgeInfo(tab) {
+  const F = srv.forge, G = g => gname(g), act = srv.order || ['NG', 'D', 'C'], E = F.enhance;
+  if (tab === 'enhance') {
+    const cost = (g, plus) => Math.ceil(E.baseCost[g] * Math.pow(E.growth, plus)), gs = act.filter(g => E.baseCost[g]);
+    infoSheet({ icon: ico('anvil', '#f2b84b'), title: tr('Заточка'), lead: [tr('Предмет не ломается: неудача лишь тратит ресурсы.'), tr('Каждый плюс даёт +') + E.pctPerPlus + tr('% к статам, максимум +') + E.maxPlus + '.'],
+      sections: [{ h: tr('Шанс и свитки'), rows: E.chance.map((c, i) => ['+' + (i + 1), Math.round(c * 1000) / 10 + '% · ' + E.scrolls[i] + ' ' + tr('свит.'), ico('scroll', '#c9a7ff'), c >= 0.85 ? 'g' : c < 0.2 ? 'y' : '']) },
+        { h: tr('Цена в монетах'), rows: [1, 5, 10].map(n => [tr('До +') + n, gs.map(g => cost(g, n - 1).toLocaleString()).join(' / '), ico('coin', '#f2b84b')]), lines: [gs.join(' / ') + tr(' · цена растёт ×') + E.growth + tr(' за плюс')] }] });
+  } else if (tab === 'reforge') {
+    infoSheet({ icon: ico('anvil', '#f2b84b'), title: tr('Перековка'), lead: [tr('Два предмета одного типа и грейда сгорают.'), tr('Взамен один предмет того же типа и грейда.'), tr('Характеристики выпадают заново.')],
+      sections: [{ h: tr('Цена в монетах'), rows: act.filter(g => F.reforge.cost[g]).map(g => [G(g), F.reforge.cost[g].toLocaleString(), ico('coin', '#f2b84b'), 'y']) }] });
+  } else if (tab === 'salvage') {
+    const S = F.salvage, gs = act.filter(g => S.parts[g] !== undefined);
+    infoSheet({ icon: ico('anvil', '#f2b84b'), title: tr('Разбор'), lead: [tr('Ненужные предметы дают монеты, краску и куски.'), tr('Надетые и выставленные на рынок не показываются.')],
+      sections: [{ h: tr('Монеты'), rows: [[tr('Доля цены предмета'), S.coinsPct + '%', ico('coin', '#f2b84b'), 'y'], [tr('За каждый плюс'), '+' + S.plusPct + '%', ico('star', '#ffd166')]] },
+        { h: tr('Части краски'), rows: gs.map(g => [G(g), '+' + S.parts[g], ico('drop', '#7dd3fc')]) }, { h: tr('Куски для крафта'), rows: gs.filter(g => S.pieces[g]).map(g => [tr('Куски ') + g, '+' + S.pieces[g], ico('anvil', gcol(g))]) }, { h: tr('Лимит'), rows: [[tr('Предметов за раз'), String(S.max), ico('target', '#ff9f43')]] }] });
+  } else {
+    const C = F.craft;
+    infoSheet({ icon: ico('anvil', '#f2b84b'), title: tr('Крафт'), lead: [tr('Куски падают в АФК-доходе и при разборе.'), tr('Накопили ') + C.need + tr(' кусков грейда — меняйте на сундук.')],
+      sections: [{ h: tr('Нужно кусков'), rows: [[tr('На один сундук'), String(C.need), ico('anvil', '#f2b84b'), 'y']] }, ...Object.entries(C.chests).filter(([g]) => act.includes(g)).map(([g, w]) => ({ h: tr('Сундук ') + g, rows: Object.entries(w).filter(([x]) => act.includes(x)).map(([x, pct]) => [G(x), pct + '%', ico('best', gcol(x))]) }))] });
+  }
+}
+function marketNote(body, M) {
+  const n = document.createElement('div'); n.className = 'svcNote tap'; n.textContent = tr('Комиссия ') + M.feePct + tr('% · правила рынка ›'); body.appendChild(n);
+  n.onclick = () => infoSheet({ icon: ico('cart', '#f2b84b'), title: tr('Правила рынка'), lead: [tr('Игроки торгуют предметами за монеты.'), tr('Предмет из торгового чата — тот же лот.')],
+    sections: [{ h: tr('Цена и комиссия'), rows: [[tr('Комиссия'), M.feePct + '%', ico('coin', '#f2b84b'), 'y'], [tr('Её платит'), tr('покупатель'), ico('user')], [tr('Продавец получает'), tr('всю цену'), ico('coin', '#f2b84b'), 'g'], [tr('Допустимая цена'), '×' + M.priceBand[0] + ' … ×' + M.priceBand[1], ico('target', '#ff9f43')]] },
+      { h: tr('Лимиты'), rows: [[tr('Активных лотов'), String(M.maxActive), ico('cart')], [tr('Возраст аккаунта'), Math.round((M.minAgeSec || 0) / 60) + tr(' мин'), ico('replay')], [tr('Пауза перед продажей'), Math.round((M.relistSec || 0) / 60) + tr(' мин'), ico('replay')], [tr('Сделок с одним игроком'), (M.washLimit || 0) + tr(' в сутки'), ico('user')]] },
+      { h: tr('Нельзя продать'), rows: [[tr('Надетое'), '', ico('helmet')], [tr('Стартовые вещи'), '', ico('star', '#ffd166')], [tr('Только что купленное'), '', ico('lock')]] }] });
+}
+function arenaInfo() {
+  const A = srv.arenaCfg || {}, rg = r => r ? r[0] + '–' + r[1] : '—';
+  infoSheet({ icon: '<img src="assets/ui/menu_arena.png" alt="">', title: tr('Арена'), lead: [tr('Бои с другими героями за рейтинг и кубки.'), tr('Показывается ') + A.opponents + tr(' соперников вашей силы.')],
+    sections: [{ h: tr('Ваши данные'), rows: [[tr('БМ'), String(srv.player.power), ico('sword', '#ff8a6b')], [tr('Рейтинг'), String(srv.player.rating), ico('cup', '#f2b84b'), 'y'], [tr('Энергия за бой'), String(srv.energy.costs.arena), ico('bolt', '#ffd166')]] },
+      { h: tr('За победу'), rows: [[tr('Монеты'), rg(A.winCoins), ico('coin', '#f2b84b'), 'g'], [tr('Жетоны арены'), rg(A.winTokens), ico('star', '#ffd166'), 'g']] },
+      { h: tr('За поражение'), rows: [[tr('Монеты'), rg(A.loseCoins), ico('coin', '#f2b84b')], [tr('Жетоны арены'), rg(A.loseTokens), ico('star', '#ffd166')]] },
+      { h: tr('Правила'), rows: [[tr('Рейтинг меняется на'), '±' + A.k + ' ' + tr('макс.'), ico('cup')], [tr('Окно соперников по БМ'), '±' + Math.round((A.window || 0) * 100) + '%', ico('target', '#ff9f43')], [tr('Реванш доступен'), Math.round((A.revengeSec || 0) / 3600) + tr(' ч'), ico('replay')]] }] });
+}
+function wbInfoSheet(I) {
+  const R = I.rewards || { participation: {}, tiers: [] }, B = I.boost;
+  const plain = o => [o.gems ? o.gems + ' ' + tr('кр.') : null, o.coins ? o.coins.toLocaleString() + ' ' + tr('мон.') : null, o.potion ? o.potion + ' ' + tr('зелий') : null, o.exp ? o.exp + ' ' + tr('оп.') : null].filter(Boolean).join(' · ');
+  infoSheet({ icon: '🐉', title: tr('Мировой босс'), lead: [tr('Босса не убить: считается нанесённый урон.'), tr('Рейтинг по сумме урона всех ваших попыток.'), tr('Награды забираются после окончания события.')],
+    sections: [{ h: tr('Награды'), rows: [[tr('За участие'), plain(R.participation), ico('gift', '#f2b84b'), 'y'], ...R.tiers.map(t => [tr('Топ ') + t.top, plain(t), ico('cup', '#f2b84b')])] },
+      { h: tr('Правила боя'), rows: [[tr('Попыток за событие'), String(I.attempts), ico('replay')], [tr('Длительность боя'), I.maxSec ? I.maxSec + tr(' с') : '—', ico('bolt', '#ffd166')], [tr('Ярость босса'), '+' + Math.round(I.rageStep * 100) + tr('% каждые ') + I.rageEverySec + tr(' с'), ico('target', '#ff9f43')]] },
+      { h: tr('Усиление за кристаллы'), rows: [[tr('Шаг'), '+' + B.stepPct + '%', ico('star', '#ffd166')], [tr('Максимум на стат'), '+' + B.max * B.stepPct + '%', ico('best')], [tr('Цены покупок'), B.gems.join(' / '), ico('gem', '#7dd3fc')]], lines: [tr('Действует только на бои этого события.')] }] });
+}
 function infoSheet(o) {
   const w = document.createElement('div'), close = () => w.remove(); w.className = 'profw hsh';
   const rows = r => r.map(x => '<div class="r"><span>' + (x[2] ? '<i>' + x[2] + '</i>' : '') + esc(String(x[0])) + '</span><b' + (x[3] ? ' class="' + x[3] + '"' : '') + '>' + esc(String(x[1])) + '</b></div>').join('');
@@ -3460,10 +3509,10 @@ async function openArena() {
   const r = await api('GET', '/api/arena/opponents'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
   const w = document.querySelector('.fgw') || document.createElement('div'); if (!w.parentNode) { w.className = 'afkw fgw'; document.body.appendChild(w); }
   const my = srv.player.power, cost = (srv.energy && srv.energy.arena) || 25;
-  w.innerHTML = '<div class="card"><h3>' + '<img class="ci big" src="assets/ui/menu_arena.png" alt=""> ' + tr('Арена') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px">' + tr('Ваш БМ ') + my + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + srv.player.rating + ' · <img class="ci" src="assets/ui/ic_energy.png" alt="">' + cost + tr(' за бой') + '</div>'
+  w.innerHTML = '<div class="card"><h3>' + '<img class="ci big" src="assets/ui/menu_arena.png" alt=""> ' + tr('Арена') + '</h3><div class="sub tap" id="arSub" style="text-align:center;margin-bottom:6px">' + tr('Ваш БМ ') + my + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + srv.player.rating + ' · <img class="ci" src="assets/ui/ic_energy.png" alt="">' + cost + tr(' за бой') + ' ›</div>'
     + r.data.map((o, i) => '<div class="op ' + (o.power > my * 1.15 ? 'hard' : o.power < my * .85 ? 'easy' : '') + '"><span class="av">' + esc(String(o.name).trim().charAt(0).toUpperCase()) + '</span><div class="m"><b>' + esc(o.name) + '</b><small>' + tr('Ур. ') + o.level + ' · ' + tr('БМ ') + o.power + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + o.rating + '</small></div><button class="primary" data-i="' + i + '">' + tr('В бой') + '</button></div>').join('')
     + '<div class="row" style="margin-top:8px"><button id="arBack">' + tr('Назад') + '</button><button id="arLog"><svg class="si msv sm" viewBox="0 0 24 24"><use href="#i-scroll"/></svg> ' + tr('Журнал') + '</button><button id="arRef">' + tr('Обновить') + '</button></div></div>';
-  $('arBack').onclick = () => openFights(); $('arRef').onclick = () => openArena(); $('arLog').onclick = () => openArenaLog();
+  $('arSub').onclick = () => arenaInfo(); $('arBack').onclick = () => openFights(); $('arRef').onclick = () => openArena(); $('arLog').onclick = () => openArenaLog();
   w.onclick = async e => { const b = e.target.closest('button[data-i]'); if (!b) return; b.disabled = true; await arenaFight(r.data[+b.dataset.i], w); };
 }
 async function openArenaLog() {
@@ -3503,10 +3552,10 @@ async function openWorldBoss(I) {
     + '<div class="wbs"><div><b>' + I.dmg + '</b><small>' + tr('Ваш урон') + '</small></div><div><b>' + (I.rank ? '#' + I.rank : '—') + '</b><small>' + tr('Место') + '</small></div><div><b>' + tries + ' / ' + I.attempts + '</b><small>' + tr('Попыток') + '</small></div></div>'
     + (prep ? '<div class="sub" style="margin:0 0 4px">' + tr('Усиление действует на все бои события') + '</div>' : '') + bst
     + '<div class="sub" style="margin:6px 0">' + tr('Каждые ') + I.rageEverySec + tr(' с босс бьёт сильнее на ') + Math.round(I.rageStep * 100) + '%</div>'
-    + '<div class="lb"><b>' + tr('Рейтинг по урону') + '</b> · ' + I.players + ' ' + tr('игроков') + top + '</div>'
+    + '<div class="sub tap" id="wbInfo" style="margin:0 0 6px">' + tr('Награды и правила') + ' ›</div><div class="lb"><b>' + tr('Рейтинг по урону') + '</b> · ' + I.players + ' ' + tr('игроков') + top + '</div>'
     + '<div class="row" style="margin-top:10px">' + (un.length ? '<button class="primary" id="wbClaim">' + tr('Забрать награду') + ' (' + un.length + ')</button>' : '') + '<button class="primary" id="wbFight"' + (prep || tries <= 0 ? ' disabled' : '') + '>' + (prep ? tr('Бой ещё не начался') : tries <= 0 ? tr('Попыток нет') : tr('В бой')) + '</button><button id="wbNo">' + tr('Закрыть') + '</button></div></div>';
   document.body.appendChild(w); wbTimer = setInterval(() => { const e = $('wbLeft'); if (!e) clearInterval(wbTimer); else e.textContent = left(); }, 1000);
-  $('wbNo').onclick = () => { clearInterval(wbTimer); w.remove(); };
+  $('wbNo').onclick = () => { clearInterval(wbTimer); w.remove(); }; $('wbInfo').onclick = () => wbInfoSheet(I);
   w.querySelectorAll('.bst button').forEach(b => b.onclick = async () => {
     b.disabled = true; const x = await api('POST', '/api/worldboss/boost', { stat: b.dataset.k });
     if (!x.ok) { toast(x.error === 'insufficient_funds' ? tr('Не хватает кристаллов') : (x.message || tr('Ошибка'))); b.disabled = false; return; }
