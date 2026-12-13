@@ -776,9 +776,6 @@
   /* ===== character creator, cartoon skin (matches the pick screen) ===== */
   body[data-mode=create] #panel { background:#6b4d3b !important; border-top:5px solid #3b2112 !important; border-radius:22px 22px 0 0; box-shadow:0 -4px 0 #a8693a inset; padding:14px 14px 16px !important; color:#fff; }
   body.battle.arena #stage { background:url(assets/bg/forest.png) center bottom / auto 130% no-repeat, #1fbf9f; }
-  body.battle.arena[data-bb=grave] #stage { background:linear-gradient(#0003, #0000 35%, #0004), url(assets/bg/bt_grave.jpg) center bottom / cover no-repeat, #0a1220; }
-  body.battle.arena[data-bb=swamp] #stage { background:linear-gradient(#0003, #0000 35%, #0004), url(assets/bg/bt_swamp.jpg) center bottom / cover no-repeat, #0a1220; }
-  body.battle.arena[data-bb=cave] #stage { background:linear-gradient(#0003, #0000 35%, #0004), url(assets/bg/bt_cave.jpg) center bottom / cover no-repeat, #0a1220; }
   body.home:not(.inv) #stage { background:url(assets/bg/forest.png) center bottom / auto 130% no-repeat, #1fbf9f; }          /* home: the same flat forest, enlarged so the horizon sits above the heroes' feet */
   body[data-mode=create] #stage { box-shadow:inset 0 -6px 0 #2a170c55; background:url(assets/bg/forest.png) center bottom / cover no-repeat, #1fbf9f; }
   body[data-mode=create] #secCreator h3 { position:relative; display:block; width:fit-content; margin:-2px auto 12px; padding:8px 30px; border-radius:11px; border:3px solid #3b2112; background:linear-gradient(#a8693a, #8a5028 55%, #7a4421); box-shadow:0 4px 0 #2a170c, inset 0 2px 0 #d49a63aa; font:800 17px var(--fnt); letter-spacing:.04em; text-transform:uppercase; color:#fff; -webkit-text-stroke:4px #2a170c; paint-order:stroke fill; text-shadow:none; }
@@ -2876,7 +2873,6 @@ function syncHome() {
 new MutationObserver(syncHome).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-mode'] });
 
 // ------------------------------------------------------------------ экран боя: два героя лицом друг к другу (противник отражён)
-const BB = ['grave', 'swamp', 'cave']; let bbLast = -1; function pickBB() { let i; do { i = Math.floor(Math.random() * BB.length); } while (i === bbLast && BB.length > 1); bbLast = i; document.body.dataset.bb = BB[i]; }          // a random painted battlefield for every fight
 const homeBg = new PIXI.Graphics(); app.stage.addChildAt(homeBg, 0);
 const bworld = new PIXI.Container(); bworld.visible = false;
 let sceneK = 1, corridor = false, dgWorld = false, dgTotal = 0, dgPhase = 'run', dgHero = null, dgFoes = [];   // dungeon scenes: smaller fighters in a long corridor; dgWorld = the one continuous run scene           // dungeon scenes: smaller fighters in a long corridor
@@ -3533,7 +3529,7 @@ async function playLog(B, token) {
 }
 async function showBattle(B) {
   const token = ++battleToken; camReset(); timeK = B.wb ? 2.5 : 1; dgWorld = false; corridor = B.kind === 'dungeon'; sceneK = corridor ? 0.74 : 1; corridorTheme = themeOfFloor(B.floor || 1); corridorThemeAt = () => corridorTheme; dgDestroy();
-  closeScreens(); pickBB(), document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
+  closeScreens(); document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
   $('btLog').hidden = true; $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
   fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx); layoutBattle();
@@ -3925,7 +3921,7 @@ async function dgEnter() {
     if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
     const run = dgInfo && dgInfo.run; if (!run) return; const w = app.screen.width;
     camReset(); timeK = 1; replayId = null; dgMode = true; corridor = true; sceneK = 0.74; dgWorld = true; dgPhase = 'run'; dgDestroy();
-    closeScreens(); pickBB(), document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
+    closeScreens(); document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
     $('btResult').hidden = true; $('btLoading').hidden = false; $('btLoading').textContent = tr('Загрузка подземелья…'); $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
     for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); } fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx);
     const hero = newFighter(srv.hero, false, srv.player.name); hero.hp = run.hp; hero.maxHp = run.maxHp; hero.power = srv.player.power;
@@ -4021,7 +4017,7 @@ $('btSpeed').textContent = '×' + battleSpeed;
 $('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
 $('btnBattle').onclick = enterBattle;
 window.__battle = { lay: () => layout(), rv: () => ({ x: rigView.root.x, y: rigView.root.y, p: rigView.root._p, b: rigView.root._b, sx: rigView.root.scale.x, wx: world.x, wsc: world.scale.x, piv: manifest.pivot, vf: viewFull, gx: ground.x, gy: ground.y }), lineup: async (names, mirror) => {            // debug: every creature of the list standing in a grid next to a hero (size / anchor check)
-    battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true; pickBB(), document.body.classList.add('battle', 'arena'); for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
+    battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true; document.body.classList.add('battle', 'arena'); for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
     const hero = newFighter(srv.hero, false, 'hero'), row = names.map(n => newFighter({ beast: n }, !!mirror, n)); await Promise.all([hero.init(), ...row.map(f => f.init())]);
     fighters = [hero, ...row]; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx, ...fighters.flatMap(f => [f.shadow, f.root])); layoutBattle();
     const w = app.screen.width, h = app.screen.height; fighters.forEach((f, i) => { f.lock = 1; f.baseX = f.homeX = w * (0.14 + 0.24 * (i % 4)); f.groundY = h * (0.3 + 0.17 * Math.floor(i / 4)); f.root.position.set(f.baseX, f.groundY); f.shadow.position.set(f.baseX, f.groundY + 2); f.shadow.clear().beginFill(0, .3).drawEllipse(0, 0, w * .06, h * .008).endFill(); }); arenaGeo = null; drawArena();
