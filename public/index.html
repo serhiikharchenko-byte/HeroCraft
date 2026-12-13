@@ -494,7 +494,7 @@
   .afk-b { display:flex; flex-direction:column; gap:2px; flex:none; } body.home .afk-b #btnCollect { height:24px; min-width:96px; font-size:11px; } body.home .afk-b #btnSweep { height:22px; font-size:11px; } body.home #btnSweep { position:static; flex:none; width:auto; min-width:88px; height:26px; padding:0 10px; font:800 10px var(--fnt); letter-spacing:.04em; border-radius:8px; border:1px solid #f2b84b88; background:#f2b84b1c; color:#ffd98a; box-shadow:none; transform:none; } body.home #btnSweep small { opacity:.75; font-weight:600; margin-left:3px; }
   /* RULE: no line wraps in UI — buttons, labels, rows stay on one line */
   button, .pill, .pfRow > span, .swp .pr, .swp .sub, .lootl *, .cThread b { white-space:nowrap; }
-  button { overflow:hidden; text-overflow:ellipsis; }
+  button { overflow:hidden; text-overflow:ellipsis; } .pfSeg button { overflow:visible; text-overflow:clip; min-width:52px; padding:0 6px; }
   .swp .row { display:flex; gap:8px; } .swp .row button { flex:1 1 0; min-width:0; padding-left:8px; padding-right:8px; } .swp .row .primary { flex:1.5 1 0; } .swp .pr img, .swp button img { width:15px; height:15px; vertical-align:-3px; }
   .swp .pips { display:flex; gap:6px; justify-content:center; margin:10px 0 4px; } .swp .pips i { width:30px; height:8px; border-radius:4px; background:#ffffff22; } .swp .pips i.free { background:#7ee787; } .swp .pips i.gem { background:#7dd3fc; } .swp .pips i.used { opacity:.28; } .swp .pr { font:600 11px var(--fnt); color:var(--mut); margin-top:6px; }
   .afk-m { flex:1; min-width:0; display:flex; flex-direction:column; } .afk-h { display:flex; justify-content:space-between; align-items:center; font:700 11px var(--fnt); }
@@ -759,6 +759,7 @@
   .csold { align-self:flex-start; font:800 11px var(--fnt); color:#ffb4a8; background:#e5484d22; border:1px solid #e5484d55; padding:1px 8px; border-radius:999px; } .cItem.gone { opacity:.55; } .cNote { text-align:center; color:var(--mut); font:600 11px var(--fnt); margin:4px 0 2px; white-space:nowrap; } .cBuy { width:100%; min-height:46px; border-radius:12px; border:1px solid #7a2e08; background:linear-gradient(#ffb454,#e07b12); color:#2a1200; font:800 15px var(--fnt); margin-top:8px; }
   .civ .card { background:var(--glass2); border-top:1px solid var(--hair); border-radius:20px 20px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); color:var(--txt); }
   .ibfb { font-size:30px; opacity:.8; }
+  .cch { display:flex; gap:4px; overflow:hidden; white-space:nowrap; } .cch span { flex:none; padding:0 6px; border-radius:999px; font:700 10px/16px var(--fnt); background:#ffffff14; color:#d6dcf2; } .cch .g { color:var(--gc,#fff); } .cch .up { color:#7ee787; background:#7ee78718; } .cch .down { color:#ff8b8b; background:#ff8b8b18; } .cch .pt { color:#ffd166; background:#ffd16618; }
   .cPrice { margin:8px 0; font:800 16px var(--fnt); color:#ffd166; text-align:center; }
   .cThread { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:12px; background:var(--glass); border:1px solid var(--hair); position:relative; cursor:pointer; } .cThread .cav { width:38px; height:38px; font-size:14px; } .cThread i { font:600 10px var(--fnt); font-style:normal; color:#f2b84b; } .cThread time { font:500 10px var(--fnt); color:#fff7; align-self:flex-start; } .cThread u { text-decoration:none; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#e5484d; font:800 11px/18px var(--fnt); text-align:center; color:#fff; }
   .cJoin { flex:none; height:32px; padding:0 12px; border-radius:9px; border:0; background:linear-gradient(#8bd24a,#5aa82a); color:#fff; font:700 12px var(--fnt); }
@@ -1043,7 +1044,7 @@
         <div class="acc" id="accInfo"></div>
       </div>
       <div class="bottomnav" id="bottomNav">
-        <button data-nav="hero" class="on"><svg class="si" viewBox="0 0 24 24"><use href="#i-helmet"/></svg><span>Герой</span></button><button data-nav="dungeons"><svg class="si" viewBox="0 0 24 24"><use href="#i-door"/></svg><span>Данжи</span></button><button data-nav="fights"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span>Бои</span></button><button data-nav="chat"><svg class="si" viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>Чат</span></button><button data-nav="profile"><svg class="si" viewBox="0 0 24 24"><use href="#i-user"/></svg><span>Профиль</span></button>
+        <button data-nav="hero" class="on"><svg class="si" viewBox="0 0 24 24"><use href="#i-helmet"/></svg><span>Герой</span></button><button data-nav="dungeons"><svg class="si" viewBox="0 0 24 24"><use href="#i-door"/></svg><span>Данжи</span></button><button data-nav="fights"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span>Бои</span></button><button data-nav="chat"><svg class="si" viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>Чат</span></button><button data-nav="clan"><svg class="si" viewBox="0 0 24 24"><use href="#i-shield"/></svg><span>Клан</span></button>
       </div>
       <div id="toast"></div>
     </div>
@@ -2042,7 +2043,7 @@ async function svcMarket() {
     }
   } else {
     body.innerHTML = ''; const n = document.createElement('div'); n.className = 'svcNote'; n.textContent = tr('Комиссию ') + M.feePct + tr('% платит покупатель сверху — вы получаете всю цену. Надетые и только что купленные предметы продать нельзя.'); body.appendChild(n);
-    const now = Date.now(), list = freeItems().filter(i => (i.lockedUntil || 0) <= now).sort((a, b) => GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade) || b.serial - a.serial);
+    const now = Date.now(), list = freeItems().filter(i => (i.lockedUntil || 0) <= now && !i.starter).sort((a, b) => GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade) || b.serial - a.serial);
     if (!list.length) { const e = document.createElement('div'); e.className = 'svcEmpty'; e.textContent = tr('Подходящих предметов нет'); body.appendChild(e); return; }
     const grid = document.createElement('div'); grid.className = 'svcGrid'; for (const it of list) grid.appendChild(svcTile(it, { sel: SVC.sel === it.id, click: () => { SVC.sel = it.id; renderSvc(); } })); body.appendChild(grid);
     const it = list.find(x => x.id === SVC.sel); if (it) {
@@ -2073,6 +2074,9 @@ function chatItemCard(m) {
   const tile = svcTile(it); tile.classList.add('cTile'); const info = document.createElement('div'); info.className = 'cinf';
   info.innerHTML = '<b style="color:' + gcol(it.grade) + '">' + esc(it.name) + '</b><small>' + esc(statTxt(it)) + '</small>' + (m.price ? '<em>' + tr('Цена: ') + m.price.toLocaleString() + ' ' + curI('coins') + '</em>' : '') + (m.sale && m.sale !== 'active' ? '<span class="csold">' + (m.sale === 'sold' ? tr('Продано') : tr('Снято с продажи')) + '</span>' : '');
   if (m.sale && m.sale !== 'active') box.classList.add('gone');
+  const up = powerUp(it) || 0, cmpS = it.slots && it.slots[0], cw = cmpS ? invOf(cmpS) : null, drop = !up && cw && it.power != null && it.power < (cw.power || 0) ? (cw.power || 0) - it.power : 0;
+  const cch = document.createElement('div'); cch.className = 'cch'; cch.innerHTML = '<span class="g">' + esc((srv.grades[it.grade] || {}).name || it.grade) + '</span>' + (it.plus ? '<span class="g">+' + it.plus + '</span>' : '') + (up ? '<span class="up">▲ +' + up + ' ' + tr('вам') + '</span>' : drop ? '<span class="down">▼ −' + drop + '</span>' : '') + (it.paints ? '<span class="pt">' + tr('Краски ') + it.paints + ' · +' + (it.paintBonus || 0) + '%</span>' : '');
+  info.insertBefore(cch, info.querySelector('small'));
   box.append(tile, info); box.onclick = () => chatViewItem(m); return box;
 }
 function chatViewItem(m) {
@@ -2171,7 +2175,7 @@ async function chatSend(extra) {
 }
 $('chatForm').onsubmit = e => { e.preventDefault(); chatSend(); };
 $('chatItem').onclick = () => {                                                       // выставить свой предмет в чат
-  const w = document.createElement('div'); w.className = 'profw'; let pick = null; const free = freeItems(), isTrade = chatTab === 'trade';
+  const w = document.createElement('div'); w.className = 'profw'; let pick = null; const isTrade = chatTab === 'trade', free = freeItems().filter(i => !isTrade || !i.starter);
   w.innerHTML = '<div class="card"><div class="pf-h"><b>' + tr('Предмет в чат') + '</b><button class="rk-x">✕</button></div><div class="pf-b"><div class="cGrid"></div><div class="cPick" hidden>' + (isTrade ? '<div class="cNote">' + tr('Предмет будет выставлен и на рынок по этой цене') + '</div>' : '') + '<div class="cRow"><input id="cpPrice" inputmode="numeric" placeholder="' + tr('Цена, монет') + '"' + (isTrade ? '' : ' hidden') + '></div><button type="button" class="pfBtn" id="cpGo">' + tr('Отправить') + '</button><div class="cErr" id="cpErr"></div></div></div></div>';
   document.body.appendChild(w); const close = () => w.remove(); w.querySelector('.rk-x').onclick = close; w.onclick = e => { if (e.target === w) close(); };
   const g = w.querySelector('.cGrid'); if (!free.length) g.innerHTML = '<div class="empty">' + tr('Нет свободных предметов') + '</div>';
@@ -2224,8 +2228,9 @@ async function openSweep() {
 }
 $('bottomNav').onclick = e => {
   const bt = e.target.closest('button'), n = bt && bt.dataset.nav; if (!n) return;
-  if (n === 'hero') openInv(); else if (n === 'dungeons') openDungeon(); else if (n === 'chat') openChat(); else if (n === 'fights') openFights(); else if (n === 'profile') openProfile();
+  if (n === 'hero') openInv(); else if (n === 'dungeons') openDungeon(); else if (n === 'chat') openChat(); else if (n === 'fights') openFights(); else if (n === 'clan') { chatTab = 'clan'; openChat(); }
 };
+{ const av = document.querySelector('.topbar .avw'); if (av) { av.style.cursor = 'pointer'; av.setAttribute('role', 'button'); av.onclick = () => openProfile(); } }                 // the profile opens from the avatar
 
 // ------------------------------------------------------------------ экран персонажа: экипировка + инвентарь (данные только с сервера)
 const EQ_L = [['helmet', tr('Шлем'), '⛑️'], ['armor', tr('Броня'), '🥋'], ['gloves', tr('Перчатки'), '🧤'], ['pants', tr('Штаны'), '👖'], ['boots', tr('Сапоги'), '🥾']];
@@ -2453,10 +2458,11 @@ function itemInfo(it, o = {}) {
   rows.push(qChip(it));
   if (it.colors) rows.push('<div class="st"><span>' + tr('Цвета') + '</span><b class="cols">' + Object.values(it.colors).map(c => '<i style="background:' + c + '"></i>').join('') + '</b></div>');
   if (classLocked(it)) rows.push('<div class="clnote">' + tr('Это оружие не подходит классу «') + ((srv.classes[srv.player.cls] || {}).name || '') + tr('». Подходит: ') + classesFor(it).join(', ') + '.</div>');
+  if (it.starter) rows.push('<div class="cNote">' + tr('Стартовую вещь нельзя продать, но можно разобрать на части') + '</div>');
   const up = powerUp(it), drop = !up && cur && cur.id !== it.id && it.power != null && it.power < (cur.power || 0) ? (cur.power || 0) - it.power : 0;
   rows.push('<div class="st pwr"><span>' + tr('БМ предмета') + '</span><b>' + (it.power != null ? it.power : '—') + (up ? ' <span class="up">▲ +' + up + '</span>' : drop ? ' <span class="down">▼ −' + drop + '</span>' : '') + '</b></div>');
   const gN = srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade, slotsTxt = (it.equipped ? [SLOT_RU2[it.equipped] || it.equipped] : (it.slots || []).map(x => SLOT_RU2[x] || x)).slice(0, 1).join('');
-  return '<div class="ihead"><div class="ibig"></div><div class="itx"><h3 style="color:' + gcol(it.grade) + '">' + esc(it.name) + (it.plus ? ' +' + it.plus : '') + '</h3><div class="chips"><span class="chip gr">' + esc(gN) + '</span>' + (it.equipped ? '<span class="chip on">' + tr('Надето') + '</span>' : '') + (slotsTxt ? '<span class="chip">' + esc(slotsTxt) + '</span>' : '') + (it.serial ? '<span class="chip">№' + it.serial + '</span>' : '') + (it.paints ? '<span class="chip gold">' + tr('Краски ') + it.paints + '/' + srv.paint.maxPaints + ' · +' + (it.paintBonus || 0) + '%</span>' : '') + (o.chip ? '<span class="chip">' + esc(o.chip) + '</span>' : '') + '</div></div>' + (o.head || '') + '</div>' + rows.join('');
+  return '<div class="ihead"><div class="ibig"></div><div class="itx"><h3 style="color:' + gcol(it.grade) + '">' + esc(it.name) + (it.plus ? ' +' + it.plus : '') + '</h3><div class="chips"><span class="chip gr">' + esc(gN) + '</span>' + (it.equipped ? '<span class="chip on">' + tr('Надето') + '</span>' : '') + (slotsTxt ? '<span class="chip">' + esc(slotsTxt) + '</span>' : '') + (it.serial ? '<span class="chip">№' + it.serial + '</span>' : '') + (it.starter ? '<span class="chip">' + tr('Стартовый') + '</span>' : '') + (it.paints ? '<span class="chip gold">' + tr('Краски ') + it.paints + '/' + srv.paint.maxPaints + ' · +' + (it.paintBonus || 0) + '%</span>' : '') + (o.chip ? '<span class="chip">' + esc(o.chip) + '</span>' : '') + '</div></div>' + (o.head || '') + '</div>' + rows.join('');
 }
 function itemIcon(root, it, slot) {            // fills the .ibig of a card made by itemInfo: placeholder first, the rendered icon when the rig is ready
   const bg = root.querySelector('.ibig'); if (!bg) return; bg.innerHTML = '<span class="ibfb">' + (FAM_IC[it.family] || '📦') + '</span>';

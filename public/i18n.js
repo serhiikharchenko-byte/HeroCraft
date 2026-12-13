@@ -592,6 +592,8 @@
   'Предмет снимется с рынка, объявление исчезнет': 'The item leaves the market and the post disappears',
   'Предмет будет выставлен и на рынок по этой цене': 'The item is also listed on the market at this price',
   'Боёв пока нет': 'No battles yet',
+  'Стартовый': 'Starter',
+  'Стартовую вещь нельзя продать, но можно разобрать на части': 'A starter item cannot be sold, but can be salvaged',
   'Скуу-у-уль...': 'Whiiine...',
   'Зачистка': 'Sweep',
   'Сразу весь доход АФК за ': 'All AFK income for ',

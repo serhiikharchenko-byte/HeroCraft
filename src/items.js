@@ -65,7 +65,7 @@ async function equip(tx, content, pid, itemId, slot) {
 }
 async function unequip(tx, pid, slot) { await tx.q('DELETE FROM equipped WHERE player_id=$1 AND slot=$2', [pid, slot]); }
 async function inventory(tx, content, pid) {
-  const rows = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.colors, i.recolors, i.paints, i.plus, i.look, i.locked_until, e.slot AS equipped_slot,
+  const rows = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.colors, i.recolors, i.paints, i.plus, i.look, i.locked_until, i.mint_key, e.slot AS equipped_slot,
       (SELECT l.id FROM market_listings l WHERE l.item_id=i.id AND l.status='active') AS listing_id
     FROM items i LEFT JOIN equipped e ON e.item_id=i.id WHERE i.owner_id=$1 ORDER BY i.serial DESC`, [pid]);
   return rows.map(r => publicItem(content, r));
@@ -114,11 +114,11 @@ function publicItem(content, r) {
   const t = content.templates[r.template_id], pct = liftPct(content, r), lifted = o => Object.fromEntries(Object.entries(boosted(content, o, pct)).map(([k, v]) => [k, Math.round(v * 10) / 10]));
   return { id: r.id, serial: r.serial, template: r.template_id, name: t.name, family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, paints: r.paints || 0, plus: r.plus || 0, bonus: r.bonus || {}, rng: t.stats, brng: ((content.grades[r.grade] || {}).bonus || {}).ranges || {}, ...quality(content, r), power: itemPower(content, r), paintBonus: paintBonus(content, r.paints), liftPct: pct,
     beff: pct ? lifted(r.bonus) : (r.bonus || {}), eff: pct ? lifted(r.stats) : r.stats,
-    equipped: r.equipped_slot || null, listingId: r.listing_id || null, lockedUntil: Number(r.locked_until || 0) };
+    equipped: r.equipped_slot || null, listingId: r.listing_id || null, lockedUntil: Number(r.locked_until || 0), starter: /^starter:/.test(r.mint_key || '') };
 }
 // one item of a player with its equipped slot / listing, as the client sees it
 async function one(tx, content, id) {
-  const r = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.colors, i.recolors, i.paints, i.plus, i.look, i.locked_until, e.slot AS equipped_slot,
+  const r = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.colors, i.recolors, i.paints, i.plus, i.look, i.locked_until, i.mint_key, e.slot AS equipped_slot,
       (SELECT l.id FROM market_listings l WHERE l.item_id=i.id AND l.status='active') AS listing_id FROM items i LEFT JOIN equipped e ON e.item_id=i.id WHERE i.id=$1`, [id]);
   return r.length ? publicItem(content, r[0]) : null;
 }

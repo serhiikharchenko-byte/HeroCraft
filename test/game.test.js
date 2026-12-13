@@ -787,8 +787,8 @@ test('class change: only with everything taken off, items stay, weapons follow t
 
 test('chat rooms: trade message carries an item with a price, direct messages, clan room is for members only', async () => {
   const a = await mkHero(9201), b = await mkHero(9202), c = await mkHero(9203);
-  const it = a.inventory.find(i => !i.equipped) || a.inventory[0];
-  const bad = await T.call(9201, 'POST', '/api/chat', { channel: 'trade', itemId: b.inventory[0].id, price: 100 }); assert.equal(bad.error, 'not_owner');
+  const it = await mintFor(9201, 'armor_c');
+  const bad = await T.call(9201, 'POST', '/api/chat', { channel: 'trade', itemId: (await mintFor(9202, 'armor_c')).id, price: 100 }); assert.equal(bad.error, 'not_owner');
   const np = await T.call(9201, 'POST', '/api/chat', { channel: 'trade', itemId: it.id }); assert.equal(np.error, 'bad_price');
   const ok = await T.call(9201, 'POST', '/api/chat', { channel: 'trade', itemId: it.id, price: 250, text: 'Продам за 250' }); assert.equal(ok.ok, true, JSON.stringify(ok));
   assert.equal(ok.data.price, 250); assert.equal(ok.data.item.id, it.id);
@@ -817,16 +817,25 @@ test('chat rooms: trade message carries an item with a price, direct messages, c
 
 test('trade chat offer is also a market lot: buy from the chat offer, taking the message back cancels the lot', async () => {
   const a = await mkHero(9211); await funded(9212, 5000);
-  const it = a.inventory[0]; await T.db.q('UPDATE items SET locked_until=0 WHERE id=$1', [it.id]);
+  const it = await mintFor(9211, 'armor_c'); await T.db.q('UPDATE items SET locked_until=0 WHERE id=$1', [it.id]);
   const lo = (await T.call(9211, 'POST', '/api/chat', { channel: 'trade', itemId: it.id, price: 1 })); assert.equal(lo.error, 'price_band');
   const ok = await T.call(9211, 'POST', '/api/chat', { channel: 'trade', itemId: it.id, price: 250 }); assert.equal(ok.ok, true, JSON.stringify(ok));
   assert.ok(ok.data.listingId); assert.equal(ok.data.sale, 'active');
   assert.equal((await T.call(9211, 'POST', '/api/market/list', { itemId: it.id, price: 250 })).error, 'listed');
   const buy = await T.call(9212, 'POST', '/api/market/buy', { listingId: ok.data.listingId }); assert.equal(buy.ok, true, JSON.stringify(buy));
   const seen = (await T.call(9212, 'GET', '/api/chat?channel=trade')).data.messages.find(m => m.id === ok.data.id); assert.equal(seen.sale, 'sold');
-  const b2 = (await T.call(9211, 'GET', '/api/me')).data.inventory[0];
+  const b2 = await mintFor(9211, 'sword_c');
   await T.db.q('UPDATE items SET locked_until=0'); await T.db.q('UPDATE chat_messages SET ts=ts-60000');
   const two = await T.call(9211, 'POST', '/api/chat', { channel: 'trade', itemId: b2.id, price: 250 }); assert.equal(two.ok, true, JSON.stringify(two));
   assert.equal((await T.call(9211, 'POST', '/api/chat/delete', { id: two.data.id })).ok, true);
   const row = await T.db.q('SELECT status FROM market_listings WHERE id=$1', [two.data.listingId]); assert.equal(row[0].status, 'cancelled');
+});
+
+test('starter items cannot be sold (market or trade chat) but can be salvaged', async () => {
+  const me = await mkHero(9221); await T.db.q('UPDATE players SET created_at=0 WHERE id=$1', [9221]);
+  const st = me.inventory.find(i => i.starter); assert.ok(st, 'starter flag is exposed');
+  assert.equal((await T.call(9221, 'POST', '/api/market/list', { itemId: st.id, price: 50 })).error, 'starter');
+  assert.equal((await T.call(9221, 'POST', '/api/chat', { channel: 'trade', itemId: st.id, price: 50 })).error, 'starter');
+  await T.call(9221, 'POST', '/api/unequip', { slot: st.equipped });
+  const r = await T.call(9221, 'POST', '/api/forge/salvage', { itemIds: [st.id] }); assert.equal(r.ok, true, JSON.stringify(r));
 });
