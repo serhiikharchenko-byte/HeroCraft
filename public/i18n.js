@@ -483,6 +483,7 @@
   'Загрузка ресурсов': 'Loading assets',
   'Подготовка героя': 'Preparing hero',
   'Вход в игру': 'Entering game',
+  'Выкуй свою легенду': 'Forge your legend',
   'Скуу-у-уль...': 'Whiiine...',
   'Зачистка': 'Sweep',
   'Сразу весь доход АФК за ': 'All AFK income for ',

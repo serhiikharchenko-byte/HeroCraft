@@ -610,8 +610,9 @@
   #boot .mark .spark { transform-box:fill-box; transform-origin:center; opacity:0; animation:spark .5s ease-out .95s both; } @keyframes spark { 0% { opacity:.95; transform:scale(.2); } 100% { opacity:0; transform:scale(2.2); } }
   @media (prefers-reduced-motion:reduce) { #boot .mark .sw, #boot .mark .spark { animation:none; } #boot .mark .swa { transform:rotate(-36deg); } #boot .mark .swb { transform:rotate(36deg); } }
   #boot .mark { width:64px; height:72px; filter:drop-shadow(0 6px 10px #00000066); }
-  #boot .bt { font:800 26px var(--fnt); letter-spacing:.22em; padding-left:.22em; text-transform:uppercase; text-align:center; color:#f4e6c0; text-shadow:0 2px 0 #00000066; }
-  #boot .bs { display:none; }
+  @font-face { font-family:'Pirata One'; src:url(assets/fonts/pirata-one.woff2) format('woff2'); font-display:swap; }
+  #boot .bt { font:400 clamp(46px,15vw,64px)/1 'Pirata One', 'Times New Roman', serif; letter-spacing:.04em; text-align:center; color:#f1dfae; text-shadow:0 2px 0 #3a1f0a, 0 4px 10px #000a; }
+  #boot .bs { display:block; margin-top:10px; text-align:center; font:600 12px var(--fnt); letter-spacing:.32em; text-transform:uppercase; color:#c9a85a; padding-left:.32em; } #boot .bs i { display:none; }
   #boot .bar { position:relative; overflow:visible; } #boot .bar i { transform-origin:left center; }
   #boot .bar .tip { position:absolute; left:-4.5px; top:50%; width:9px; height:38px; margin-top:-19px; z-index:2; transform:rotate(90deg) translateY(0); will-change:transform; filter:drop-shadow(0 0 3px #ffd36a99); }
   #boot .fig > .slash { position:absolute; inset:auto; left:-20%; top:46%; width:140%; height:3px; background:linear-gradient(90deg,transparent,#fff 45%,#ffe9a8 55%,transparent); transform:rotate(-32deg) scaleX(0); opacity:0; pointer-events:none; z-index:3; }
@@ -1089,7 +1090,7 @@ let viewFull = { sc: 1, x: 0, y: 0 }, viewFace = { sc: 1, x: 0, y: 0 };
 // ---- boot screen: progress is driven by the real loading steps (rigs -> login -> hero), the picture fills in smoothly and never jumps backwards
 const Boot = (() => {
   const el = $('boot'); if (!el) return { set() {}, finish() {} };
-  let target = 0.06, v0 = 0, vTo = 0, t0 = performance.now(), dur = 1, done = false, intro = null, ended = false; $('bootSub').textContent = tr('Загрузка');
+  let target = 0.06, v0 = 0, vTo = 0, t0 = performance.now(), dur = 1, done = false, intro = null, ended = false; $('bootSub').textContent = tr('Выкуй свою легенду');
   const bez = (x1, y1, x2, y2) => t => { if (t <= 0) return 0; if (t >= 1) return 1; let u = t; for (let i = 0; i < 8; i++) { const x = 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u - t, d = 3 * (1 - u) * (1 - u) * x1 + 6 * (1 - u) * u * (x2 - x1) + 3 * u * u * (1 - x2); if (Math.abs(d) < 1e-6) break; u -= x / d; } return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u; };
   const EASE = [0.2, 0.6, 0.3, 1], ease = bez(...EASE), vNow = () => v0 + (vTo - v0) * ease(Math.min(1, (performance.now() - t0) / dur));
   let own = null; try { own = localStorage.getItem('hc_boot_hero2'); } catch (e) { }
