@@ -3386,7 +3386,7 @@ window.__battle = { lay: () => layout(), rv: () => ({ x: rigView.root.x, y: rigV
     const hero = newFighter(srv.hero, false, 'hero'), row = names.map(n => newFighter({ beast: n }, !!mirror, n)); await Promise.all([hero.init(), ...row.map(f => f.init())]);
     fighters = [hero, ...row]; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx, ...fighters.flatMap(f => [f.shadow, f.root])); layoutBattle();
     const w = app.screen.width, h = app.screen.height; fighters.forEach((f, i) => { f.lock = 1; f.baseX = f.homeX = w * (0.14 + 0.24 * (i % 4)); f.groundY = h * (0.3 + 0.17 * Math.floor(i / 4)); f.root.position.set(f.baseX, f.groundY); f.shadow.position.set(f.baseX, f.groundY + 2); f.shadow.clear().beginFill(0, .3).drawEllipse(0, 0, w * .06, h * .008).endFill(); }); arenaGeo = null; drawArena();
-  }, drawBody, home: () => ({ w: app.screen.width, h: app.screen.height, grid: { ...grid }, heroU: heroUnit(), hb: rigView.root.getBounds().height, sy: rigView.root.scale.y, k: depthK(.5), arena: arenaGeo, hp: rigView.root.getGlobalPosition(), gb: gridG.getBounds(), cs: character.scale.x }), setTheme: t => { corridorTheme = t; layoutBattle(); }, setCorridor: v => { corridor = v; layoutBattle(); }, playEvent, dg: () => [dgHero, dgFoes, dgPhase], fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
+  }, drawBody, home: () => ({ w: app.screen.width, h: app.screen.height, grid: { ...grid }, heroU: heroUnit(), hb: rigView.root.getBounds().height, sy: rigView.root.scale.y, k: depthK(.5), arena: arenaGeo, hp: rigView.root.getGlobalPosition(), gb: gridG.getBounds(), cs: character.scale.x }), beastGo: i => beastAttack(beasts[i], bodies[bodyIdx]), setTheme: t => { corridorTheme = t; layoutBattle(); }, setCorridor: v => { corridor = v; layoutBattle(); }, playEvent, dg: () => [dgHero, dgFoes, dgPhase], fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
 function setMode(m) { document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }
@@ -3498,7 +3498,7 @@ async function buildGoblin() {
   } catch (e) { console.warn('[shooters] kept the svg fallback', e); }
 }
 // two monsters stand on the same board and keep charging the hero (they are sprite creatures, the same ones as in the dungeon)
-const BEAST_DEFS = [{ beast: 'skeleton', cell: [8, 3] }, { beast: 'gnoll', cell: [8, 1] }];
+const BEAST_DEFS = [{ beast: 'skeleton', cell: [7, 3] }, { beast: 'gnoll', cell: [7, 1] }];
 let beasts = [];
 async function buildBeasts() {
   if (beasts.length) return;
@@ -3509,9 +3509,14 @@ async function buildBeasts() {
     } catch (e) { console.warn('[beasts]', e); }
   }
 }
+function beastPose(b, i) {      // the art only has a 3-frame walk cycle: standing still holds the neutral frame and breathes, running hops
+  if (!b.s || b.root.destroyed) return; const T = performance.now() / 1000;
+  if (b.cn === 'idle' && !b.busy) { b.sp.texture = b.B.frames[b.B.clips.idle.f[1]]; b.root.scale.set(-b.s, b.s * (1 + 0.022 * Math.sin(T * 2.1 + i * 1.9))); b.sp.y = 0; }
+  else { b.root.scale.set(-b.s, b.s); b.sp.y = b.cn === 'walk' ? -Math.abs(Math.sin(b.ct * 9 * Math.PI / 2)) * b.B.bodyH * 0.09 : 0; }
+}
 function placeBeast(b) {
   if (!grid || !b.root || b.root.destroyed) return; const cp = cellPos(b.def.cell[0], b.def.cell[1]), dep = depthK(b.def.cell[1] / 2), heroU = grid.heroU, gh = heroU * dep * FIELD.size;
-  const s = gh * (b.hero.beastK || b.B.k) * b.size * 0.7 / b.B.bodyH; b.root.scale.set(-s, s); b.root.position.set(cp.x + b.off, cp.y); b.root.zIndex = cp.y + 0.2;
+  const s = gh * (b.hero.beastK || b.B.k) * b.size * 0.7 / b.B.bodyH; b.s = s; b.root.scale.set(-s, s); b.root.position.set(cp.x + b.off, cp.y); b.root.zIndex = cp.y + 0.2;
   b.shadow.position.set(cp.x, cp.y); fieldShadow(b.shadow, grid.cw, grid.ry);
 }
 async function beastAttack(b, hb) {                      // the monster runs along its row towards the hero, bites, and trots back
@@ -3711,7 +3716,7 @@ async function duelLoop() {
       if (!homeOn() || document.hidden || !rigView || rigView.destroyed || !foes.length || !manifest || !manifest.pivot || zoomT > 0.001) { await sleep(500); continue; }
       const hb = bodies[bodyIdx], gb = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig); if (!hb || !hb.rig || !gb) { await sleep(500); continue; }
       if (!duelWarm) duelWarmUp(hb, gb);            // in the background: the first shot must not wait for ~70 clips
-      const f = foes[Math.floor(turn / 2) % foes.length], enemies = [foes[0], beasts[0], foes[1], beasts[1], foes[2]].filter(Boolean);        // the hero takes the shooters one after the other: they shoot, he runs to the same one and strikes
+      const f = foes[Math.floor(turn / 2) % foes.length], enemies = [beasts[0], foes[0], beasts[1], foes[1], beasts[0], foes[2], beasts[1]].filter(Boolean);        // the hero takes the shooters one after the other: they shoot, he runs to the same one and strikes
       if (turn++ % 2 === 0) { const e = enemies[eIdx++ % enemies.length]; if (e && e.B) await beastAttack(e, hb); else await foeShoot(e || f, hb, gb); } else await heroStrike(f, hb, gb);
       await sleep(900);
     } catch (e) { await sleep(900); }
@@ -3725,7 +3730,7 @@ app.ticker.add(() => {
     applyView();
   }
   if (rigView && !battleOn) rigView.tick(app.ticker.deltaMS / 1000);
-  if (homeOn()) { for (const f of foes) if (!f.h.destroyed) f.h.tick(app.ticker.deltaMS / 1000); for (const b of beasts) b.tick(app.ticker.deltaMS / 1000); }
+  if (homeOn()) { for (const f of foes) if (!f.h.destroyed) f.h.tick(app.ticker.deltaMS / 1000); for (const [i, b] of beasts.entries()) { b.tick(app.ticker.deltaMS / 1000); beastPose(b, i); } }
 });
 
 layout();
