@@ -484,6 +484,10 @@
   .goal .gbar { position:absolute; left:0; right:0; bottom:0; height:3px; background:#05070d; } .goal .gbar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#ef4444,#f59e0b); transition:width .4s; } .goal .gbar.ok i { background:linear-gradient(90deg,#22c55e,#86efac); }
   body.home .afk { position:absolute; left:8px; right:8px; display:flex; align-items:center; border-radius:14px; background:linear-gradient(180deg, rgba(34,38,64,.9), rgba(16,18,32,.9)); border:1px solid var(--hair); box-shadow:0 6px 18px #0008, inset 0 1px 0 #ffffff14; z-index:1; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
   .afk-b { display:flex; flex-direction:column; gap:2px; flex:none; } body.home .afk-b #btnCollect { height:24px; min-width:96px; font-size:11px; } body.home .afk-b #btnSweep { height:22px; font-size:11px; } body.home #btnSweep { position:static; flex:none; width:auto; min-width:88px; height:26px; padding:0 10px; font:800 10px var(--fnt); letter-spacing:.04em; border-radius:8px; border:1px solid #f2b84b88; background:#f2b84b1c; color:#ffd98a; box-shadow:none; transform:none; } body.home #btnSweep small { opacity:.75; font-weight:600; margin-left:3px; }
+  /* RULE: no line wraps in UI — buttons, labels, rows stay on one line */
+  button, .pill, .pfRow > span, .swp .pr, .swp .sub, .lootl *, .cThread b { white-space:nowrap; }
+  button { overflow:hidden; text-overflow:ellipsis; }
+  .swp .row { display:flex; gap:8px; } .swp .row button { flex:1 1 0; min-width:0; padding-left:8px; padding-right:8px; } .swp .row .primary { flex:1.5 1 0; } .swp .pr img, .swp button img { width:15px; height:15px; vertical-align:-3px; }
   .swp .pips { display:flex; gap:6px; justify-content:center; margin:10px 0 4px; } .swp .pips i { width:30px; height:8px; border-radius:4px; background:#ffffff22; } .swp .pips i.free { background:#7ee787; } .swp .pips i.gem { background:#7dd3fc; } .swp .pips i.used { opacity:.28; } .swp .pr { font:600 11px var(--fnt); color:var(--mut); margin-top:6px; }
   .afk-m { flex:1; min-width:0; display:flex; flex-direction:column; } .afk-h { display:flex; justify-content:space-between; align-items:center; font:700 11px var(--fnt); }
   .afk-t { display:inline-flex; align-items:center; gap:5px; color:#fff; letter-spacing:.04em; } .afk-t .si { width:14px; height:14px; } .afk-r { color:#ffd98a; font-variant-numeric:tabular-nums; }
@@ -2187,10 +2191,10 @@ async function openSweep() {
   const r = await api('GET', '/api/sweep'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } const I = r.data;
   const w = document.createElement('div'), pr = I.price, sec = Math.round(I.sec / 3600); w.className = 'afkw swp';
   const pips = Array.from({ length: I.max }, (_, k) => '<i class="' + (k < I.free ? 'free' : 'gem') + (k < I.used ? ' used' : '') + '"></i>').join('');
-  const go = I.left <= 0 ? tr('На сегодня всё') : pr === 0 ? tr('Зачистить — бесплатно') : tr('Зачистить') + ' · ' + pr + ' 💎';
+  const go = I.left <= 0 ? tr('На сегодня всё') : pr === 0 ? tr('Зачистить — бесплатно') : tr('Зачистить') + ' · ' + pr + ' ' + curI('gems');
   w.innerHTML = '<div class="card"><h3>' + tr('Зачистка') + '</h3><div class="sub">' + tr('Сразу весь доход АФК за ') + sec + tr(' ч') + '</div><div class="lootl">' + lootRow('coin', tr('Монеты'), '+' + I.preview.coins) + lootRow('star', tr('Опыт'), '+' + I.preview.exp) + '</div>'
     + '<div class="pips">' + pips + '</div><div class="pr">' + tr('Попыток сегодня: ') + I.left + ' / ' + I.max + ' · ' + tr('бесплатных ') + I.freeLeft + '</div>'
-    + (I.left > 0 && I.freeLeft === 0 ? '<div class="pr">' + tr('Дальше за кристаллы: ') + I.prices.slice(I.used - I.free).map(x => x + ' 💎').join(' · ') + '</div>' : '')
+    + (I.left > 0 && I.freeLeft === 0 ? '<div class="pr">' + tr('Дальше за кристаллы: ') + I.prices.slice(I.used - I.free).map(x => x + ' ' + curI('gems')).join(' · ') + '</div>' : '')
     + '<div class="row"><button class="primary" id="swGo"' + (I.left <= 0 ? ' disabled' : '') + '>' + go + '</button><button id="swNo">' + tr('Закрыть') + '</button></div></div>';
   document.body.appendChild(w); $('swNo').onclick = () => w.remove();
   $('swGo').onclick = async () => {
