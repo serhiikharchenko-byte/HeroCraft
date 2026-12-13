@@ -869,6 +869,16 @@
   #svcFoot .go { width:100%; min-height:44px; margin-top:8px; border:0; border-radius:12px; background:linear-gradient(180deg,#8bd24a,#5aa82a); color:#10300a; font:800 14px var(--fnt); } #svcFoot .go:disabled { filter:grayscale(.7) brightness(.7); } #svcFoot input { width:100%; box-sizing:border-box; height:40px; border-radius:10px; border:1px solid var(--hair); background:#05070d; color:#fff; padding:0 10px; font:700 15px var(--fnt); margin-top:6px; }
   .lrow { display:flex; align-items:center; gap:10px; padding:8px; margin-bottom:7px; border-radius:12px; background:var(--glass); border:1px solid var(--hair); } .lrow .it { width:52px; height:52px; flex:none; } .lrow .lm { flex:1; min-width:0; } .lrow .lm b { display:block; font-size:13px; } .lrow .lm small { display:block; color:var(--mut); font-size:10.5px; line-height:1.3; } .lrow button { flex:none; min-width:78px; min-height:38px; border:0; border-radius:10px; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 12px var(--fnt); } .lrow button.no { background:#3a3f55; color:#fff; } .lrow button:disabled { filter:grayscale(.7) brightness(.7); }
   .chips { display:flex; gap:6px; margin:0 0 8px; flex-wrap:wrap; } .chips button { padding:6px 12px; border-radius:16px; border:1px solid var(--hair); background:var(--glass); color:#aeb6d4; font:700 11px var(--fnt); } .chips button.on { background:#f2b84b26; border-color:#f2b84b88; color:#ffd98a; }
+  #svcModal .card.rv { position:relative; overflow:hidden; padding:20px 14px 14px; border-color:var(--gb); box-shadow:0 0 36px var(--ga), inset 0 0 40px var(--ga); background:radial-gradient(120% 70% at 50% 28%, var(--ga), #0e1220 70%); animation:rvPop .45s cubic-bezier(.2,1.4,.4,1) both; }
+  #svcModal .rv .rays { position:absolute; left:50%; top:112px; width:420px; height:420px; margin:-210px 0 0 -210px; background:repeating-conic-gradient(from 0deg, var(--ga) 0 9deg, transparent 9deg 22deg); -webkit-mask:radial-gradient(circle, #000 0, transparent 68%); mask:radial-gradient(circle, #000 0, transparent 68%); animation:rvSpin 24s linear infinite; pointer-events:none; }
+  #svcModal .rv > *:not(.rays) { position:relative; }
+  #svcModal .rv h3 { letter-spacing:.06em; text-transform:uppercase; text-shadow:0 2px 12px #000a; white-space:nowrap; }
+  #svcModal .rv .big { width:104px; height:104px; margin:6px auto 10px; border-radius:20px; border:2px solid var(--g); background:radial-gradient(circle at 50% 35%, var(--gb), var(--ga) 60%, #0b0e18); box-shadow:0 0 26px var(--gb), 0 6px 18px #000a; display:flex; align-items:center; justify-content:center; animation:rvDrop .6s .1s cubic-bezier(.2,1.5,.4,1) both; }
+  #svcModal .rv .big .icimg { width:86px; height:86px; object-fit:contain; filter:drop-shadow(0 4px 6px #000a); } #svcModal .rv .big .ic { font-size:48px; }
+  #svcModal .rv .nm { font:800 18px var(--fnt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 2px 8px #000a; }
+  #svcModal .rv .chips { display:flex; justify-content:center; gap:6px; margin:6px 0 10px; } #svcModal .rv .chips span { font:800 11px var(--fnt); padding:3px 9px; border-radius:8px; background:#ffffff14; border:1px solid #ffffff22; white-space:nowrap; } #svcModal .rv .chips .g { background:var(--g); color:#10131a; border-color:transparent; }
+  #svcModal .rv .st { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:12px; } #svcModal .rv .st div { display:flex; justify-content:space-between; gap:6px; padding:6px 9px; border-radius:9px; background:#00000040; font:700 12px var(--fnt); white-space:nowrap; } #svcModal .rv .st b { color:#fff; }
+  @keyframes rvPop { from { transform:scale(.85); opacity:0 } to { transform:none; opacity:1 } } @keyframes rvDrop { from { transform:scale(.3) rotate(-14deg); opacity:0 } to { transform:none; opacity:1 } } @keyframes rvSpin { to { transform:rotate(360deg) } }
   #svcModal { position:absolute; inset:0; z-index:9; background:#05070dd9; display:flex; align-items:center; justify-content:center; } #svcModal[hidden] { display:none; } #svcModal .card { width:min(86vw,330px); max-height:80vh; overflow:auto; padding:18px 14px 14px; border-radius:18px; background:var(--glass2,#151a2c); border:1px solid var(--hair); text-align:center; } #svcModal h3 { margin:0 0 10px; font:800 19px var(--fnt); color:#ffd98a; } #svcModal .svcGrid { grid-template-columns:repeat(3,1fr); margin-bottom:10px; } #svcModal .okb { width:100%; min-height:44px; border:0; border-radius:12px; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 14px var(--fnt); } #svcModal p { margin:4px 0; font-size:13px; }
   #svcToast { position:absolute; left:50%; bottom:24%; transform:translateX(-50%); z-index:10; max-width:80%; padding:9px 14px; border-radius:12px; background:#000c; color:#fff; font:700 13px var(--fnt); text-align:center; opacity:0; pointer-events:none; transition:opacity .2s; } #svcToast.on { opacity:1; }
   #invDetail .st.sb, .civ .st.sb { flex-wrap:wrap; } .civ .st.pwr b .up { font-size:12px; } .rb { flex:0 0 100%; display:flex; align-items:center; gap:8px; margin:3px 0 1px; } .rb .rt { flex:1; height:6px; border-radius:3px; background:#0c1020; overflow:hidden; } .rb .rt i { display:block; height:100%; border-radius:3px; background:var(--c); } .rb small { font:600 10px var(--fnt); color:var(--mut); min-width:70px; text-align:right; white-space:nowrap; }
@@ -1875,7 +1885,13 @@ const svcFoot = html => { const f = $('svcFoot'); f.innerHTML = html; f.classNam
 function svcModal(title, inner) { const m = $('svcModal'); m.innerHTML = '<div class="card"><h3>' + title + '</h3>' + inner + '<button class="okb" id="svcOk">OK</button></div>'; m.hidden = false; $('svcOk').onclick = () => { m.hidden = true; };
   m.querySelectorAll('.it[data-iid]').forEach(t => { const it = SVC_ITEMS[t.dataset.iid]; if (it) putIcon(t, it, null, 96); });          // the tiles came in as HTML: draw the real item icons now
   return m; }
-const SVC_ITEMS = {};
+function svcReveal(title, it) {
+  const eff = Object.entries(it.eff || it.stats || {}).map(([k, v]) => '<div><span>' + STAT_RU[k] + '</span><b>' + v + '</b></div>'), bon = Object.entries(it.beff || it.bonus || {}).map(([k, v]) => '<div><span>' + STAT_RU[k] + '</span><b>+' + v + '%</b></div>');
+  const m = svcModal(title, '<div class="big"><span class="ic">' + (FAM_IC[it.family] || '📦') + '</span></div><div class="nm" style="color:' + gcol(it.grade) + '">' + esc(it.name.replace(/ \[.*\]/, '')) + '</div><div class="chips"><span class="g">' + esc(gname(it.grade)) + '</span>' + (it.plus ? '<span>+' + it.plus + '</span>' : '') + (it.q !== undefined ? '<span>' + it.q + '%</span>' : '') + '</div><div class="st">' + eff.concat(bon).join('') + '</div>');
+  const c = m.querySelector('.card'); c.classList.add('rv'); gradeVars(c, it.grade); c.insertAdjacentHTML('afterbegin', '<div class="rays"></div>'); putIcon(c.querySelector('.big'), it, null, 160);
+  return m;
+}
+const SVC_ITEMS = {}; window.__reveal = svcReveal;
 const itemsOf = list => { const g = document.createElement('div'); g.className = 'svcGrid'; for (const it of list) { const t = svcTile(it); if (it.id) { SVC_ITEMS[it.id] = it; t.dataset.iid = it.id; } g.appendChild(t); } return g.outerHTML; };
 $('svcClose').onclick = () => document.body.classList.remove('svc');
 
@@ -1942,7 +1958,7 @@ function svcForge() {
     const g = groups[SVC.sel]; if (g) {
       const it = g[0], cost = F.reforge.cost[it.grade], can = g.length >= 2 && cost && (srv.balances.coins || 0) >= cost;
       const f = svcFoot('<h4>2× ' + esc(svcPlainName(it)) + ' [' + it.grade + '] → 1</h4><div class="row2"><span>' + tr('Есть') + '</span><b>' + g.length + ' / 2</b></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + (cost || '—') + '</b></div><button class="go"' + (can ? '' : ' disabled') + '>' + tr('Перековать') + '</button>');
-      f.querySelector('.go').onclick = () => { const ids = g.slice().sort((a, b) => a.plus - b.plus || a.serial - b.serial).slice(0, 2).map(x => x.id); run('/api/forge/reforge', { itemIds: ids }, d => svcModal(tr('Новый предмет'), itemsOf([d.item]) + '<p><b style="color:' + gcol(d.item.grade) + '">' + esc(d.item.name) + '</b></p><p>' + esc(statTxt(d.item)) + '</p>')).then(() => { SVC.sel = null; renderSvc(); }); };
+      f.querySelector('.go').onclick = () => { const ids = g.slice().sort((a, b) => a.plus - b.plus || a.serial - b.serial).slice(0, 2).map(x => x.id); run('/api/forge/reforge', { itemIds: ids }, d => svcReveal(tr('Новый предмет'), d.item)).then(() => { SVC.sel = null; renderSvc(); }); };
     }
   } else if (SVC.tab === 'salv') {
     note(tr('Разбор превращает ненужные предметы в монеты, части краски и куски для крафта. Надетые и выставленные на рынок не показываются.'));
@@ -1965,7 +1981,7 @@ function svcForge() {
       const have = srv.balances['piece_' + g] || 0, need = F.craft.need, odds = Object.entries(F.craft.chests[g]).map(([k, w]) => w + '% ' + nm(k)).join(' · '), can = have >= need;
       const c = document.createElement('div'); c.className = 'lrow'; c.innerHTML = '<div class="lm"><b>' + tr('Сундук ') + g + '</b><small>' + puzzleSvg(g, 12) + ' ' + have + ' / ' + need + '</small><small>' + esc(odds) + '</small></div>';
       const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Открыть'); b.disabled = !can;
-      b.onclick = () => { b.disabled = true; run('/api/forge/craft', { grade: g }, d => svcModal(tr('Сундук ') + d.chest, itemsOf([d.item]) + '<p><b style="color:' + gcol(d.item.grade) + '">' + esc(d.item.name) + '</b></p><p>' + esc(statTxt(d.item)) + '</p>')).then(() => renderSvc()); };
+      b.onclick = () => { b.disabled = true; run('/api/forge/craft', { grade: g }, d => svcReveal(tr('Сундук ') + d.chest, d.item)).then(() => renderSvc()); };
       c.appendChild(b); body.appendChild(c);
     }
   }
