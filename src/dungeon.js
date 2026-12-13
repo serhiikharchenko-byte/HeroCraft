@@ -136,6 +136,7 @@ async function commit(tx, content, pid, now, P) {
   }
   await tx.q('UPDATE players SET dungeon_best=GREATEST(dungeon_best,$1) WHERE id=$2', [fi.floor, pid]);
   loot.cons = got; out.loot = loot;
+  await ach.emit(tx, content, pid, 'dungeon_floor', fi.floor, now);
   if (fi.boss) { out.rewards = await payout(tx, content, pid, next, 1, now); out.ended = 'cleared'; out.run = null; await ach.emit(tx, content, pid, 'boss_win', 1, now); }
   else {
     await tx.q('UPDATE dungeon_runs SET floor=$1, hp=$2, max_hp=$3, coins=$4, exp=$5, items=$6, perks=$7, buffs=$9, cons=$10 WHERE player_id=$8', [run.floor + 1, next.hp, maxHp, next.coins, next.exp, JSON.stringify(next.items), JSON.stringify(perks), pid, JSON.stringify(buffs), JSON.stringify(cons)]);

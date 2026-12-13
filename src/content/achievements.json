@@ -1,21 +1,316 @@
 {
-  "_doc": "event = what is counted. mode: sum (default) adds amounts, max keeps the highest value. Multi-step = several tiers. Reward = {coins, gems, exp, item:{grade}, perk}. Each tier is granted exactly once.",
-  "achievements": {
-    "first_step":  { "name": "Первый шаг",      "desc": "Проведите первый бой",              "event": "battle",    "tiers": [ { "target": 1, "reward": { "coins": 50, "grade": "NG" } } ] },
-    "gladiator":   { "name": "Гладиатор",       "desc": "Побеждайте игроков на арене",       "event": "arena_win", "tiers": [
-      { "target": 10,   "reward": { "coins": 100,  "grade": "NG" } },
-      { "target": 100,  "reward": { "coins": 500,  "grade": "D", "item": { "grade": "D" } } },
-      { "target": 500,  "reward": { "coins": 2500, "grade": "C", "perk": "swift" } },
-      { "target": 1000, "reward": { "gems": 50,    "grade": "B", "perk": "gladiator" } } ] },
-    "boss_slayer": { "name": "Убийца боссов",   "desc": "Убейте боссов",                     "event": "boss_win",  "tiers": [
-      { "target": 10,  "reward": { "coins": 300, "grade": "D", "perk": "vitality" } },
-      { "target": 100, "reward": { "gems": 30,   "grade": "B", "perk": "berserk" } } ] },
-    "collector":   { "name": "Коллекционер",    "desc": "Получите предметы экипировки",      "event": "item_gain", "tiers": [
-      { "target": 10, "reward": { "coins": 100, "grade": "NG" } },
-      { "target": 50, "reward": { "coins": 800, "grade": "C", "perk": "iron_skin" } } ] },
-    "clan_warrior":{ "name": "Воин клана",      "desc": "Примите участие в клановых войнах", "event": "clan_war",  "tiers": [ { "target": 10, "reward": { "coins": 500, "grade": "C", "perk": "sharp_eye" } } ] },
-    "arena_legend":{ "name": "Легенда арены",   "desc": "Достигните рейтинга",               "event": "rating",    "mode": "max", "tiers": [
-      { "target": 1200, "reward": { "coins": 300,  "grade": "D" } },
-      { "target": 1500, "reward": { "coins": 1500, "grade": "B", "item": { "grade": "B" } } } ] }
+ "_doc": "event = what is counted. mode: sum (default) adds amounts, max keeps the highest value. Multi-step = several tiers. Reward = {coins, gems, exp, item:{grade}, perk}. Each tier is granted exactly once. Runes (perk) are obtained ONLY here.",
+ "achievements": {
+  "first_step": {
+   "name": "Первый шаг",
+   "desc": "Проведите первый бой",
+   "event": "battle",
+   "tiers": [
+    {
+     "target": 1,
+     "reward": {
+      "coins": 50,
+      "grade": "NG"
+     }
+    }
+   ]
+  },
+  "fighter": {
+   "name": "Боец",
+   "desc": "Проведите бои",
+   "event": "battle",
+   "tiers": [
+    {
+     "target": 25,
+     "reward": {
+      "coins": 150,
+      "grade": "NG"
+     }
+    },
+    {
+     "target": 100,
+     "reward": {
+      "coins": 600,
+      "grade": "D",
+      "perk": "stone_heart"
+     }
+    },
+    {
+     "target": 500,
+     "reward": {
+      "coins": 2500,
+      "grade": "C",
+      "perk": "wind_step"
+     }
+    }
+   ]
+  },
+  "gladiator": {
+   "name": "Гладиатор",
+   "desc": "Побеждайте игроков на арене",
+   "event": "arena_win",
+   "tiers": [
+    {
+     "target": 10,
+     "reward": {
+      "coins": 100,
+      "grade": "NG"
+     }
+    },
+    {
+     "target": 100,
+     "reward": {
+      "coins": 500,
+      "grade": "D",
+      "item": {
+       "grade": "D"
+      }
+     }
+    },
+    {
+     "target": 500,
+     "reward": {
+      "coins": 2500,
+      "grade": "C",
+      "perk": "swift"
+     }
+    },
+    {
+     "target": 1000,
+     "reward": {
+      "gems": 50,
+      "grade": "B",
+      "perk": "gladiator"
+     }
+    }
+   ]
+  },
+  "boss_slayer": {
+   "name": "Убийца боссов",
+   "desc": "Убейте боссов",
+   "event": "boss_win",
+   "tiers": [
+    {
+     "target": 10,
+     "reward": {
+      "coins": 300,
+      "grade": "D",
+      "perk": "vitality"
+     }
+    },
+    {
+     "target": 50,
+     "reward": {
+      "gems": 30,
+      "grade": "B",
+      "perk": "berserk"
+     }
+    },
+    {
+     "target": 150,
+     "reward": {
+      "gems": 60,
+      "grade": "B",
+      "perk": "reckless"
+     }
+    }
+   ]
+  },
+  "collector": {
+   "name": "Коллекционер",
+   "desc": "Получите предметы экипировки",
+   "event": "item_gain",
+   "tiers": [
+    {
+     "target": 10,
+     "reward": {
+      "coins": 100,
+      "grade": "NG"
+     }
+    },
+    {
+     "target": 50,
+     "reward": {
+      "coins": 800,
+      "grade": "C",
+      "perk": "iron_skin"
+     }
+    },
+    {
+     "target": 200,
+     "reward": {
+      "coins": 3000,
+      "grade": "C",
+      "perk": "leech"
+     }
+    }
+   ]
+  },
+  "arena_legend": {
+   "name": "Легенда арены",
+   "desc": "Достигните рейтинга",
+   "event": "rating",
+   "mode": "max",
+   "tiers": [
+    {
+     "target": 1200,
+     "reward": {
+      "coins": 300,
+      "grade": "D"
+     }
+    },
+    {
+     "target": 1500,
+     "reward": {
+      "coins": 1500,
+      "grade": "B",
+      "item": {
+       "grade": "B"
+      }
+     }
+    },
+    {
+     "target": 1800,
+     "reward": {
+      "gems": 100,
+      "grade": "A",
+      "perk": "assassin"
+     }
+    }
+   ]
+  },
+  "delver": {
+   "name": "Покоритель данжей",
+   "desc": "Дойдите до этажа данжа",
+   "event": "dungeon_floor",
+   "mode": "max",
+   "tiers": [
+    {
+     "target": 3,
+     "reward": {
+      "coins": 400,
+      "grade": "D",
+      "perk": "sharp_eye"
+     }
+    },
+    {
+     "target": 6,
+     "reward": {
+      "coins": 1200,
+      "grade": "C",
+      "perk": "phantom"
+     }
+    },
+    {
+     "target": 10,
+     "reward": {
+      "gems": 40,
+      "grade": "B"
+     }
+    }
+   ]
+  },
+  "blacksmith": {
+   "name": "Кузнец",
+   "desc": "Успешно заточите предметы",
+   "event": "enhance_ok",
+   "tiers": [
+    {
+     "target": 5,
+     "reward": {
+      "coins": 300,
+      "grade": "NG"
+     }
+    },
+    {
+     "target": 25,
+     "reward": {
+      "coins": 1500,
+      "grade": "C",
+      "perk": "blood_pact"
+     }
+    },
+    {
+     "target": 100,
+     "reward": {
+      "gems": 80,
+      "grade": "A",
+      "perk": "bloodlust"
+     }
+    }
+   ]
+  },
+  "scrapper": {
+   "name": "Старьёвщик",
+   "desc": "Разберите предметы",
+   "event": "salvage",
+   "tiers": [
+    {
+     "target": 10,
+     "reward": {
+      "coins": 200,
+      "grade": "NG"
+     }
+    },
+    {
+     "target": 50,
+     "reward": {
+      "coins": 1000,
+      "grade": "D"
+     }
+    }
+   ]
+  },
+  "chest_hunter": {
+   "name": "Охотник за сундуками",
+   "desc": "Откройте сундуки в кузнице",
+   "event": "craft",
+   "tiers": [
+    {
+     "target": 1,
+     "reward": {
+      "coins": 300,
+      "grade": "D"
+     }
+    },
+    {
+     "target": 10,
+     "reward": {
+      "gems": 40,
+      "grade": "C"
+     }
+    }
+   ]
+  },
+  "veteran": {
+   "name": "Ветеран",
+   "desc": "Достигните уровня героя",
+   "event": "level",
+   "mode": "max",
+   "tiers": [
+    {
+     "target": 10,
+     "reward": {
+      "coins": 500,
+      "grade": "D"
+     }
+    },
+    {
+     "target": 25,
+     "reward": {
+      "coins": 2000,
+      "grade": "C"
+     }
+    },
+    {
+     "target": 40,
+     "reward": {
+      "gems": 80,
+      "grade": "A",
+      "perk": "titan"
+     }
+    }
+   ]
   }
+ }
 }

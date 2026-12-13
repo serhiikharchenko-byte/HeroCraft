@@ -247,26 +247,22 @@ test('paint: 100 parts -> 1 paint; no paint, no recolour; 1/2/3 paints = +3/+7/+
   assert.equal((await T.call(6101, 'GET', '/api/me')).data.balances.paint, 1);                      // the 4th recolour still burned a paint (no extra boost)
 });
 
-test('Boss win grants its rune once; every boss rune exists', async () => {
+test('Runes: only from achievements; bonus + curse; school set bonuses', async () => {
+  const C = T.content;
+  for (const b of Object.values(C.bossById)) assert.ok(!b.rewards.perk, 'bosses no longer drop runes: ' + b.id);
+  assert.ok(!C.dungeon.boss.perk);
+  const fromAch = new Set(Object.values(C.achievements).flatMap(a => a.tiers.map(t => t.reward.perk).filter(Boolean)));
+  for (const id of Object.keys(C.perks)) { assert.ok(fromAch.has(id), 'a rune nobody can earn: ' + id); assert.ok(C.perks[id].curse && Object.keys(C.perks[id].curse).length, 'every rune has a drawback: ' + id); assert.ok(C.perkSchools[C.perks[id].school], id); }
+  const { computeStats } = require('../src/stats'), base = computeStats(C, { level: 10, cls: 'guardian' }), one = computeStats(C, { level: 10, cls: 'guardian', perks: ['berserk'] });
+  assert.ok(one.attack > base.attack && one.defense < base.defense);                           // the bonus AND the drawback
+  const two = computeStats(C, { level: 10, cls: 'guardian', perks: ['berserk', 'sharp_eye'] }), solo = computeStats(C, { level: 10, cls: 'guardian', perks: ['berserk'] });
+  const mix = computeStats(C, { level: 10, cls: 'guardian', perks: ['berserk', 'swift'] });
+  assert.ok(two.attack / base.attack > mix.attack / base.attack || two.attack > solo.attack, 'two runes of one school give a set bonus');
   await mkHero(1090);
-  for (const b of Object.values(T.content.bossById)) if (b.rewards.perk) assert.ok(T.content.perks[b.rewards.perk], b.id);
-  const boss = T.content.bossById.goblin_chief, rune = boss.rewards.perk; assert.ok(rune);
-  let won = null;
-  for (let i = 0; i < 30 && !won; i++) {
-    await T.db.q('UPDATE players SET energy=100, energy_at=$1 WHERE id=1090', [Date.now()]);
-    const r = await T.call(1090, 'POST', '/api/battle/pve', { bossId: boss.id });
-    if (r.ok && r.data.battle.winner === 0) won = r;
-  }
-  assert.ok(won, 'no win in 30 tries');
-  assert.deepEqual(won.data.rewards.perks, [rune]);
-  const me = (await T.call(1090, 'GET', '/api/me')).data; assert.ok(me.perks.owned.includes(rune));
-  let again = null;
-  for (let i = 0; i < 30 && !again; i++) {
-    await T.db.q('UPDATE players SET energy=100, energy_at=$1 WHERE id=1090', [Date.now()]);
-    const r = await T.call(1090, 'POST', '/api/battle/pve', { bossId: boss.id });
-    if (r.ok && r.data.battle.winner === 0) again = r;
-  }
-  if (again) assert.deepEqual(again.data.rewards.perks, []);          // already owned -> no duplicate
+  await T.db.tx(tx => require('../src/achievements').emit(tx, C, 1090, 'boss_win', 10, Date.now()));
+  const me = (await T.call(1090, 'GET', '/api/me')).data; assert.ok(me.perks.owned.includes('vitality'));      // the 10th boss kill pays the rune
+  assert.ok(me.perks.schools.fury);
+  const al = await T.call(1090, 'GET', '/api/achievements'); assert.ok(al.data.length >= 10);
 });
 
 test('AFK: rate grows with cleared bosses, window is capped, exp is paid, too-early claim pays nothing', async () => {

@@ -7,8 +7,11 @@ function computeStats(content, { level, cls, itemStats = [], perks = [] }) {
   const c = content.classes[cls]; if (c && c.mods) for (const [k, v] of Object.entries(c.mods)) s[k] += v;
   for (const st of itemStats) for (const [k, v] of Object.entries(st)) s[k] = (s[k] || 0) + v;
   const mul = {}, add = {};
-  for (const id of perks) { const p = content.perks[id]; if (!p) continue; for (const [k, m] of Object.entries(p.mods)) { add[k] = (add[k] || 0) + (m.add || 0); mul[k] = (mul[k] || 0) + (m.mul || 0); } }
-  for (const k of STATS) s[k] = Math.round(((s[k] || 0) + (add[k] || 0)) * (1 + (mul[k] || 0)));
+  const put = mods => { for (const [k, m] of Object.entries(mods || {})) { add[k] = (add[k] || 0) + (m.add || 0); mul[k] = (mul[k] || 0) + (m.mul || 0); } }, school = {};
+  for (const id of perks) { const p = content.perks[id]; if (!p) continue; put(p.mods); put(p.curse); if (p.school) school[p.school] = (school[p.school] || 0) + 1; }      // every rune: a bonus AND a drawback
+  for (const [sc, n] of Object.entries(school)) { const sets = (content.perkSchools[sc] || {}).sets || {}; for (const k of Object.keys(sets).map(Number).sort((a, b) => a - b)) if (n >= k) put(sets[k]); }       // runes of one school together: set bonuses
+  for (const k of STATS) s[k] = Math.max(k === 'hp' || k === 'attack' ? 1 : 0, Math.round(((s[k] || 0) + (add[k] || 0)) * (1 + (mul[k] || 0))));
+  for (const k of EXTRA) s[k] = Math.max(0, (s[k] || 0) + (add[k] || 0));
   s.crit = Math.min(75, s.crit); s.dodge = Math.min(60, s.dodge);
   for (const k of EXTRA) s[k] = Math.round((s[k] || 0) * 10) / 10;
   s.vamp = Math.min(50, s.vamp);

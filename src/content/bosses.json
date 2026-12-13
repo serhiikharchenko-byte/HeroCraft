@@ -1,5 +1,5 @@
 {
-  "_doc": "rewards.perk = rune (perks.json id) granted on a win (once; duplicates ignored); optional rewards.perkChance 0..1. Stages are played in order; a boss unlocks after the previous boss was beaten. Drop gradeWeights rise with the stage (NG/D early, C..S later). Add a stage/boss here, no code change.",
+  "_doc": "Runes no longer drop from bosses (only from achievements). Stages are played in order; a boss unlocks after the previous boss was beaten. Drop gradeWeights rise with the stage (NG/D early, C..S later). Add a stage/boss here, no code change.",
   "stages": [
     {
       "id": "s1",
@@ -22,8 +22,7 @@
             "coins": [
               20,
               35
-            ],
-            "perk": "vitality"
+            ]
           },
           "drop": {
             "chance": 0.6,
@@ -88,8 +87,7 @@
             "coins": [
               30,
               50
-            ],
-            "perk": "swift"
+            ]
           },
           "drop": {
             "chance": 0.6,
@@ -160,8 +158,7 @@
             "coins": [
               60,
               90
-            ],
-            "perk": "iron_skin"
+            ]
           },
           "drop": {
             "chance": 0.7,
@@ -228,8 +225,7 @@
             "coins": [
               90,
               130
-            ],
-            "perk": "sharp_eye"
+            ]
           },
           "drop": {
             "chance": 0.7,
@@ -301,8 +297,7 @@
             "coins": [
               160,
               240
-            ],
-            "perk": "berserk"
+            ]
           },
           "drop": {
             "chance": 0.8,

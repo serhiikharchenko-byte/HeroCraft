@@ -28,6 +28,7 @@ async function addExp(tx, content, pid, exp) {
   let { level, exp: cur } = r[0]; cur += exp;
   while (level < content.economy.level.max && cur >= expNeeded(content, level)) { cur -= expNeeded(content, level); level++; }
   await tx.q('UPDATE players SET level=$1, exp=$2 WHERE id=$3', [level, cur, pid]);
+  await require('./achievements').emit(tx, content, pid, 'level', level, Date.now());
   return level;
 }
 const isPremium = (p, now) => Number(p.premium_until) > now;

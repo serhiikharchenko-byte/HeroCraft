@@ -264,8 +264,6 @@
    }
   },
   "mult": 1.5,
-  "perk": "gladiator",
-  "perkChance": 1,
   "drop": {
    "chance": 0.9,
    "grades": {

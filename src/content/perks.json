@@ -1,11 +1,325 @@
 {
-  "_doc": "Perk = list of stat modifiers {add, mul}. New perks: just add an entry.",
-  "perks": {
-    "iron_skin":   { "name": "Железная кожа", "grade": "C", "mods": { "defense": { "mul": 0.10 } } },
-    "sharp_eye":   { "name": "Зоркий глаз",   "grade": "C", "mods": { "crit": { "add": 4 } } },
-    "swift":       { "name": "Проворство",    "grade": "D", "mods": { "speed": { "add": 3 }, "dodge": { "add": 2 } } },
-    "vitality":    { "name": "Живучесть",     "grade": "D", "mods": { "hp": { "mul": 0.08 } } },
-    "berserk":     { "name": "Ярость",        "grade": "B", "mods": { "attack": { "mul": 0.12 } } },
-    "gladiator":   { "name": "Дух гладиатора","grade": "A", "mods": { "attack": { "mul": 0.08 }, "hp": { "mul": 0.08 } } }
+ "_doc": "Rune = a strong bonus (mods) AND a drawback (curse), both lists of stat modifiers {add, mul}. school: runes of one school in the slots give a set bonus (schools[...].sets: runes of the school -> mods). Runes drop ONLY from achievements (achievements.json). New rune: just add an entry.",
+ "schools": {
+  "fury": {
+   "name": "Ярость",
+   "sets": {
+    "2": {
+     "attack": {
+      "mul": 0.05
+     }
+    },
+    "3": {
+     "attack": {
+      "mul": 0.1
+     },
+     "crit": {
+      "add": 4
+     }
+    }
+   }
+  },
+  "bulwark": {
+   "name": "Бастион",
+   "sets": {
+    "2": {
+     "defense": {
+      "mul": 0.06
+     }
+    },
+    "3": {
+     "hp": {
+      "mul": 0.1
+     },
+     "defense": {
+      "mul": 0.08
+     }
+    }
+   }
+  },
+  "shadow": {
+   "name": "Тень",
+   "sets": {
+    "2": {
+     "dodge": {
+      "add": 3
+     }
+    },
+    "3": {
+     "speed": {
+      "mul": 0.1
+     },
+     "dodge": {
+      "add": 4
+     }
+    }
+   }
+  },
+  "blood": {
+   "name": "Кровь",
+   "sets": {
+    "2": {
+     "vamp": {
+      "add": 2
+     }
+    },
+    "3": {
+     "vamp": {
+      "add": 4
+     },
+     "hp": {
+      "mul": 0.08
+     }
+    }
+   }
   }
+ },
+ "perks": {
+  "stone_heart": {
+   "name": "Каменное сердце",
+   "grade": "D",
+   "school": "bulwark",
+   "mods": {
+    "defense": {
+     "add": 6
+    }
+   },
+   "curse": {
+    "crit": {
+     "add": -2
+    }
+   }
+  },
+  "vitality": {
+   "name": "Живучесть",
+   "grade": "D",
+   "school": "bulwark",
+   "mods": {
+    "hp": {
+     "mul": 0.12
+    }
+   },
+   "curse": {
+    "speed": {
+     "add": -2
+    }
+   }
+  },
+  "swift": {
+   "name": "Проворство",
+   "grade": "D",
+   "school": "shadow",
+   "mods": {
+    "speed": {
+     "add": 5
+    },
+    "dodge": {
+     "add": 3
+    }
+   },
+   "curse": {
+    "defense": {
+     "mul": -0.06
+    }
+   }
+  },
+  "wind_step": {
+   "name": "Шаг ветра",
+   "grade": "D",
+   "school": "shadow",
+   "mods": {
+    "speed": {
+     "mul": 0.1
+    }
+   },
+   "curse": {
+    "attack": {
+     "mul": -0.04
+    }
+   }
+  },
+  "iron_skin": {
+   "name": "Железная кожа",
+   "grade": "C",
+   "school": "bulwark",
+   "mods": {
+    "defense": {
+     "mul": 0.18
+    }
+   },
+   "curse": {
+    "speed": {
+     "add": -3
+    }
+   }
+  },
+  "sharp_eye": {
+   "name": "Зоркий глаз",
+   "grade": "C",
+   "school": "fury",
+   "mods": {
+    "crit": {
+     "add": 7
+    }
+   },
+   "curse": {
+    "hp": {
+     "mul": -0.06
+    }
+   }
+  },
+  "phantom": {
+   "name": "Призрак",
+   "grade": "C",
+   "school": "shadow",
+   "mods": {
+    "dodge": {
+     "add": 8
+    }
+   },
+   "curse": {
+    "hp": {
+     "mul": -0.08
+    }
+   }
+  },
+  "leech": {
+   "name": "Пиявка",
+   "grade": "C",
+   "school": "blood",
+   "mods": {
+    "vamp": {
+     "add": 3
+    },
+    "hp": {
+     "mul": 0.05
+    }
+   },
+   "curse": {
+    "defense": {
+     "add": -3
+    }
+   }
+  },
+  "berserk": {
+   "name": "Ярость берсерка",
+   "grade": "B",
+   "school": "fury",
+   "mods": {
+    "attack": {
+     "mul": 0.22
+    }
+   },
+   "curse": {
+    "defense": {
+     "mul": -0.12
+    }
+   }
+  },
+  "reckless": {
+   "name": "Безрассудство",
+   "grade": "B",
+   "school": "fury",
+   "mods": {
+    "critdmg": {
+     "add": 25
+    }
+   },
+   "curse": {
+    "dodge": {
+     "add": -5
+    }
+   }
+  },
+  "blood_pact": {
+   "name": "Кровавый пакт",
+   "grade": "B",
+   "school": "blood",
+   "mods": {
+    "vamp": {
+     "add": 6
+    }
+   },
+   "curse": {
+    "hp": {
+     "mul": -0.1
+    }
+   }
+  },
+  "gladiator": {
+   "name": "Дух гладиатора",
+   "grade": "A",
+   "school": "fury",
+   "mods": {
+    "attack": {
+     "mul": 0.12
+    },
+    "hp": {
+     "mul": 0.12
+    }
+   },
+   "curse": {
+    "dodge": {
+     "add": -4
+    }
+   }
+  },
+  "titan": {
+   "name": "Титан",
+   "grade": "A",
+   "school": "bulwark",
+   "mods": {
+    "hp": {
+     "mul": 0.25
+    },
+    "defense": {
+     "mul": 0.1
+    }
+   },
+   "curse": {
+    "speed": {
+     "mul": -0.15
+    }
+   }
+  },
+  "assassin": {
+   "name": "Убийца",
+   "grade": "A",
+   "school": "shadow",
+   "mods": {
+    "crit": {
+     "add": 10
+    },
+    "speed": {
+     "add": 5
+    }
+   },
+   "curse": {
+    "hp": {
+     "mul": -0.15
+    },
+    "defense": {
+     "mul": -0.08
+    }
+   }
+  },
+  "bloodlust": {
+   "name": "Жажда крови",
+   "grade": "A",
+   "school": "blood",
+   "mods": {
+    "vamp": {
+     "add": 8
+    },
+    "attack": {
+     "mul": 0.1
+    }
+   },
+   "curse": {
+    "defense": {
+     "mul": -0.1
+    }
+   }
+  }
+ }
 }

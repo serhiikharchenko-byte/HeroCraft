@@ -34,6 +34,7 @@ async function upgrade(tx, content, pid, itemId, now) {
   await economy.debit(tx, pid, 'scrolls', scrolls, 'forge_up_scroll', 'item', itemId + ':' + (it.forge_n + 1), now);
   const ok = Math.random() < chance;
   await tx.q('UPDATE items SET forge_n=forge_n+1, plus=plus+$2 WHERE id=$1', [itemId, ok ? 1 : 0]);
+  if (ok) await require('./achievements').emit(tx, content, pid, 'enhance_ok', 1, now);
   if (await isEquipped(tx, itemId)) await require('./combat').refreshPower(tx, content, pid);
   return { success: ok, cost, scrolls, chance, item: await items.one(tx, content, itemId) };
 }
@@ -61,6 +62,7 @@ async function salvage(tx, content, pid, ids, now) {
   if (coins > 0) await economy.credit(tx, pid, 'coins', coins, 'salvage', 'items', key, now);
   if (parts > 0) await economy.credit(tx, pid, 'paintparts', parts, 'salvage_parts', 'items', key, now);
   for (const [g, n] of Object.entries(pieces)) await economy.credit(tx, pid, 'piece_' + g, n, 'salvage_pieces', 'items', key, now);
+  await require('./achievements').emit(tx, content, pid, 'salvage', rows.length, now);
   return { coins, parts, pieces, count: rows.length };
 }
 async function craft(tx, content, pid, grade, now) {                  // N pieces of a grade -> a chest of that grade: one item, usually of a lower grade
@@ -73,6 +75,7 @@ async function craft(tx, content, pid, grade, now) {                  // N piece
   const tpl = items.pickTemplate(content, got, { cls: pl.cls || undefined });
   const it = await items.mint(tx, content, pid, tpl, 'craft:' + key, now);
   await require('./achievements').emit(tx, content, pid, 'item_gain', 1, now);
+  await require('./achievements').emit(tx, content, pid, 'craft', 1, now);
   return { chest: grade, grade: got, item: await items.one(tx, content, it.id) };
 }
 module.exports = { upgrade, reforge, salvage, craft, costOf };
