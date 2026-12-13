@@ -794,13 +794,13 @@ test('chat rooms: trade message carries an item with a price, direct messages, c
   assert.equal(ok.data.price, 250); assert.equal(ok.data.item.id, it.id);
   const seen = (await T.call(9202, 'GET', '/api/chat?channel=trade')).data.messages.find(m => m.id === ok.data.id); assert.ok(seen && seen.item && seen.price === 250);
   assert.equal((await T.call(9202, 'GET', '/api/chat?channel=global')).data.messages.some(m => m.id === ok.data.id), false, 'rooms are separate');
-  assert.equal((await T.call(9202, 'POST', '/api/chat/delete', { id: ok.data.id })).status, 403);
+  assert.equal((await T.call(9202, 'POST', '/api/chat/cancel', { id: ok.data.id })).status, 403);
   const dm = await T.call(9202, 'POST', '/api/chat', { channel: 'dm', to: 9201, text: 'Беру, скинь скидку?' }); assert.equal(dm.ok, true, JSON.stringify(dm));
   assert.equal((await T.call(9201, 'GET', '/api/chat?channel=dm&with=9202')).data.messages.length, 1);
   assert.equal((await T.call(9203, 'GET', '/api/chat?channel=dm&with=9202')).data.messages.length, 0, 'a third person sees nothing');
   const two = await T.call(9201, 'POST', '/api/chat', { channel: 'dm', to: 9202, text: 'лишнее' }); assert.equal(two.ok, true);
-  assert.equal((await T.call(9201, 'POST', '/api/chat/delete', { id: two.data.id })).ok, true);
-  assert.equal((await T.call(9202, 'GET', '/api/chat?channel=dm&with=9201')).data.messages.some(m => m.id === two.data.id), false, 'deleted message is gone');
+  assert.equal((await T.call(9201, 'POST', '/api/chat/cancel', { id: two.data.id })).error, 'not_lot', 'plain messages cannot be deleted');
+  assert.equal((await T.call(9202, 'GET', '/api/chat?channel=dm&with=9201')).data.messages.some(m => m.id === two.data.id), true);
   const th = (await T.call(9201, 'POST', '/api/chat/dms', {})).data; assert.equal(th.length, 1); assert.equal(th[0].pid, 9202); assert.equal(th[0].unread, 1);
   assert.equal((await T.call(9203, 'POST', '/api/chat', { channel: 'clan', text: 'эй' })).error, 'no_clan');
   await T.db.tx(tx => require('../src/economy').credit(tx, 9201, 'coins', 5000, 'test', 'fund', 'cl9201', Date.now()));
@@ -827,7 +827,9 @@ test('trade chat offer is also a market lot: buy from the chat offer, taking the
   const b2 = await mintFor(9211, 'sword_c');
   await T.db.q('UPDATE items SET locked_until=0'); await T.db.q('UPDATE chat_messages SET ts=ts-60000');
   const two = await T.call(9211, 'POST', '/api/chat', { channel: 'trade', itemId: b2.id, price: 250 }); assert.equal(two.ok, true, JSON.stringify(two));
-  assert.equal((await T.call(9211, 'POST', '/api/chat/delete', { id: two.data.id })).ok, true);
+  assert.equal((await T.call(9211, 'POST', '/api/chat/cancel', { id: two.data.id })).ok, true);
+  assert.equal((await T.call(9211, 'POST', '/api/chat/cancel', { id: two.data.id })).error, 'not_active');
+  assert.equal((await T.call(9212, 'GET', '/api/chat?channel=trade')).data.messages.find(m => m.id === two.data.id).sale, 'cancelled', 'the card stays, marked withdrawn');
   const row = await T.db.q('SELECT status FROM market_listings WHERE id=$1', [two.data.listingId]); assert.equal(row[0].status, 'cancelled');
 });
 

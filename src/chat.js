@@ -94,12 +94,14 @@ async function post(tx, content, pid, body, now) {
   else await tx.q('DELETE FROM chat_messages WHERE channel=$1 AND scope=$2 AND id <= $3::bigint - $4::bigint', [room, scope, Number(r[0].id), room === 'clan' ? E.clan.keep : CFG.keep]);
   return rowOut({ ...r[0], sale: listingId ? 'active' : null });
 }
-// the author may take a message of theirs back (a sold-out trade offer, a typo)
+// messages are never deleted; the only thing an author can take back is an active trade offer (the lot leaves the market, the card stays and reads "withdrawn")
 async function remove(tx, pid, id) {
   const r = await tx.q('SELECT player_id, listing_id FROM chat_messages WHERE id=$1', [id]);
-  if (!r.length) return { ok: true };
-  if (Number(r[0].player_id) !== pid) throw new GameError('not_yours', 'Можно убрать только своё сообщение', 403);
-  if (r[0].listing_id != null) await tx.q(`UPDATE market_listings SET status='cancelled', closed_at=$2 WHERE id=$1 AND seller_id=$3 AND status='active'`, [r[0].listing_id, require('./clock').now(), pid]);   // taking the offer back takes the lot off the market
-  await tx.q('DELETE FROM chat_messages WHERE id=$1', [id]); return { ok: true };
+  if (!r.length) throw new GameError('not_found', 'Сообщение не найдено', 404);
+  if (Number(r[0].player_id) !== pid) throw new GameError('not_yours', 'Можно снять только своё объявление', 403);
+  if (r[0].listing_id == null) throw new GameError('not_lot', 'Сообщения удалять нельзя', 400);
+  const u = await tx.q(`UPDATE market_listings SET status='cancelled', closed_at=$2 WHERE id=$1 AND seller_id=$3 AND status='active' RETURNING id`, [r[0].listing_id, require('./clock').now(), pid]);
+  if (!u.length) throw new GameError('not_active', 'Лот уже продан или снят', 409);
+  return { ok: true };
 }
 module.exports = { list, post, threads, clean, remove, CFG };
