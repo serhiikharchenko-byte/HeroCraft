@@ -501,6 +501,7 @@
   .lgi { --lg:#c98a54; color:var(--lg); display:flex; flex:none; } .lgi .si { width:40px; height:40px; filter:drop-shadow(0 0 8px var(--lg)); } .lgi.s .si { filter:none; }
   .rk-me .rm { flex:1; min-width:0; } .rk-me b { font:800 15px var(--fnt); color:var(--lg,#fff); text-transform:uppercase; letter-spacing:.06em; } .rk-me small { display:block; font:600 11px var(--fnt); color:var(--mut); margin:2px 0 6px; } .rk-me .xpb2 { height:5px; border-radius:3px; background:#05070d; overflow:hidden; } .rk-me .xpb2 i { display:block; height:100%; background:linear-gradient(90deg,#f59e0b,#fde68a); }
   .rk-l { position:relative; min-height:0; flex:1; overflow:auto; display:flex; flex-direction:column; gap:5px; }
+  .profw { position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; background:#05070dcc; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); } .profw .card { width:100%; max-height:88vh; display:flex; flex-direction:column; background:var(--glass2); border-top:1px solid #f2b84b55; border-radius:20px 20px 0 0; padding:14px 12px calc(12px + env(safe-area-inset-bottom)); } .pf-h { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; } .pf-h b { font:400 18px var(--fnt); color:#ffd98a; } .pf-b { overflow:auto; } .pf-top { display:flex; gap:10px; align-items:center; } .pf-pic { flex:none; width:44%; aspect-ratio:260/330; border-radius:14px; background:radial-gradient(120% 90% at 50% 20%,#27304f,#0d101c); border:1px solid #2a3150; display:grid; place-items:center; overflow:hidden; } .pf-pic img { width:100%; height:100%; object-fit:contain; } .pf-info { display:flex; flex-direction:column; gap:3px; } .pf-info b { font:400 16px var(--fnt); } .pf-info small { color:#9aa3c4; font:400 12px var(--fnt); } .pf-sec { margin:12px 0 5px; font:400 11px var(--fnt); color:#9aa3c4; text-transform:uppercase; letter-spacing:.06em; } .pf-st { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; } .pf-st div { display:flex; justify-content:space-between; font:400 12px var(--fnt); padding:4px 8px; border-radius:8px; background:#ffffff0a; } .pf-st span { color:#9aa3c4; } .pf-g { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .pg { padding:7px 9px; border-radius:11px; background:linear-gradient(180deg,var(--ga),#10131f); border:1px solid var(--gb); display:flex; flex-direction:column; gap:2px; } .pg small { color:#9aa3c4; font:400 9.5px var(--fnt); } .pg b { font:400 12.5px/1.15 var(--fnt); color:var(--g); } .pg span { font:400 10px/1.2 var(--fnt); color:#cfd6f3; } .pf-r { display:flex; flex-wrap:wrap; gap:6px; } .pr { padding:5px 9px; border-radius:999px; font:400 11px var(--fnt); color:var(--g); background:var(--ga); border:1px solid var(--gb); } .tapn { cursor:pointer; text-decoration:underline dotted; } .rk { cursor:pointer; }
   .rk { display:flex; align-items:center; gap:10px; padding:7px 10px; border-radius:11px; background:#ffffff08; border:1px solid transparent; } .rk.me { background:#f2b84b1a; border-color:#f2b84b66; }
   .rk .n { width:24px; text-align:center; font:800 13px var(--fnt); color:var(--mut); font-variant-numeric:tabular-nums; } .rk .n.t1 { color:#ffd54a; } .rk .n.t2 { color:#d5dbe6; } .rk .n.t3 { color:#d9915c; }
   .rk .pf { flex:none; width:38px; height:38px; border-radius:50%; display:grid; place-items:center; background:#1b2036; border:2px solid var(--lg,#c98a54); box-shadow:0 0 8px color-mix(in srgb, var(--lg,#c98a54) 55%, transparent); font:800 15px var(--fnt); color:var(--lg,#fff); background-size:cover; background-position:center; }
@@ -1563,6 +1564,35 @@ async function drawIcon(look) {
     const c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').drawImage(app.renderer.extract.canvas(iconRT), 0, 0); return c.toDataURL('image/png');
   } finally { h.destroy(); }
 }
+async function drawBody(ap, W = 260, H = 330) {                // the whole character with his gear, one still frame of the Idle pose
+  const b = bodies.find(x => x.manifest.bodyType === ap.body); if (!b) return null;
+  const fl = faceFill(ap, ap.name || ''), h = await Rig.RigHero.create(b.rig, { items: fl.items, skin: ap.skin, colors: fl.colors, itemColors: ap.itemColors || {}, sliders: ap.sliders || {} });
+  try {
+    await h.load('Idle'); await h.play('Idle'); h.autoBlink = false; h.root.position.set(0, 0); h.setSliders(ap.sliders || null); h.pose(0);
+    const bb = h.root.getLocalBounds(); if (!(bb.width > 20 && bb.height > 20)) return null;
+    const k = Math.min(W * 0.94 / bb.width, H * 0.96 / bb.height), rt = PIXI.RenderTexture.create({ width: W, height: H });
+    app.renderer.render(h.root, { renderTexture: rt, transform: new PIXI.Matrix(k, 0, 0, k, W / 2 - (bb.x + bb.width / 2) * k, H * 0.98 - (bb.y + bb.height) * k), clear: true });
+    const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(app.renderer.extract.canvas(rt), 0, 0); rt.destroy(true); return c.toDataURL('image/png');
+  } finally { h.destroy(); }
+}
+// another player's profile (tap in the rating or in the chat): character, gear, stats, runes
+async function openPlayer(id) {
+  if (!id || document.querySelector('.profw')) return;
+  const w = document.createElement('div'); w.className = 'profw'; w.innerHTML = '<div class="card"><div class="pf-h"><b></b><button class="rk-x" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="pf-b"><div class="empty">' + tr('Загрузка…') + '</div></div></div>';
+  document.body.appendChild(w); const close = () => w.remove(); w.querySelector('.rk-x').onclick = close; w.onclick = e => { if (e.target === w) close(); };
+  const r = await api('GET', '/api/player?id=' + id), box = w.querySelector('.pf-b'); if (!w.isConnected) return;
+  if (!r.ok) { box.innerHTML = '<div class="empty">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
+  const d = r.data, lg = leagueOf(d.rating), cls = (srv.classes && srv.classes[d.cls]) || {}; w.querySelector('.pf-h b').textContent = d.name;
+  const bySlot = {}; for (const it of d.equipment) bySlot[it.slot] = it;
+  const order = ['helmet', 'armor', 'gloves', 'pants', 'boots', 'mainhand', 'offhand', 'cape', 'amulet'];
+  const gear = order.filter(sl => bySlot[sl]).map(sl => { const it = bySlot[sl]; return '<div class="pg" style="' + gradeStyle(it.grade) + '"><small>' + esc(SLOT_RU[sl] || sl) + '</small><b>' + esc(it.name) + (it.plus ? ' +' + it.plus : '') + '</b><span>' + esc(statTxt(it)) + '</span></div>'; }).join('') || '<div class="empty">' + tr('Ничего не надето') + '</div>';
+  const st = Object.keys(STAT_RU).filter(k => d.stats[k]).map(k => '<div><span>' + STAT_RU[k] + '</span><b>' + d.stats[k] + (T_PCT[k] ? '%' : '') + '</b></div>').join('');
+  const rn = d.runes.map(x => '<span class="pr" style="' + gradeStyle(x.grade) + '">' + esc(x.name) + '</span>').join('') || '<small>' + tr('Нет рун') + '</small>';
+  const tl = Object.entries(d.talents).map(([b, n]) => { const br = srv.talents.tree.branches[b]; return br ? '<span class="pr" style="--g:' + br.color + ';--ga:' + br.color + '33;--gb:' + br.color + 'bb">' + esc(br.name) + ' · ' + n + '</span>' : ''; }).join('');
+  box.innerHTML = '<div class="pf-top"><div class="pf-pic" id="pfPic"><div class="empty">…</div></div><div class="pf-info"><div class="lgi" style="--lg:' + lg.c + '"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg></div><b>' + esc(lg.name) + '</b><small>' + d.rating + ' ' + tr('кубков') + '</small><small>' + tr('Ур. ') + d.level + ' · ' + tr('БМ ') + d.power + '</small><small>' + esc(cls.name || '') + '</small></div></div>'
+    + '<div class="pf-sec">' + tr('Характеристики') + '</div><div class="pf-st">' + st + '</div><div class="pf-sec">' + tr('Снаряжение') + '</div><div class="pf-g">' + gear + '</div><div class="pf-sec">' + tr('Руны и таланты') + '</div><div class="pf-r">' + rn + tl + '</div>';
+  drawBody({ ...d.appearance, name: d.name }).then(url => { const el = $('pfPic'); if (el && url) el.innerHTML = '<img alt="" src="' + url + '">'; });
+}
 function heroIcon(look) {
   const key = JSON.stringify(look); if (iconCache.has(key)) return iconCache.get(key);
   const p = iconQ.then(() => drawIcon(look)).catch(e => { console.warn('[icon]', e); return null; }); iconQ = p.then(() => new Promise(r => setTimeout(r, 0))); iconCache.set(key, p); return p;
@@ -1581,8 +1611,8 @@ async function openRank() {
   const my = srv.player.rating, lg = leagueOf(my), i = LEAGUES.findIndex(l => l[0] === lg.name), nx = LEAGUES[i + 1];
   $('rkMe').innerHTML = '<div class="lgi" style="--lg:' + lg.c + '"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg></div><div class="rm"><b>' + lg.name + '</b><small>' + my + ' ' + (nx ? tr('кубков · до «{l}» ещё {d}', { l: nx[0], d: nx[2] - my }) : tr('кубков · высшая лига')) + '</small>' + (nx ? '<div class="xpb2"><i style="width:' + Math.max(0, Math.min(100, 100 * (my - LEAGUES[i][2]) / (nx[2] - LEAGUES[i][2]))) + '%"></i></div>' : '') + '</div>';
   const r = await api('GET', '/api/leaderboard'); if (!r.ok) { $('rkL').innerHTML = '<div class="empty">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
-  $('rkL').innerHTML = r.data.map((x, n) => { const l = leagueOf(x.rating), me = srv && x.id === srv.player.id; return '<div class="rk' + (me ? ' me' : '') + '"><span class="n' + (x.rank <= 3 ? ' t' + x.rank : '') + '">' + x.rank + '</span><span class="pf" data-i="' + n + '" style="--lg:' + l.c + '" title="' + esc(l.name) + '"><b>' + esc(String(x.name).charAt(0).toUpperCase()) + '</b></span><span class="nm"><b>' + esc(x.name) + ('</b><small>' + tr('Ур. ')) + x.level + tr(' · БМ ') + x.power + '</small></span><span class="cp"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg>' + x.rating + '</span></div>'; }).join('') || ('<div class="empty">' + tr('Пока пусто') + '</div>');
-  rankIcons($('rkL'), r.data);
+  $('rkL').innerHTML = r.data.map((x, n) => { const l = leagueOf(x.rating), me = srv && x.id === srv.player.id; return '<div class="rk' + (me ? ' me' : '') + '" data-id="' + x.id + '"><span class="n' + (x.rank <= 3 ? ' t' + x.rank : '') + '">' + x.rank + '</span><span class="pf" data-i="' + n + '" style="--lg:' + l.c + '" title="' + esc(l.name) + '"><b>' + esc(String(x.name).charAt(0).toUpperCase()) + '</b></span><span class="nm"><b>' + esc(x.name) + ('</b><small>' + tr('Ур. ')) + x.level + tr(' · БМ ') + x.power + '</small></span><span class="cp"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg>' + x.rating + '</span></div>'; }).join('') || ('<div class="empty">' + tr('Пока пусто') + '</div>');
+  rankIcons($('rkL'), r.data); $('rkL').onclick = e => { const row = e.target.closest('.rk'); if (row) openPlayer(+row.dataset.id); };
   const mine = $('rkL').querySelector('.me'); if (mine) $('rkL').scrollTop = Math.max(0, mine.offsetTop - $('rkL').clientHeight / 2);
 }
 $('hdRank').onclick = openRank;
@@ -1849,7 +1879,7 @@ function chatRender(msgs, replace) {
   for (const m of msgs) {
     if (chatMsgs.some(x => x.id === m.id)) continue; chatMsgs.push(m);
     const d = document.createElement('div'); d.className = 'cm' + (srv && m.pid === srv.player.id ? ' me' : '');
-    const h = document.createElement('div'); h.className = 'h'; const n = document.createElement('span'); n.textContent = m.nick; n.style.color = 'hsl(' + nickHue(m.nick) + ' 80% 72%)';
+    const h = document.createElement('div'); h.className = 'h'; const n = document.createElement('span'); n.textContent = m.nick; if (!srv || m.pid !== srv.player.id) { n.className = 'tapn'; n.onclick = () => openPlayer(m.pid); } n.style.color = 'hsl(' + nickHue(m.nick) + ' 80% 72%)';
     const lv = document.createElement('i'); lv.textContent = tr('Ур. ') + m.level; const tm = document.createElement('time'); tm.textContent = fmtHm(m.ts); h.append(n, lv, tm);
     const t = document.createElement('div'); t.className = 't'; t.textContent = m.text; d.append(h, t); box.appendChild(d); chatLast = Math.max(chatLast, m.id);
   }

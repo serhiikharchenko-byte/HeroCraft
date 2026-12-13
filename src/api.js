@@ -84,6 +84,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/history/battles': (tx, c) => combat.history(tx, c.pid),
     'GET /api/achievements': (tx, c) => ach.list(tx, content, c.pid),
     'GET /api/leaderboard': async (tx) => (await tx.q('SELECT id, COALESCE(nick,name) AS name, level, rating, power, cls, hero FROM players WHERE hero_created AND id>0 ORDER BY rating DESC, id ASC LIMIT 50')).map(({ hero, ...r }, i) => ({ rank: i + 1, ...r, look: look(hero) })),
+    'GET /api/player': (tx, c) => require('./profile').view(tx, content, parseInt(c.query.id, 10)),
     'GET /api/chat': (tx, c) => chat.list(tx, c.pid, parseInt(c.query.after, 10)),
     'POST /api/chat': (tx, c) => chat.post(tx, c.pid, c.body.text, c.now),
     'GET /api/market': (tx, c) => market.search(tx, content, c.query, c.pid),

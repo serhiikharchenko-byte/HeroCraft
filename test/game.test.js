@@ -553,3 +553,13 @@ test('blacksmith: enhance with scrolls, reforge two of a kind, salvage into piec
   assert.equal((await T.call(7003, 'POST', '/api/forge/salvage', { itemIds: [eq.id] })).error, 'equipped');
   assert.equal((await T.call(7001, 'POST', '/api/forge/upgrade', { itemId: a })).error, 'not_owner');
 });
+
+test('Public profile: look, gear, stats, runes of another player; no private data', async () => {
+  await T.call(1301, 'GET', '/api/me'); await T.call(1301, 'POST', '/api/hero/create', HERO());
+  await T.call(1302, 'GET', '/api/me'); await T.call(1302, 'POST', '/api/hero/create', HERO());
+  const r = await T.call(1301, 'GET', '/api/player?id=1302'); assert.equal(r.ok, true);
+  const d = r.data; assert.equal(d.id, 1302); assert.ok(d.name && d.appearance && d.appearance.items && d.stats.hp > 0 && Array.isArray(d.equipment) && Array.isArray(d.runes));
+  assert.ok(!('balances' in d) && !('inventory' in d), 'no wallet or bag');
+  assert.equal((await T.call(1301, 'GET', '/api/player?id=999999')).error, 'no_player');
+  assert.equal((await T.call(1301, 'GET', '/api/player?id=abc')).error, 'no_player');
+});
