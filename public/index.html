@@ -462,7 +462,7 @@
   .wm .l2 { display:flex; align-items:center; font:700 11px/1 var(--fnt); }
   .wm .lg { --lg:#c98a54; display:inline-flex; align-items:center; gap:4px; color:var(--lg); } .wm .lg span { letter-spacing:.06em; text-transform:uppercase; }
   .wm .cp { display:inline-flex; align-items:center; gap:3px; color:#e9deb9; font-variant-numeric:tabular-nums; } .wm .cp .si { color:#ffd98a; }
-  .wm .xpb2 { background:#05070d; overflow:hidden; } .wm .xpb2 i { display:block; height:100%; width:0; background:linear-gradient(90deg,#3b82f6,#7dd3fc); border-radius:2px; transition:width .4s; }
+  .wm .xpb2 { background:#05070d; overflow:hidden; } .wm .xpb2 i { display:block; height:100%; width:0; background:linear-gradient(90deg,#3b82f6,#7dd3fc); border-radius:5px; transition:width .4s; }
   body.home .topbar .cur { flex:none; flex-direction:column; justify-content:center; }
   .cur .pill { display:flex; align-items:center; gap:6px; }
   .cur .pill .si { flex:none; } .cur .pill b { font:800 13px/1 var(--fnt); color:#fff; font-variant-numeric:tabular-nums; margin-left:auto; }
@@ -531,7 +531,7 @@
   .avw .lv { right:-4px; bottom:-4px; min-width:18px; height:18px; line-height:16px; font-size:9px; border-radius:6px; border:1px solid #0b0e18; }
   .wm { gap:4px; } .wm .l1 b { font-size:13px; } .wm .bm { font-size:9px; padding:2px 5px; border-radius:6px; } .wm .bm .si { width:10px; height:10px; }
   .wm .l2 { font-size:11px; gap:8px; } .wm .lg .si { width:16px; height:16px; filter:none; } .wm .lg span { font-size:9px; } .wm .cp .si { width:12px; height:12px; }
-  .wm .xpb2 { height:3px; border-radius:2px; box-shadow:none; } .wm .xpb2 i { box-shadow:none; }
+  .wm .xpb2 { position:relative; height:11px; border-radius:6px; box-shadow:none; border:1px solid #ffffff1a; margin-top:4px; } .wm .xpb2 em { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:800 9px/1 var(--fnt); font-style:normal; color:#fff; text-shadow:0 0 3px #000,0 1px 1px #000; white-space:nowrap; } .wm .xpb2 i { box-shadow:none; }
   body.home .topbar .cur { display:grid; grid-template-columns:1fr; gap:8px; }
   .cur .pill { height:auto; min-height:32px; min-width:80px; padding:0 8px; border-radius:8px; background:var(--panel); border:1px solid var(--line); box-shadow:none; }
   .cur .pill b { font-size:13px; } .cur .pill .si { width:14px; height:14px; }
@@ -827,7 +827,7 @@
   body.home .avw, body.home .avw .av { width:58px; height:58px; } body.home .wm { height:58px; justify-content:space-between; gap:0; } body.home .avw .lv { min-width:16px; height:16px; line-height:14px; font-size:8px; right:-4px; bottom:-4px; }
   body.home .wm .l1 { gap:6px; } body.home .wm .l1 b { font-size:12px; } body.home .wm .bm { font-size:8px; padding:1px 4px; } body.home .wm .bm .si { width:9px; height:9px; }
   body.home .wm .l2 { font-size:10px; gap:6px; } body.home .wm .lg .si { width:12px; height:12px; } body.home .wm .lg span { font-size:8px; } body.home .wm .cp .si { width:10px; height:10px; }
-  body.home .wm .xpb2 { height:2px; } body.home .enrow { margin-top:1px; gap:4px; } body.home .enrow .si { width:11px; height:11px; } body.home .enrow .eb { height:10px; border-radius:5px; } body.home .enrow .eb em { font-size:8px; }
+  body.home .wm .xpb2 { height:10px; margin-top:3px; } body.home .wm .xpb2 em { font-size:8px; } body.home .enrow { margin-top:1px; gap:4px; } body.home .enrow .si { width:11px; height:11px; } body.home .enrow .eb { height:10px; border-radius:5px; } body.home .enrow .eb em { font-size:8px; }
   body.home .topbar .cur { gap:4.5px; padding:0; } body.home .cur .pill { min-height:0; height:21px; padding:0 7px; gap:5px; border-radius:7px; } body.home .cur .pill b { font-size:11px; } body.home .cur .pill .si { width:12px; height:12px; }
   /* tidy bottom stack: one rhythm (10px side margin, 8px gaps, 12px radius), nav with a soft active pill */
   body.home .bottomnav { border-top:1px solid #ffffff12; background:linear-gradient(180deg,#121626f5,#0a0c14); }
@@ -1024,7 +1024,7 @@
           <div class="wm">
             <div class="l1"><b id="hdName">Герой</b><span class="bm"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span id="hdPower">0</span></span></div>
             <div class="l2" id="hdRank" role="button" title="Рейтинг"><span class="lg" id="hdLg"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg><span id="hdLeague">Бронза</span></span><span class="cp"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg><span id="hdCups">0</span></span></div>
-            <div class="xpb2"><i id="hdXp"></i></div>
+            <div class="xpb2"><i id="hdXp"></i><em id="hdXpT"></em></div>
             <div class="enrow" id="energyBox" title="Энергия"><svg class="si" viewBox="0 0 24 24"><use href="#i-bolt"/></svg><div class="eb"><i id="enBar"></i><em id="enTxt">0 / 0</em></div><small id="enTimer"></small></div>
           </div>
         </div>
@@ -1796,7 +1796,7 @@ function renderHud() {
   const P = srv.player, nm = P.name || tr('Герой');
   $('hdName').textContent = nm; if (!$('hdAv').classList.contains('pic')) $('hdAv').textContent = nm.trim().charAt(0).toUpperCase() || tr('Г');
   numTo($('hdPower'), P.power); { const lg = leagueOf(P.rating); $('hdLeague').textContent = lg.name; $('hdLg').style.setProperty('--lg', lg.c); }
-  $('hdLv').textContent = P.level; $('hdXp').style.width = Math.min(100, 100 * P.exp / Math.max(1, P.expNeed)) + '%';
+  $('hdLv').textContent = P.level; $('hdXp').style.width = Math.min(100, 100 * P.exp / Math.max(1, P.expNeed)) + '%'; $('hdXpT').textContent = P.exp + ' / ' + P.expNeed + ' ' + tr('опыта');
   const E = srv.energy, en = energyNow(), cost = E.costs.pve;
   $('enBar').style.width = en / E.max * 100 + '%'; $('enTxt').textContent = en + ' / ' + E.max;
   $('enTimer').textContent = en >= E.max ? '' : tr('+1 через ') + (E.regenSec - Math.floor((Date.now() - energyAt()) / 1000) % E.regenSec) + tr(' с');

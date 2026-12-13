@@ -594,6 +594,7 @@
   'Боёв пока нет': 'No battles yet',
   'Стартовый': 'Starter',
   'Стартовую вещь нельзя продать, но можно разобрать на части': 'A starter item cannot be sold, but can be salvaged',
+  'опыта': 'XP',
   'Скуу-у-уль...': 'Whiiine...',
   'Зачистка': 'Sweep',
   'Сразу весь доход АФК за ': 'All AFK income for ',
