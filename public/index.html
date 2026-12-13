@@ -198,8 +198,8 @@
   .hfloat.crit { color:#ffb347; font-size:36px; } .hfloat.crit::after { content:'КРИТ!'; display:block; font-size:11px; letter-spacing:.1em; color:#ffe14a; text-align:center; margin-top:2px; }
   .hfloat.me { color:#ff8b8b; font-size:24px; }
   @keyframes hrise { 0% { opacity:0; transform:translate(-50%,-30%) scale(.5); } 15% { opacity:1; transform:translate(-50%,-70%) scale(1.25); } 30% { transform:translate(-50%,-90%) scale(1); } 100% { opacity:0; transform:translate(-50%,-260%) scale(1); } }
-  .say { position:absolute; z-index:7; pointer-events:none; transform:translate(-50%,-100%); background:#fff; color:#1b1f2b; font:700 12px/1.15 var(--fnt); padding:6px 10px; border-radius:12px; box-shadow:0 4px 12px #0006; white-space:nowrap; animation:spop 1.7s ease forwards; transform-origin:50% 100%; }
-  .say::after { content:''; position:absolute; left:50%; bottom:-5px; width:10px; height:10px; background:#fff; transform:translateX(-50%) rotate(45deg); border-radius:2px; }
+  .say { position:absolute; z-index:7; pointer-events:none; transform:translate(-50%,-100%); background:#fff; color:#1b1f2b; font:700 12px/1.15 var(--fnt); padding:6px 10px; border-radius:12px; box-shadow:0 4px 12px #0006; white-space:normal; width:max-content; max-width:min(210px,80%); text-align:center; animation:spop 1.7s ease forwards; transform-origin:50% 100%; }
+  .say::after { content:''; position:absolute; left:var(--ax,50%); bottom:-5px; width:10px; height:10px; background:#fff; transform:translateX(-50%) rotate(45deg); border-radius:2px; }
   .say.foe { position:absolute; white-space:normal; max-width:210px; text-align:center; background:#2a1219; color:#ffd98a; border:1px solid #7a2e3a; animation-duration:2.3s; z-index:9; } .say.foe::after { background:#2a1219; border:0; }
   .say.me { background:#e9f0ff; } .say.me::after { background:#e9f0ff; }
   @keyframes spop { 0% { opacity:0; transform:translate(-50%,-80%) scale(.6); } 12% { opacity:1; transform:translate(-50%,-100%) scale(1.08); } 20% { transform:translate(-50%,-100%) scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-110%) scale(.98); } }
@@ -3051,7 +3051,7 @@ function drawGrid() {
   }
   const hex = (x, y, w, h) => g.moveTo(x, y - h).lineTo(x + w, y - h / 2).lineTo(x + w, y + h / 2).lineTo(x, y + h).lineTo(x - w, y + h / 2).lineTo(x - w, y - h / 2).closePath();
   for (const q of cells) { g.lineStyle(0).beginFill(q.fill[0], q.fill[1]); hex(q.x, q.y, q.w, q.h); g.endFill(); }      // fills first, then every outline on top: no cell paints over its neighbour's edge
-  for (const hl of [false, true]) for (const q of cells) if (q.hl === hl) { g.lineStyle(1.6, q.line[0], q.line[1]); hex(q.x, q.y, q.w, q.h); }
+  for (const hl of [false, true]) for (const q of cells) if (q.hl === hl) { g.lineStyle(2, q.line[0], q.line[1]); hex(q.x, q.y, q.w, q.h); }
 }
 // the shooters stand on the hero's floor line, facing him, spread over the width of the scene; the DOM "collect" plate sits in the middle under them
 function layoutGoblin() {
@@ -3094,24 +3094,33 @@ async function homeStance(v, A, re) {                    // a different resting 
 (() => { const a = document.querySelector('.amb'); if (!a) return; for (let n = 0; n < 16; n++) { const m = document.createElement('i'); m.style.left = (Math.random() * 100) + '%'; m.style.setProperty('--d', (9 + Math.random() * 9).toFixed(1) + 's'); m.style.setProperty('--w', (-Math.random() * 14).toFixed(1) + 's'); m.style.setProperty('--x', ((Math.random() - .5) * 90).toFixed(0) + 'px'); a.appendChild(m); } })();
 // ---- home screen life: damage numbers and speech bubbles over the goblin / the hero
 const PAIN = [tr('Ай, больно!'), tr('Ой-ой-ой!'), tr('Моя голова!'), tr('За что?!'), tr('Эй, аккуратнее!'), tr('Мамочки!'), tr('Ай! Мои монетки!'), tr('Потише, а?'), tr('Больно же!'), tr('Ууух!'), tr('Это было грубо!'), tr('Я всё расскажу вождю!'), tr('Мои зелёные ушки!'), tr('Ты что, серьёзно?!'), tr('Я же маленький!'), tr('Хватит меня бить!'), tr('Ай, колено!'), tr('Я это запомню!'), tr('Так нечестно!'), tr('Ну всё, я обиделся!'), tr('Бока мои, бока!'), tr('Ой, в глазах звёздочки!'), tr('Это мой выходной!'), tr('Позовите маму!'), tr('Я вообще-то работаю!'), tr('Эй! Я только причесался!'), tr('Ай-яй-яй!'), tr('Пощады!'), tr('Ты слишком сильный!'), tr('Ай! За ухо-то зачем?'), tr('Хр-р... больно!'), tr('Я упал бы, да не могу!'), tr('Мои зубы! Хотя... ладно.'), tr('Эй, это был мой любимый синяк!')];
-const TAUNT = [tr('Хе-хе!'), tr('Получай!'), tr('Моё!'), tr('Не отдам!'), tr('Иди сюда!'), tr('Бе-бе-бе!'), tr('Рррр!'), tr('Попробуй поймай!'), tr('Я самый страшный!'), tr('Ха! Промахнулся!'), tr('Бойся меня!'), tr('Тут всё моё!'), tr('Давай ещё раз!'), tr('Я тебя не боюсь!'), tr('Ты слабак!'), tr('Мой топор острее!'), tr('Хи-хи, щекотно!'), tr('Сейчас как дам!'), tr('Ты видел мой замах?'), tr('Гоблины не сдаются!'), tr('Ну давай, герой!'), tr('Я тебя уложу!'), tr('Это мой мост!'), tr('Платить будешь?'), tr('Мне не страшно!'), tr('Раз-два, получи!'), tr('Ха-ха-ха!'), tr('Ты сегодня не завтракал?')];
 const HERO_SAY = [tr('Ха!'), tr('Ай!'), tr('Неплохо!'), tr('Держись!'), tr('Ещё разок!'), tr('Получи!'), tr('Ты быстрее, чем кажешься!'), tr('Не отвлекайся!'), tr('Разминка!'), tr('Сильнее, чем я думал!'), tr('Это всё, на что ты способен?'), tr('Держи оборону!'), tr('Для тренировки сойдёт!'), tr('Хороший удар!'), tr('Давай без обид!'), tr('Так держать!'), tr('Мимо, друг!')];
+const FOE_SAY = {
+  bow: { pain: [tr('Ай, моя стрела!'), tr('Тетива порвалась!'), tr('Мой лук!'), tr('Зелёные тоже плачут!'), tr('Попал по самолюбию!'), tr('Моя шляпа!'), tr('Эй, не по шляпе!'), tr('Ай, лопатка!'), tr('Да я же мирный лучник!')], taunt: [tr('Лови стрелу!'), tr('Я не промахиваюсь!'), tr('Беги, пока можешь!'), tr('Прямо в яблочко!'), tr('Ещё одна на подходе!'), tr('Лучник не отступает!')], shoot: [tr('Целюсь!'), tr('Держи стрелу!'), tr('Пиу!'), tr('Огонь!'), tr('Получи в лоб!'), tr('Тишина... пли!')] },
+  mage: { pain: [tr('Мои чары!'), tr('Ай, мантия!'), tr('Это было невежливо!'), tr('Мана улетучилась!'), tr('Моя борода... то есть посох!'), tr('Заклинание сорвалось!'), tr('Я же книжный червь!'), tr('Ай, посох уронил!'), tr('Не отвлекай, я читаю!')], taunt: [tr('Склонись перед магией!'), tr('Силы тьмы со мной!'), tr('Ты не пройдёшь!'), tr('Магия сильнее!'), tr('Я всё предвидел!'), tr('Тебе не уйти!')], shoot: [tr('Абра-кадабра!'), tr('Получи заклинание!'), tr('Огненный шар!'), tr('Силы, придите!'), tr('Пуф!'), tr('Ловите ману!')] },
+  rifle: { pain: [tr('Ай, прицел сбился!'), tr('Мой приклад!'), tr('Вот это отдача!'), tr('Я ранен... слегка!'), tr('Береги ружьё!'), tr('Мои патроны!'), tr('Эй, мундир новый!'), tr('Ай, усы помял!'), tr('Отставить!')], taunt: [tr('Стой, стреляю!'), tr('Я лучший стрелок!'), tr('Не двигайся!'), tr('Целюсь в тебя!'), tr('Ни шагу дальше!'), tr('Бах — и всё!')], shoot: [tr('Бах!'), tr('Огонь!'), tr('Получи свинец!'), tr('Пли!'), tr('На, держи!'), tr('Бдыщ!')] },
+};
+const HERO_HURT = [tr('Ай, попало!'), tr('Больно, но терпимо!'), tr('Метко стреляешь!'), tr('Царапина!'), tr('Это было близко!'), tr('Ох, моё плечо!'), tr('Не в этот раз!'), tr('Ну погоди!'), tr('Эй, я же без брони!'), tr('Это за что?'), tr('Терпи, герой!'), tr('Я тебя запомнил!')], HERO_ATK = [tr('Иду на вы!'), tr('За мной!'), tr('Держись крепче!'), tr('Сейчас будет больно!'), tr('Молот правды!'), tr('Бегу!'), tr('Не уйдёшь!'), tr('Ты следующий!'), tr('Бей первым!'), tr('Вперёд!'), tr('Разомнёмся!'), tr('Хватит стрелять!')];
 const lastSaid = {};                                       // a phrase does not repeat until the whole list has been used (a shuffled bag per list)
 const bag = {};
 function sayFrom(list) { const id = list.length + list[0]; let b = bag[id]; if (!b || !b.length) { b = bag[id] = list.map((_, i) => i); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } if (lastSaid[id] === b[b.length - 1]) b.unshift(b.pop()); } const k = b.pop(); lastSaid[id] = k; return list[k]; }
 const homeBox = () => $('home').getBoundingClientRect();
 function goblinHead(f) { const r = gobRect(f || foes[0]); return r && { x: r.cx, y: r.y + r.h * 0.1 }; }
 function heroHead() { if (!rigView || rigView.destroyed) return null; const vr = app.view.getBoundingClientRect(), h = homeBox(), g = rigView.root.getGlobalPosition(), hh = rigView.height * Math.abs(rigView.root.worldTransform.d); return { x: vr.left - h.left + g.x, y: vr.top - h.top + g.y - hh * 0.97 }; }
-function hFloat(at, text, cls) { if (!at) return; const e = document.createElement('div'); e.className = 'hfloat ' + (cls || ''); e.textContent = text; e.style.left = (at.x + (Math.random() - .5) * 22) + 'px'; e.style.top = (at.y + (Math.random() - .5) * 8) + 'px'; $('home').appendChild(e); setTimeout(() => e.remove(), 1050); }
+function hFloat(at, text, cls) { if (!at) return; const e = document.createElement('div'); e.className = 'hfloat ' + (cls || ''); e.textContent = text; e.style.left = Math.max(26, Math.min($('home').clientWidth - 26, at.x + (Math.random() - .5) * 22)) + 'px'; e.style.top = (at.y + (Math.random() - .5) * 8) + 'px'; $('home').appendChild(e); setTimeout(() => e.remove(), 1050); }
 const saying = new Set();
-function hSay(who, at, text) { if (!at || saying.has(who)) return; saying.add(who); const e = document.createElement('div'); e.className = 'say' + (who === 'hero' ? ' me' : ''); e.textContent = text; e.style.left = at.x + 'px'; e.style.top = (at.y - 4) + 'px'; $('home').appendChild(e); setTimeout(() => { e.remove(); saying.delete(who); }, 1700); }
+function hSay(who, at, text) {                          // a speech bubble: kept inside the screen, its tail still points at the speaker
+  if (!at || saying.has(who)) return; saying.add(who); const home = $('home'), e = document.createElement('div'); e.className = 'say' + (who === 'hero' ? ' me' : ''); e.textContent = text; e.style.visibility = 'hidden'; e.style.top = (at.y - 4) + 'px'; home.appendChild(e);
+  const w = e.offsetWidth, W = home.clientWidth, x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, at.x)); e.style.left = x + 'px'; e.style.setProperty('--ax', Math.max(12, Math.min(w - 12, w / 2 + at.x - x)) + 'px'); e.style.visibility = '';
+  setTimeout(() => { e.remove(); saying.delete(who); }, 1700);
+}
 function goblinHurt(crit, sound, f) {                              // a blow lands on the goblin: number, cry of pain, coin
   const atk = srv && srv.stats ? srv.stats.attack : 12; crit = crit === undefined ? Math.random() < .15 : crit;
   const dmg = Math.max(1, Math.round(atk * (.55 + Math.random() * .5) * (crit ? 1.8 : 1) / 3));
-  const at = goblinHead(f); hFloat(at && { x: at.x + 34, y: at.y + 24 }, '−' + dmg, crit ? 'crit' : ''); if (crit || Math.random() < .65) hSay('gob' + (f ? f.i : 0), at, sayFrom(PAIN));
+  const at = goblinHead(f); hFloat(at && { x: at.x + 34, y: at.y + 24 }, '−' + dmg, crit ? 'crit' : ''); if (crit || Math.random() < .65) hSay('gob' + (f ? f.i : 0), at, sayFrom(f && FOE_SAY[f.def.kind] ? FOE_SAY[f.def.kind].pain : PAIN));
   if (sound) (crit ? Sfx.crit() : Sfx.hit(1));          // only for taps: the background duel stays quiet
 }
-function heroHurt() { const at = heroHead(); hFloat(at && { x: at.x - 30, y: at.y + 30 }, '−' + (2 + Math.floor(Math.random() * 6)), 'me'); if (Math.random() < .3) hSay('hero', at, sayFrom(HERO_SAY)); }
+function heroHurt() { const at = heroHead(); hFloat(at && { x: at.x - 30, y: at.y + 30 }, '−' + (2 + Math.floor(Math.random() * 6)), 'me'); if (Math.random() < .5) hSay('hero', at, sayFrom(Math.random() < .25 ? HERO_SAY : HERO_HURT)); }
 function dropLoot(f) {                                   // a coin pops out of the archer when the hero lands a blow
   const r = gobRect(f || foes[0]); if (!r) return; const c = document.createElement('span');
   c.className = 'loot'; c.textContent = Math.random() < 0.2 ? '💎' : '🪙'; c.style.left = (r.cx + (Math.random() - .5) * 30) + 'px'; c.style.top = (r.y + r.h * 0.4) + 'px';
@@ -3144,6 +3153,7 @@ const clipLen = (V, n) => { const c = V.A.meta.clips.find(x => x.name === n); re
 async function foeShoot(f, hb, gb) {                    // the shooter aims and fires; the shot flies to the hero, who flinches
   const casts = gb.rig.meta.clips.map(c => c.name).filter(n => f.def.shot.test(n)), shot = casts.length ? casts[Math.floor(Math.random() * casts.length)] : duelClip(gb.rig, /^aim (bow|rifle) front$/i), hit = duelClip(hb.rig, /^hit$/i), idle = duelClip(gb.rig, f.def.idle) || duelClip(gb.rig, /^idle$/i); if (!shot) return;
   await f.h.load(shot); if (hit) await rigView.load(hit); if (!homeOn()) return;
+  if (Math.random() < .55) hSay('gob' + f.i, goblinHead(f), sayFrom(FOE_SAY[f.def.kind].shoot));
   const len = clipLen(f.h, shot), U = heroUnit(), gh = U * f.def.ratio;
   f.h.play(shot, { once: true, onEnd: () => idle && f.h.play(idle) });
   await sleep(Math.max(250, Math.min(1400, len * 1000 * (f.def.kind === 'rifle' ? .4 : .55))));
@@ -3163,6 +3173,7 @@ async function heroStrike(f, hb, gb) {                  // the hero runs up to t
   const walk = async cells => { for (const c of cells) { const p = cellPos(c[0], c[1]), dx = p.x - rigView.root.x, dy = p.y - rigView.root.y; gridHi.cur = c; drawGrid(); await slideX(rigView.root, p.x, Math.max(150, Math.hypot(dx, dy) / (U * 1.9) * 1000), p.y, undefined, true); if (!homeOn()) return false; heroCell = c; } return true; };
   try {
     gridHi = { path: path.slice(1), cur: path[0], foe: f.def.cell }; drawGrid();
+    if (Math.random() < .45) hSay('hero', heroHead(), sayFrom(HERO_ATK));
     if (run) rigView.play(run); if (!(await walk(path.slice(1)))) return;
     gridHi.path = []; drawGrid();
     await rigView.play(a, { once: true, onEnd: () => idle && rigView.play(idle) });
@@ -3172,7 +3183,7 @@ async function heroStrike(f, hb, gb) {                  // the hero runs up to t
     const way = path.slice(0, -1).reverse(); gridHi = { path: way, cur: heroCell, foe: null }; drawGrid();
     if (back) rigView.play(back); await walk(way);
   } finally { heroBusy = false; heroCell = HERO_CELL.slice(); gridHi = { path: [], cur: null, foe: null }; heroPlace(); drawGrid(); if (idle && !rigView.destroyed) rigView.play(idle); }
-  if (Math.random() < .35) hSay('gob' + f.i, goblinHead(f), sayFrom(TAUNT));
+  if (Math.random() < .5) hSay('gob' + f.i, goblinHead(f), sayFrom(FOE_SAY[f.def.kind].taunt));
   await sleep(300); homeStance(rigView, hb.rig); homeStance(f.h, gb.rig, f.def.kind === 'rifle' ? /^idle holding rifle$/i : /^idle( |$)(?!.*(swim|rifle))/i);
 }
 let duelWarm = false;
