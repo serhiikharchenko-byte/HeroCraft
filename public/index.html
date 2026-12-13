@@ -819,6 +819,16 @@
   #btLog .lg-feed { padding:0 8px 8px; gap:2px; } #btLog .lg-e { flex-wrap:nowrap; gap:5px; font-size:10px; padding:3px 7px; border-radius:6px; white-space:nowrap; min-width:0; }
   #btLog .lg-e .n { width:16px; font-size:8.5px; flex:none; } #btLog .lg-e .w, #btLog .lg-e > span:not(.n):not(.d):not(.tg) { overflow:hidden; text-overflow:ellipsis; min-width:0; flex:0 1 auto; } #btLog .lg-e .d { flex:none; font-size:10.5px; }
   #btLog .tg { font-size:8.5px; padding:0 4px; flex:none; line-height:14px; }
+  /* refined compact action buttons (final word): small, flat-glossy, consistent */
+  body.home #btnCollect, body.home #btnSweep, body.home .battlebtn { box-sizing:border-box; overflow:hidden; animation:none !important; border-radius:10px !important; border:1px solid #ffffff2e !important; transition:transform .1s ease, filter .15s ease; }
+  body.home #btnCollect, body.home #btnSweep { width:38px !important; height:38px !important; padding:3px 1px 2px !important; gap:2px !important; }
+  body.home #btnCollect svg, body.home #btnSweep svg { width:14px !important; height:14px !important; } body.home #btnCollect b, body.home #btnSweep b, body.home .battlebtn b { font:600 7.5px/1 var(--fnt) !important; letter-spacing:.02em; text-transform:uppercase; }
+  body.home #btnCollect { background:linear-gradient(180deg,#ffe38f 0%,#f1b13e 55%,#e0932a 100%) !important; color:#3a2400 !important; box-shadow:0 2px 8px #f1b13e4d, inset 0 1px 0 #fff9 !important; }
+  body.home #btnCollect:not(.ready) { background:linear-gradient(180deg,#ffffff1c,#ffffff0a) !important; color:#a8b0cf !important; box-shadow:none !important; border-color:#ffffff22 !important; }
+  body.home #btnSweep { background:linear-gradient(180deg,#ffffff1c,#ffffff08) !important; color:#ffd98a !important; border-color:#ffd98a66 !important; box-shadow:none !important; } body.home #btnSweep b { font-size:7px !important; letter-spacing:-.02em; text-transform:none; }
+  body.home .battlebtn { width:50px !important; height:38px !important; right:12px; bottom:calc(75px + env(safe-area-inset-bottom)); padding:3px 2px 2px !important; background:linear-gradient(180deg,#ffe38f 0%,#f1b13e 55%,#e0932a 100%) !important; color:#3a2400 !important; box-shadow:0 2px 8px #f1b13e4d, inset 0 1px 0 #fff9 !important; }
+  body.home .battlebtn span { margin-top:0 !important; gap:2px !important; } body.home .battlebtn span svg { width:14px !important; height:14px !important; } body.home .battlebtn small { top:2px !important; right:3px !important; font-size:7px !important; font-weight:700; color:#5a3a00 !important; } body.home .battlebtn small svg { width:6px !important; height:6px !important; }
+  body.home .battlebtn::after { display:none !important; } body.home .goal { padding-right:72px !important; }
 </style>
 </head>
 <body data-mode="boot">
