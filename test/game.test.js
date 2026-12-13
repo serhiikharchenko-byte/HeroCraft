@@ -831,6 +831,12 @@ test('trade chat offer is also a market lot: buy from the chat offer, taking the
   assert.equal((await T.call(9211, 'POST', '/api/chat/cancel', { id: two.data.id })).error, 'not_active');
   assert.equal((await T.call(9212, 'GET', '/api/chat?channel=trade')).data.messages.find(m => m.id === two.data.id).sale, 'cancelled', 'the card stays, marked withdrawn');
   const row = await T.db.q('SELECT status FROM market_listings WHERE id=$1', [two.data.listingId]); assert.equal(row[0].status, 'cancelled');
+  // the same offer can be withdrawn from the market screen too: the chat card follows
+  await T.db.q('UPDATE items SET locked_until=0'); await T.db.q('UPDATE chat_messages SET ts=ts-60000');
+  const b3 = await mintFor(9211, 'sword_c'); const three = await T.call(9211, 'POST', '/api/chat', { channel: 'trade', itemId: b3.id, price: 250 }); assert.equal(three.ok, true, JSON.stringify(three));
+  assert.equal((await T.call(9211, 'POST', '/api/market/cancel', { listingId: three.data.listingId })).ok, true);
+  assert.equal((await T.call(9212, 'GET', '/api/chat?channel=trade')).data.messages.find(m => m.id === three.data.id).sale, 'cancelled');
+  assert.equal((await T.call(9211, 'POST', '/api/chat/cancel', { id: three.data.id })).error, 'not_active');
 });
 
 test('starter items cannot be sold (market or trade chat) but can be salvaged', async () => {
