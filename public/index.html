@@ -1145,7 +1145,7 @@ function layout() {
   if (document.body.classList.contains('home')) {          // главный экран: герой слева, чучело справа
     const k = Math.min(w * 0.85 / fw, h * 0.62 / fh);
     const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
-    viewFull = { sc: k * HOME_K, x: w * HERO_AT - px * k * HOME_K, y: h * 0.6 - py * k * HOME_K };       // ноги героя и основание чучела на одной линии (60% высоты)
+    viewFull = { sc: k * HOME_K, x: w * HERO_AT - px * k * HOME_K, y: h * 0.64 - py * k * HOME_K };       // ноги героя и основание чучела на одной линии (60% высоты)
   }
   if (document.body.classList.contains('inv')) {            // экран персонажа: герой по центру между колонками слотов
     const k = Math.min(w * 0.5 / fw, h * 0.375 / fh);
@@ -2947,15 +2947,15 @@ async function tryLoadRemote() {
 
 // ------------------------------------------------------------------ home "dummies": two ugly painted shooters (bow + rifle), built from the same rig, living in the HERO's own Pixi stage (one canvas: draw order is a plain zIndex)
 const FOE_DEFS = [
-  { kind: 'bow', at: 0.5, skin: '#7f9c3a', colors: { hair: '#1f140a', facialhair: '#2a1a0c' }, idle: /^idle$/i, shot: /^shot bow front$/i,
+  { kind: 'bow', at: 0.52, skin: '#7f9c3a', colors: { hair: '#1f140a', facialhair: '#2a1a0c' }, idle: /^idle$/i, shot: /^shot bow front$/i,
     items: { helmet: 'Fantasy_05', armor: 'Fantasy_Set_04_Male', pants: 'Fantasy_Set_04_Male', boots: 'Fantasy_Set_04', gloves: 'Fantasy_Set_04', cape: 'Fantasy_01', offhand: 'Bow_02', ear: '02', hair: '12', facialhair: '07', eyes: '07', eyebrow: '04_2', mouth: '04_2', nose: '08', skindetails: 'Scars_01' },
     itemColors: { helmet: { c1: '#2f7a4f', c2: '#c0392b', c3: '#f2c14e' }, armor: { c1: '#a8692c', c2: '#c0392b', c3: '#f2c14e' }, pants: { c1: '#4f8a2e', c2: '#a8321f', c3: '#f2c14e' }, boots: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, gloves: { c1: '#7a4a24', c2: '#c0392b', c3: '#f2c14e' }, cape: { c1: '#c0392b', c2: '#5a1a1a', c3: '#f2c14e' }, offhand: { c1: '#c9893b', c2: '#5a3a1c', c3: '#f2c14e' } },
     sliders: { Head: [1, 1], Ear: [1, 1], Neck: [0.1, 0.1], Body: [0.9, 0.75], UpperArm: [0.55, 0.95], LowerArm: [0.55, 0.95], Hand: [1, 0.9], UpperLeg: [0.3, 0.1], LowerLeg: [0.3, 0.1], Foot: [1, 0.8] }, ratio: 0.8 },
-  { kind: 'rifle', at: 0.77, skin: '#a8a06a', colors: { hair: '#6b6b6b', facialhair: '#555' }, idle: /^idle holding rifle$/i, shot: /^shot rifle front$/i,
+  { kind: 'rifle', at: 0.79, skin: '#a8a06a', colors: { hair: '#6b6b6b', facialhair: '#555' }, idle: /^idle holding rifle$/i, shot: /^shot rifle front$/i,
     items: { helmet: 'Fantasy_03', armor: 'Fantasy_Set_03_Male', pants: 'Fantasy_Set_03_Male', boots: 'Fantasy_Set_03', gloves: 'Fantasy_Set_03', mainhand: 'Rifle_01', ear: '01', hair: '05', facialhair: '12', eyes: '11', eyebrow: '07', mouth: '09', nose: '05', skindetails: 'Dirt_00' },
     itemColors: { helmet: { c1: '#3c5a8a', c2: '#e0e0e0', c3: '#f2c14e' }, armor: { c1: '#3c5a8a', c2: '#d9d9d9', c3: '#f2c14e' }, pants: { c1: '#2b3f66', c2: '#d9d9d9', c3: '#f2c14e' }, boots: { c1: '#2b2b33', c2: '#8a8a96', c3: '#f2c14e' }, gloves: { c1: '#2b2b33', c2: '#8a8a96', c3: '#f2c14e' }, mainhand: { c1: '#6b6b76', c2: '#7a4a24', c3: '#f2c14e' } },
     sliders: { Head: [0.85, 0.6], Ear: [0.8, 0.8], Neck: [0.7, 0.6], Body: [1, 0.95], UpperArm: [0.9, 0.8], LowerArm: [0.9, 0.8], Hand: [0.9, 0.6], UpperLeg: [0.6, 0.3], LowerLeg: [0.6, 0.3], Foot: [0.9, 0.6] }, ratio: 0.88 }];
-const HERO_AT = 0.12, HOME_K = 0.55;                    // hero stands at 12 % of the width; HOME_K = size of the figures on the home screen against the old one
+const HERO_AT = 0.12, HOME_K = 0.68;                    // hero stands at 12 % of the width; HOME_K = size of the figures on the home screen against the old one
 const foes = [];                                         // { def, h (RigHero), shadow, x (stage units), i }
 const GOBLIN = { body: 'Male' };
 const homeOn = () => document.body.classList.contains('home') && !document.body.classList.contains('inv') && !document.body.classList.contains('sheet') && !battleOn;
@@ -3036,8 +3036,8 @@ function dropLoot(f) {                                   // a coin pops out of t
   $('home').appendChild(c); setTimeout(() => c.remove(), 1100);
 }
 // a short eased slide of a display object along x (used for the hero's charge and retreat)
-function slideX(o, to, ms) {
-  return new Promise(res => { const from = o.x, t0 = performance.now(); const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (o === rigView.root) ground.x = o.x - manifest.pivot.x; if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
+function slideX(o, to, ms, toY) {                          // toY: the hero steps a little towards the camera while running, so he passes IN FRONT of the other shooter
+  return new Promise(res => { const from = o.x, fromY = o.y, t0 = performance.now(); const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (toY !== undefined) o.y = fromY + (toY - fromY) * e; if (o === rigView.root) { ground.x = o.x - manifest.pivot.x; ground.y = o.y - manifest.pivot.y; } if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
 }
 function fireShot(kind, from, to, ms) {                // a drawn arrow on a small arc, or a fast tracer with a muzzle flash
   return new Promise(res => {
@@ -3076,13 +3076,13 @@ async function heroStrike(f, hb, gb) {                  // the hero runs up to t
   const x0 = manifest.pivot.x, U = Math.abs(rigView.root.scale.y) * rigView.height, stop = Math.max(x0, f.h.root.x - U * 0.62);
   rigView.root.zIndex = 2; for (const o of foes) o.h.root.zIndex = 1;
   try {
-    if (run) rigView.play(run); await slideX(rigView.root, stop, Math.max(250, (stop - x0) / (U * 1.8) * 1000)); if (!homeOn()) return;
+    if (run) rigView.play(run); await slideX(rigView.root, stop, Math.max(250, (stop - x0) / (U * 1.8) * 1000), manifest.pivot.y + U * 0.07); if (!homeOn()) return;
     await rigView.play(a, { once: true, onEnd: () => idle && rigView.play(idle) });
     const len = clipLen(rigView, a), hitAt = Math.round(Math.max(.25, Math.min(1.3, len * .55)) * 1000);
     setTimeout(() => { if (homeOn()) gobFlinch(f, false); }, hitAt);
     await sleep(Math.min(hitAt + 350, len * 1000 + 100));
-    if (back) rigView.play(back); await slideX(rigView.root, x0, Math.max(250, (stop - x0) / (U * 1.3) * 1000));
-  } finally { rigView.root.x = x0; ground.x = 0; if (idle && !rigView.destroyed) rigView.play(idle); }
+    if (back) rigView.play(back); await slideX(rigView.root, x0, Math.max(250, (stop - x0) / (U * 1.3) * 1000), manifest.pivot.y);
+  } finally { rigView.root.x = x0; rigView.root.y = manifest.pivot.y; ground.x = 0; ground.y = 0; if (idle && !rigView.destroyed) rigView.play(idle); }
   if (Math.random() < .35) hSay('gob' + f.i, goblinHead(f), sayFrom(TAUNT));
   await sleep(300); homeStance(rigView, hb.rig); homeStance(f.h, gb.rig, f.def.kind === 'rifle' ? /^idle holding rifle$/i : /^idle( |$)(?!.*(swim|rifle))/i);
 }
@@ -3097,7 +3097,7 @@ async function duelLoop() {
     try {
       if (!homeOn() || document.hidden || !rigView || rigView.destroyed || !foes.length || !manifest || !manifest.pivot || zoomT > 0.001) { await sleep(500); continue; }
       const hb = bodies[bodyIdx], gb = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig); if (!hb || !hb.rig || !gb) { await sleep(500); continue; }
-      if (!duelWarm) { await duelWarmUp(hb, gb); continue; }
+      if (!duelWarm) duelWarmUp(hb, gb);            // in the background: the first shot must not wait for ~70 clips
       const f = foes[Math.floor(turn / 2) % foes.length];        // the hero takes the shooters one after the other: they shoot, he runs to the same one and strikes
       if (turn++ % 2 === 0) await foeShoot(f, hb, gb); else await heroStrike(f, hb, gb);
       await sleep(900);
