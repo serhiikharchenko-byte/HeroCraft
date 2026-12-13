@@ -803,6 +803,13 @@
   body.home .battlebtn { width:54px !important; height:42px !important; right:14px; bottom:calc(73px + env(safe-area-inset-bottom)); align-items:center !important; justify-content:center !important; flex-direction:column !important; gap:0 !important; padding:2px !important; border-radius:10px !important; }
   body.home .battlebtn span { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:9px !important; letter-spacing:0 !important; } body.home .battlebtn span { margin-top:7px; } body.home .battlebtn span svg { width:14px; height:14px; } body.home .battlebtn small { position:absolute; top:2px; right:3px; background:none !important; padding:0 !important; font-size:8px !important; line-height:1; display:flex; align-items:center; gap:1px; } body.home .battlebtn small svg { width:8px; height:8px; }
   body.home .goal { padding-right:78px !important; }
+  /* compact single-line log */
+  #btLog { max-height:44%; } #btLog .lg-h { padding:7px 10px 4px; font-size:13px; } #btLog .lg-h button { width:24px !important; height:24px; font-size:12px; border-radius:7px; }
+  #btLog .lg-sum { padding:0 8px 6px; gap:4px; } #btLog .lg-p { padding:4px 8px; gap:1px 6px; border-radius:8px; } #btLog .lg-p b { font-size:11px; } #btLog .lg-p > span { font-size:10px !important; } #btLog .lg-p .hpb { height:4px; }
+  #btLog .lg-st { flex-wrap:nowrap; gap:0 9px; font-size:9.5px; white-space:nowrap; } #btLog .lg-st span b { font-size:9.5px; }
+  #btLog .lg-feed { padding:0 8px 8px; gap:2px; } #btLog .lg-e { flex-wrap:nowrap; gap:5px; font-size:10px; padding:3px 7px; border-radius:6px; white-space:nowrap; min-width:0; }
+  #btLog .lg-e .n { width:16px; font-size:8.5px; flex:none; } #btLog .lg-e .w, #btLog .lg-e > span:not(.n):not(.d):not(.tg) { overflow:hidden; text-overflow:ellipsis; min-width:0; flex:0 1 auto; } #btLog .lg-e .d { flex:none; font-size:10.5px; }
+  #btLog .tg { font-size:8.5px; padding:0 4px; flex:none; line-height:14px; }
 </style>
 </head>
 <body data-mode="boot">
@@ -2992,7 +2999,7 @@ function btLogRender() {
   const n = Math.min(btLogI, B.log.length), S = btLogStats(B, n), nm = i => esc(B.fighters[i].name);
   $('btLog').querySelector('.lg-sum').innerHTML = B.fighters.map((f, i) => { const q = S[i], mx = f.maxHp || f.hp, hp = q.hp === null ? f.hp : q.hp;
     return '<div class="lg-p' + (i === 0 ? '' : ' foe') + '"><b>' + esc(f.name) + '</b><span style="font-size:12px;color:#fff">' + Math.max(0, hp) + ' / ' + mx + '</span><div class="hpb"><i style="width:' + Math.max(0, Math.min(100, hp / mx * 100)) + '%"></i></div>'
-      + '<div class="lg-st"><span>⚔ ' + tr('урон') + ' <b>' + q.dealt + '</b></span><span>🩸 ' + tr('получено') + ' <b>' + q.taken + '</b></span><span>💥 ' + tr('криты') + ' <b>' + q.crit + '</b></span><span>💨 ' + tr('уклонения') + ' <b>' + q.dodge + '</b></span><span>🛡 ' + tr('блоки') + ' <b>' + q.block + '</b></span>' + (q.heal ? '<span>💚 <b>' + q.heal + '</b></span>' : '') + '</div></div>'; }).join('');
+      + '<div class="lg-st"><span title="' + tr('урон') + '">⚔ <b>' + q.dealt + '</b></span><span title="' + tr('получено') + '">🩸 <b>' + q.taken + '</b></span><span title="' + tr('криты') + '">💥 <b>' + q.crit + '</b></span><span title="' + tr('уклонения') + '">💨 <b>' + q.dodge + '</b></span><span title="' + tr('блоки') + '">🛡 <b>' + q.block + '</b></span>' + (q.heal ? '<span>💚 <b>' + q.heal + '</b></span>' : '') + '</div></div>'; }).join('');
   let h = ''; for (let k = n - 1; k >= Math.max(0, n - 60); k--) { const e = B.log[k], a = e.a, d = e.d !== undefined ? e.d : 1 - e.a, tg = [];
     const who = '<span class="w' + (a === 0 ? '' : ' foe') + '">' + nm(a) + '</span>';
     if (e.rage) tg.push('<span class="tg rage">🔥 ' + tr('ярость') + ' ×' + e.rage + '</span>');
