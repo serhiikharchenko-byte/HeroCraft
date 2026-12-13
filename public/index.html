@@ -795,6 +795,14 @@
   body.home #btnCollect { height:22px !important; } body.home #btnSweep { height:20px !important; min-width:0 !important; }
   body.home .battlebtn { height:30px !important; right:14px; bottom:calc(79px + env(safe-area-inset-bottom)); padding:0 8px !important; gap:4px !important; box-shadow:0 2px 0 #9a6410, inset 0 1px 0 #fff9 !important; } body.home .battlebtn span { font-size:11px !important; letter-spacing:.05em; } body.home .battlebtn small { font-size:9px !important; padding:1px 5px; } body.home .battlebtn svg { width:12px; height:12px; }
   body.home .goal { padding-right:124px !important; } body.home .afk-b { gap:2px; }
+  /* near-square action buttons: icon over a tiny label */
+  body.home .afk-b { flex-direction:row !important; gap:5px !important; align-items:center; }
+  body.home #btnCollect, body.home #btnSweep { width:44px !important; min-width:0 !important; height:44px !important; align-items:center !important; justify-content:center !important; padding:2px !important; flex-direction:column !important; gap:3px !important; border-radius:9px !important; font-size:8px !important; letter-spacing:0 !important; line-height:1 !important; }
+  body.home #btnCollect b, body.home #btnSweep b, body.home .battlebtn b { font:400 8.5px/1 var(--fnt); letter-spacing:0; max-width:100%; overflow:hidden; text-overflow:clip; } body.home #btnCollect svg, body.home #btnSweep svg { width:17px; height:17px; margin:0 auto; flex:none; } body.home #btnSweep { align-items:center !important; }
+  body.home #btnSweep b { font-size:7px; letter-spacing:-.02em; } body.home #btnSweep { background:#ffffff12; box-shadow:inset 0 0 0 1px #ffd98a66 !important; color:#ffd98a; } body.home #btnSweep svg { color:#ffd98a; }
+  body.home .battlebtn { width:54px !important; height:42px !important; right:14px; bottom:calc(73px + env(safe-area-inset-bottom)); align-items:center !important; justify-content:center !important; flex-direction:column !important; gap:0 !important; padding:2px !important; border-radius:10px !important; }
+  body.home .battlebtn span { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:9px !important; letter-spacing:0 !important; } body.home .battlebtn span { margin-top:7px; } body.home .battlebtn span svg { width:14px; height:14px; } body.home .battlebtn small { position:absolute; top:2px; right:3px; background:none !important; padding:0 !important; font-size:8px !important; line-height:1; display:flex; align-items:center; gap:1px; } body.home .battlebtn small svg { width:8px; height:8px; }
+  body.home .goal { padding-right:78px !important; }
 </style>
 </head>
 <body data-mode="boot">
@@ -920,8 +928,8 @@
       <div class="sidemenu" id="sideMenu"></div>
       <div id="evRow"></div>
       <div class="goal" id="goalCard"><div class="gi"><svg class="si" viewBox="0 0 24 24"><use href="#i-target"/></svg></div><div class="gm"><b id="goalT">Цель</b><small id="goalS">—</small></div><div class="gbar"><i id="goalBar"></i></div></div>
-      <div class="afk" id="afkCard"><div class="afk-m"><div class="afk-h"><span class="afk-t"><svg class="si" style="color:#f2b84b" viewBox="0 0 24 24"><use href="#i-coin"/></svg>АФК-доход</span><span class="afk-r" id="afkRate">—</span></div><div class="afk-bar"><i id="afkBar"></i></div><div class="afk-f"><span id="afkTime">—</span><span id="afkExp"></span></div></div><div class="afk-b"><button id="btnCollect">Забрать</button><button id="btnSweep">Зачистка</button></div></div>
-      <button class="battlebtn" id="btnBattle"><span><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg>В БОЙ</span><small id="battleCost">25</small></button>
+      <div class="afk" id="afkCard"><div class="afk-m"><div class="afk-h"><span class="afk-t"><svg class="si" style="color:#f2b84b" viewBox="0 0 24 24"><use href="#i-coin"/></svg>АФК-доход</span><span class="afk-r" id="afkRate">—</span></div><div class="afk-bar"><i id="afkBar"></i></div><div class="afk-f"><span id="afkTime">—</span><span id="afkExp"></span></div></div><div class="afk-b"><button id="btnCollect" aria-label="Забрать"><svg class="si" viewBox="0 0 24 24"><use href="#i-coin"/></svg><b>Забрать</b></button><button id="btnSweep" aria-label="Зачистка"><svg class="si" viewBox="0 0 24 24"><use href="#i-bolt"/></svg><b>Зачистка</b></button></div></div>
+      <button class="battlebtn" id="btnBattle"><span><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><b>В БОЙ</b></span><small id="battleCost">25</small></button>
       <div class="dummy" id="dummy">
         <svg viewBox="0 0 100 150" aria-label="гоблин">
           <ellipse cx="50" cy="144" rx="30" ry="5" fill="#0006"/>
@@ -1687,7 +1695,7 @@ function renderHud() {
   $('battleCost').innerHTML = '<svg class="si" viewBox="0 0 24 24"><use href="#i-bolt"/></svg>' + cost; $('btnBattle').classList.toggle('low', en < cost);
   numTo($('hdCups'), P.rating); numTo($('hdCoins'), srv.balances.coins || 0); numTo($('hdBal'), srv.balances.gems || 0); numTo($('hdGram'), srv.balances.gram || 0);
   const a = accrued(), b = $('btnCollect'), C = srv.collect, sec = afkSec(), full = sec >= C.capSec;
-  b.textContent = a > 0 ? tr('Забрать +') + a : tr('Забрать'); b.classList.toggle('ready', a > 0);
+  b.querySelector('b').textContent = a > 0 ? '+' + a : tr('Забрать'); b.classList.toggle('ready', a > 0);
   $('afkRate').textContent = '+' + Math.round(C.perSec * 60) + tr(' / мин'); $('afkBar').style.width = Math.min(100, 100 * sec / C.capSec) + '%'; $('afkCard').classList.toggle('full', full);
   $('afkTime').textContent = full ? tr('Хранилище полное — заберите') : tr('До заполнения ') + fmtDur(C.capSec - sec);
   const ex = Math.floor(sec * C.expPerSec); $('afkExp').textContent = ex > 0 ? '+' + ex + tr(' опыта') : '';
