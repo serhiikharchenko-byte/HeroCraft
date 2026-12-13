@@ -185,9 +185,17 @@
   .it .mk { position:absolute; }
   .inv-empty { grid-column:1/-1; text-align:center; opacity:.7; padding:24px 0; }
   #invDetail { position:absolute; inset:0; display:flex; align-items:flex-end; } #invDetail[hidden] { display:none; }
-  #invDetail .card { width:100%; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); }
+  #invDetail .card { width:100%; max-height:92%; overflow:auto; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); }
   #invDetail h3 { margin:0 0 2px; } #invDetail .sub { margin-bottom:10px; }
   #invDetail .st { display:flex; justify-content:space-between; padding:3px 0; }
+  #invCard .ihead { display:flex; align-items:center; gap:12px; margin-bottom:10px; } #invCard .ibig { flex:none; width:64px; height:64px; border-radius:14px; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--gc,#9aa3c4) 30%,#0b1020),#080b16); border:1px solid color-mix(in srgb,var(--gc,#9aa3c4) 70%,transparent); box-shadow:0 0 14px color-mix(in srgb,var(--gc,#9aa3c4) 25%,transparent) inset; } #invCard .ibig img { width:54px; height:54px; object-fit:contain; filter:drop-shadow(0 2px 3px #000a); }
+  #invCard .itx { flex:1; min-width:0; } #invCard .itx h3 { margin:0 0 6px; font-size:19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #invCard .chips { display:flex; gap:5px; flex-wrap:nowrap; overflow:hidden; } #invCard .chip { flex:none; padding:2px 8px; border-radius:999px; font:700 11px var(--fnt); background:#ffffff12; border:1px solid #ffffff1c; color:#cfd6f0; white-space:nowrap; } #invCard .chip.gr { color:var(--gc); border-color:color-mix(in srgb,var(--gc) 55%,transparent); background:color-mix(in srgb,var(--gc) 14%,transparent); } #invCard .chip.on { color:#7ee787; border-color:#7ee78755; background:#7ee78714; } #invCard .chip.gold { color:#ffd166; border-color:#ffd16655; background:#ffd16614; }
+  #invCard .row button { white-space:nowrap; min-width:0; }
+  .rcRows { display:flex; flex-direction:column; gap:6px; margin:8px 0; } .rcRow { display:flex; align-items:center; gap:10px; padding:7px 10px; border-radius:11px; border:1px solid var(--hair); background:#ffffff0c; color:var(--txt); font:600 14px var(--fnt); text-align:left; } .rcRow.on { border-color:#f2b84b99; background:#f2b84b14; } .rcRow i { flex:none; width:26px; height:26px; border-radius:8px; border:2px solid #fff6; } .rcRow span { flex:1; } .rcRow em { font:600 12px var(--fnt); font-style:normal; color:var(--mut); text-transform:uppercase; }
+  .gpick { display:flex; flex-direction:column; gap:10px; margin-bottom:4px; touch-action:none; } .gpad { position:relative; height:130px; border-radius:12px; border:1px solid #ffffff22; } .gpad i { position:absolute; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px #0009,0 2px 6px #000a; pointer-events:none; }
+  .ghue { position:relative; height:18px; border-radius:9px; border:1px solid #ffffff22; background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00); } .ghue i { position:absolute; top:-3px; width:12px; height:22px; margin-left:-6px; border-radius:6px; border:3px solid #fff; box-shadow:0 0 0 1px #0009; pointer-events:none; }
+  .gpr { display:flex; gap:8px; align-items:center; } .gsw { flex:none; width:34px; height:34px; border-radius:9px; border:2px solid #fff6; } .ghex { flex:1; min-width:0; padding:8px 10px; border-radius:10px; border:1px solid var(--hair); background:#ffffff12; color:var(--txt); font:600 15px var(--fnt); text-transform:uppercase; outline:none; }
+  .gpre { display:grid; grid-template-columns:repeat(8,1fr); gap:6px; } .gpre button { aspect-ratio:1; border-radius:8px; border:2px solid #ffffff33; padding:0; }
   #invDetail .row { display:flex; gap:8px; margin-top:14px; } #invDetail .row button { flex:1; }
   #invDetail .row button.primary { background:linear-gradient(var(--or1),var(--or2)); color:#fff; border-color:#7a2e08; text-shadow:0 1px 0 #7a2e08; }
   #invToast { position:absolute; left:50%; top:calc(60px + env(safe-area-inset-top)); transform:translateX(-50%); color:#fff; padding:8px 14px; border-radius:12px; font-size:15px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:6; } #invToast.on { opacity:1; }
@@ -2413,6 +2421,7 @@ function renderInv() {
   }
   { const used = list.length + stacks.length, cells = Math.max(20, Math.ceil(used / 5) * 5); if (used) for (let k = used; k < cells; k++) { const v = document.createElement('div'); v.className = 'it void'; grid.appendChild(v); } }
 }
+const SLOT_RU2 = { mainhand: tr('Правая рука'), offhand: tr('Левая рука'), helmet: tr('Шлем'), armor: tr('Броня'), gloves: tr('Перчатки'), pants: tr('Штаны'), boots: tr('Обувь'), skindetails: tr('Тату'), cape: tr('Плащ') };
 const SLOT_RU = { mainhand: tr('в правую руку'), offhand: tr('в левую руку'), helmet: tr('на голову'), armor: tr('на тело'), gloves: tr('на руки'), pants: tr('на ноги'), boots: tr('на ступни'), skindetails: tr('на тело'), cape: tr('на спину') };
 const ROLL_C = { attack: '#ff8a6b', defense: '#6bb6ff', hp: '#ff6b81', speed: '#ffd166', crit: '#ff9f43', dodge: '#7ee0c3', vamp: '#ff6b81', critdmg: '#c9a4ff' };
 const Q_COL = ['#8d93a8', '#dfe3f0', '#6fdc8c', '#b48cff', '#ffd34d'];
@@ -2438,9 +2447,11 @@ function showItem(it, fromSlot) {
   else if (it.listingId) btns += ('<button disabled>' + tr('На рынке') + '</button>');
   else if (classLocked(it)) btns += '<button disabled>' + tr('Не для вашего класса') + '</button>';
   else for (const sl of usableSlots(it)) btns += '<button class="primary" data-a="eq" data-s="' + sl + ('">' + tr('Надеть ')) + (SLOT_RU[sl] || sl) + '</button>';
-  const recol = it.colorable && !it.listingId ? ('<button data-a="rc">' + tr('🎨 Перекрасить') + '</button>') : '';
-  card.innerHTML = '<h3 style="color:' + gcol(it.grade) + ';-webkit-text-stroke:.5px #0006">' + (FAM_IC[it.family] || '') + ' ' + it.name + ('</h3><div class="sub">' + tr('Грейд ')) + (srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade) + ' · №' + it.serial + (it.equipped ? tr(' · надето') : '') + (it.paints ? ' · 🎨 ' + it.paints + '/' + srv.paint.maxPaints + ' (+' + it.paintBonus + '%)' : '') + '</div>' + rows.join('') + '<div class="row">' + btns + recol + ('<button data-a="x">' + tr('Закрыть') + '</button></div>');
-  invIconUrl(it, fromSlot || it.equipped, 128).then(u => { if (!u) return; const h = card.querySelector('h3'); if (!h) return; const im = new Image(); im.className = 'icbig'; im.src = u; h.prepend(im); });
+  const recol = it.colorable && !it.listingId ? ('<button data-a="rc">' + tr('Перекрасить') + '</button>') : '';
+  const gN = srv.grades[it.grade] ? srv.grades[it.grade].name : it.grade, slotsTxt = (it.equipped ? [SLOT_RU2[it.equipped] || it.equipped] : (it.slots || []).map(x => SLOT_RU2[x] || x)).slice(0, 2).join(' / ');
+  card.innerHTML = '<div class="ihead"><div class="ibig"></div><div class="itx"><h3 style="color:' + gcol(it.grade) + '">' + esc(it.name) + '</h3><div class="chips"><span class="chip gr">' + esc(gN) + '</span>' + (it.equipped ? '<span class="chip on">' + tr('Надето') + '</span>' : '') + (slotsTxt ? '<span class="chip">' + esc(slotsTxt) + '</span>' : '') + '<span class="chip">№' + it.serial + '</span>' + (it.paints ? '<span class="chip gold">' + tr('Краски ') + it.paints + '/' + srv.paint.maxPaints + ' · +' + it.paintBonus + '%</span>' : '') + '</div></div></div>' + rows.join('') + '<div class="row">' + btns + recol + ('<button data-a="x">' + tr('Закрыть') + '</button></div>');
+  gradeVars(card, it.grade);
+  invIconUrl(it, fromSlot || it.equipped, 128).then(u => { if (!u) return; const h = card.querySelector('.ibig'); if (!h) return; const im = new Image(); im.src = u; h.appendChild(im); });
   card.onclick = async e => {
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
     if (a === 'x') { revertPreview(); $('invDetail').hidden = true; return; }
@@ -2461,17 +2472,36 @@ function manifestItemOf(it) {
 }
 let previewSlot = null;
 function revertPreview() { if (previewSlot) { const c = invOf(previewSlot); if (c && c.colors) itemCol[previewSlot] = c.colors; else delete itemCol[previewSlot]; previewSlot = null; applyFrame(); } }
+// ---- in-game colour picker (replaces the system <input type=color>): SV pad + hue strip + hex + presets
+const hsv2hex = (h, s, v) => { const f = n => { const k = (n + h / 60) % 6, c = v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); return Math.round(c * 255).toString(16).padStart(2, '0'); }; return '#' + f(5) + f(3) + f(1); };
+const hex2hsv = hex => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return [0, 0, 1]; const n = parseInt(m[1], 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); let h = 0; if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, mx ? d / mx : 0, mx]; };
+const COLOR_PRESETS = ['#ffffff', '#c9ced8', '#6b7280', '#1f2430', '#e5484d', '#f2703a', '#f5c542', '#8bd24a', '#2fae6b', '#27b3c9', '#3b82f6', '#4f46e5', '#9b5de5', '#e46bb0', '#8a5a3a', '#d9b98c'];
+function gamePicker(init, onChange) {
+  let [h, s, v] = hex2hsv(init); const el = document.createElement('div'); el.className = 'gpick';
+  el.innerHTML = '<div class="gpad"><i></i></div><div class="ghue"><i></i></div><div class="gpr"><span class="gsw"></span><input class="ghex" maxlength="7" spellcheck="false" autocapitalize="off"></div><div class="gpre">' + COLOR_PRESETS.map(c => '<button type="button" style="background:' + c + '" data-c="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>';
+  const pad = el.querySelector('.gpad'), hue = el.querySelector('.ghue'), hex = el.querySelector('.ghex'), sw = el.querySelector('.gsw');
+  const paint = (emit) => { const c = hsv2hex(h, s, v); pad.style.background = 'linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(' + h + ' 100% 50%))'; pad.firstChild.style.cssText = 'left:' + s * 100 + '%;top:' + (1 - v) * 100 + '%;background:' + c; hue.firstChild.style.left = h / 360 * 100 + '%'; sw.style.background = c; if (document.activeElement !== hex) hex.value = c; if (emit) onChange(c); };
+  const drag = (box, fn) => { const mv = e => { const r = box.getBoundingClientRect(); fn(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))); paint(true); }; box.onpointerdown = e => { box.setPointerCapture(e.pointerId); mv(e); box.onpointermove = mv; }; box.onpointerup = box.onpointercancel = () => { box.onpointermove = null; }; };
+  drag(pad, (x, y) => { s = x; v = 1 - y; }); drag(hue, x => { h = x * 359.9; });
+  hex.oninput = () => { let t = hex.value.trim(); if (t[0] !== '#') t = '#' + t; if (/^#[0-9a-f]{6}$/i.test(t)) { [h, s, v] = hex2hsv(t); paint(true); } };
+  el.querySelector('.gpre').onclick = e => { const c = e.target.dataset && e.target.dataset.c; if (c) { [h, s, v] = hex2hsv(c); paint(true); } };
+  el.set = c => { [h, s, v] = hex2hsv(c); paint(false); }; paint(false); return el;
+}
 function showRecolor(it) {
   const n = it.colorable, def = (it.equipped && manifestItemOf(it) && manifestItemOf(it).defaultColors) || [];
-  const cur = it.colors ? [it.colors.c1, it.colors.c2, it.colors.c3] : [0, 1, 2].map(k => def[k] || '#ffffff');
-  const card = $('invCard'), names = [tr('Основной цвет'), tr('Второй цвет'), tr('Третий цвет')], PN = srv.paint;
-  card.innerHTML = '<h3>🎨 ' + it.name + '</h3><div class="sub">' + tr('Перекраска тратит 1 краску. Цвета остаются на предмете.') + '</div><div class="sub">' + tr('Краски на предмете: ') + it.paints + '/' + PN.maxPaints + ' · ' + (it.paints < PN.maxPaints ? tr('следующая даёт +') + PN.bonusPct[it.paints + 1] + '% ' + tr('к характеристикам') : tr('максимум, бонус +') + PN.bonusPct[PN.maxPaints] + '%') + '</div><div class="sub">' + tr('У вас краски: ') + (srv.balances.paint || 0) + '</div>' +
-    cur.slice(0, n).map((c, k) => '<div class="st"><span>' + names[k] + '</span><input type="color" data-k="' + k + '" value="' + c + '" style="width:64px;height:34px;border:2px solid var(--edge);border-radius:8px;padding:0;background:none"></div>').join('') +
-    ('<div class="row"><button class="primary" data-a="ok"' + ((srv.balances.paint || 0) < 1 ? ' disabled' : '') + '>' + tr('Применить') + '</button><button data-a="rs">' + tr('Исходные цвета') + '</button><button data-a="bk">' + tr('Назад') + '</button></div>');
-  const read = () => { const o = {}; card.querySelectorAll('input[type=color]').forEach(i => { o['c' + (+i.dataset.k + 1)] = i.value; }); return o; };
+  const cols = it.colors ? [it.colors.c1, it.colors.c2, it.colors.c3] : [0, 1, 2].map(k => def[k] || '#ffffff');
+  const card = $('invCard'), names = [tr('Основной цвет'), tr('Второй цвет'), tr('Третий цвет')], PN = srv.paint; let sel = 0;
+  card.innerHTML = '<div class="ihead"><div class="ibig"></div><div class="itx"><h3 style="color:' + gcol(it.grade) + '">' + esc(it.name) + '</h3><div class="chips"><span class="chip">' + tr('Перекраска') + '</span><span class="chip">' + tr('Краски ') + it.paints + '/' + PN.maxPaints + '</span></div></div></div>'
+    + '<div class="sub">' + tr('Тратит 1 краску · цвета остаются на предмете') + '</div><div class="sub">' + (it.paints < PN.maxPaints ? tr('Следующая краска: +') + PN.bonusPct[it.paints + 1] + '% ' + tr('к характеристикам') : tr('Максимум, бонус +') + PN.bonusPct[PN.maxPaints] + '%') + '</div>'
+    + '<div class="rcRows">' + cols.slice(0, n).map((c, k) => '<button type="button" class="rcRow' + (k ? '' : ' on') + '" data-k="' + k + '"><i style="background:' + c + '"></i><span>' + names[k] + '</span><em>' + c + '</em></button>').join('') + '</div><div class="rcPick"></div>'
+    + '<div class="row"><button class="primary" data-a="ok"' + ((srv.balances.paint || 0) < 1 ? ' disabled' : '') + '>' + tr('Применить') + '</button><button data-a="rs">' + tr('Исходные') + '</button><button data-a="bk">' + tr('Назад') + '</button></div>';
+  invIconUrl(it, it.equipped, 128).then(u => { if (!u) return; const b = card.querySelector('.ibig'); if (!b) return; const im = new Image(); im.src = u; b.appendChild(im); });
+  const read = () => { const o = {}; cols.slice(0, n).forEach((c, k) => { o['c' + (k + 1)] = c; }); return o; };
   const preview = () => { if (!it.equipped) return; previewSlot = it.equipped; itemCol[it.equipped] = read(); applyFrame(); };
-  card.querySelectorAll('input[type=color]').forEach(i => { i.oninput = preview; });
+  const pk = gamePicker(cols[0], c => { cols[sel] = c; const row = card.querySelector('.rcRow[data-k="' + sel + '"]'); row.querySelector('i').style.background = c; row.querySelector('em').textContent = c; preview(); });
+  card.querySelector('.rcPick').appendChild(pk);
   card.onclick = async e => {
+    const row = e.target.closest('.rcRow'); if (row) { sel = +row.dataset.k; card.querySelectorAll('.rcRow').forEach(x => x.classList.toggle('on', x === row)); pk.set(cols[sel]); return; }
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
     if (a === 'bk') { revertPreview(); showItem(it, null); return; }
     e.target.disabled = true;
