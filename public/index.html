@@ -2353,11 +2353,12 @@ function layoutBattle() {
   document.body.classList.toggle('arena', !corridor && !dgWorld);
   if (dgWorld) return dgLayout();
   const w = app.screen.width, h = app.screen.height;
-  const groundY = h * 0.72, st = stageBox();
+  const groundY = h * (corridor || dgWorld ? 0.72 : 0.64), st = stageBox();
   bfar.visible = false; if (corridor) drawCorridor(bsky, st.r - st.l, h, corridorP()); else bsky.clear(); bsky.x = st.l;          // arena: the CSS forest backdrop (body.arena) instead of a drawn sky
   if (!fighters.length) return;
   const A = fighters[0], U = A.m.frame.height / (A.m.pixelsPerUnit || A.m.frame.height);      // высота кадра героя A в мировых единицах
-  const pxPerUnit = h * 0.46 * sceneK / U;                                         // bigger fighters: the scene fills the screen
+  const arenaK = corridor ? 1 : 0.55;                    // the arena: fighters as small as on the home board (about two cells tall)
+  const pxPerUnit = h * 0.46 * arenaK * sceneK / U;                                         // bigger fighters: the scene fills the screen
   arenaGeo = arenaOn() ? { cw: w / ARENA_C, ry: w / ARENA_C * 0.42, x0: 0, gy: groundY } : null;
   fighters.forEach((f, i) => {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
@@ -2592,7 +2593,7 @@ async function strikeInner(a, d, ev) {
   const clipMs = n => { const an = a.m.animations.find(x => x.name === n); return an ? Math.max(300, Math.min(900, an.frames / (an.fps || 12) * 1000)) : 450; };
   let miss = false, crit = false, dmg = 0;
   miss = ev.t !== 'hit'; crit = !!ev.crit; dmg = ev.dmg || 0;
-  let goal; const gap = app.screen.width * sceneK * (a.rh ? 0.52 * ((a.size || 1) + (d.size || 1)) / 2 * (kind === 'two' ? 1.4 : combo ? 1.2 : 1) : 0.13); goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX; const y0 = a.root.y;
+  let goal; const gap = arenaGeo ? arenaGeo.cw * (kind === 'two' ? 2.1 : combo ? 1.6 : 1.3) : app.screen.width * sceneK * (a.rh ? 0.52 * ((a.size || 1) + (d.size || 1)) / 2 * (kind === 'two' ? 1.4 : combo ? 1.2 : 1) : 0.13); goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX; const y0 = a.root.y;
   if (!caster && arenaGeo) {                              // the attacker stops in a cell centre, at least one cell away from the target; the cells on the way are numbered (forward only)
     const ca = arenaCol(a.baseX + a.dx), cd = arenaCol(d.baseX + d.dx); let cg = arenaCol((d.baseX + d.dx) - dir * gap); cg = dir > 0 ? Math.min(cg, cd - 1) : Math.max(cg, cd + 1); cg = Math.max(0, Math.min(ARENA_C - 1, cg));
     goal = arenaX(cg) - a.baseX; const sg = Math.sign(cg - ca), path = []; for (let c = ca + sg; sg === dir && c !== cg + sg; c += sg) path.push(c); arenaHi = { path, cur: cg, foe: cd }; drawArena();
