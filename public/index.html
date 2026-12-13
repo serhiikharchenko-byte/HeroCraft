@@ -3497,8 +3497,8 @@ async function buildGoblin() {
     layoutGoblin(); if (!window.__nod) duelLoop();
   } catch (e) { console.warn('[shooters] kept the svg fallback', e); }
 }
-// two wolves stand on the same board and keep charging the hero (they are sprite creatures, the same ones as in the dungeon)
-const BEAST_DEFS = [{ beast: 'wolf', cell: [3, 2] }, { beast: 'wolf', cell: [5, 2] }];
+// two monsters stand on the same board and keep charging the hero (they are sprite creatures, the same ones as in the dungeon)
+const BEAST_DEFS = [{ beast: 'skeleton', cell: [3, 2] }, { beast: 'gnoll', cell: [6, 2] }];
 let beasts = [];
 async function buildBeasts() {
   if (beasts.length) return;
@@ -3514,7 +3514,7 @@ function placeBeast(b) {
   const s = gh * (b.hero.beastK || b.B.k) * b.size / b.B.bodyH; b.root.scale.set(-s, s); b.root.position.set(cp.x + b.off, cp.y); b.root.zIndex = cp.y + 0.2;
   b.shadow.position.set(cp.x, cp.y); fieldShadow(b.shadow, grid.cw, grid.ry);
 }
-async function beastAttack(b, hb) {                      // the wolf runs along its row towards the hero, bites, and trots back
+async function beastAttack(b, hb) {                      // the monster runs along its row towards the hero, bites, and trots back
   if (!grid || !homeOn() || b.busy) return; b.busy = true;
   try {
     const hit = duelClip(hb.rig, /^hit$/i); if (hit) await rigView.load(hit); if (!homeOn()) return;
