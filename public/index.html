@@ -634,7 +634,7 @@
   .clnote { margin:6px 0; padding:7px 9px; border-radius:9px; background:#b8306e26; border:1px solid #b8306e66; color:#ffc2da; font:600 12px/1.35 var(--fnt); }
   .mkref { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:6px 0 0; padding:8px 12px; border-radius:10px; background:#f2b84b1a; border:1px solid #f2b84b44; color:#ffe28a; font:700 13px var(--fnt); white-space:nowrap; } .mkref b { color:#fff; } .mkref.sm { margin-top:4px; background:#ffffff0d; border-color:#ffffff18; color:#aeb7d0; font-weight:600; }
   .it.stack .ic .shard { height:58% !important; max-width:58%; object-fit:contain; } .pic { height:1.15em; width:auto; vertical-align:-.22em; filter:drop-shadow(0 2px 2px #0007); } .it.stack .ic .pic { height:74%; max-width:74%; object-fit:contain; } .dgslot .e .pic, .e .pic { height:1.5em; }
-  .ci { height:1.25em; width:auto; vertical-align:-.3em; margin-right:1px; filter:drop-shadow(0 1px 1px #0008); }
+  .ci.big { height:1.9em; margin-right:4px; } .oi .ci.big { height:44px; margin:0; } .ci { height:1.25em; width:auto; vertical-align:-.3em; margin-right:1px; filter:drop-shadow(0 1px 1px #0008); }
   #boot .fig { position:relative; z-index:1; width:min(70vw,300px); height:min(52vh,520px); } #boot .fig:empty, #boot .fig:not(.has) { display:none; }
   #boot .embers { display:none; }
   @keyframes ember { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.85; } 100% { transform:translate(var(--dx),-82vh); opacity:0; } }
@@ -1789,6 +1789,8 @@ $('pfClose').onclick = () => document.body.classList.remove('profile');
 // ------------------------------------------------------------------ services: shop / market / blacksmith (one overlay, three screens)
 const SVC = { kind: null, tab: null, sel: null, many: new Set(), shop: null, grade: '' };
 const CUR_IC = { coins: '🪙', gems: '💎', tokens: '🏅', scrolls: '📜' };
+const PIC_MAP = { '🧪': 'pot_potion', '🔥': 'pot_rage', '🛡': 'pot_ward', '🛡️': 'pot_ward', '🎨': 'pot_paint', '💧': 'pot_paintparts', '💎': 'cur_gems', '📜': 'cur_scrolls', '⚡': 'ic_energy', '🎁': 'ic_gift', '📦': 'ic_gift', '🧰': 'ic_gift' };
+const picI = e => PIC_MAP[e] ? '<img class="ci big" src="assets/ui/' + PIC_MAP[e] + '.png" alt="">' : e;          // painted icon for an emoji used in shop content / reward lists
 const curI = c => CUR_IC[c] ? '<img class="ci" src="assets/ui/cur_' + c + '.png" alt="">' : '';          // painted currency icons for HTML (CUR_IC stays plain text for toasts)
 const SVC_DEF = {
   about: { title: () => tr('О игре'), tabs: () => [['about', tr('О игре')]] },
@@ -1837,20 +1839,20 @@ async function svcShop() {
     const r = await api('POST', '/api/shop/buy', { offer: o.id }); if (!r.ok) { svcToast(r.message || tr('Не удалось')); SVC.shop = null; renderSvc(); return; }
     svcSet(r.data.me); SVC.shop = null; const g = r.data.gained; let h = '';
     if (g.items.length) h += itemsOf(g.items.map(i => ({ ...i, family: (srv.inventory.find(x => x.id === i.id) || {}).family, name: i.name, plus: 0 })));
-    for (const [k, v] of Object.entries(g.give)) h += '<p>' + ({ potion: '🧪 ' + tr('Зелье здоровья'), rage: '🔥 ' + tr('Ярость'), ward: '🛡 ' + tr('Защита'), paint: '🎨 ' + tr('Краска'), paintparts: '💧 ' + tr('Части краски'), scrolls: '📜 ' + tr('Свиток заточки') }[k] || k) + ' ×' + v + '</p>';
+    for (const [k, v] of Object.entries(g.give)) h += '<p>' + ({ potion: picI('🧪') + ' ' + tr('Зелье здоровья'), rage: picI('🔥') + ' ' + tr('Ярость'), ward: picI('🛡') + ' ' + tr('Защита'), paint: picI('🎨') + ' ' + tr('Краска'), paintparts: picI('💧') + ' ' + tr('Части краски'), scrolls: picI('📜') + ' ' + tr('Свиток заточки') }[k] || k) + ' ×' + v + '</p>';
     if (g.energy) h += '<p>⚡ ' + tr('Энергия') + ' +' + g.energy + '</p>';
     svcModal(tr('Покупка!'), h); renderSvc();
   };
   for (const o of ofs) {                                                    // a 4-column board of tiles; the details and the buy button are in the footer
     const [cur, amt] = Object.entries(o.price)[0], have = srv.balances[cur] || 0, left = o.limit ? o.limit.left : null, t = document.createElement('button'); t.type = 'button'; t.className = 'tile' + (SVC.sel === o.id ? ' on' : '') + (have < amt || left === 0 ? ' dim' : '');
-    t.innerHTML = '<span class="oi">' + o.icon + '</span><b>' + esc(o.name) + '</b>' + (o.desc ? '<small>' + esc(o.desc) + '</small>' : '') + '<em>' + curI(cur) + ' ' + (o.sale ? '<s>' + o.sale.was + '</s>' : '') + amt + '</em>' + (o.sale ? '<i class="sale">−' + o.sale.pct + '%</i>' : '') + (o.limit ? '<i class="lim">' + left + '/' + o.limit.n + '</i>' : '');
+    t.innerHTML = '<span class="oi">' + picI(o.icon) + '</span><b>' + esc(o.name) + '</b>' + (o.desc ? '<small>' + esc(o.desc) + '</small>' : '') + '<em>' + curI(cur) + ' ' + (o.sale ? '<s>' + o.sale.was + '</s>' : '') + amt + '</em>' + (o.sale ? '<i class="sale">−' + o.sale.pct + '%</i>' : '') + (o.limit ? '<i class="lim">' + left + '/' + o.limit.n + '</i>' : '');
     t.onclick = () => { SVC.sel = o.id; renderSvc(); }; grid.appendChild(t);
   }
   body.appendChild(grid);
   const o = ofs.find(x => x.id === SVC.sel); if (o) {
     const [cur, amt] = Object.entries(o.price)[0], have = srv.balances[cur] || 0, left = o.limit ? o.limit.left : null;
     const odds = o.pack ? o.pack.map(x => Object.entries(x).map(([g, p]) => (g === 'NG' ? tr('Обычн.') : g) + ' ' + p + '%').join(' · ')) : [], same = odds.length > 1 && odds.every(x => x === odds[0]);
-    const f = svcFoot('<h4>' + o.icon + ' ' + esc(o.name) + '</h4>' + (o.desc ? '<div class="row2"><span>' + esc(o.desc) + '</span></div>' : '') + (o.pack ? '<div class="row2"><span>' + (odds.length === 1 || same ? odds[0] : odds.map((x, i) => '#' + (i + 1) + ': ' + x).join('<br>')) + '</span></div>' : '')
+    const f = svcFoot('<h4>' + picI(o.icon) + ' ' + esc(o.name) + '</h4>' + (o.desc ? '<div class="row2"><span>' + esc(o.desc) + '</span></div>' : '') + (o.pack ? '<div class="row2"><span>' + (odds.length === 1 || same ? odds[0] : odds.map((x, i) => '#' + (i + 1) + ': ' + x).join('<br>')) + '</span></div>' : '')
       + (o.limit ? '<div class="row2"><span>' + tr('Лимит') + '</span><b>' + left + '/' + o.limit.n + (o.limit.per === 'day' ? tr(' в день') : tr(' в нед.')) + '</b></div>' : '') + '<button class="go"' + (have < amt || left === 0 ? ' disabled' : '') + '>' + tr('Купить') + ' · ' + CUR_IC[cur] + ' ' + amt + '</button>');
     f.querySelector('.go').onclick = () => { f.querySelector('.go').disabled = true; buy(o); };
   }
