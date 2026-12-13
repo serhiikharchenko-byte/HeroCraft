@@ -2329,6 +2329,26 @@ function dgLayout() {                                 // the run scene: one long
   }
   camSnap();
 }
+// ---- the arena fight stands on the same hex board as the home screen: both fighters stand in cell centres of the middle row; the attacker runs cell by cell to a cell near the target (steps are numbered only going forward)
+const ARENA_C = 6;
+let arenaG = null, arenaT = [], arenaHi = { path: [], cur: null, foe: null }, arenaGeo = null;
+const arenaOn = () => battleOn && !corridor && !dgWorld;
+const arenaX = c => arenaGeo.x0 + (c + 0.5) * arenaGeo.cw, arenaCol = x => Math.max(0, Math.min(ARENA_C - 1, Math.round((x - arenaGeo.x0) / arenaGeo.cw - 0.5)));
+function drawArena() {
+  if (!arenaG || arenaG.destroyed) { arenaG = new PIXI.Graphics(); arenaG.zIndex = -1e6; }
+  if (arenaG.parent !== bworld) bworld.addChild(arenaG);
+  const g = arenaG; g.clear(); for (const t of arenaT) t.visible = false; g.visible = arenaOn() && !!arenaGeo; if (!g.visible) return;
+  const { cw, ry, gy } = arenaGeo, hw = cw * 0.5, hh = ry / 0.75 * 0.5, path = new Map(arenaHi.path.map((c, i) => [c, i + 1])), cells = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < ARENA_C; c++) {
+    const x = arenaGeo.x0 + (c + (r === 1 ? 0.5 : 0)) * cw, y = gy - ry * (r - 1), mid = r === 1, hot = mid && path.has(c), cur = mid && arenaHi.cur === c, tgt = mid && arenaHi.foe === c;
+    cells.push({ x, y, c, r, hl: hot || cur || tgt, fill: tgt ? [0xff5b4d, .36] : cur ? [0x4be0d0, .4] : hot ? [0xffd34d, .3] : [0xffffff, .09], line: tgt ? [0xff8a7d, .9] : cur ? [0xb9fff6, .95] : hot ? [0xffe28a, .85] : [0xffffff, .4] });
+  }
+  const hex = (x, y) => g.moveTo(x, y - hh).lineTo(x + hw, y - hh / 2).lineTo(x + hw, y + hh / 2).lineTo(x, y + hh).lineTo(x - hw, y + hh / 2).lineTo(x - hw, y - hh / 2).closePath();
+  for (const q of cells) { g.lineStyle(0).beginFill(q.fill[0], q.fill[1]); hex(q.x, q.y); g.endFill(); }
+  for (const hl of [false, true]) for (const q of cells) if (q.hl === hl) { g.lineStyle(2, q.line[0], q.line[1]); hex(q.x, q.y); }
+  let n = 0; for (const [c, st] of path) { let t = arenaT[n]; if (!t || t.destroyed) { t = arenaT[n] = new PIXI.Text('', { fontFamily: 'Russo One, sans-serif', fontSize: 18, fill: 0xffe28a, stroke: 0x3d2a05, strokeThickness: 3, align: 'center' }); t.anchor.set(0.5); t.zIndex = -1e6 + 1; }
+    if (t.parent !== bworld) bworld.addChild(t); t.text = String(st); t.visible = true; t.position.set(arenaX(c), gy + hh * 0.25); n++; }
+}
 function layoutBattle() {
   document.body.classList.toggle('arena', !corridor && !dgWorld);
   if (dgWorld) return dgLayout();
@@ -2338,15 +2358,16 @@ function layoutBattle() {
   if (!fighters.length) return;
   const A = fighters[0], U = A.m.frame.height / (A.m.pixelsPerUnit || A.m.frame.height);      // высота кадра героя A в мировых единицах
   const pxPerUnit = h * 0.46 * sceneK / U;                                         // bigger fighters: the scene fills the screen
+  arenaGeo = arenaOn() ? { cw: w / ARENA_C, ry: w / ARENA_C * 0.42, x0: 0, gy: groundY } : null;
   fighters.forEach((f, i) => {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
-    f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
+    f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1); if (arenaGeo) f.homeX = f.baseX = arenaX(i === 0 ? 1 : ARENA_C - 2);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
     f.groundY = groundY;
     f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, groundY);
-    f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
+    if (arenaGeo) { const rw = w * .08; f.shadow.clear().beginFill(0x000000, .3).moveTo(0, -arenaGeo.ry * .35).lineTo(rw, 0).lineTo(0, arenaGeo.ry * .35).lineTo(-rw, 0).closePath().endFill(); } else f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
     if (f.rh) { try { f.headTop = groundY + f.root.getLocalBounds().y * f.sy; } catch (e) { f.headTop = 0; } }      // head line in stage coordinates (damage numbers go above it)
   });
-  camSnap();
+  bworld.sortableChildren = true; drawArena(); camSnap();
 }
 app.ticker.add(() => {
   if (!battleOn) return; const dt = app.ticker.deltaMS / 1000; fighters.forEach(f => f.tick(dt)); camTick(dt);
@@ -2356,7 +2377,7 @@ app.ticker.add(() => {
   fighters.forEach((f, i) => {
     if (!f.rh || !(f.homeX > 0) || f.lock || f.hp <= 0 || f.dying) return;
     f.driftK = Math.min(1, (f.driftK || 0) + dt * 1.6);
-    const toward = i === 0 ? 1 : -1, amp = app.screen.width * 0.022;
+    const toward = i === 0 ? 1 : -1, amp = arenaGeo ? 0 : app.screen.width * 0.022;
     f.baseX = f.homeX + (f.off0 || 0) * (1 - f.driftK) + toward * amp * f.driftK * Math.sin(T * 1.7 + i * 2.1); f.root.x = f.baseX + f.dx; f.shadow.x = f.baseX;
   });
 });
@@ -2561,7 +2582,7 @@ function bolt(a, d, dir) {                        // magic orb flies from the ca
 }
 async function strike(a, d, ev) {                      // a подбегает, бьёт (анимация и число ударов зависят от экипировки), возвращается
   a.lock = (a.lock || 0) + 1; d.lock = (d.lock || 0) + 1;
-  try { await strikeInner(a, d, ev); } finally { a.lock--; d.lock--; for (const f of [a, d]) { f.driftK = 0; f.off0 = f.baseX - (f.homeX || f.baseX); } }
+  try { await strikeInner(a, d, ev); } finally { a.lock--; d.lock--; arenaHi = { path: [], cur: null, foe: null }; if (arenaGeo) drawArena(); for (const f of [a, d]) { f.driftK = 0; f.off0 = f.baseX - (f.homeX || f.baseX); } }
 }
 async function strikeInner(a, d, ev) {
   const dir = a.mirror ? -1 : 1, caster = !!a.caster, walk = caster ? null : a.walkName(), lo = a.loadout();
@@ -2571,7 +2592,11 @@ async function strikeInner(a, d, ev) {
   const clipMs = n => { const an = a.m.animations.find(x => x.name === n); return an ? Math.max(300, Math.min(900, an.frames / (an.fps || 12) * 1000)) : 450; };
   let miss = false, crit = false, dmg = 0;
   miss = ev.t !== 'hit'; crit = !!ev.crit; dmg = ev.dmg || 0;
-  const gap = app.screen.width * sceneK * (a.rh ? 0.52 * ((a.size || 1) + (d.size || 1)) / 2 * (kind === 'two' ? 1.4 : combo ? 1.2 : 1) : 0.13), goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX, y0 = a.root.y;
+  let goal; const gap = app.screen.width * sceneK * (a.rh ? 0.52 * ((a.size || 1) + (d.size || 1)) / 2 * (kind === 'two' ? 1.4 : combo ? 1.2 : 1) : 0.13); goal = caster ? 0 : (d.baseX + d.dx) - dir * gap - a.baseX; const y0 = a.root.y;
+  if (!caster && arenaGeo) {                              // the attacker stops in a cell centre, at least one cell away from the target; the cells on the way are numbered (forward only)
+    const ca = arenaCol(a.baseX + a.dx), cd = arenaCol(d.baseX + d.dx); let cg = arenaCol((d.baseX + d.dx) - dir * gap); cg = dir > 0 ? Math.min(cg, cd - 1) : Math.max(cg, cd + 1); cg = Math.max(0, Math.min(ARENA_C - 1, cg));
+    goal = arenaX(cg) - a.baseX; const sg = Math.sign(cg - ca), path = []; for (let c = ca + sg; sg === dir && c !== cg + sg; c += sg) path.push(c); arenaHi = { path, cur: cg, foe: cd }; drawArena();
+  }
   // 1) подбежать
   const dxS = a.dx, dist = Math.abs(goal - dxS), inRange = dist < Math.max(18, gap * 0.25);          // already face to face: no running on the spot, straight to the swing
   const stroll = !inRange && dist < gap * 1.6 ? a.clip(/^walk$/i) : null, gait = stroll || walk;          // a few steps away: walk over; far away: run
