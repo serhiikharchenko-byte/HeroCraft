@@ -493,6 +493,7 @@
   body.home .afk { position:absolute; left:8px; right:8px; display:flex; align-items:center; border-radius:14px; background:linear-gradient(180deg, rgba(34,38,64,.9), rgba(16,18,32,.9)); border:1px solid var(--hair); box-shadow:0 6px 18px #0008, inset 0 1px 0 #ffffff14; z-index:1; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
   .afk-b { display:flex; flex-direction:column; gap:2px; flex:none; } body.home .afk-b #btnCollect { height:24px; min-width:96px; font-size:11px; } body.home .afk-b #btnSweep { height:22px; font-size:11px; } body.home #btnSweep { position:static; flex:none; width:auto; min-width:88px; height:26px; padding:0 10px; font:800 10px var(--fnt); letter-spacing:.04em; border-radius:8px; border:1px solid #f2b84b88; background:#f2b84b1c; color:#ffd98a; box-shadow:none; transform:none; } body.home #btnSweep small { opacity:.75; font-weight:600; margin-left:3px; }
   /* RULE: no line wraps in UI — buttons, labels, rows stay on one line */
+  .svcNote, .dgt, #chatList .empty, .cNote { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   button, .pill, .pfRow > span, .swp .pr, .swp .sub, .lootl *, .cThread b { white-space:nowrap; }
   button { overflow:hidden; text-overflow:ellipsis; } .pfSeg button { overflow:visible; text-overflow:clip; min-width:52px; padding:0 6px; }
   .swp .row { display:flex; gap:8px; } .swp .row button { flex:1 1 0; min-width:0; padding-left:8px; padding-right:8px; } .swp .row .primary { flex:1.5 1 0; } .swp .pr img, .swp button img { width:15px; height:15px; vertical-align:-3px; }
@@ -1881,7 +1882,7 @@ async function svcShop() {
   if (!SVC.shop) { const r = await api('GET', '/api/shop'); if (!r.ok) { body.innerHTML = '<div class="svcEmpty">' + esc(r.message || tr('Ошибка')) + '</div>'; return; } SVC.shop = r.data; }
   const sec = SVC.shop.sections.find(s => s.id === SVC.tab); if (!sec) return; body.innerHTML = '';
   const note = document.createElement('div'); note.className = 'svcNote';
-  note.textContent = sec.id === 'arena' ? tr('Жетоны арены даются за каждый бой на арене: победа — больше, поражение — меньше.') : sec.id === 'packs' ? tr('Шансы грейдов показаны на каждом паке. Предметы подбираются под твой класс.') : sec.id === 'regular' ? tr('Обычные товары за монеты. Лимиты обновляются каждый день / неделю.') : tr('Кланов пока нет — магазин клана откроется вместе с ними.');
+  note.textContent = sec.id === 'arena' ? tr('Жетоны — за каждый бой арены') : sec.id === 'packs' ? tr('Шансы грейдов указаны на паках') : sec.id === 'regular' ? tr('Товары за монеты · лимиты обновляются') : tr('Магазин клана скоро');
   body.appendChild(note);
   if (!sec.offers.length) { const e = document.createElement('div'); e.className = 'svcEmpty'; e.textContent = tr('Скоро'); body.appendChild(e); return; }
   const grid = document.createElement('div'); grid.className = 'svcTiles'; const ofs = sec.offers;
@@ -1923,7 +1924,7 @@ function svcForge() {
     const it = list.find(x => x.id === SVC.sel); if (it) foot(it);
   };
   if (SVC.tab === 'up') {
-    note(tr('Заточка: монеты и свиток заточки. Предмет не ломается, при неудаче тратятся только монеты и свиток. Каждый плюс даёт +') + F.enhance.pctPerPlus + tr('% ко всем характеристикам. Чем выше плюс, тем ниже шанс: максимум почти не выпадает.'));
+    note(tr('Не ломается · плюс даёт +') + F.enhance.pctPerPlus + tr('% к статам'));
     sel1(sorted(freeItems({ equipped: true })), it => {
       const max = it.plus >= F.enhance.maxPlus, cost = upCost(it), sc = F.enhance.scrolls[it.plus] ?? 1, ch = Math.round((F.enhance.chance[it.plus] ?? .01) * 1000) / 10, can = !max && (srv.balances.coins || 0) >= cost && (srv.balances.scrolls || 0) >= sc;
       const f = svcFoot('<h4>' + esc(it.name) + ' · +' + it.plus + (max ? '' : ' → +' + (it.plus + 1)) + '</h4><div class="row2"><span>' + esc(statTxt(it)) + '</span></div>' + (max ? '<div class="row2"><b>' + tr('Максимум') + '</b></div>' : '<div class="row2"><span>' + tr('Шанс успеха') + '</span><b>' + ch + '%</b></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + cost + ' · 📜 ' + sc + '</b></div>') + '<button class="go"' + (can ? '' : ' disabled') + '>' + tr('Заточить') + '</button>');
@@ -2013,7 +2014,7 @@ async function svcAch() {
   const body = $('svcBody'); body.innerHTML = '<div class="svcEmpty">' + tr('Загрузка…') + '</div>';
   const r = await api('GET', '/api/achievements'); if (SVC.kind !== 'ach') return; body.innerHTML = '';
   if (!r.ok) { body.innerHTML = '<div class="svcEmpty">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
-  const n = document.createElement('div'); n.className = 'svcNote'; n.textContent = tr('Каждая ступень выдаётся один раз. За многие из них дают руны: сильный бонус и штраф.'); body.appendChild(n);
+  const n = document.createElement('div'); n.className = 'svcNote'; n.textContent = tr('Ступень выдаётся один раз · за многие — руны'); body.appendChild(n);
   const rw = x => [x.coins ? curI('coins') + ' ' + x.coins : '', x.gems ? curI('gems') + ' ' + x.gems : '', x.item ? tr('предмет ') + x.item.grade : '', x.perk ? '<b class="rn">' + tr('руна ') + esc((srv.perks.all[x.perk] || {}).name || x.perk) + '</b>' : ''].filter(Boolean).join(' · ');
   for (const a of r.data) {
     const t = a.tiers[Math.min(a.tierDone, a.tiers.length - 1)], prev = a.tierDone > 0 ? a.tiers[a.tierDone - 1].target : 0, pct = a.done ? 100 : Math.max(0, Math.min(100, Math.round(100 * (a.progress - prev) / Math.max(1, t.target - prev))));
@@ -2107,7 +2108,7 @@ function chatRender(msgs, replace) {
     bub.appendChild(h); if (m.item) bub.appendChild(chatItemCard(m)); if (m.text) { const t = document.createElement('div'); t.className = 't'; t.textContent = m.text; bub.appendChild(t); }
     if (me || chatTab === 'dm') d.append(bub); else d.append(av, bub); box.appendChild(d); chatLast = Math.max(chatLast, m.id);
   }
-  if (!box.querySelector('.cm')) box.innerHTML = '<div class="empty">' + (chatTab === 'trade' ? tr('Здесь продают и покупают. Нажми 📦, чтобы выставить предмет.') : tr('Пока тихо. Напиши первым!')) + '</div>';
+  if (!box.querySelector('.cm')) box.innerHTML = '<div class="empty">' + (chatTab === 'trade' ? tr('Выставить предмет — кнопка слева') : tr('Пока тихо. Напиши первым!')) + '</div>';
   if (near || replace) box.scrollTop = box.scrollHeight;
 }
 async function chatPoll(first) {
@@ -2141,7 +2142,7 @@ function chatOpenDm(peer, draft) { document.body.classList.add('chat'); setChatB
 async function chatDmThreads() {
   const box = $('chatList'), my = chatGen, r = await api('POST', '/api/chat/dms', { seen: dmSeen() }); if (my !== chatGen) return;
   if (!r.ok) { box.innerHTML = '<div class="empty">' + (r.message || tr('Ошибка')) + '</div>'; return; }
-  if (!r.data.length) { box.innerHTML = '<div class="empty">' + tr('Личных сообщений пока нет. Нажми на ник игрока в чате, чтобы написать ему.') + '</div>'; return; }
+  if (!r.data.length) { box.innerHTML = '<div class="empty">' + tr('Нажми на ник в чате, чтобы написать') + '</div>'; return; }
   box.innerHTML = ''; for (const t of r.data) { const d = document.createElement('div'); d.className = 'cThread'; d.innerHTML = '<span class="cav" style="background:linear-gradient(145deg,hsl(' + nickHue(t.nick) + ' 70% 62%),hsl(' + nickHue(t.nick) + ' 55% 36%))">' + esc(t.nick.slice(0, 1).toUpperCase()) + '</span><div class="cinf"><b>' + esc(t.nick) + ' <i>' + tr('Ур. ') + t.level + '</i></b><small>' + (t.mine ? tr('Вы: ') : '') + esc(t.text) + '</small></div><time>' + fmtHm(t.ts) + '</time>' + (t.unread ? '<u>' + t.unread + '</u>' : ''); d.onclick = () => chatSwitch('dm', { pid: t.pid, nick: t.nick }); box.appendChild(d); }
 }
 function chatClanInfo() {
@@ -3469,7 +3470,7 @@ function dgRender() {
   h += '<div class="dgb">' + (run
     ? '<button class="primary" id="dgGo">' + tr('⚔️ Вперёд') + '</button><button id="dgLeave">' + tr('Забрать добычу и выйти') + '</button>'
     : '<button class="primary" id="dgGo">' + tr('Войти в подземелье') + ' · ' + I.energy + ' <img class="ci" src="assets/ui/ic_energy.png" alt=""></button>') + '</div>';
-  h += '<div class="dgt" style="margin-top:10px">' + tr('Здоровье не восстанавливается полностью между этажами. Погибнете — потеряете половину монет и опыта, предметы и руну. Выйти можно в любой момент: добыча достанется целиком.') + '</div>';
+  h += '<div class="dgt" style="margin-top:10px">' + tr('Без лечения между этажами · выход в любой момент') + '</div>';
   h = '<button class="dgc wbEntry" id="wbGo"><b>🐉 ' + tr('Мировой босс') + '</b><small>' + tr('Рейтинг по нанесённому урону') + '</small></button>' + h;
   $('dgBody').innerHTML = h; $('wbGo').onclick = () => openWorldBoss(); $('dgGo').onclick = () => run ? dgEnter() : dgStart(); if (run) $('dgLeave').onclick = dgLeave;
 }
