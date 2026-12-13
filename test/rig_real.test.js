@@ -12,13 +12,13 @@ for (const bt of ['male', 'female']) {
   test(`real rig export (${bt}) validates`, () => {
     const r = validateRig(dir); assert.deepEqual(r.errors, []);
   });
-  test(`real rig export (${bt}) feeds the server catalogue: every equipment slot has items, no bows/guns`, () => {
+  test(`real rig export (${bt}) feeds the server catalogue: every equipment slot has items, ranged weapons never match a weapon family`, () => {
     const man = toManifest(JSON.parse(fs.readFileSync(path.join(dir, 'rig.json'), 'utf8')));
     const cat = catalogue.build({ Male: man });
     for (const slot of ['helmet', 'armor', 'pants', 'boots', 'gloves', 'mainhand', 'offhand']) assert.ok(cat.Male[slot].length > 5, slot + ' has items');
     assert.ok(cat.Male.mainhand.some(e => e.kind === 'one') && cat.Male.mainhand.some(e => e.kind === 'two'), 'one- and two-handed weapons');
     assert.ok(cat.Male.offhand.some(e => e.kind === 'shield'), 'shields');
-    for (const s of man.slots) for (const it of s.items) assert.ok(!/bow|gun|rifle|pistol/i.test(it.id), it.id);
+    for (const s of man.slots) for (const it of s.items) if (/bow|gun|rifle|pistol/i.test(it.id)) assert.equal(catalogue.build({ Male: man }).Male[s.id].find(e => e.id === it.id).kind, null, it.id + ' must have no kind (the game never draws it)');
     assert.ok(man.slots.find(s => s.id === 'skindetails').items.length > 0, 'tattoos / scars');
     assert.ok(!man.slots.some(s => s.id === 'bodyskin'), 'body skin is not a choice');
   });

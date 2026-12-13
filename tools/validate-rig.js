@@ -65,7 +65,7 @@ function validateRig(dir) {
   let items = 0, crops = 0, pivotOut = 0; const bySlot = {};
   const checkItem = (slotId, it) => {
     items++; const key = slotId + '/' + it.id;
-    if (/bow|gun|rifle/i.test(it.id) || /bow|gun|rifle/i.test(it.weaponCategory || '')) errors.push(`${key}: bows/guns must not be exported`);
+    if (/bow|gun|rifle/i.test(it.id) || /bow|gun|rifle/i.test(it.weaponCategory || '')) warnings.push(`${key}: bow/gun/rifle (exported for the archive, never used by the game)`);
     const parts = Object.entries(it.parts || {}); if (slotId !== 'base' && !parts.length) { errors.push(`${key}: no parts`); return; } if (!parts.length) return;
     const ap = path.join(dir, it.atlas || ''); const s = fs.existsSync(ap) ? pngSize(ap) : null; if (!s) { errors.push(`${key}: missing atlas ${it.atlas}`); return; }
     if (it.size && (it.size[0] !== s.w || it.size[1] !== s.h)) errors.push(`${key}: atlas is ${s.w}x${s.h}, rig.json says ${it.size}`);

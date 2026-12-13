@@ -36,7 +36,7 @@ test('validator catches broken tracks, atlases and meshes', () => {
   const t = JSON.parse(fs.readFileSync(path.join(d2, 'tracks/Idle.json'), 'utf8')); t.m.pop(); fs.writeFileSync(path.join(d2, 'tracks/Idle.json'), JSON.stringify(t));
   fs.unlinkSync(path.join(d2, 'items/hair/00.png'));
   const e = validateRig(d2).errors.join('\n');
-  for (const x of ['unknown renderer 99', 'outside the atlas', 'bw length', 'bows/guns', 'm has', 'missing atlas']) assert.ok(e.includes(x), x + '\n' + e);
+  for (const x of ['unknown renderer 99', 'outside the atlas', 'bw length', 'no parts', 'm has', 'missing atlas']) assert.ok(e.includes(x), x + '\n' + e);
 });
 
 test('sprites are placed with the exported matrix (y flip, pixel scale) and anchored at the sprite pivot', async () => {
