@@ -778,3 +778,29 @@ test('class change: only with everything taken off, items stay, weapons follow t
   assert.equal((await T.call(9101, 'POST', '/api/equip', { itemId: wh.id, slot: 'mainhand' })).ok, true);
   assert.equal((await T.call(9101, 'POST', '/api/hero/change', look)).error, 'wear_off');
 });
+
+test('chat rooms: trade message carries an item with a price, direct messages, clan room is for members only', async () => {
+  const a = await mkHero(9201), b = await mkHero(9202), c = await mkHero(9203);
+  const it = a.inventory.find(i => !i.equipped) || a.inventory[0];
+  const bad = await T.call(9201, 'POST', '/api/chat', { channel: 'trade', itemId: b.inventory[0].id, price: 100 }); assert.equal(bad.error, 'not_owner');
+  const np = await T.call(9201, 'POST', '/api/chat', { channel: 'trade', itemId: it.id }); assert.equal(np.error, 'bad_price');
+  const ok = await T.call(9201, 'POST', '/api/chat', { channel: 'trade', itemId: it.id, price: 250, text: 'Продам за 250' }); assert.equal(ok.ok, true, JSON.stringify(ok));
+  assert.equal(ok.data.price, 250); assert.equal(ok.data.item.id, it.id);
+  const seen = (await T.call(9202, 'GET', '/api/chat?channel=trade')).data.messages.find(m => m.id === ok.data.id); assert.ok(seen && seen.item && seen.price === 250);
+  assert.equal((await T.call(9202, 'GET', '/api/chat?channel=global')).data.messages.some(m => m.id === ok.data.id), false, 'rooms are separate');
+  const dm = await T.call(9202, 'POST', '/api/chat', { channel: 'dm', to: 9201, text: 'Беру, скинь скидку?' }); assert.equal(dm.ok, true, JSON.stringify(dm));
+  assert.equal((await T.call(9201, 'GET', '/api/chat?channel=dm&with=9202')).data.messages.length, 1);
+  assert.equal((await T.call(9203, 'GET', '/api/chat?channel=dm&with=9202')).data.messages.length, 0, 'a third person sees nothing');
+  const th = (await T.call(9201, 'POST', '/api/chat/dms', {})).data; assert.equal(th.length, 1); assert.equal(th[0].pid, 9202); assert.equal(th[0].unread, 1);
+  assert.equal((await T.call(9203, 'POST', '/api/chat', { channel: 'clan', text: 'эй' })).error, 'no_clan');
+  await T.db.tx(tx => require('../src/economy').credit(tx, 9201, 'coins', 5000, 'test', 'fund', 'cl9201', Date.now()));
+  const cr = await T.call(9201, 'POST', '/api/clan/create', { name: 'Ледяные Волки', tag: 'ЛВ' }); assert.equal(cr.ok, true, JSON.stringify(cr)); assert.equal(cr.data.clan.tag, 'ЛВ');
+  assert.equal((await T.call(9202, 'POST', '/api/clan/create', { name: 'ледяные волки', tag: 'XX' })).error, 'taken');
+  assert.equal((await T.call(9202, 'POST', '/api/clan/join', { id: cr.data.clan.id })).ok, true);
+  assert.equal((await T.call(9202, 'POST', '/api/chat', { channel: 'clan', text: 'Привет клан' })).ok, true);
+  assert.equal((await T.call(9201, 'GET', '/api/chat?channel=clan')).data.messages.length, 1);
+  assert.equal((await T.call(9203, 'GET', '/api/chat?channel=clan')).data.messages.length, 0);
+  assert.equal((await T.call(9201, 'POST', '/api/clan/leave', {})).data.clan, null);
+  const after = (await T.call(9202, 'GET', '/api/clan')).data.clan; assert.equal(after.owner, 9202, 'ownership passes on');
+  assert.equal((await T.call(9202, 'POST', '/api/clan/leave', {})).data.clan, null); assert.equal((await T.call(9202, 'GET', '/api/clans')).data.length, 0, 'the empty clan is gone');
+});

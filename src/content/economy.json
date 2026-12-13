@@ -117,7 +117,9 @@
    11
   ]
  },
- "sweep": {
+ "clan": { "createCost": 1000, "maxMembers": 30, "nameMin": 3, "nameMax": 16, "tagMin": 2, "tagMax": 4 },
+  "chat": { "trade": { "cooldownMs": 8000, "perMinute": 6, "maxPrice": 1000000000 }, "clan": { "keep": 300 }, "dm": { "keep": 200, "perMinute": 20 } },
+  "sweep": {
   "_doc": "AFK sweep (\"зачистка\"): an instant payout of `sec` seconds of AFK income (coins, XP, paint parts, scrolls, crafting pieces) that does not touch the normal collect timer. `free` per UTC day, then one more try per entry of `gems` (the 3rd, 4th, 5th ...), the last entry is the day's limit.",
   "sec": 7200,
   "free": 2,

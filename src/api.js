@@ -15,7 +15,7 @@ const ach = require('./achievements');
 const me = require('./me');
 const hero = require('./hero');
 const dungeon = require('./dungeon');
-const chat = require('./chat'), wb = require('./worldboss'), friends = require('./friends');
+const clans = require('./clans'), chat = require('./chat'), wb = require('./worldboss'), friends = require('./friends');
 
 const FACE_SLOTS = ['hair', 'eyes', 'eyebrow', 'mouth', 'nose', 'ear', 'facialhair'];
 function look(h) {                                          // just enough of a hero's appearance to draw a face icon (no gear, no stats)
@@ -91,8 +91,14 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/achievements': (tx, c) => ach.list(tx, content, c.pid),
     'GET /api/leaderboard': async (tx) => (await tx.q('SELECT id, COALESCE(nick,name) AS name, level, rating, power, cls, hero FROM players WHERE hero_created AND id>0 ORDER BY rating DESC, id ASC LIMIT 50')).map(({ hero, ...r }, i) => ({ rank: i + 1, ...r, look: look(hero) })),
     'GET /api/player': (tx, c) => require('./profile').view(tx, content, parseInt(c.query.id, 10)),
-    'GET /api/chat': (tx, c) => chat.list(tx, c.pid, parseInt(c.query.after, 10)),
-    'POST /api/chat': (tx, c) => chat.post(tx, c.pid, c.body.text, c.now),
+    'GET /api/chat': (tx, c) => chat.list(tx, c.pid, { channel: c.query.channel, after: parseInt(c.query.after, 10), with: c.query.with }),
+    'POST /api/chat': (tx, c) => chat.post(tx, content, c.pid, c.body, c.now),
+    'POST /api/chat/dms': (tx, c) => chat.threads(tx, c.pid, c.body && c.body.seen),
+    'GET /api/clan': (tx, c) => clans.mine(tx, content, c.pid),
+    'GET /api/clans': (tx) => clans.list(tx, content),
+    'POST /api/clan/create': async (tx, c) => { await clans.create(tx, content, c.pid, c.body, c.now); return clans.mine(tx, content, c.pid); },
+    'POST /api/clan/join': async (tx, c) => { await clans.join(tx, content, c.pid, parseInt(c.body.id, 10), c.now); return clans.mine(tx, content, c.pid); },
+    'POST /api/clan/leave': async (tx, c) => { await clans.leave(tx, content, c.pid); return clans.mine(tx, content, c.pid); },
     'GET /api/market': (tx, c) => market.search(tx, content, c.query, c.pid),
     'POST /api/market/list': (tx, c) => market.list(tx, content, c.pid, str(c.body.itemId, 'itemId'), int(c.body.price, 'price'), c.now),
     'POST /api/market/cancel': async (tx, c) => { await market.cancel(tx, content, c.pid, int(c.body.listingId, 'listingId')); return { ok: true }; },
