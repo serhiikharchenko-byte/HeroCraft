@@ -110,6 +110,7 @@
   "partsPerBoss": 0.0001,
   "perPaint": 100,
   "maxPaints": 3,
+  "resetTokens": 20,
   "bonusPct": [
    0,
    3,
