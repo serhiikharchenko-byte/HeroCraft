@@ -617,6 +617,11 @@
   #boot .fig > .slash { position:absolute; inset:auto; left:-20%; top:46%; width:140%; height:3px; background:linear-gradient(90deg,transparent,#fff 45%,#ffe9a8 55%,transparent); transform:rotate(-32deg) scaleX(0); opacity:0; pointer-events:none; z-index:3; }
   #boot.ready .slash { animation:bootSlash .42s cubic-bezier(.2,.7,.2,1) forwards; } @keyframes bootSlash { 0% { opacity:1; transform:rotate(-32deg) scaleX(0); } 60% { opacity:1; transform:rotate(-32deg) scaleX(1); } 100% { opacity:0; transform:rotate(-32deg) scaleX(1); } }
   #boot.ready .fig.has > img.col { animation:bootHit .5s ease-out; } @keyframes bootHit { 0% { filter:brightness(2.2); } 100% { filter:none; } }
+  #boot .load { width:min(66vw,270px) !important; }
+  #boot .ham { position:relative; width:100%; aspect-ratio:2.93; } #boot .ham img { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #boot .ham .hd { filter:grayscale(1) brightness(.55) contrast(1.1); opacity:.7; }
+  #boot .ham .hl { position:absolute; inset:0; clip-path:inset(0 100% 0 0); will-change:clip-path; filter:drop-shadow(0 0 5px #e9a02888); }
+  #boot.ready .ham .hl { animation:bootHit .5s ease-out; }
   #boot .fig { position:relative; z-index:1; width:min(70vw,300px); height:min(52vh,520px); } #boot .fig:empty, #boot .fig:not(.has) { display:none; }
   #boot .embers { display:none; }
   @keyframes ember { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.85; } 100% { transform:translate(var(--dx),-82vh); opacity:0; } }
@@ -853,7 +858,7 @@
   <div class="logo"><svg class="mark" viewBox="0 0 64 72" aria-hidden="true"><defs><radialGradient id="spk"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#ffe08a" stop-opacity=".8"/><stop offset="1" stop-color="#f2b84b" stop-opacity="0"/></radialGradient><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#d9891a"/></linearGradient></defs><image href="assets/ui/shield.png" x="5.2" y="0" width="53.6" height="72" preserveAspectRatio="xMidYMid meet"/><g class="sw swa"><image href="assets/ui/sword.png" x="25.5" y="7" width="13" height="56" preserveAspectRatio="none"/></g><g class="sw swb"><image href="assets/ui/sword.png" x="25.5" y="7" width="13" height="56" preserveAspectRatio="none"/></g><circle class="spark" cx="32" cy="33" r="9" fill="url(#spk)"/></svg>
     <div class="bt">HeroCraft</div><div class="bs"><i></i><span id="bootSub">Загрузка</span><i></i></div></div>
   <div class="fig" id="bootFig"><i class="slash"></i></div>
-  <div class="load"><div class="bar"><i></i><img class="tip" src="assets/ui/sword.png" alt=""></div><div class="pc2"><span class="bm" id="bootMsg"></span><b id="bootPct">0%</b></div></div></div>
+  <div class="load"><div class="ham"><img class="hd" src="assets/ui/hammer.png" alt=""><div class="hl"><img src="assets/ui/hammer.png" alt=""></div></div><div class="pc2"><span class="bm" id="bootMsg"></span><b id="bootPct">0%</b></div></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-best" viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></symbol>
 <symbol id="i-league" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5v-6z" style="fill:currentColor;fill-opacity:.22"/><path d="M12 7.5l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" style="fill:currentColor;stroke:none"/></symbol>
@@ -1087,10 +1092,9 @@ const Boot = (() => {
   const bez = (x1, y1, x2, y2) => t => { if (t <= 0) return 0; if (t >= 1) return 1; let u = t; for (let i = 0; i < 8; i++) { const x = 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u - t, d = 3 * (1 - u) * (1 - u) * x1 + 6 * (1 - u) * u * (x2 - x1) + 3 * u * u * (1 - x2); if (Math.abs(d) < 1e-6) break; u -= x / d; } return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u; };
   const EASE = [0.2, 0.6, 0.3, 1], ease = bez(...EASE), vNow = () => v0 + (vTo - v0) * ease(Math.min(1, (performance.now() - t0) / dur));
   let own = null; try { own = localStorage.getItem('hc_boot_hero2'); } catch (e) { }
-  const bar = el.querySelector('.bar i'); let col = null;
+  const bar = el.querySelector('.ham .hl'); let col = null;
   if (own) { const f = $('bootFig'); f.classList.add('has'); const bw = document.createElement('img'); bw.className = 'bw'; bw.src = own; bw.alt = ''; col = document.createElement('img'); col.className = 'col'; col.id = 'bootF'; col.src = own; col.alt = ''; f.appendChild(bw); f.appendChild(col); }          // only a returning player sees a hero (their own); a newcomer sees just the logo
-  const tip = el.querySelector('.bar .tip'), BW = () => bar.parentNode.offsetWidth || 200;
-  const parts = [[bar, v => ({ transform: 'scaleX(' + v + ')' })], [tip, v => ({ transform: 'translateX(' + (v * BW() - 16) + 'px) rotate(90deg)' })], col && [col, v => ({ opacity: v })]].filter(Boolean);
+  const parts = [[bar, v => ({ clipPath: 'inset(0 ' + ((1 - v) * 100).toFixed(2) + '% 0 0)' })], col && [col, v => ({ opacity: v })]].filter(Boolean);
   function go(to, ms) {                                           // one smooth move of every visual from where it is now to `to` (transforms on the compositor)
     const from = vNow(); v0 = from; vTo = Math.max(from, to); t0 = performance.now(); dur = ms;
     for (const [e, tf] of parts) {
