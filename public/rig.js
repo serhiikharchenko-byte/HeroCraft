@@ -415,11 +415,21 @@
         for (const [bid, bind] of Object.entries(mesh.bind)) { const p = bid * 6; comp[bid] = mulAff([bm[p], bm[p + 1], bm[p + 2], bm[p + 3], bm[p + 4], bm[p + 5]], bind); }
         const V = mesh.verts, W = mesh.bw, out = obj.vertices, n = V.length / 2;
         if (obj.__cloth) {
-          // The exported cape skin is a 3D cloth whose spring bones turn edge-on when flattened to 2D (it collapses to a sliver). The cape is a plain textured panel, so lay it out from its UVs:
-          // hanging from the neck bone, behind the back; the sway below moves the hem.
-          const r0 = bm[0], hang = this.A.capeHang || (this.A.capeHang = { w: 0.32, h: 0.62, dx: -0.08 });
-          const bx = bm[4] * k, by = -bm[5] * k, H = Math.abs(by) / 0.75 || 1200, uvs = mesh.uvs;
-          for (let i = 0; i < n; i++) { const u = uvs[i * 2], v = 1 - uvs[i * 2 + 1]; out[i * 2] = bx + hang.dx * H + (u - 0.5) * hang.w * H; out[i * 2 + 1] = by + v * hang.h * H - 0.02 * H; }
+          // The exported cape skin is a 3D cloth whose bones turn edge-on when flattened to 2D (the skinned mesh collapses to a sliver), but the ORIGINS of its 3 chains x 3 bones are baked and animated:
+          // they are the corners of a 3x3 control grid of the hanging cloth. The panel is laid out over that grid from its UVs, so it follows the walk / run / hit animation exactly.
+          const ids = Object.keys(mesh.bind).map(Number).sort((a, b) => a - b), uvs = mesh.uvs, root = ids[0], chain = ids.slice(1);
+          if (chain.length === 9) {
+            const P = c => [bm[c * 6 + 4] * k, -bm[c * 6 + 5] * k], G = [0, 1, 2].map(ci => [0, 1, 2].map(ri => P(chain[ci * 3 + ri])));
+            const L = t => [2 * (t - 0.5) * (t - 1), -4 * t * (t - 1), 2 * t * (t - 0.5)];
+            for (let i = 0; i < n; i++) {
+              const lu = L(Math.max(0, Math.min(1, uvs[i * 2]))), lv = L(Math.max(0, Math.min(1, 1 - uvs[i * 2 + 1]))); let X = 0, Y = 0;
+              for (let ci = 0; ci < 3; ci++) for (let ri = 0; ri < 3; ri++) { const w = lu[ci] * lv[ri]; X += w * G[ci][ri][0]; Y += w * G[ci][ri][1]; }
+              out[i * 2] = X; out[i * 2 + 1] = Y;
+            }
+          } else {
+            const hang = this.A.capeHang || (this.A.capeHang = { w: 0.32, h: 0.62, dx: -0.08 }), bx = bm[root * 6 + 4] * k, by = -bm[root * 6 + 5] * k, H = Math.abs(by) / 0.75 || 1200;
+            for (let i = 0; i < n; i++) { const u = uvs[i * 2], v = 1 - uvs[i * 2 + 1]; out[i * 2] = bx + hang.dx * H + (u - 0.5) * hang.w * H; out[i * 2 + 1] = by + v * hang.h * H - 0.02 * H; }
+          }
         } else
         for (let i = 0; i < n; i++) {
           const x = V[i * 2], y = V[i * 2 + 1]; let X = 0, Y = 0, ws = 0;
