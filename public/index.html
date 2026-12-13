@@ -600,7 +600,7 @@
   .kit { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; } .kit span { font:700 11px var(--fnt); color:var(--txt); background:var(--glass); border:1px solid var(--hair); border-radius:8px; padding:6px 10px; }
 
   /* boot screen: the hero is drawn bottom-up while the game loads (own picture when we have one, a golden silhouette on the first visit) */
-  #boot { position:fixed; inset:0; z-index:5000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; background:radial-gradient(ellipse 70% 50% at 50% 42%, #2a2f55 0%, #141729 55%, #0b0d18 100%); transition:opacity .55s ease, visibility .55s; --p:0; }
+  #boot { position:fixed; inset:0; z-index:5000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; background:linear-gradient(180deg, #06121ccc 0%, #0a1c26b3 55%, #05101acc 100%), url(assets/bg/forest.png) center bottom / cover no-repeat, #0a1c26; transition:opacity .5s ease, visibility .5s; --p:0; }      /* the same forest as the home screen, dimmed: the curtain lifts onto a familiar picture */
   #boot.out { opacity:0; visibility:hidden; pointer-events:none; }
   #boot .logo { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:8px; }
   /* the crossed swords on the logo are the real rig sword (assets/ui/sword.png, cut from the CC2D item atlas): they swing in, clash with a flash, then rest */
@@ -609,29 +609,29 @@
   @keyframes swA { from { transform:rotate(-100deg); opacity:0; } 12% { opacity:1; } to { transform:rotate(-36deg); opacity:1; } } @keyframes swB { from { transform:rotate(100deg); opacity:0; } 12% { opacity:1; } to { transform:rotate(36deg); opacity:1; } }
   #boot .mark .spark { transform-box:fill-box; transform-origin:center; opacity:0; animation:spark .5s ease-out .95s both; } @keyframes spark { 0% { opacity:.95; transform:scale(.2); } 100% { opacity:0; transform:scale(2.2); } }
   @media (prefers-reduced-motion:reduce) { #boot .mark .sw, #boot .mark .spark { animation:none; } #boot .mark .swa { transform:rotate(-36deg); } #boot .mark .swb { transform:rotate(36deg); } }
-  #boot .mark { width:64px; height:72px; filter:drop-shadow(0 0 14px #f2b84b88); animation:bootMark 2.6s ease-in-out infinite; } @keyframes bootMark { 0%,100% { transform:translateY(0); filter:drop-shadow(0 0 10px #f2b84b66); } 50% { transform:translateY(-3px); filter:drop-shadow(0 0 20px #f2b84bcc); } }
-  #boot .bt { font:900 30px var(--fnt); letter-spacing:.16em; padding-left:.16em; text-transform:uppercase; text-align:center; background:linear-gradient(#fff2c4, #f2b84b 60%, #d9891a); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 2px 0 #00000088); }
-  #boot .bs { display:flex; align-items:center; gap:10px; font:600 10px var(--fnt); letter-spacing:.34em; text-transform:uppercase; color:#8f97b8; } #boot .bs i { width:34px; height:1px; background:linear-gradient(90deg, transparent, #f2b84b99); } #boot .bs i:last-child { transform:scaleX(-1); }
+  #boot .mark { width:64px; height:72px; filter:drop-shadow(0 6px 10px #00000066); }
+  #boot .bt { font:800 26px var(--fnt); letter-spacing:.22em; padding-left:.22em; text-transform:uppercase; text-align:center; color:#f4e6c0; text-shadow:0 2px 0 #00000066; }
+  #boot .bs { display:none; }
   #boot .fig { position:relative; z-index:1; width:min(46vw,190px); height:min(46vh,300px); } #boot .fig:empty, #boot .fig:not(.has) { display:none; }
-  #boot .embers { position:absolute; inset:0; overflow:hidden; pointer-events:none; } #boot .embers span { position:absolute; bottom:-12px; left:var(--x); width:var(--s); height:var(--s); border-radius:50%; background:#ffcf6a; box-shadow:0 0 8px 2px #f2b84baa; opacity:0; animation:ember var(--d) linear var(--w) infinite; }
+  #boot .embers { display:none; }
   @keyframes ember { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.85; } 100% { transform:translate(var(--dx),-82vh); opacity:0; } }
   #boot .fig > * { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; }
   #boot .ghost { opacity:.2; filter:brightness(0) invert(.75) drop-shadow(0 0 6px #f2b84b88); }
   /* the hero starts black-and-white and turns into colour as the game loads (opacity only: runs on the compositor, driven by the Web Animations API) */
   /* idle motion: the hero breathes, a golden aura pulses behind him (CSS keyframes: compositor only) */
   #boot .fig > img { transform-origin:50% 100%; animation:bootBreath 3.4s ease-in-out infinite; } @keyframes bootBreath { 0%,100% { transform:scale(1,1); } 50% { transform:scale(1.014,1.024); } }
-  #boot .fig.has::before { content:''; position:absolute; left:50%; bottom:-4%; width:170%; height:78%; margin-left:-85%; border-radius:50%; background:radial-gradient(ellipse at center, #f2b84b40 0%, #f2b84b14 45%, transparent 68%); animation:bootAura 3.4s ease-in-out infinite; pointer-events:none; } @keyframes bootAura { 0%,100% { opacity:.55; transform:scale(.94); } 50% { opacity:1; transform:scale(1.06); } }
-  #boot .fig.has::after { content:''; position:absolute; left:50%; bottom:-7px; width:62%; height:14px; margin-left:-31%; border-radius:50%; background:radial-gradient(ellipse at center, #000b 0%, transparent 70%); animation:bootFloor 3.4s ease-in-out infinite; pointer-events:none; } @keyframes bootFloor { 0%,100% { transform:scaleX(1); opacity:.9; } 50% { transform:scaleX(1.06); opacity:.7; } }
+  #boot .fig.has::before { content:''; position:absolute; left:50%; bottom:-6px; width:70%; height:16px; margin-left:-35%; border-radius:50%; background:radial-gradient(ellipse at center, #000a 0%, transparent 70%); pointer-events:none; }
+  #boot .fig.has::after { content:none; }
   @media (prefers-reduced-motion:reduce) { #boot .fig > img, #boot .fig.has::before, #boot .fig.has::after { animation:none; } }
   #boot .fig > img.bw { filter:grayscale(1) brightness(.62) contrast(1.05); }
   #boot .fig > img.col { opacity:0; will-change:opacity; }
   #boot svg.fill, #boot svg.ghost { color:#f2b84b; } #boot svg.fill { filter:drop-shadow(0 0 10px #f2b84b99); } #boot svg.ghost { filter:none; opacity:.16; }
   #boot .fig > .floor { inset:auto auto -8px 50%; width:120%; height:22px; transform:translateX(-50%); background:radial-gradient(ellipse at center, #000a 0%, transparent 70%); }
-  #boot .load { position:relative; z-index:1; width:min(64vw,260px); display:flex; flex-direction:column; gap:9px; }
-  #boot .bar { height:8px; border-radius:8px; background:#ffffff12; box-shadow:inset 0 1px 2px #0008, 0 0 0 1px #ffffff12; overflow:hidden; }
-  #boot .bar i { display:block; position:relative; height:100%; width:100%; transform-origin:left center; transform:scaleX(0); will-change:transform; border-radius:8px; background:linear-gradient(90deg, #d9891a, #ffe08a); box-shadow:0 0 12px #f2b84b99; overflow:hidden; }
-  #boot .bar i::after { content:''; position:absolute; inset:0; background:linear-gradient(100deg, transparent 30%, #ffffffaa 50%, transparent 70%); transform:translateX(-100%); animation:barShine 1.4s ease-in-out infinite; } @keyframes barShine { to { transform:translateX(100%); } }
-  #boot .pc2 { display:flex; justify-content:space-between; align-items:baseline; font:600 11px var(--fnt); letter-spacing:.06em; color:#8f97b8; } #boot .pc2 b { font:800 12px var(--fnt); color:#f6e3b0; font-variant-numeric:tabular-nums; }
+  #boot .load { position:relative; z-index:1; width:min(56vw,230px); display:flex; flex-direction:column; gap:8px; }
+  #boot .bar { height:4px; border-radius:4px; background:#ffffff24; overflow:hidden; }
+  #boot .bar i { display:block; height:100%; width:100%; transform-origin:left center; transform:scaleX(0); will-change:transform; border-radius:4px; background:#e9a028; }
+  #boot .bar i::after { content:none; }
+  #boot .pc2 { display:flex; justify-content:space-between; align-items:baseline; font:600 11px var(--fnt); letter-spacing:.04em; color:#a9b6c0; } #boot .pc2 b { font:700 12px var(--fnt); color:#e8ecef; font-variant-numeric:tabular-nums; }
   #boot .bm { min-height:14px; }
 
   /* finale: the curtain turns transparent and the REAL hero on the home screen plays a rig animation (see heroIntro) */
@@ -1092,8 +1092,7 @@ const Boot = (() => {
       else Object.assign(e.style, tf(vTo));
     }
   }
-  for (let i = 0; i < 16; i++) { const e = document.createElement('span'); e.style.cssText = '--x:' + (Math.random() * 100).toFixed(1) + '%;--s:' + (2 + Math.random() * 3).toFixed(1) + 'px;--d:' + (5 + Math.random() * 5).toFixed(1) + 's;--w:-' + (Math.random() * 8).toFixed(1) + 's;--dx:' + ((Math.random() - .5) * 90).toFixed(0) + 'px'; $('bootEmb').appendChild(e); }
-  const msgs = [[0, tr('Куём доспехи…')], [.35, tr('Точим мечи…')], [.65, tr('Будим героя…')], [.9, tr('Почти готово…')]];
+  const msgs = [[0, tr('Загрузка ресурсов')], [.4, tr('Подготовка героя')], [.85, tr('Вход в игру')]];
   const aim = () => Math.min(0.96, target + 0.1);
   go(aim(), 4000);
   function text() {                                               // only the numbers and the message are updated by script; the picture and the bar move on their own
@@ -1102,9 +1101,9 @@ const Boot = (() => {
   }
   requestAnimationFrame(text);
   function finale() {                                             // the curtain fades while the real hero plays an animation; taps stay blocked until it ends
-    if (ended) return; ended = true; $('bootPct').textContent = '100%'; $('bootMsg').textContent = msgs[3][1];
+    if (ended) return; ended = true; $('bootPct').textContent = '100%'; $('bootMsg').textContent = msgs[2][1];
     el.classList.add('ready'); const wait = ms => new Promise(r => setTimeout(r, ms));
-    Promise.race([Promise.all([wait(750), Promise.resolve().then(intro).catch(() => 0)]), wait(3200)]).then(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); });
+    Promise.race([Promise.all([wait(420), Promise.resolve().then(intro).catch(() => 0)]), wait(2600)]).then(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); });
   }
   return {
     set(p) { target = Math.max(target, Math.min(p, 0.97)); if (!done) { const to = aim(), rest = Math.max(0, to - vNow()); go(to, Math.max(2500, rest * 14000)); } },       // each real step: a long ease-out towards a bit past it, so the bar never stands still
@@ -1349,7 +1348,7 @@ async function startWithBodies() {
   Boot.set(.5); await applyBody(0); Boot.set(.66);
   await authReady; Boot.set(.82);
   if (!srv) { status(tr('Нет связи с сервером. Откройте игру через Telegram.'), true); Boot.finish(); return; }
-  if (serverHero) { try { await applyHero(serverHero); Boot.set(.95); setMode('game'); try { await Promise.race([preloadDuelClips(bodies[bodyIdx].rig), new Promise(r => setTimeout(r, 6000))]); } catch (e) { } Boot.finish(heroIntro); return; } catch (e) { console.warn(e); } }
+  if (serverHero) { try { await applyHero(serverHero); Boot.set(.95); setMode('game'); try { await Promise.race([preloadDuelClips(bodies[bodyIdx].rig), new Promise(r => setTimeout(r, 1800))]); } catch (e) { } Boot.finish(heroIntro); return; } catch (e) { console.warn(e); } }
   let draft = null; try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { }
   if (draft && draft.uid === srv.player.id && !srv.player.heroCreated) {          // the player left in the middle of the wizard: continue where they stopped
     try { await applyHero(draft); if (draft.nick) $('nickIn').value = draft.nick; pickSel = heroClass; setMode('create'); Boot.finish(); document.body.classList.add('picked'); wizGo(Math.min(4, Math.max(2, draft.step || 2))); return; } catch (e) { console.warn(e); clearDraft(); }
@@ -3507,7 +3506,7 @@ async function buildGoblinOnce() {
     }
     for (const f of made) { f.shadow.zIndex = -5; f.h.root.zIndex = 1; character.addChild(f.shadow, f.h.root); foes.push(f); }
     await buildBeasts();
-    await Promise.race([preloadDuelClips(b.rig), new Promise(r => setTimeout(r, 9000))]);
+    await Promise.race([preloadDuelClips(b.rig), new Promise(r => setTimeout(r, 2200))]);
     layoutGoblin(); if (!window.__nod) duelLoop();
   } catch (e) { console.warn('[shooters] build failed', e); throw e; }
 }
