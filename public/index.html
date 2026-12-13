@@ -561,6 +561,15 @@
   .wbw .wbs { display:flex; justify-content:space-around; margin:10px 0; text-align:center; } .wbw .wbs b { display:block; font-size:18px; } .wbw .wbs small { color:var(--dim); }
   .wbw .bst { display:flex; align-items:center; gap:8px; margin:6px 0; } .wbw .bst span { flex:1; } .wbw .bst button { min-height:34px; padding:0 10px; }
   .wbw .lb { margin-top:8px; font-size:13px; } .wbw .lb div { display:flex; gap:8px; padding:3px 0; border-bottom:1px solid var(--hair); } .wbw .lb div.me { color:#fcd34d; } .wbw .lb i { width:24px; font-style:normal; color:var(--dim); } .wbw .lb span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #btLog { position:absolute; left:8px; right:8px; bottom:calc(74px + env(safe-area-inset-bottom)); max-height:46%; display:flex; flex-direction:column; pointer-events:auto; z-index:8; background:rgba(14,17,30,.94); border:1px solid var(--hair); border-radius:14px; box-shadow:0 8px 30px #000a; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); overflow:hidden; animation:lgin .18s ease-out; }
+  @keyframes lgin { from { transform:translateY(14px); opacity:0; } }
+  #btLog[hidden] { display:none; } #btLog .lg-h { display:flex; align-items:center; justify-content:space-between; padding:9px 12px 6px; font:15px var(--fnt); color:#fff; } #btLog .lg-h button { flex:none !important; width:30px !important; height:30px; min-height:0; padding:0; border-radius:9px; }
+  #btLog .lg-sum { display:grid; gap:5px; padding:0 10px 8px; } #btLog .lg-p { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 8px; align-items:center; padding:6px 9px; border-radius:10px; background:#ffffff0d; border-left:3px solid #6aa8ff; } #btLog .lg-p.foe { border-left-color:#ff6b6b; }
+  #btLog .lg-p b { font-size:13px; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #btLog .lg-p .hpb { grid-column:1/-1; height:5px; border-radius:3px; background:#0008; overflow:hidden; } #btLog .lg-p .hpb i { display:block; height:100%; background:linear-gradient(#5be07a,#2f9e44); transition:width .25s; } #btLog .lg-p.foe .hpb i { background:linear-gradient(#ff7b7b,#d63a3a); }
+  #btLog .lg-st { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:3px 10px; font-size:11px; color:var(--dim); } #btLog .lg-st span b { color:#fff; font-size:11px; }
+  #btLog .lg-feed { overflow:auto; padding:0 10px 10px; display:flex; flex-direction:column; gap:3px; -webkit-overflow-scrolling:touch; } #btLog .lg-e { display:flex; flex-wrap:wrap; align-items:center; gap:3px 6px; font-size:12px; padding:5px 8px; border-radius:8px; background:#ffffff08; color:#d6dbe8; } #btLog .lg-e.new { background:#ffffff14; }
+  #btLog .lg-e .n { color:var(--dim); font-size:10px; width:22px; } #btLog .lg-e .w { color:#8fc2ff; font-weight:700; } #btLog .lg-e .w.foe { color:#ff9a9a; } #btLog .lg-e .d { margin-left:auto; font-weight:700; color:#fff; } #btLog .lg-e .d.heal { color:#7dffb0; } #btLog .lg-e .d.miss { color:var(--dim); font-weight:400; }
+  #btLog .tg { font-size:10px; padding:1px 6px; border-radius:8px; background:#ffffff18; color:#fff; white-space:nowrap; } #btLog .tg.crit { background:#ff9d2e44; color:#ffd08a; } #btLog .tg.blk { background:#5aa0ff33; color:#a8cfff; } #btLog .tg.ctr { background:#c07bff33; color:#e0b8ff; } #btLog .tg.vamp { background:#ff5b7a33; color:#ffb3c1; } #btLog .tg.heal { background:#3be07a33; color:#9dffc0; } #btLog .tg.rage { background:#ff4d2e44; color:#ffb09a; } #btLog .tg.dbl { background:#4be0d033; color:#a6fff6; }
   .dgc { background:var(--glass); border:1px solid var(--hair); border-radius:8px; padding:12px; margin-bottom:8px; }
   .dgc h4 { margin:0 0 8px; font:700 11px var(--fnt); color:var(--mut); letter-spacing:.08em; text-transform:uppercase; }
   .dgs { display:flex; gap:4px; } .dgs i { flex:1; aspect-ratio:1; max-width:34px; border-radius:6px; border:1px solid var(--hair); background:#ffffff0a; display:flex; align-items:center; justify-content:center; font:700 11px var(--fnt); font-style:normal; color:var(--mut); }
@@ -926,7 +935,8 @@
         <div class="pcard" id="btCard1"><span class="av" id="btAv1">В</span><div class="pc-main"><b id="btName1">Вы</b><div class="hp"><i id="btHp1"></i><em id="btHpT1"></em></div></div><div class="pow">🔥 БМ <b id="btPow1">0</b></div></div>
         <div class="pcard right" id="btCard2"><div class="pc-main"><b id="btName2">Противник</b><div class="hp"><i id="btHp2"></i><em id="btHpT2"></em></div></div><span class="av" id="btAv2">П</span><div class="pow">БМ <b id="btPow2">0</b> 🔥</div></div>
       </div>
-      <div class="bt-bottom"><button class="primary" id="btAtk">⚔️ Атака</button><button id="btSpeed" title="скорость боя">×1</button><button id="btMute" title="звук" style="flex:none;width:54px">🔊</button><button id="btFlee">Сбежать</button></div>
+      <div class="bt-bottom"><button class="primary" id="btAtk">⚔️ Атака</button><button id="btSpeed" title="скорость боя">×1</button><button id="btMute" title="звук" style="flex:none;width:54px">🔊</button><button id="btLogB" title="журнал боя" style="flex:none;width:54px">📜</button><button id="btFlee">Сбежать</button></div>
+      <div id="btLog" hidden><div class="lg-h"><b>Журнал боя</b><button id="btLogX">✕</button></div><div class="lg-sum"></div><div class="lg-feed"></div></div>
       <div id="btResult" hidden><div class="card"><h2 id="btResTitle"></h2><div id="btResText"></div><div class="row"><button class="primary" id="btAgain">Ещё бой</button><button id="btInv" hidden>В инвентарь</button><button id="btHome">Продолжить</button></div></div></div>
       <div id="dgBanner" hidden></div>
       <div id="dgSlots" hidden></div>
@@ -2056,16 +2066,19 @@ function stackCells() {
   if (n > 0) out.push({ ic: '🎨', n, name: tr('Краска'), desc: tr('Тратится на перекраску предмета; каждая краска на предмете даёт бонус к характеристикам (+3% / +7% / +11%).') });
   for (const id of Object.keys(CONS)) if ((srv.balances[id] || 0) > 0) out.push({ ic: CONS[id].ic, n: srv.balances[id], name: CONS[id].name, desc: consDesc(id) + ' ' + tr('Используется в подземелье.') });
   if (parts > 0) out.push({ ic: '💧', n: parts, name: tr('Части краски'), desc: tr('Падают в АФК-режиме. ') + P.perPaint + tr(' частей = 1 краска.'), craft: parts >= P.perPaint });
+  const need = srv.forge && srv.forge.craft && srv.forge.craft.need;
+  if (need) for (const g of srv.order) { const c = srv.balances['piece_' + g] || 0; if (c > 0) out.push({ ic: '🧩', n: c, need, name: tr('Куски сундука ') + (g === 'NG' ? tr('без грейда') : g), desc: tr('Падают в АФК и при зачистке. ') + need + tr(' кусков одного грейда = сундук этого грейда (кузница → Сундуки).') }); }
   return out;
 }
 function showStack(st) {
   const P = srv.paint, card = $('invCard');
   card.innerHTML = '<h3>' + st.ic + ' ' + st.name + ' ×' + st.n + '</h3><div class="sub">' + st.desc + '</div>' +
-    (st.craft !== undefined ? '<div class="xpb"><i style="width:' + Math.min(100, Math.round(100 * st.n / P.perPaint)) + '%"></i><span>' + Math.min(st.n, P.perPaint) + ' / ' + P.perPaint + '</span></div>' : '') +
-    '<div class="row">' + (st.craft !== undefined ? '<button class="primary" data-a="cr"' + (st.craft ? '' : ' disabled') + '>' + tr('Создать краску') + '</button>' : '') + '<button data-a="x">' + tr('Закрыть') + '</button></div>';
+    ((st.craft !== undefined || st.need) ? (() => { const T = st.need || P.perPaint; return '<div class="xpb"><i style="width:' + Math.min(100, Math.round(100 * st.n / T)) + '%"></i><span>' + Math.min(st.n, T) + ' / ' + T + '</span></div>'; })() : '') +
+    '<div class="row">' + (st.need ? '<button class="primary" data-a="fg">' + tr('В кузницу') + '</button>' : '') + (st.craft !== undefined ? '<button class="primary" data-a="cr"' + (st.craft ? '' : ' disabled') + '>' + tr('Создать краску') + '</button>' : '') + '<button data-a="x">' + tr('Закрыть') + '</button></div>';
   card.onclick = async e => {
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
     if (a === 'x') { $('invDetail').hidden = true; return; }
+    if (a === 'fg') { $('invDetail').hidden = true; openSvc('forge'); return; }
     e.target.disabled = true; const r = await api('POST', '/api/paint/craft');
     if (!r.ok) { itoast(r.message || tr('Не удалось')); e.target.disabled = false; return; }
     srv = r.data; srv.__t = Date.now(); $('invDetail').hidden = true; renderInv(); itoast(tr('Создана 1 краска'));
@@ -2469,7 +2482,7 @@ function dgLayout() {                                 // the run scene: one long
 // ============ THE BATTLEFIELD: one system for the home screen, the arena fights and the dungeon run ============
 // A pointy-top hex board, 6 x 3 cells, odd rows shifted by half a cell, row 0 at the bottom. Everything is measured in screen widths so that every screen draws the same board:
 // the same cell, the same perspective (the far row is smaller), the same look of cells / path numbers / shadows. Screens only differ in WHERE the board stands and which units they use.
-const FIELD = { C: 6, R: 3, cw: 0.16, ry: 0.0928, x0: 0.1, hero: 0.371, depth: 0.3 };      // cell width, row distance, x of the low row's first cell, the hero's height (unscaled), perspective
+const FIELD = { C: 6, R: 3, cw: 0.16, ry: 0.0928, x0: 0.1, hero: 0.371, depth: 0.1 };      // cell width, row distance, x of the low row's first cell, the hero's height (unscaled), perspective
 const depthK = d => 1 - FIELD.depth * d;                       // a figure d (= row / 2) away from the front is smaller
 const rowK = r => depthK(r / 2) / depthK(0.5);                  // relative to the middle row, where the fighters stand
 const BF_HERO = 1.25 * depthK(0.5) * FIELD.hero, ARENA_C = FIELD.C;          // pxPerUnit = BF_HERO * w / U makes a middle-row hero as tall as the home hero
@@ -2874,18 +2887,19 @@ async function livePotion() {
 async function playLog(B, token) {
   const foe = fighters[1]; let low = false;
   if (foe && foe.lines) { bark(foe, 'intro'); await sleep(900); }
-  liveB = B; liveI = 0;
+  liveB = B; liveI = 0; btLogB = B; btLogI = 0; btLogRender();
   while (liveI < B.log.length) {
     const ev = B.log[liveI]; if (token !== battleToken) return false;
-    if (ev.t === 'heal') { healFx(fighters[0], ev); liveI++; await sleep(380); continue; }
+    if (ev.t === 'heal') { btLogI = liveI + 1; btLogRender(); healFx(fighters[0], ev); liveI++; await sleep(380); continue; }
     if (dgWorld) renderDgSlots(); if (ev.rage && foe) { floatText(foe, '🔥 ×' + ev.rage); Sfx.click && Sfx.click(); }
+    btLogI = liveI + 1; btLogRender();
     await strike(fighters[ev.a], fighters[ev.d !== undefined ? ev.d : 1 - ev.a], ev);
     if (foe && ev.t === 'hit' && fighters[ev.a] !== foe) { const left = ev.hp[1], mx = foe.maxHp || B.fighters[1].maxHp || 1; if (left > 0 && !low && left / mx < 0.3) { low = true; bark(foe, 'low'); } else if (left > 0 && Math.random() < 0.3) bark(foe, 'hit'); }
     for (const f of fighters) if (f && f.stance && Math.random() < .6) f.stance();          // shift the stance while waiting
     await sleep(B.wb ? 60 + Math.random() * 90 : 260 + Math.random() * 260);                              // people do not strike on a metronome
     liveI++;
   }
-  liveB = null;
+  liveB = null; btLogI = B.log.length; btLogRender();
   for (const f of fighters) if (f && f.dx && f.hp > 0 && !f.dying) { const x0 = f.dx; await tween(260, p => { f.dx = x0 * (1 - easeOut(p)); f.root.x = f.baseX + f.dx; }); f.dx = 0; }
   if (foe && foe.lines) { bark(foe, B.winner === 0 ? 'die' : 'win'); await sleep(700); }
   return token === battleToken;
@@ -2893,7 +2907,7 @@ async function playLog(B, token) {
 async function showBattle(B) {
   const token = ++battleToken; camReset(); timeK = B.wb ? 2.5 : 1; dgWorld = false; corridor = B.kind === 'dungeon'; sceneK = corridor ? 0.74 : 1; corridorTheme = themeOfFloor(B.floor || 1); corridorThemeAt = () => corridorTheme; dgDestroy();
   closeScreens(); document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
-  $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
+  $('btLog').hidden = true; $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
   fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx); layoutBattle();
   const all = B.fighters.map((q, i) => { const f = newFighter(q.appearance, i > 0, q.name); f.info = q; f.hp = q.hp; f.maxHp = q.maxHp || f.hp; f.power = q.power; f.lines = i === 1 ? q.lines || null : null; return f; });
@@ -2935,6 +2949,35 @@ async function playEvent(ev, hero, atX) {
     }
   } finally { bfx.removeChild(prop); prop.destroy({ children: true }); camHold = false; hero.lock--; if (dgWorld) { hero.baseX += hero.dx; hero.dx = 0; hero.root.x = hero.baseX; hero.shadow.x = hero.baseX; } }
 }
+
+// ---- журнал боя: кто кого и чем ударил, итоги по каждому бойцу, эффекты (крит, блок, контрудар, вампиризм, лечение, ярость, серия ударов)
+let btLogB = null, btLogI = 0;
+function btLogStats(B, n) {
+  const S = B.fighters.map(() => ({ dealt: 0, taken: 0, hits: 0, crit: 0, dodge: 0, block: 0, heal: 0, hp: null }));
+  for (let k = 0; k < n; k++) { const e = B.log[k], a = e.a, d = e.d !== undefined ? e.d : 1 - e.a; if (!S[a]) continue;
+    if (e.t === 'heal') { S[a].heal += e.heal || 0; continue; }
+    if (e.t === 'miss') { if (S[d]) S[d].dodge++; continue; }
+    S[a].dealt += e.dmg; S[a].hits++; if (e.crit) S[a].crit++; if (S[d]) { S[d].taken += e.dmg; if (e.blocked) S[d].block++; } if (e.heal) S[a].heal += e.heal; }
+  if (n > 0) B.log[n - 1].hp.forEach((h, i) => { if (S[i]) S[i].hp = h; });
+  return S;
+}
+function btLogRender() {
+  const B = btLogB, box = $('btLog'); if (!B || box.hidden) return;
+  const n = Math.min(btLogI, B.log.length), S = btLogStats(B, n), nm = i => esc(B.fighters[i].name);
+  $('btLog').querySelector('.lg-sum').innerHTML = B.fighters.map((f, i) => { const q = S[i], mx = f.maxHp || f.hp, hp = q.hp === null ? f.hp : q.hp;
+    return '<div class="lg-p' + (i === 0 ? '' : ' foe') + '"><b>' + esc(f.name) + '</b><span style="font-size:12px;color:#fff">' + Math.max(0, hp) + ' / ' + mx + '</span><div class="hpb"><i style="width:' + Math.max(0, Math.min(100, hp / mx * 100)) + '%"></i></div>'
+      + '<div class="lg-st"><span>⚔ ' + tr('урон') + ' <b>' + q.dealt + '</b></span><span>🩸 ' + tr('получено') + ' <b>' + q.taken + '</b></span><span>💥 ' + tr('криты') + ' <b>' + q.crit + '</b></span><span>💨 ' + tr('уклонения') + ' <b>' + q.dodge + '</b></span><span>🛡 ' + tr('блоки') + ' <b>' + q.block + '</b></span>' + (q.heal ? '<span>💚 <b>' + q.heal + '</b></span>' : '') + '</div></div>'; }).join('');
+  let h = '', lastRage = 0; for (let k = n - 1; k >= Math.max(0, n - 60); k--) { const e = B.log[k], a = e.a, d = e.d !== undefined ? e.d : 1 - e.a, tg = [];
+    const who = '<span class="w' + (a === 0 ? '' : ' foe') + '">' + nm(a) + '</span>';
+    if (e.rage) tg.push('<span class="tg rage">🔥 ' + tr('ярость') + ' ×' + e.rage + '</span>');
+    if (e.t === 'heal') { h += '<div class="lg-e' + (k === n - 1 ? ' new' : '') + '"><span class="n">' + (k + 1) + '</span>' + who + '<span>' + tr('пьёт зелье') + '</span>' + tg.join('') + '<span class="d heal">+' + e.heal + '</span></div>'; continue; }
+    if (e.t === 'miss') { h += '<div class="lg-e' + (k === n - 1 ? ' new' : '') + '"><span class="n">' + (k + 1) + '</span>' + who + '<span>→ ' + nm(d) + '</span>' + tg.join('') + '<span class="d miss">💨 ' + tr('промах') + '</span></div>'; continue; }
+    if (e.crit) tg.push('<span class="tg crit">💥 ' + tr('крит') + '</span>'); if (e.parts) tg.push('<span class="tg dbl">✌ ' + e.parts.join('+') + '</span>'); if (e.blocked) tg.push('<span class="tg blk">🛡 ' + tr('блок') + '</span>'); if (e.counter) tg.push('<span class="tg ctr">↩ ' + tr('контрудар') + '</span>'); if (e.heal) tg.push('<span class="tg vamp">🩸 +' + e.heal + '</span>');
+    h += '<div class="lg-e' + (k === n - 1 ? ' new' : '') + '"><span class="n">' + (k + 1) + '</span>' + who + '<span>→ ' + nm(d) + '</span>' + tg.join('') + '<span class="d">−' + e.dmg + '</span></div>'; }
+  $('btLog').querySelector('.lg-feed').innerHTML = h || '<div class="lg-e"><span>' + tr('Бой ещё не начался') + '</span></div>';
+}
+$('btLogB').onclick = () => { const b = $('btLog'); b.hidden = !b.hidden; btLogRender(); };
+$('btLogX').onclick = () => { $('btLog').hidden = true; };
 let replayId = null;                                   // set while a saved battle is being replayed
 // ---- Мировой босс: подготовка (усиления за кристаллы) -> бои (попытки) -> рейтинг по сумме урона -> награда после окончания события
 let wbMode = false, wbTimer = 0;
@@ -3317,7 +3360,7 @@ const HERO_CELL = [0, 1];                                // the hero's own cell:
 const heroUnit = () => { const r = rigView.root; return rigView.height * Math.abs(r._b ? r._b[1] : r.scale.y); };      // the hero's height at his base scale (before the row perspective)
 function heroPlace() {                                    // the hero stands in the centre of his cell, scaled like everything in that row
   const r = rigView.root, hp = cellPos(HERO_CELL[0], HERO_CELL[1]), k = depthK(HERO_CELL[1] / 2); if (!r._b) r._b = [r.scale.x, r.scale.y];
-  r.position.set(hp.x, hp.y); r.scale.set(r._b[0] * k, r._b[1] * k); r.zIndex = hp.y + 0.5; r._s0 = [r._b[0], r._b[1]]; ground.scale.set(k); ground.position.set(hp.x - manifest.pivot.x * k, hp.y - manifest.pivot.y * k);
+  r.position.set(hp.x, hp.y); r.scale.set(r._b[0] * k, r._b[1] * k); r.zIndex = hp.y + 0.5; r._s0 = [r._b[0], r._b[1]]; ground.scale.set(1); ground.position.set(hp.x - manifest.pivot.x, hp.y - manifest.pivot.y);
 }
 let grid = null, heroBusy = false, gridG = null, gridHi = { path: [], cur: null, foe: null };
 const cellPos = (c, r) => fieldXY(grid, c, r);
@@ -3332,7 +3375,7 @@ function heroRoute(from, fc) {                           // the hero's way: hex 
 let gridT = [];
 function drawGroundShadow(fw) {            // the hero's shadow: on the home board it is the hexagon of his cell (like every shadow in the game), elsewhere a soft contact shadow
   ground.clear(); if (!manifest || !manifest.pivot) return; let hex = false; try { hex = !!grid && homeOn(); } catch (e) { }
-  if (hex) fieldShadow(ground, grid.cw, grid.ry, manifest.pivot.x, manifest.pivot.y, depthK(HERO_CELL[1] / 2));
+  if (hex) fieldShadow(ground, grid.cw, grid.ry, manifest.pivot.x, manifest.pivot.y);          // the shadow is the cell: its size never changes, only the hero's does (a little)
   else ground.beginFill(0x000000, .32).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.17, fw * 0.028).endFill().beginFill(0x000000, .22).drawEllipse(manifest.pivot.x, manifest.pivot.y, fw * 0.11, fw * 0.016).endFill();
 }
 function drawGrid() {
@@ -3420,7 +3463,7 @@ function dropLoot(f) {                                   // a coin pops out of t
 }
 // a short eased slide of a display object along x (used for the hero's charge and retreat)
 function slideX(o, to, ms, toY, toK, lin) {                          // toY: the hero steps a little towards the camera while running, so he passes IN FRONT of the other shooter
-  return new Promise(res => { const from = o.x, fromY = o.y, t0 = performance.now(); if (o._s0 === undefined) o._s0 = [o.scale.x, o.scale.y]; const fromK = o.scale.y / o._s0[1]; const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = lin ? p : p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (toY !== undefined) o.y = fromY + (toY - fromY) * e; if (toK !== undefined || (toY !== undefined && o === rigView.root)) { const kk = toK === undefined ? 1 - FIELD.depth * (manifest.pivot.y - o.y) / (2 * grid.ry) : fromK + (toK - fromK) * e; o.scale.set(o._s0[0] * kk, o._s0[1] * kk); } if (o === rigView.root) { const gk = o.scale.y / o._s0[1]; o.zIndex = o.y + 0.5; ground.scale.set(gk); ground.position.set(o.x - manifest.pivot.x * gk, o.y - manifest.pivot.y * gk); } if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
+  return new Promise(res => { const from = o.x, fromY = o.y, t0 = performance.now(); if (o._s0 === undefined) o._s0 = [o.scale.x, o.scale.y]; const fromK = o.scale.y / o._s0[1]; const tk = () => { const p = Math.min(1, (performance.now() - t0) / ms), e = lin ? p : p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.x = from + (to - from) * e; if (toY !== undefined) o.y = fromY + (toY - fromY) * e; if (toK !== undefined || (toY !== undefined && o === rigView.root)) { const kk = toK === undefined ? 1 - FIELD.depth * (manifest.pivot.y - o.y) / (2 * grid.ry) : fromK + (toK - fromK) * e; o.scale.set(o._s0[0] * kk, o._s0[1] * kk); } if (o === rigView.root) { const gk = o.scale.y / o._s0[1]; o.zIndex = o.y + 0.5; ground.scale.set(1); ground.position.set(o.x - manifest.pivot.x, o.y - manifest.pivot.y); } if (p >= 1) { app.ticker.remove(tk); res(); } }; app.ticker.add(tk); });
 }
 function fireShot(kind, from, to, ms) {                // a drawn arrow on a small arc, or a fast tracer with a muzzle flash
   return new Promise(res => {
