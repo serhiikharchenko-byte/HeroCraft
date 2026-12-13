@@ -672,7 +672,7 @@
   #boot .ghost { opacity:.2; filter:brightness(0) invert(.75) drop-shadow(0 0 6px #f2b84b88); }
   /* the hero starts black-and-white and turns into colour as the game loads (opacity only: runs on the compositor, driven by the Web Animations API) */
   /* idle motion: the hero breathes, a golden aura pulses behind him (CSS keyframes: compositor only) */
-  #boot .fig > img { transform-origin:50% 100%; animation:bootBreath 3.4s ease-in-out infinite; } @keyframes bootBreath { 0%,100% { transform:scale(1,1); } 50% { transform:scale(1.014,1.024); } }
+  #boot .fig > img { transform-origin:50% 100%; animation:bootBreath 2.8s ease-in-out infinite; will-change:transform; } @keyframes bootBreath { 0%,100% { transform:scale(1,1) rotate(0deg) skewX(0deg); } 25% { transform:scale(1.008,1.022) rotate(.5deg) skewX(-.5deg); } 50% { transform:scale(1.014,1.04) rotate(0deg) skewX(0deg); } 75% { transform:scale(1.008,1.022) rotate(-.5deg) skewX(.5deg); } }
   #boot .fig.has::before { content:''; position:absolute; left:50%; bottom:-6px; width:70%; height:16px; margin-left:-35%; border-radius:50%; background:radial-gradient(ellipse at center, #000a 0%, transparent 70%); pointer-events:none; }
   #boot .fig.has::after { content:none; }
   @media (prefers-reduced-motion:reduce) { #boot .fig > img, #boot .fig.has::before, #boot .fig.has::after { animation:none; } }
