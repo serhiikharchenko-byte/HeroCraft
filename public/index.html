@@ -582,6 +582,7 @@
   .frw .lnk button, .frw .row button { min-height:34px; padding:0 12px; white-space:nowrap; } .frw .rw { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; font-size:11px; color:var(--dim); } .frw .rw span { background:#ffffff0f; border-radius:8px; padding:3px 8px; } .frw .rw b { color:#ffd98a; }
   .frw .fl { margin-top:8px; font-size:12px; } .frw .fl .f { padding:6px 8px; border-radius:9px; background:#ffffff0a; margin-bottom:4px; } .frw .fl .f > div { display:flex; justify-content:space-between; gap:8px; } .frw .fl .f b { color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .frw .st { display:flex; gap:4px; margin-top:4px; } .frw .st i { flex:1; font-style:normal; text-align:center; font-size:9px; padding:2px 0; border-radius:6px; background:#ffffff10; color:var(--dim); } .frw .st i.ready { background:#2f9e4466; color:#b8ffd0; } .frw .st i.done { background:#ffd98a22; color:#ffd98a; }
+  .eq .pl { position:absolute; right:3px; top:3px; font:800 9px/1 var(--fnt); color:#ffd98a; text-shadow:0 1px 0 #000; } .eq .pt { position:absolute; right:3px; bottom:15px; display:flex; gap:2px; } .eq .pt i { width:6px; height:6px; border-radius:50% 50% 50% 0; transform:rotate(-45deg); background:#7dd3fc; border:1px solid #fff9; display:block; }
   .dgc { background:var(--glass); border:1px solid var(--hair); border-radius:8px; padding:12px; margin-bottom:8px; }
   .dgc h4 { margin:0 0 8px; font:700 11px var(--fnt); color:var(--mut); letter-spacing:.08em; text-transform:uppercase; }
   .dgs { display:flex; gap:4px; } .dgs i { flex:1; aspect-ratio:1; max-width:34px; border-radius:6px; border:1px solid var(--hair); background:#ffffff0a; display:flex; align-items:center; justify-content:center; font:700 11px var(--fnt); font-style:normal; color:var(--mut); }
@@ -2133,7 +2134,7 @@ function renderInv() {
     if (locked) { const l = document.createElement('button'); l.className = 'eq lock'; l.disabled = true; l.title = label + tr(' (скоро)'); l.innerHTML = '<span class="ic">' + ico('lock') + '</span>'; box.appendChild(l); continue; }
     const it = invOf(slot), b = document.createElement('button'); b.className = 'eq' + (it ? ' full' : '') + (it && ['B', 'A', 'S'].includes(it.grade) ? ' hi' : '') + (invSlot === slot ? ' sel' : '');
     if (it) gradeVars(b, it.grade);
-    b.title = it ? it.name : label; b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ico(SLOT_SVG[slot] || 'sword')) + '</span><small>' + (it ? it.name.replace(/ \[.*\]/, '') : label) + '</small>' + (it && it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '');
+    b.title = it ? it.name : label; b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ico(SLOT_SVG[slot] || 'sword')) + '</span><small>' + (it ? it.name.replace(/ \[.*\]/, '') : label) + '</small>' + (it && it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + (it && it.plus ? '<span class="pl">+' + it.plus + '</span>' : '') + (it && it.paints ? '<span class="pt" title="' + tr('Краска') + '">' + '<i></i>'.repeat(it.paints) + '</span>' : '');
     b.onclick = () => { if (it) showItem(it, slot); else { invSlot = invSlot === slot ? null : slot; renderInv(); } };
     if (it) putIcon(b, it, slot, 72); else ghostIcon(b, slot, 72);
     box.appendChild(b); } };
