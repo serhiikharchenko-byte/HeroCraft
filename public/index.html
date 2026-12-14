@@ -954,6 +954,19 @@
   body.home .battlebtn span { margin-top:0 !important; gap:2px !important; } body.home .battlebtn span svg { width:14px !important; height:14px !important; } body.home .battlebtn small { top:2px !important; right:3px !important; font-size:7px !important; font-weight:700; color:#5a3a00 !important; } body.home .battlebtn small svg { width:6px !important; height:6px !important; }
   body.home .battlebtn::after { display:none !important; } body.home .goal { padding-right:72px !important; }
 .arlog{max-height:60vh;overflow:auto}.arlog .op button{min-width:0;width:auto;padding:5px 9px;font-size:11px;flex:none;margin-left:4px}.arlog .op .m small{white-space:nowrap}.arlog .op .m{min-width:0;flex:1}
+  /* ===== inventory v4: tiles with a grade stripe, dark badges, icon tabs ===== */
+  .inv-grid .it { background:radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--g) 28%, #1a2036), #0f1220 80%); border:1px solid color-mix(in srgb, var(--g) 65%, #000); box-shadow:inset 0 -3px 0 var(--g), inset 0 0 0 1px #0008; }
+  .inv-grid .it::before { display:none; }
+  .inv-grid .it.on { box-shadow:inset 0 -3px 0 var(--g), inset 0 0 0 1px #0008; }
+  .inv-grid .it .cnt, .inv-grid .it .pw { right:3px; bottom:6px; padding:1px 4px; border-radius:6px; background:#000b; font:800 10px/1.2 var(--fnt); text-shadow:none; }
+  .inv-grid .it .gr { left:3px; top:3px; padding:1px 4px; font-size:8px; border-radius:4px; }
+  .inv-grid .it .mk { right:2px; top:2px; width:13px; height:13px; line-height:13px; font-size:8px; box-shadow:none; }
+  .inv-grid .it .pn { left:3px; bottom:8px; }
+  .inv-grid .it .dots { left:4px; bottom:7px; }
+  .inv-grid .it.void { background:none; border:1px dashed #2b3350; box-shadow:none; opacity:.45; }
+  #heroBar { gap:4px; } #heroBar .hb { width:44px; height:48px; } #heroBar .hb span { font-size:8.5px; }
+  .inv-tabs { align-items:center; } .inv-tabs button { flex:none; width:42px; padding:5px 0; display:flex; align-items:center; justify-content:center; } .inv-tabs button .si { width:18px; height:18px; }
+  .inv-tabs .cap { margin-left:auto; padding:0 8px 0 4px; font:700 11px var(--fnt); color:#aab3d6; white-space:nowrap; }
 </style>
 </head>
 <body data-mode="boot">
@@ -2543,7 +2556,7 @@ const FAM_IC = { sword: '⚔️', dagger: '🗡️', greatsword: '🗡️', wara
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STAT_RU = { attack: tr('Атака'), defense: tr('Защита'), hp: tr('Здоровье'), speed: tr('Скорость'), crit: tr('Крит'), dodge: tr('Уклонение'), vamp: tr('Вампиризм'), critdmg: tr('Крит. урон') };
 const GRADE_ORDER = ['S', 'A', 'B', 'C', 'D', 'NG'];
-const INV_TABS = [['all', tr('Все')], ['weapon', tr('Оружие')], ['armor', tr('Броня')], ['body', tr('Тату')], ['mat', tr('Материалы')]];
+const INV_TABS = [['all', tr('Все'), 'menu'], ['weapon', tr('Оружие'), 'sword'], ['armor', tr('Броня'), 'shield'], ['body', tr('Тату'), 'user'], ['mat', tr('Материалы'), 'gem']];
 let invTab = 'all', invSlot = null, invTimer = 0;
 const gcol = g => (srv && srv.grades && srv.grades[g] && srv.grades[g].color) || '#999';
 const gname = g => g === 'NG' ? '–' : g;
@@ -2732,7 +2745,8 @@ function renderInv() {
     $('invDetail').hidden = false; $('stClose').onclick = () => { $('invDetail').hidden = true; };
   };
   const tabs = $('invTabs'); tabs.innerHTML = '';
-  for (const [id, name] of INV_TABS) { const b = document.createElement('button'); b.textContent = name; b.className = invTab === id && !invSlot ? 'on' : ''; b.onclick = () => { invTab = id; invSlot = null; renderInv(); }; tabs.appendChild(b); }
+  for (const [id, name, ic] of INV_TABS) { const b = document.createElement('button'); b.innerHTML = ico(ic); b.title = name; b.setAttribute('aria-label', name); b.className = invTab === id && !invSlot ? 'on' : ''; b.onclick = () => { invTab = id; invSlot = null; renderInv(); }; tabs.appendChild(b); }
+  { const c = document.createElement('span'); c.className = 'cap'; c.textContent = tr('Предметов') + ': ' + (srv.inventory.length + stackCells().length); tabs.appendChild(c); }
   let list = srv.inventory.filter(i => invSlot ? i.slots.includes(invSlot) : invTab === 'all' || (invTab !== 'mat' && tabOf(i) === invTab));
   list.sort((a, b) => GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade) || (a.equipped ? -1 : 0) - (b.equipped ? -1 : 0) || b.serial - a.serial);
   const grid = $('invGrid'); grid.innerHTML = '';
@@ -2747,7 +2761,7 @@ function renderInv() {
     putIcon(d, it, null, 96);
     d.onclick = () => showItem(it, null); grid.appendChild(d);
   }
-  { const used = list.length + stacks.length, cells = Math.max(20, Math.ceil(used / 5) * 5); if (used) for (let k = used; k < cells; k++) { const v = document.createElement('div'); v.className = 'it void'; grid.appendChild(v); } }
+  { const used = list.length + stacks.length, cells = Math.max(18, Math.ceil(used / 6) * 6); if (used) for (let k = used; k < cells; k++) { const v = document.createElement('div'); v.className = 'it void'; grid.appendChild(v); } }
 }
 const SLOT_RU2 = { mainhand: tr('Правая рука'), offhand: tr('Левая рука'), helmet: tr('Шлем'), armor: tr('Броня'), gloves: tr('Перчатки'), pants: tr('Штаны'), boots: tr('Обувь'), skindetails: tr('Тату'), cape: tr('Плащ') };
 const SLOT_RU = { mainhand: tr('в правую руку'), offhand: tr('в левую руку'), helmet: tr('на голову'), armor: tr('на тело'), gloves: tr('на руки'), pants: tr('на ноги'), boots: tr('на ступни'), skindetails: tr('на тело'), cape: tr('на спину') };

@@ -1163,6 +1163,7 @@
   "Нет наград к получению": "No rewards to claim",
   "Нет такого достижения": "No such achievement",
   'Язык игры': 'Language',
+  'Предметов': 'Items',
   'Скуу-у-уль...': 'Whiiine...',
   'Зачистка': 'Sweep',
   'Сразу весь доход АФК за ': 'All AFK income for ',
