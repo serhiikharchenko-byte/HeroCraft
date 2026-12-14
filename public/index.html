@@ -3929,7 +3929,7 @@ async function startBattleSrv() {
   replayId = null; dgMode = false; wbMode = false; arMode = false; $('btHome').textContent = tr('Продолжить'); $('btAgain').textContent = tr('Ещё бой');
   if (!manifest || !bodies.length) { toast(tr('Сначала загрузите экспорт')); return; }
   const bl = await api('GET', '/api/bosses'); if (!bl.ok) { toast(bl.message || tr('Ошибка сервера')); return; }
-  const open = bl.data.flatMap(st => st.bosses).filter(b => b.unlocked); const boss = open[open.length - 1];
+  const open = bl.data.flatMap(st => st.bosses).filter(b => b.unlocked); const boss = open.find(b => !b.wins) || open[open.length - 1];          // the first open boss not yet beaten (bosses inserted before already-beaten ones are no longer skipped); all beaten: the last one, to farm
   const r = await api('POST', '/api/battle/pve', { bossId: boss.id });
   if (!r.ok) { toast(r.error === 'no_energy' ? tr('Не хватает энергии') : (r.message || tr('Ошибка боя'))); return; }
   const B = r.data.battle, win = await showBattle(B); if (win === null) return;
