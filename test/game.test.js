@@ -91,7 +91,13 @@ test('achievements: first step pays once, multi-tier progress', async () => {
   assert.equal(a.done, true); assert.equal(a.tierDone, 1);
   await T.db.q('UPDATE players SET energy=100, energy_at=$1 WHERE id=1008', [Date.now()]);
   await T.call(1008, 'POST', '/api/battle/pve', { bossId: 'goblin_chief' });
+  assert.equal(a.ready, 1); assert.equal(a.tierClaimed, 0);                         // reached, but NOT paid until claimed by hand
+  assert.equal((await T.db.q(`SELECT count(*)::int AS n FROM reward_grants WHERE key='ach:1008:first_step:0'`))[0].n, 0);
+  assert.equal((await T.call(1008, 'GET', '/api/me')).data.achReady >= 1, true);
+  const cl = await T.call(1008, 'POST', '/api/achievements/claim', { id: 'first_step' }); assert.equal(cl.ok, true, JSON.stringify(cl)); assert.equal(cl.data.claimed, 1); assert.equal(cl.data.paid.coins, 50);
   const g = await T.db.q(`SELECT count(*)::int AS n FROM reward_grants WHERE key='ach:1008:first_step:0'`); assert.equal(g[0].n, 1);
+  assert.equal((await T.call(1008, 'POST', '/api/achievements/claim', { id: 'first_step' })).ok, false);       // nothing left to claim
+  assert.equal((await T.call(1008, 'POST', '/api/achievements/claim', { id: 'nope' })).ok, false);
   const gl = (await T.call(1008, 'GET', '/api/achievements')).data.find(x => x.id === 'gladiator'); assert.equal(gl.tiers.length, 4);
 });
 
@@ -270,7 +276,9 @@ test('Runes: only from achievements; bonus + curse; school set bonuses', async (
   assert.ok(two.attack / base.attack > mix.attack / base.attack || two.attack > solo.attack, 'two runes of one school give a set bonus');
   await mkHero(1090);
   await T.db.tx(tx => require('../src/achievements').emit(tx, C, 1090, 'boss_win', 10, Date.now()));
-  const me = (await T.call(1090, 'GET', '/api/me')).data; assert.ok(me.perks.owned.includes('vitality'));      // the 10th boss kill pays the rune
+  assert.ok(!(await T.call(1090, 'GET', '/api/me')).data.perks.owned.includes('vitality'));            // not paid before it is claimed
+  assert.equal((await T.call(1090, 'POST', '/api/achievements/claim', { id: 'all' })).ok, true);
+  const me = (await T.call(1090, 'GET', '/api/me')).data; assert.ok(me.perks.owned.includes('vitality'));      // the 10th boss kill pays the rune once claimed
   assert.ok(me.perks.schools.fury);
   const al = await T.call(1090, 'GET', '/api/achievements'); assert.ok(al.data.length >= 10);
 });
