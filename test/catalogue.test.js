@@ -36,9 +36,7 @@ test('weapon families only match their weapon kind and name; empty catalogue fal
 test('drops prefer items that really exist in the export', () => {
   const { pickTemplate } = require('../src/items');
   const content = load(); content.setCatalogue(man);
-  for (let i = 0; i < 40; i++) {
-    const t = pickTemplate(content, 'C', { slot: 'mainhand', cls: 'guardian' });
-    assert.equal(t.family, 'axe');                                   // guardian = one-handed + shield; only axes exist
-  }
-  for (let i = 0; i < 20; i++) assert.equal(pickTemplate(content, 'C', { slot: 'mainhand', cls: 'berserker' }).family, 'warhammer');
+  const seen = new Set();
+  for (let i = 0; i < 80; i++) seen.add(pickTemplate(content, 'C', { slot: 'mainhand', cls: 'guardian' }).family);
+  assert.ok(seen.size > 0 && [...seen].every(f => content.catalogueHas(content.templates[f + '_c'])));          // only what exists in the export, and for ALL classes (one- and two-handed): drops are not tied to the player's class, so the market lives
 });
