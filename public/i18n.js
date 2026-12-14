@@ -1254,6 +1254,8 @@
   'повержен': 'defeated',
   'Раунд': 'Round',
   'выход из боя': 'disengage',
+  'Расходник': 'Consumable',
+  'Сундук открыт': 'Chest opened',
   'Скуу-у-уль...': 'Whiiine...',
   'Зачистка': 'Sweep',
   'Сразу весь доход АФК за ': 'All AFK income for ',

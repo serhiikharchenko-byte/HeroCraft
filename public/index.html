@@ -3688,7 +3688,9 @@ async function playEvent(ev, hero, atX) {
     if (ev.type === 'chest') {
       await tween(260, p => { lid.rotation = -1.15 * p; }); Sfx.win();
       const gl = new PIXI.Graphics().beginFill(0xffd86a, .5).drawEllipse(0, -34 * k, 40 * k, 26 * k).endFill(); prop.addChild(gl); floatText(hero, '+' + ev.coins);
-      if (ev.grade) { await sleep(450); floatText(hero, '🎁'); } await sleep(450); gl.destroy();
+      await sleep(450); gl.destroy();
+      const ln = [tr('Монеты') + ': +' + ev.coins]; if (ev.grade) ln.push(tr('Предмет') + ': ' + tr('Снаряжение') + ' ' + ev.grade); if (ev.cons && CONS[ev.cons]) ln.push(tr('Расходник') + ': ' + CONS[ev.cons].name + ' +1');
+      await gameDialog({ title: tr('Сундук открыт'), lines: ln, ok: 'OK' });
     } else {
       Sfx.click(); const gl = new PIXI.Graphics().beginFill(0x7dffb0, .4).drawEllipse(0, -30 * k, 52 * k, 40 * k).endFill(); prop.addChild(gl); floatText(hero, '+' + ev.heal);
       hero.hp = ev.hpAfter; setHp(0); await tween(700, p => { gl.alpha = 1 - p; gl.y = -40 * k * p; });
