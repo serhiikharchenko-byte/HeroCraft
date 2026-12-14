@@ -1232,6 +1232,7 @@
   'Лава... отступает...': 'The lava... is receding...',
   'Лава тебя сожрёт.': 'The lava will eat you.',
   'Тону... в собственной лаве...': 'Drowning... in my own lava...',
+  'Ход': 'Turn',
   'Скуу-у-уль...': 'Whiiine...',
   'Зачистка': 'Sweep',
   'Сразу весь доход АФК за ': 'All AFK income for ',

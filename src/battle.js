@@ -13,6 +13,14 @@ function simulate(content, a, b, seed, heals, extra, focus) {          // heals:
   const spd = raw.map((r, i) => i === 0 ? Math.min(r, foeRaw * cap2) : Math.min(r, raw[0] * cap2));
   const flip = rng() < .5, nextAt = spd.map((x, i) => 0.5 / x + (i === 0 ? (flip ? 0 : 1e-9) : i === 1 ? (flip ? 1e-9 : 0) : i * 2e-9));                          // equal speed: a coin flip decides who opens
   const seq = []; for (let n = 0; n < cfg.maxRounds * N; n++) { let i = 0; for (let k = 1; k < N; k++) if (nextAt[k] < nextAt[i]) i = k; seq.push(i); nextAt[i] += (1 + (rng() - .5) * (cfg.speedJitter === undefined ? .16 : cfg.speedJitter)) / spd[i]; }
+  // the hero's target is chosen by tactics, not by a fixed queue: the main enemy (last of `order`) is always left for last; among the helpers the hero first finishes
+  // anyone he can kill with one blow, otherwise removes the one that threatens him most per point of health it has left (damage x speed / hp). No randomness: replays stay the same.
+  const lastK = order[order.length - 1], hit0 = k => Math.max(1, f[0].attack * ((st[0].hitMul || 1) * (st[0].strikes || 1)) - f[k].defense * .5);
+  const pickTarget = () => {
+    const alive = order.filter(k => hp[k] > 0), pool = alive.length > 1 && grp ? alive.filter(k => k !== lastK) : alive; if (pool.length < 2) return pool[0];
+    const kill = pool.filter(k => hp[k] <= hit0(k)); const cand = kill.length ? kill : pool;
+    return cand.reduce((best, k) => (f[k].attack * spd[k] / hp[k] > f[best].attack * spd[best] / hp[best] + 1e-9 ? k : best), cand[0]);
+  };
   const log = [], hq = (heals || []).slice().sort((x, y) => x - y); let winner = -1, round = 1;
   const potion = (r) => { while (hq.length && log.length >= hq[0]) { hq.shift(); const h = Math.min(Math.round(cap[0] * (content.dungeon.consumables.items.potion.healPct || .4)), cap[0] - hp[0]); if (h > 0) { hp[0] += h; log.push({ r, a: 0, t: 'heal', heal: h, hp: [...hp] }); } } };
   {
@@ -21,7 +29,7 @@ function simulate(content, a, b, seed, heals, extra, focus) {          // heals:
       round = Math.floor(idx++ / N) + 1;                                                 // a "round" = one action per fighter
       if (hp[i] <= 0) continue;
       if (hp[0] <= 0 || !order.some(k => hp[k] > 0)) break;
-      const j = i === 0 ? order.find(k => hp[k] > 0) : 0, tg = grp ? { d: j } : {};
+      const j = i === 0 ? pickTarget() : 0, tg = grp ? { d: j } : {};
       potion(round);
       if (rng() * 100 < f[j].dodge) { log.push({ r: round, a: i, ...tg, t: 'miss', hp: [...hp] }); continue; }
       const S = st[i], D = st[j], n = S.strikes || 1, mul = S.hitMul || 1, def = f[j].defense * (1 - (S.pierce || 0)) * .5;

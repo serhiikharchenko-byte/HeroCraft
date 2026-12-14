@@ -598,8 +598,8 @@ test('Dungeon groups: some floors bring helpers; the hero hits helpers first, al
   const me = { cls: 'guardian', stats: { hp: 5000, attack: 60, defense: 20, speed: 14, crit: 5, dodge: 0 }, maxHp: 5000 };
   const r = simulate(C, me, { cls: null, stats: i.stats }, 11, [], hl, focus);
   assert.equal(r.winner, 0); assert.ok(r.log.every(e => e.hp.length === 2 + hl.length && Number.isInteger(e.d)));
-  const hits = r.log.filter(e => e.a === 0 && e.t === 'hit').map(e => e.d); assert.equal(hits[0], 2, 'the first helper is hit first'); assert.equal(hits[hits.length - 1], 1, 'the main enemy last');
-  assert.ok(Array.from({ length: hl.length + 1 }, (_, k) => k + 1).every(k => r.log.some(e => e.a === k)), 'every enemy took part');
+  const hits = r.log.filter(e => e.a === 0 && e.t === 'hit').map(e => e.d); assert.ok(hits[0] >= 2, 'a helper is hit first (tactics pick which one)'); assert.equal(hits[hits.length - 1], 1, 'the main enemy last');
+  assert.ok(new Set(r.log.filter(e => e.a > 0).map(e => e.a)).size >= 2, 'several enemies took part (a threatening one may fall before it acts)');
   assert.ok(r.hp.slice(1).every(x => x === 0));
 });
 
