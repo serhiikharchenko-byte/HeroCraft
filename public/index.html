@@ -1408,7 +1408,7 @@ function layout() {
   if (document.body.classList.contains('inv')) {            // экран персонажа: герой по центру между колонками слотов
     const k = Math.min(w * 0.46 / fw, h * 0.42 / fh);
     const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
-    viewFull = { sc: k, x: w / 2 - px * k, y: h * INV_FEET - py * k };
+    viewFull = { sc: k, x: w / 2 - px * k, y: invFeetY(h) - py * k };
     if (rigView && !rigView.destroyed && rigView.root._p) { const r = rigView.root; r.position.set(r._p[0], r._p[1]); r.scale.set(r._b[0], r._b[1]); r._s0 = [r._b[0], r._b[1]]; ground.scale.set(1); ground.position.set(0, 0); } if (gridG && !gridG.destroyed) gridG.visible = false;          // the home board had moved / scaled him: back to the centre of the podium
   }
   if (document.body.dataset.mode === 'create' && rigView && !rigView.destroyed && !document.body.classList.contains('battle')) {      // character creator: fit the whole figure (weapon included) into the stage, never cropped
@@ -3090,7 +3090,11 @@ function drawCorridor(g, w, h, P, gw, kw) {
     g.beginFill(0x000000, .1).drawEllipse(x, Math.min(h * 0.97, y), rw, h * 0.008).endFill();
   }
 }
-const INV_FEET = 0.37;                                   // the hero's feet on the character screen (share of the stage height)
+const INV_FEET = 0.37;
+function invFeetY(h) {              // the hero's feet: the podium's lower edge stands 2px above the nav bar (falls back to a share of the height before the bar is laid out)
+  try { const bar = $('heroBar').getBoundingClientRect(), st = $('stage').getBoundingClientRect(); if (bar.height > 0) { const th = Math.max(9, h * 0.016), ry = h * 0.027; return bar.top - st.top - 2 - th - ry; } } catch (e) { }
+  return h * INV_FEET;
+}                                   // the hero's feet on the character screen (share of the stage height)
 const SCENES = ['castle', 'forest', 'dusk']; let sceneIdx = 0;          // night backdrops of the hero screen (built from CC0 Kenney layers); one is picked at random each time the screen opens
 function drawSanctum(g, w, h) {                           // экран персонажа: ночная сцена за героем и постамент
   g.clear();
@@ -3099,7 +3103,7 @@ function drawSanctum(g, w, h) {                           // экран перс
   const fit = () => { const k = Math.max(w / tx.width, h / tx.height); g._scene.scale.set(k); g._scene.position.set((w - tx.width * k) / 2, -h * 0.09); };          // lifted: the moon sits beside the hero's head, the extra bottom strip is under the inventory panel
   if (tx.baseTexture.valid) fit(); else tx.baseTexture.once('loaded', fit);
   const P = g._ped || (g._ped = g.addChild(new PIXI.Graphics())); P.clear(); P.visible = true;               // drawn above the scene sprite (a parent's own geometry renders under its children)
-  const cx = w / 2, fy = h * INV_FEET, rx = w * 0.25, ry = h * 0.027, th = Math.max(9, h * 0.016);
+  const cx = w / 2, fy = invFeetY(h), rx = w * 0.25, ry = h * 0.027, th = Math.max(9, h * 0.016);
   for (let i = 0; i < 6; i++) P.beginFill(0xf2b84b, 0.018).drawEllipse(cx, fy + th * 0.6, rx * (1.5 - i * 0.07), ry * (2.1 - i * 0.12)).endFill();          // warm glow on the floor
   P.beginFill(0x000000, .45).drawEllipse(cx, fy + th + 3, rx * 1.04, ry * 1.12).endFill();                                                        // contact shadow
   P.beginFill(0x10141f).drawEllipse(cx, fy + th, rx, ry).endFill();                                                                              // plinth: bottom edge, stone side, top face
