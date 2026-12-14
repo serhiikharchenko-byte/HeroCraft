@@ -70,7 +70,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/friends': (tx, c) => friends.info(tx, content, c.pid),
     'POST /api/friends/claim': async (tx, c) => { const r = await friends.claim(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'GET /api/worldboss': (tx, c) => wb.info(tx, content, c.pid, c.now),
-    'POST /api/worldboss/boost': async (tx, c) => { const r = await wb.boost(tx, content, c.pid, str(c.body.stat, 'stat'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
+    'POST /api/worldboss/boost': async (tx, c) => { const r = await wb.boost(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/worldboss/fight': (tx, c) => wb.fight(tx, content, c.pid, c.now),
     'POST /api/worldboss/claim': async (tx, c) => { const r = await wb.claim(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'GET /api/bosses': (tx, c) => me.bossList(tx, content, c.pid),

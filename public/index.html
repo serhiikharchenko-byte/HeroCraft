@@ -573,6 +573,8 @@
   .wbw .card { max-width:420px; width:calc(100% - 24px); max-height:88vh; overflow:auto; text-align:left; } .wbw h3 { text-align:center; margin:0 0 2px; } .wbw .sub { text-align:center; }
   .wbw .wbs { display:flex; justify-content:space-around; margin:10px 0; text-align:center; } .wbw .wbs b { display:block; font-size:18px; } .wbw .wbs small { color:var(--dim); }
   .wbw .bst { display:flex; align-items:center; gap:8px; margin:6px 0; } .wbw .bst span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .wbw .bst small { font-size:10px; } .wbw .bst button { min-height:34px; padding:0 10px; }
+  .wbw .lucky { color:#ffd166; font-size:11px; white-space:nowrap; } .wbw .lucky .ic, .wbw .lucky svg { width:12px; height:12px; vertical-align:-2px; }
+  .wbw .lb span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .wbw .lb { margin-top:8px; font-size:13px; } .wbw .lb div { display:flex; gap:8px; padding:3px 0; border-bottom:1px solid var(--hair); } .wbw .lb div.me { color:#fcd34d; } .wbw .lb i { width:24px; font-style:normal; color:var(--dim); } .wbw .lb span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #btLog { position:absolute; left:8px; right:8px; bottom:calc(74px + env(safe-area-inset-bottom)); max-height:46%; display:flex; flex-direction:column; pointer-events:auto; z-index:8; background:rgba(14,17,30,.94); border:1px solid var(--hair); border-radius:14px; box-shadow:0 8px 30px #000a; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); overflow:hidden; animation:lgin .18s ease-out; }
   @keyframes lgin { from { transform:translateY(14px); opacity:0; } }
@@ -2463,12 +2465,13 @@ function arenaInfo() {
       { h: tr('Правила'), rows: [[tr('Рейтинг меняется на'), '±' + A.k + ' ' + tr('макс.'), ico('cup')], [tr('Окно соперников по БМ'), '±' + Math.round((A.window || 0) * 100) + '%', ico('target', '#ff9f43')], [tr('Реванш доступен'), Math.round((A.revengeSec || 0) / 3600) + tr(' ч'), ico('replay')]] }] });
 }
 function wbInfoSheet(I) {
-  const R = I.rewards || { participation: {}, tiers: [] }, B = I.boost;
-  const plain = o => [o.gems ? o.gems + ' ' + tr('кр.') : null, o.coins ? o.coins.toLocaleString() + ' ' + tr('мон.') : null, o.potion ? o.potion + ' ' + tr('зелий') : null, o.exp ? o.exp + ' ' + tr('оп.') : null].filter(Boolean).join(' · ');
-  infoSheet({ icon: '🐉', title: tr('Мировой босс'), lead: [tr('Босса не убить: считается нанесённый урон.'), tr('Рейтинг по сумме урона всех ваших попыток.'), tr('Награды забираются после окончания события.')],
-    sections: [{ h: tr('Награды'), rows: [[tr('За участие'), plain(R.participation), ico('gift', '#f2b84b'), 'y'], ...R.tiers.map(t => [tr('Топ ') + t.top, plain(t), ico('cup', '#f2b84b')])] },
-      { h: tr('Правила боя'), rows: [[tr('Попыток за событие'), String(I.attempts), ico('replay')], [tr('Длительность боя'), I.maxSec ? I.maxSec + tr(' с') : '—', ico('bolt', '#ffd166')], [tr('Ярость босса'), '+' + Math.round(I.rageStep * 100) + tr('% каждые ') + I.rageEverySec + tr(' с'), ico('target', '#ff9f43')]] },
-      { h: tr('Усиление за кристаллы'), rows: [[tr('Шаг'), '+' + B.stepPct + '%', ico('star', '#ffd166')], [tr('Максимум на стат'), '+' + B.max * B.stepPct + '%', ico('best')], [tr('Цены покупок'), B.gems.join(' / '), ico('gem', '#7dd3fc')]], lines: [tr('Действует только на бои этого события.')] }] });
+  const R = I.rewards, B = I.boost, gr = R.fragments.groups, P = R.participation;
+  infoSheet({ icon: '🐉', title: tr('Мировой босс'), lead: [tr('Босс приходит 2 раза в сутки на ') + Math.round(I.fightSec / 60) + tr(' минут.'), tr('Его не убить: рейтинг по нанесённому урону.'), tr('Одна попытка атаки за появление босса.')],
+    sections: [{ h: tr('Главная награда'), rows: [[tr('Снаряжение ') + R.lucky.grade, tr('1 на топ-') + R.lucky.top, ico('helmet', '#c9a7ff'), 'y'], [tr('Шанс у каждого из топ-') + R.lucky.top, Math.round(100 / R.lucky.top) + '%', ico('star', '#ffd166'), 'g']], lines: [tr('Победитель в рейтинге отмечен «Счастливчик».')] },
+      { h: tr('Куски ') + R.fragments.grade + ' · ' + R.fragments.total, rows: gr.map(g => [tr('Места ') + g.from + '–' + g.to, g.pool + ' ' + tr('кусков'), ico('gift', '#f2b84b')]), lines: [tr('Внутри группы делятся случайно: выше место — больше.'), tr('Получают все, кто в топ-') + gr[gr.length - 1].to + '.'] },
+      { h: tr('За участие'), rows: [[tr('Монеты'), String(P.coins), ico('coin', '#f2b84b')], [tr('Опыт'), String(P.exp), ico('star', '#ffd166')]] },
+      { h: tr('Усиление за кристаллы'), rows: [[tr('Каждая покупка'), '+' + B.stepPct + '%' + tr(' к атаке, защите, HP'), ico('star', '#ffd166')], [tr('Цены'), B.gems.join(' / ') + ' …', ico('gem', '#7dd3fc')], [tr('Количество'), tr('без ограничений'), ico('best')]], lines: [tr('Действует только на этот бой.')] },
+      { h: tr('Крафт'), lines: [tr('100 кусков C → попытка создать снаряжение.'), tr('25% — снаряжение C, 75% — снаряжение D.'), tr('Куски не возвращаются.')] }] });
 }
 // ---- talents explained: the points rules, and a sheet for every node (what a rank gives, what it needs, what it excludes) before the point is spent
 const tScale = (m, k) => Object.fromEntries(Object.entries(m || {}).map(([s, v]) => [s, { add: v.add ? v.add * k : 0, mul: v.mul ? v.mul * k : 0 }]));
@@ -3776,7 +3779,7 @@ const evNow = () => Date.now() + evSkew;
 function evCard(e, up) {
   const d = document.createElement('div'); d.className = 'evc ' + e.kind + (up ? ' up' : '');
   let ic = ico('bolt', '#ffd98a'), title = tr(e.name), st = '', desc = '', cta = null, fn = null;
-  if (e.kind === 'boss') { ic = ico('target', '#ff8a5c'); st = '<span class="st">' + tr(e.label) + '</span>'; desc = e.phase === 'prep' ? tr('Усиления: +') + e.boost + tr('% за покупку, до +') + e.boostMax + '%' : e.attempts + tr(' попытки · рейтинг по урону'); cta = tr('К боссу'); fn = () => openWorldBoss(); }
+  if (e.kind === 'boss') { ic = ico('target', '#ff8a5c'); st = '<span class="st">' + tr(e.label) + '</span>'; desc = e.phase === 'fight' ? tr('1 попытка · усиление +') + e.boost + tr('% за покупку') : tr('Следующее появление скоро'); cta = tr('К боссу'); fn = () => openWorldBoss(); }
   else if (e.kind === 'sale') { ic = ico('gift', '#7dffb0'); title = tr(e.name); st = '<span class="st' + (up ? ' soon' : '') + '">−' + e.pct + '%</span>'; desc = e.offers.map(tr).join(', '); if (!up) { cta = tr('В магазин'); fn = () => openSvc('shop'); } }
   else if (e.kind === 'pass') { ic = ico('league', '#c9a7ff'); title = tr('Сезон ') + e.season; st = e.ready ? '<span class="st rdy">' + tr('Награды') + ' ' + e.ready + '</span>' : ''; desc = tr('Очки: ') + e.points + tr(' · пропуск'); cta = tr('Пропуск'); fn = () => openSvc('pass'); }
   else if (e.kind === 'quests') { ic = ico('scroll', '#ffd98a'); title = tr('Задания дня'); st = e.ready ? '<span class="st rdy">' + tr('Готово') + ' ' + e.ready + '</span>' : ''; desc = tr('Не забрано: ') + e.left + tr(' из 6'); cta = tr('Задания'); fn = () => { openSvc('pass'); SVC.tab = 'q'; renderSvc(); }; }
@@ -3888,33 +3891,36 @@ async function arenaFight(o, w) {
 }
 let wbMode = false, wbTimer = 0;
 const wbDur = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h > 0 ? h + tr(' ч ') + m + tr(' мин') : m + tr(' мин ') + (s % 60) + tr(' с'); };
-const WB_STAT = { attack: ['sword', tr('Атака')], defense: ['shield', tr('Защита')], hp: ['heart', tr('Здоровье')] };
+const luckyTag = () => '<span class="lucky">' + ico('star', '#ffd166') + tr('Счастливчик') + '</span>';
 async function openWorldBoss(I) {
   if (!I) { const r = await api('GET', '/api/worldboss'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } I = r.data; }
   const old = document.querySelector('.wbw'); if (old) old.remove(); clearInterval(wbTimer);
-  const w = document.createElement('div'), prep = I.phase === 'prep', skew = I.now - Date.now(), left = () => wbDur((prep ? I.prepEnd : I.end) - (Date.now() + skew));
-  w.className = 'afkw wbw'; const me = srv && srv.player && srv.player.id;
-  const bst = Object.keys(WB_STAT).map(k => { const n = I.boost.have[k], mx = n >= I.boost.max, price = I.boost.gems[n];
-    return '<div class="bst"><span>' + tr(WB_STAT[k][1]) + ' <b>+' + n * I.boost.stepPct + '%</b> <small style="color:var(--dim)">/ +' + I.boost.max * I.boost.stepPct + '%</small></span><button data-k="' + k + '"' + (!prep || mx ? ' disabled' : '') + '>' + (mx ? tr('Максимум') : '+' + I.boost.stepPct + '% · ' + price + ' 💎') + '</button></div>'; }).join('');
-  const tries = I.attempts - I.tries, top = I.top.slice(0, 10).map(t => '<div class="' + (t.id === me ? 'me' : '') + '"><i>' + t.rank + '</i><span>' + esc(t.name) + '</span><b>' + t.dmg + '</b></div>').join('') || '<div><span>' + tr('Пока никто не бил') + '</span></div>';
-  const un = I.unclaimed || [];
-  w.innerHTML = '<div class="card"><h3>🐉 ' + esc(tr(I.boss.name)) + '</h3><div class="sub">' + (prep ? tr('Подготовка · бой через ') : tr('Бой · до конца ')) + '<b id="wbLeft">' + left() + '</b></div>'
-    + '<div class="wbs"><div><b>' + I.dmg + '</b><small>' + tr('Ваш урон') + '</small></div><div><b>' + (I.rank ? '#' + I.rank : '—') + '</b><small>' + tr('Место') + '</small></div><div><b>' + tries + ' / ' + I.attempts + '</b><small>' + tr('Попыток') + '</small></div></div>'
-    + (prep ? '<div class="sub" style="margin:0 0 4px">' + tr('Усиление действует на все бои события') + '</div>' : '') + bst
+  const w = document.createElement('div'), fight = I.phase === 'fight', skew = I.now - Date.now(), left = () => wbDur((fight ? I.fightEnd : I.nextStart) - (Date.now() + skew));
+  w.className = 'afkw wbw'; const me = srv && srv.player && srv.player.id, B = I.boost, used = I.tries >= I.attempts, un = I.unclaimed || [];
+  const row = (t, extra) => '<div class="' + (t.id === me ? 'me' : '') + '"><i>' + t.rank + '</i><span>' + esc(t.name) + (t.lucky ? ' ' + luckyTag() : '') + '</span><b>' + (extra || t.dmg) + '</b></div>';
+  const top = I.top.slice(0, 10).map(t => row(t)).join('') || '<div><span>' + tr('Пока никто не бил') + '</span></div>';
+  const L = I.last, mine = L && L.top.find(t => t.id === me);
+  const res = L && L.top.length ? '<div class="lb"><b>' + tr('Итоги прошлого босса') + '</b>' + (mine ? ' · ' + tr('вы #') + mine.rank + ' · +' + mine.frags + ' ' + tr('кусков C') : '') + L.top.slice(0, 30).map(t => row(t, t.dmg + ' · +' + t.frags + tr(' C'))).join('') + '</div>' : '';
+  w.innerHTML = '<div class="card"><h3>🐉 ' + esc(tr(I.boss.name)) + '</h3><div class="sub">' + (fight ? tr('Босс здесь · до ухода ') : tr('Следующий босс через ')) + '<b id="wbLeft">' + left() + '</b></div>'
+    + '<div class="wbs"><div><b>' + I.dmg + '</b><small>' + tr('Ваш урон') + '</small></div><div><b>' + (I.rank ? '#' + I.rank : '—') + '</b><small>' + tr('Место') + '</small></div><div><b>' + (used ? 0 : 1) + ' / ' + I.attempts + '</b><small>' + tr('Попытка') + '</small></div></div>'
+    + (fight ? '<div class="bst"><span>' + tr('Атака, защита, здоровье') + ' <b>+' + B.n * B.stepPct + '%</b></span><button id="wbBoost"' + (B.can ? '' : ' disabled') + '>+' + B.stepPct + '% · ' + B.price + ' 💎</button></div><div class="sub" style="margin:4px 0">' + tr('Усиление действует до вашей атаки') + '</div>' : '')
     + '<div class="sub" style="margin:6px 0">' + tr('Каждые ') + I.rageEverySec + tr(' с босс бьёт сильнее на ') + Math.round(I.rageStep * 100) + '%</div>'
-    + '<div class="sub tap" id="wbInfo" style="margin:0 0 6px">' + tr('Награды и правила') + ' ›</div><div class="lb"><b>' + tr('Рейтинг по урону') + '</b> · ' + I.players + ' ' + tr('игроков') + top + '</div>'
-    + '<div class="row" style="margin-top:10px">' + (un.length ? '<button class="primary" id="wbClaim">' + tr('Забрать награду') + ' (' + un.length + ')</button>' : '') + '<button class="primary" id="wbFight"' + (prep || tries <= 0 ? ' disabled' : '') + '>' + (prep ? tr('Бой ещё не начался') : tries <= 0 ? tr('Попыток нет') : tr('В бой')) + '</button><button id="wbNo">' + tr('Закрыть') + '</button></div></div>';
+    + '<div class="sub tap" id="wbInfo" style="margin:0 0 6px">' + tr('Награды и правила') + ' ›</div>' + (fight ? '<div class="lb"><b>' + tr('Рейтинг по урону') + '</b> · ' + I.players + ' ' + tr('игроков') + top + '</div>' : '') + res
+    + '<div class="row" style="margin-top:10px">' + (un.length ? '<button class="primary" id="wbClaim">' + tr('Забрать награду') + ' (' + un.length + ')</button>' : '') + '<button class="primary" id="wbFight"' + (!fight || used ? ' disabled' : '') + '>' + (!fight ? tr('Босса нет') : used ? tr('Вы уже атаковали') : tr('В бой')) + '</button><button id="wbNo">' + tr('Закрыть') + '</button></div></div>';
   document.body.appendChild(w); wbTimer = setInterval(() => { const e = $('wbLeft'); if (!e) clearInterval(wbTimer); else e.textContent = left(); }, 1000);
   $('wbNo').onclick = () => { clearInterval(wbTimer); w.remove(); }; $('wbInfo').onclick = () => wbInfoSheet(I);
-  w.querySelectorAll('.bst button').forEach(b => b.onclick = async () => {
-    b.disabled = true; const x = await api('POST', '/api/worldboss/boost', { stat: b.dataset.k });
-    if (!x.ok) { toast(x.error === 'insufficient_funds' ? tr('Не хватает кристаллов') : (x.message || tr('Ошибка'))); b.disabled = false; return; }
+  if ($('wbBoost')) $('wbBoost').onclick = async () => {
+    $('wbBoost').disabled = true; const x = await api('POST', '/api/worldboss/boost', {});
+    if (!x.ok) { toast(x.error === 'insufficient_funds' ? tr('Не хватает кристаллов') : (x.message || tr('Ошибка'))); $('wbBoost').disabled = false; return; }
     await srvRefresh(); renderHud(); Sfx.click && Sfx.click(); openWorldBoss(x.data.info);
-  });
+  };
   if ($('wbClaim')) $('wbClaim').onclick = async () => {
     const x = await api('POST', '/api/worldboss/claim'); if (!x.ok) { toast(x.message || tr('Ошибка')); return; }
     const sum = {}; for (const c of x.data.claimed) for (const [k, v] of Object.entries(c.applied || {})) if (typeof v === 'number' && v > 0) sum[k] = (sum[k] || 0) + v;
-    await srvRefresh(); renderHud(); Sfx.win && Sfx.win(); toast(tr('Награда: ') + Object.entries(sum).map(([k, v]) => '+' + v + ' ' + ({ coins: '🪙', gems: '💎', exp: '⭐', potion: '🧪' }[k] || k)).join(' ')); openWorldBoss(x.data.info);
+    const gear = x.data.claimed.reduce((n, c) => n + ((c.applied || {}).items || []).length, 0);
+    await srvRefresh(); renderHud(); Sfx.win && Sfx.win();
+    if (gear) await gameAlert(tr('Вы — Счастливчик!'), [tr('Получено снаряжение C-грейда'), tr('Куски C: +') + (sum.fragments || 0)], '🍀'); else toast(tr('Награда: ') + Object.entries(sum).map(([k, v]) => '+' + v + ' ' + ({ coins: '🪙', gems: '💎', exp: '⭐', potion: '🧪', fragments: tr('кусков C') }[k] || k)).join(' '));
+    openWorldBoss(x.data.info);
   };
   $('wbFight').onclick = () => { clearInterval(wbTimer); w.remove(); wbFight(); };
 }
@@ -3924,8 +3930,8 @@ async function wbFight() {
   replayId = null; dgMode = false; arMode = false; wbMode = true; document.body.classList.remove('dg'); $('btHome').textContent = tr('К боссу'); $('btAgain').textContent = tr('Ещё попытка');
   const B = r.data.battle, I = r.data.info; await showBattle(B);
   $('btResTitle').textContent = tr('Нанесено урона: ') + B.dmg; $('btResTitle').className = 'win';
-  $('btResText').innerHTML = '<div class="rwt">' + tr('Продержались ') + B.sec + tr(' с') + '</div><div class="lootl">' + lootRow('star', tr('Ваш урон за событие'), String(I.dmg)) + lootRow('gift', tr('Место'), I.rank ? '#' + I.rank : '—') + '</div><div>' + tr('Осталось попыток: ') + (I.attempts - I.tries) + '</div>';
-  $('btInv').hidden = true; $('btAgain').disabled = I.attempts - I.tries <= 0; $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
+  $('btResText').innerHTML = '<div class="rwt">' + tr('Продержались ') + B.sec + tr(' с') + '</div><div class="lootl">' + lootRow('star', tr('Ваш урон за событие'), String(I.dmg)) + lootRow('gift', tr('Место'), I.rank ? '#' + I.rank : '—') + '</div><div>' + tr('Награды — после ухода босса') + '</div>';
+  $('btInv').hidden = true; $('btAgain').disabled = true; $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
 }
 
 async function startBattleSrv() {
