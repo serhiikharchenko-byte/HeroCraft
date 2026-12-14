@@ -563,7 +563,7 @@ test('blacksmith: enhance with scrolls, reforge two of a kind, salvage into piec
   const before = (await T.call(7003, 'GET', '/api/me')).data.balances, dd = await mintN('dagger_d', 1);
   const sv = await T.call(7003, 'POST', '/api/forge/salvage', { itemIds: [...mix, ...mix2, ...dd] }); assert.equal(sv.ok, true, JSON.stringify(sv)); assert.ok(sv.data.coins > 0);
   assert.equal(sv.data.me.balances.coins, before.coins + sv.data.coins); assert.ok(sv.data.pieces.D > 0); assert.equal(sv.data.me.balances.piece_D, before.piece_D + sv.data.pieces.D);
-  const ch = await T.call(7003, 'POST', '/api/forge/craft', { grade: 'D' }); assert.equal(ch.ok, true, JSON.stringify(ch)); assert.ok(['D', 'NG'].includes(ch.data.grade));
+  const ch = await T.call(7003, 'POST', '/api/forge/craft', { grade: 'D' }); assert.equal(ch.ok, true, JSON.stringify(ch)); assert.equal(ch.data.grade, 'D');
   assert.equal(ch.data.me.balances.piece_D, sv.data.me.balances.piece_D - T.content.forge.craft.need);
   assert.equal((await T.call(7003, 'POST', '/api/forge/craft', { grade: 'NG' })).error, 'bad_grade');
   const eq = (await T.call(7003, 'GET', '/api/me')).data.inventory.find(i => i.equipped);
@@ -991,4 +991,15 @@ test('Item gender drops at random (70% own gender, the rest the other), starter 
     const st = await T.db.q("SELECT gender FROM items WHERE owner_id=9721 AND mint_key LIKE 'starter:%'"); assert.ok(st.length >= 4 && st.every(r => r.gender === 'Male'), 'the starter kit fits the hero');
     const sk = await mintFor(9721, 'skirt_d'); assert.equal((await T.db.q('SELECT gender FROM items WHERE id=$1', [sk.id]))[0].gender, 'Female');
   } finally { C.economy.drop.randomGender = false; }
+});
+
+test('chat: @mentions must name real heroes, replies keep a snapshot of the quoted line', async () => {
+  const a = 9411, b = 9412; await mkHero(a); await mkHero(b);
+  const nb = (await T.call(b, 'GET', '/api/me')).data.player.name; assert.ok(nb, 'nick');
+  const m1 = await T.call(b, 'POST', '/api/chat', { text: 'Всем привет, кто в рейд?' }); assert.equal(m1.ok, true, JSON.stringify(m1));
+  const bad = await T.call(a, 'POST', '/api/chat', { text: 'эй @НетТакогоИгрока, привет' }); assert.equal(bad.error, 'bad_text');
+  const ok = await T.call(a, 'POST', '/api/chat', { text: 'Я иду, @' + nb + '!', replyTo: m1.data.id }); assert.equal(ok.ok, true, JSON.stringify(ok));
+  assert.deepEqual(ok.data.mentions, [{ pid: b, nick: nb }]); assert.equal(ok.data.reply.id, m1.data.id); assert.equal(ok.data.reply.pid, b); assert.ok(ok.data.reply.text.startsWith('Всем привет'));
+  const seen = (await T.call(b, 'GET', '/api/chat')).data.messages.find(m => m.id === ok.data.id); assert.equal(seen.mentions[0].pid, b); assert.equal(seen.reply.nick, nb);
+  assert.equal((await T.call(a, 'POST', '/api/chat', { text: 'ответ в никуда', replyTo: 99999999 })).error, 'bad_request');
 });

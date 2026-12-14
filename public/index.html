@@ -773,6 +773,14 @@
   .cHub { padding:12px; border-radius:14px; background:var(--glass); border:1px solid var(--hair); margin-bottom:6px; } .cHub h4, .cHubH { margin:0 0 8px; font:700 11px var(--fnt); letter-spacing:.08em; text-transform:uppercase; color:var(--mut); } .cHubH { margin:8px 4px 0; } .cNone { text-align:center; color:#fff9; font-size:13px; padding:14px; }
   .cRow { display:flex; gap:8px; margin-bottom:8px; } .cRow input { flex:1; min-width:0; padding:10px 12px; border-radius:11px; border:1px solid var(--hair); background:#ffffff12; color:var(--txt); font:500 15px var(--fnt); outline:none; } .cErr { min-height:15px; font:600 12px var(--fnt); color:#ffb4a8; }
   .cGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; max-height:42vh; overflow:auto; margin-bottom:10px; } .cGrid .it { aspect-ratio:1; }
+  .cm .cb { position:relative; cursor:pointer; } .cm.hl .cb { box-shadow:0 0 0 1.5px #f2b84bcc, 0 0 12px #f2b84b55; background:linear-gradient(#f2b84b26,#f2b84b12); } .cm.flash .cb { animation:chFlash 1.2s ease; } @keyframes chFlash { 0%,60% { box-shadow:0 0 0 2px #fff, 0 0 18px #fff9; } 100% { box-shadow:none; } }
+  .cq { display:flex; align-items:baseline; gap:6px; margin:3px 0 2px; padding:3px 8px; border-left:3px solid var(--qc,#8fb4ff); border-radius:3px 8px 8px 3px; background:#00000030; max-width:240px; overflow:hidden; white-space:nowrap; } .cq b { flex:none; font:700 11px var(--fnt); color:var(--qc,#8fb4ff); } .cq span { min-width:0; overflow:hidden; text-overflow:ellipsis; font:500 12px var(--fnt); color:#fffb; }
+  .cmn { font-weight:700; color:#8fd0ff; background:#8fd0ff1c; padding:0 4px; border-radius:5px; } .cmn.mine { color:#2a1a00; background:#f2b84b; }
+  #chatRep { display:flex; align-items:center; gap:8px; margin-top:6px; padding:6px 8px 6px 10px; border-radius:11px; background:#ffffff12; border-left:3px solid #f2b84b; white-space:nowrap; overflow:hidden; } #chatRep[hidden], #chatSug[hidden], #chatJump[hidden] { display:none; } #chatRep b { flex:none; font:700 12px var(--fnt); color:#f2b84b; } #chatRep span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; font:500 12px var(--fnt); color:#fffb; } #chatRep button { flex:none; padding:0; text-overflow:clip; overflow:visible; width:26px; height:26px; border:0; border-radius:8px; background:#00000040; color:#fff; font:14px var(--fnt); }
+  #chatSug { display:flex; gap:6px; margin-top:6px; overflow-x:auto; white-space:nowrap; scrollbar-width:none; } #chatSug button { flex:none; height:30px; padding:0 12px; border-radius:15px; border:1px solid #8fd0ff55; background:#8fd0ff1a; color:#cfeaff; font:700 13px var(--fnt); white-space:nowrap; }
+  #bottomNav .dot.hot { background:#f2b84b; color:#2a1a00; }
+  #chatJump { position:absolute; right:14px; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:6; height:34px; padding:0 14px; border:0; border-radius:17px; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 13px var(--fnt); white-space:nowrap; box-shadow:0 4px 14px #0008; }
+  .mmenu button { display:flex; align-items:center; gap:10px; white-space:nowrap; } .mmenu .mq { margin:0 0 8px; padding:7px 10px; border-radius:10px; background:#ffffff12; font:500 13px var(--fnt); color:#fffc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #chatItem { flex:none; width:44px; border-radius:12px; border:1px solid var(--hair); background:var(--glass); font:20px var(--fnt); color:var(--txt); }
   .sidemenu button { position:relative; } .sidemenu button .bdg { position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e0493a; color:#fff; font:800 10px/16px var(--fnt); text-align:center; box-shadow:0 1px 0 #0006; }
   /* ===== character creator, cartoon skin (matches the pick screen) ===== */
@@ -1095,6 +1103,7 @@
     </div>
     <div id="dg"><div class="top"><button id="dgClose">←</button><b>Подземелье</b><span id="dgBest"></span></div><div id="dgBody"></div></div>
     <div id="chat"><div class="top"><button id="chatClose" type="button">←</button><b id="chatTitle">Чат</b><span id="chatOn"></span></div><div id="chatTabs"><button type="button" data-t="global">Общий</button><button type="button" data-t="trade">Торг</button><button type="button" data-t="clan">Клан</button><button type="button" data-t="dm">Личные</button></div><div id="chatList"></div>
+      <div id="chatRep" hidden></div><div id="chatSug" hidden></div><button id="chatJump" type="button" hidden></button>
       <form id="chatForm" autocomplete="off"><button id="chatItem" type="button" aria-label="Item">📦</button><input id="chatIn" maxlength="200" placeholder="Написать в чат…" enterkeyhint="send"><button id="chatSend" type="submit" aria-label="Send">➤</button></form><div id="chatErr"></div></div>
     <div id="profile"><div class="top"><button id="pfClose" type="button">←</button><b id="pfTitle"></b></div><div id="pfBody"></div></div>
     <div id="svc"><div class="top"><button id="svcClose" type="button">←</button><b id="svcTitle"></b><span id="svcCur"></span></div><div class="svcTabs" id="svcTabs"></div><div class="chips scroll" id="svcSub" hidden></div><div id="svcBody"></div><div id="svcFoot"></div><div id="svcModal" hidden></div><div id="svcToast"></div></div>
@@ -2080,12 +2089,17 @@ function svcForge() {
     const gl = Object.keys(F.craft.chests).filter(g => srv.order.includes(g) && (((srv.collect || {}).pieces || {})[g] || F.afk.pieces[g] || (srv.balances['piece_' + g] || 0) > 0)), nm = g => g === 'NG' ? tr('Без грейда') : g;
     if (!gl.length) return empty(tr('Пока нет доступных сундуков'));
     for (const g of gl) {
-      const have = srv.balances['piece_' + g] || 0, need = F.craft.need, odds = Object.entries(F.craft.chests[g]).map(([k, w]) => w + '% ' + nm(k)).join(' · '), can = have >= need;
+      const have = srv.balances['piece_' + g] || 0, need = F.craft.need, can = have >= need;
       const c = document.createElement('div'); c.className = 'chc' + (can ? ' rdy' : ''); c.style.cssText = gradeStyle(g);
-      c.innerHTML = '<div class="chi">' + chestSvg(g, 78, can) + '</div><div class="chm"><b>' + tr('Сундук ') + (g === 'NG' ? tr('без грейда') : g) + '</b><div class="chb"><i style="width:' + Math.min(100, 100 * have / need) + '%"></i><span>' + puzzleSvg(g, 12) + ' ' + have + ' / ' + need + '</span></div><div class="cho">' + odds.split(' · ').map(x => '<span>' + esc(x) + '</span>').join('') + '</div></div>';
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = can ? tr('Открыть') : tr('Не хватает'); b.disabled = !can;
-      b.onclick = () => { b.disabled = true; run('/api/forge/craft', { grade: g }, d => svcReveal(tr('Сундук ') + d.chest, d.item)).then(() => renderSvc()); };
-      c.appendChild(b); body.appendChild(c);
+      c.innerHTML = '<div class="chi">' + chestSvg(g, 78, can) + '</div><div class="chm"><b>' + tr('Сундук ') + (g === 'NG' ? tr('без грейда') : g) + '</b><div class="chb"><i style="width:' + Math.min(100, 100 * have / need) + '%"></i><span>' + puzzleSvg(g, 12) + ' ' + have + ' / ' + need + '</span></div><div class="cho"><span>' + (can ? tr('Нажми — шансы и крафт') : tr('Нажми — шансы')) + '</span></div></div>';
+      c.style.cursor = 'pointer';
+      c.onclick = async () => {
+        const lines = Object.entries(F.craft.chests[g]).map(([k, w]) => w + '% — ' + tr('предмет ') + nm(k));
+        if (!can) lines.push(tr('Не хватает кусков: ') + (need - have));
+        const ok = await gameDialog({ icon: chestSvg(g, 44, can), title: tr('Сундук ') + (g === 'NG' ? tr('без грейда') : g), lines: [tr('Цена: ') + need + ' ' + tr('кусков') + ' ' + g, ...lines], ok: can ? tr('Крафт') : tr('Понятно'), cancel: can ? tr('Отмена') : null });
+        if (ok && can) run('/api/forge/craft', { grade: g }, d => svcReveal(tr('Сундук ') + d.chest, d.item)).then(() => renderSvc());
+      };
+      body.appendChild(c);
     }
   }
 }
@@ -2277,10 +2291,43 @@ const nickHue = n => { let h = 0; for (const ch of String(n)) h = (h * 31 + ch.c
 const fmtHm = ts => new Date(ts).toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' });
 const fmtDay = ts => { const d = new Date(ts), t = new Date(); return d.toDateString() === t.toDateString() ? tr('Сегодня') : d.toLocaleDateString(I18n.locale(), { day: 'numeric', month: 'long' }); };
 const chatRoomQ = () => chatTab === 'dm' && chatPeer ? '&with=' + chatPeer.pid : '';
-function openMsgMenu(pid, nick) {
-  if (!srv || pid === srv.player.id) return;
-  const w = document.createElement('div'); w.className = 'gdlg'; w.innerHTML = '<div class="gcard"><div class="gh"><b>' + esc(nick) + '</b></div><div class="gr" style="flex-direction:column"><button type="button" class="go" data-a="dm">✉ ' + tr('Написать в личку') + '</button><button type="button" class="gc" data-a="pf">' + tr('Профиль') + '</button></div></div>';
-  document.body.appendChild(w); w.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (e.target === w) w.remove(); if (!a) return; w.remove(); if (a === 'pf') openPlayer(pid); else chatOpenDm({ pid, nick }); };
+let chatReply = null;
+function chatSetReply(m) {
+  chatReply = m ? { id: m.id, pid: m.pid, nick: m.nick, text: m.text || (m.item ? m.item.name : '') } : null; const r = $('chatRep'); r.hidden = !chatReply;
+  if (chatReply) { r.innerHTML = '<b></b><span></span><button type="button" aria-label="x">✕</button>'; r.querySelector('b').textContent = '↩ ' + chatReply.nick; r.querySelector('span').textContent = chatReply.text; r.querySelector('button').onclick = () => chatSetReply(null); $('chatIn').focus(); }
+}
+function chatMention(nick) { const i = $('chatIn'), v = i.value, pre = v && !/\s$/.test(v) ? ' ' : ''; i.value = (v + pre + '@' + nick + ' ').slice(0, 200); i.focus(); chatSugUpdate(); }
+function openMsgMenu(pid, nick, m) {
+  if (!srv) return; const mine = pid === srv.player.id, canTalk = chatTab === 'global' || chatTab === 'trade' || (chatTab === 'clan' && chatClan) || (chatTab === 'dm' && chatPeer);
+  const w = document.createElement('div'); w.className = 'gdlg'; const L = [];
+  if (m && canTalk) L.push(['rp', '↩ ' + tr('Ответить'), 'go']); if (!mine && canTalk && chatTab !== 'dm') L.push(['mn', '@ ' + tr('Упомянуть'), 'gc']);
+  if (!mine && chatTab !== 'dm') L.push(['dm', '✉ ' + tr('Написать в личку'), 'gc']); if (!mine) L.push(['pf', '👤 ' + tr('Профиль'), 'gc']); if (m && m.text) L.push(['cp', '⧉ ' + tr('Скопировать'), 'gc']);
+  w.innerHTML = '<div class="gcard mmenu"><div class="gh"><b>' + esc(nick) + '</b></div>' + (m && m.text ? '<div class="mq">' + esc(m.text) + '</div>' : '') + '<div class="gr" style="flex-direction:column">' + L.map(x => '<button type="button" class="' + x[2] + '" data-a="' + x[0] + '">' + esc(x[1]) + '</button>').join('') + '</div></div>';
+  document.body.appendChild(w); w.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (e.target === w) w.remove(); if (!a) return; w.remove();
+    if (a === 'pf') openPlayer(pid); else if (a === 'dm') chatOpenDm({ pid, nick }); else if (a === 'rp') chatSetReply(m); else if (a === 'mn') chatMention(nick);
+    else if (a === 'cp') { try { navigator.clipboard.writeText(m.text); toast(tr('Скопировано')); } catch (x) { } } };
+}
+const escRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function chatText(m) {                                                  // the message text with @nick turned into chips (own nick in gold)
+  const box = document.createElement('div'); box.className = 't'; const men = m.mentions || [];
+  if (!men.length) { box.textContent = m.text; return box; }
+  const by = new Map(men.map(x => [x.nick.toLowerCase(), x])), re = new RegExp('@(' + men.map(x => escRe(x.nick)).sort((a, b) => b.length - a.length).join('|') + tr(')(?![A-Za-zА-Яа-яЁё0-9])'), 'gi'); let at = 0, x;
+  while ((x = re.exec(m.text))) { if (x.index > at) box.append(m.text.slice(at, x.index)); const c = document.createElement('span'), t = by.get(x[1].toLowerCase()); c.className = 'cmn' + (t && srv && t.pid === srv.player.id ? ' mine' : ''); c.textContent = x[0]; box.append(c); at = x.index + x[0].length; }
+  if (at < m.text.length) box.append(m.text.slice(at)); return box;
+}
+function chatQuote(m) {
+  const q = document.createElement('div'); q.className = 'cq'; q.style.setProperty('--qc', 'hsl(' + nickHue(m.reply.nick) + ' 80% 72%)'); q.innerHTML = '<b></b><span></span>'; q.querySelector('b').textContent = m.reply.nick; q.querySelector('span').textContent = m.reply.text;
+  q.onclick = e => { e.stopPropagation(); const t = $('chatList').querySelector('[data-id="' + m.reply.id + '"]'); if (!t) { toast(tr('Сообщение выше в истории')); return; } t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); };
+  return q;
+}
+let chatNew = 0;
+function chatJumpUi() { const b = $('chatJump'), l = $('chatList'), far = l.scrollHeight - l.scrollTop - l.clientHeight > 140; if (!far) chatNew = 0; b.hidden = !far; b.textContent = '↓ ' + (chatNew ? chatNew + ' ' + tr('новых') : tr('Вниз')); }
+function chatSugUpdate() {
+  const i = $('chatIn'), sg = $('chatSug'), pre = i.value.slice(0, i.selectionStart == null ? i.value.length : i.selectionStart), m = /(^|\s)@([^\s@]{0,16})$/.exec(pre);
+  if (!m || !srv) { sg.hidden = true; return; }
+  const q = m[2].toLowerCase(), seen = new Map(); for (let k = chatMsgs.length - 1; k >= 0; k--) { const x = chatMsgs[k]; if (x.pid !== srv.player.id && !seen.has(x.pid)) seen.set(x.pid, x.nick); } if (chatPeer) seen.set(chatPeer.pid, chatPeer.nick);
+  const list = [...seen.values()].filter(n => n.toLowerCase().startsWith(q)).slice(0, 8); sg.hidden = !list.length; sg.innerHTML = '';
+  for (const n of list) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '@' + n; b.onmousedown = e => e.preventDefault(); b.onclick = () => { const v = i.value, end = i.selectionStart == null ? v.length : i.selectionStart; const st = end - m[2].length - 1; i.value = v.slice(0, st) + '@' + n + ' ' + v.slice(end); i.focus(); sg.hidden = true; }; sg.appendChild(b); }
 }
 function chatItemCard(m) {
   const it = m.item, box = document.createElement('div'); box.className = 'cItem'; gradeVars(box, it.grade);
@@ -2307,21 +2354,22 @@ function chatRender(msgs, replace) {
   const box = $('chatList'), near = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
   if (replace) { box.innerHTML = ''; chatMsgs = []; chatLast = 0; delete box.dataset.day; }
   if (box.querySelector('.empty')) box.innerHTML = '';
-  let lastDay = box.dataset.day || '';
+  let lastDay = box.dataset.day || '', added = 0;
   for (const m of msgs) {
     if (chatMsgs.some(x => x.id === m.id)) continue; chatMsgs.push(m);
     const day = new Date(m.ts).toDateString(); if (day !== lastDay) { lastDay = day; const s = document.createElement('div'); s.className = 'csep'; s.textContent = fmtDay(m.ts); box.appendChild(s); } box.dataset.day = lastDay;
     const me = srv && m.pid === srv.player.id, d = document.createElement('div'); d.className = 'cm' + (me ? ' me' : '');
     const av = document.createElement('span'); av.className = 'cav'; av.textContent = (m.nick || '?').slice(0, 1).toUpperCase(); av.style.background = 'linear-gradient(145deg,hsl(' + nickHue(m.nick) + ' 70% 62%),hsl(' + nickHue(m.nick) + ' 55% 36%))';
-    if (!me) av.onclick = () => openMsgMenu(m.pid, m.nick);
-    const bub = document.createElement('div'); bub.className = 'cb'; const h = document.createElement('div'); h.className = 'h'; const n = document.createElement('span'); n.textContent = m.nick; n.style.color = 'hsl(' + nickHue(m.nick) + ' 80% 72%)'; if (!me) { n.className = 'tapn'; n.onclick = () => openMsgMenu(m.pid, m.nick); }
+    const bub = document.createElement('div'); bub.className = 'cb'; const h = document.createElement('div'); h.className = 'h'; const n = document.createElement('span'); n.textContent = m.nick; n.style.color = 'hsl(' + nickHue(m.nick) + ' 80% 72%)'; if (!me) n.className = 'tapn';
     const lv = document.createElement('i'); lv.textContent = tr('Ур. ') + m.level; const tm = document.createElement('time'); tm.textContent = fmtHm(m.ts); if (chatTab === 'dm') h.append(tm); else h.append(n, lv, tm);
     if (me && m.sale === 'active') { const x = document.createElement('button'); x.type = 'button'; x.className = 'cdel'; x.textContent = tr('Снять лот'); x.onclick = async () => { if (!await gameDialog({ icon: '🏷', title: tr('Снять лот?'), lines: [tr('Предмет вернётся к вам и пропадёт с рынка')], ok: tr('Снять'), cancel: tr('Отмена'), danger: true })) return; const r = await api('POST', '/api/chat/cancel', { id: m.id }); if (!r.ok) { toast(r.message || tr('Не удалось')); return; } toast(tr('Лот снят')); chatPoll(false); }; h.append(x); }
-    bub.appendChild(h); if (m.item) bub.appendChild(chatItemCard(m)); if (m.text) { const t = document.createElement('div'); t.className = 't'; t.textContent = m.text; bub.appendChild(t); }
+    bub.appendChild(h); if (m.reply) bub.appendChild(chatQuote(m)); if (m.item) bub.appendChild(chatItemCard(m)); if (m.text) bub.appendChild(chatText(m));
+    d.dataset.id = m.id; if (!me && ((m.mentions || []).some(x => x.pid === srv.player.id) || (m.reply && m.reply.pid === srv.player.id))) d.classList.add('hl');
+    bub.onclick = e => { if (e.target.closest('.cItem,.cdel,.cq')) return; openMsgMenu(m.pid, m.nick, m); }; if (!replace && !me) added++;
     if (me || chatTab === 'dm') d.append(bub); else d.append(av, bub); box.appendChild(d); chatLast = Math.max(chatLast, m.id);
   }
   if (!box.querySelector('.cm')) box.innerHTML = '<div class="empty">' + (chatTab === 'trade' ? tr('Выставить предмет — кнопка слева') : tr('Пока тихо. Напиши первым!')) + '</div>';
-  if (near || replace) box.scrollTop = box.scrollHeight;
+  if (near || replace) { box.scrollTop = box.scrollHeight; chatNew = 0; } else chatNew += added; chatJumpUi(); chatSugUpdate();
 }
 async function chatPoll(first) {
   if (chatBusy) return; chatBusy = true; const gen = chatGen;
@@ -2344,7 +2392,7 @@ function chatTabUi() {
   $('chatTitle').textContent = chatTab === 'clan' && chatClan ? '[' + chatClan.tag + '] ' + chatClan.name : chatTab === 'dm' && chatPeer ? chatPeer.nick : tr('Чат'); $('chatErr').textContent = '';
 }
 async function chatSwitch(tab, peer) {
-  chatTab = tab; chatPeer = tab === 'dm' ? (peer || null) : null; chatGen++; chatBusy = false; chatLast = 0; clearInterval(chatTimer); const box = $('chatList'); box.innerHTML = '<div class="empty">' + tr('Загрузка…') + '</div>'; delete box.dataset.day; const my = chatGen;
+  chatTab = tab; chatPeer = tab === 'dm' ? (peer || null) : null; chatSetReply(null); $('chatSug').hidden = true; chatNew = 0; chatGen++; chatBusy = false; chatLast = 0; clearInterval(chatTimer); const box = $('chatList'); box.innerHTML = '<div class="empty">' + tr('Загрузка…') + '</div>'; delete box.dataset.day; const my = chatGen;
   if (tab === 'clan') { const r = await api('GET', '/api/clan'); if (my !== chatGen) return; chatClan = r.ok ? r.data.clan : null; if (r.ok) chatClanCfg = r.data.cfg; chatTabUi(); if (!chatClan) return chatClanHub(r.ok ? r.data.createCost : 0, r.ok ? r.data.cfg : null); }
   else if (tab === 'dm' && !chatPeer) { chatTabUi(); return chatDmThreads(); }
   else chatTabUi();
@@ -2391,11 +2439,13 @@ $('chatTitle').onclick = () => { if (chatTab === 'clan' && chatClan) chatClanInf
 async function chatSend(extra) {
   const inp = $('chatIn'), text = inp.value.trim(); if (!text && !(extra && extra.itemId)) return false;
   $('chatSend').disabled = true; $('chatErr').textContent = '';
-  const body = { channel: chatTab, text, ...(chatTab === 'dm' ? { to: chatPeer.pid } : {}), ...(extra || {}) }; const r = await api('POST', '/api/chat', body); $('chatSend').disabled = false;
+  const body = { channel: chatTab, text, ...(chatTab === 'dm' ? { to: chatPeer.pid } : {}), ...(chatReply ? { replyTo: chatReply.id } : {}), ...(extra || {}) }; const r = await api('POST', '/api/chat', body); $('chatSend').disabled = false;
   if (!r.ok) { $('chatErr').textContent = r.message || tr('Не отправлено'); return false; }
-  inp.value = ''; chatRender([r.data], false); if (chatTab === 'global') localStorage.setItem(CHAT_SEEN, String(chatLast)); if (chatTab === 'dm') dmMark(chatPeer.pid, chatLast); inp.focus(); return true;
+  inp.value = ''; chatSetReply(null); $('chatSug').hidden = true; chatRender([r.data], false); $('chatList').scrollTop = $('chatList').scrollHeight; if (chatTab === 'global') localStorage.setItem(CHAT_SEEN, String(chatLast)); if (chatTab === 'dm') dmMark(chatPeer.pid, chatLast); inp.focus(); return true;
 }
 $('chatForm').onsubmit = e => { e.preventDefault(); chatSend(); };
+$('chatIn').addEventListener('input', () => { chatSugUpdate(); const n = $('chatIn').value.length; $('chatErr').textContent = n > 150 ? n + '/200' : ''; }); $('chatIn').addEventListener('click', chatSugUpdate);
+$('chatList').addEventListener('scroll', chatJumpUi, { passive: true }); $('chatJump').onclick = () => { const l = $('chatList'); l.scrollTo({ top: l.scrollHeight, behavior: 'smooth' }); chatNew = 0; };
 $('chatItem').onclick = () => {                                                       // выставить свой предмет в чат
   const w = document.createElement('div'); w.className = 'profw'; let pick = null; const isTrade = chatTab === 'trade', free = freeItems().filter(i => !isTrade || !i.starter);
   w.innerHTML = '<div class="card"><div class="pf-h"><b>' + tr('Предмет в чат') + '</b><button class="rk-x">✕</button></div><div class="pf-b"><div class="cGrid"></div><div class="cPick" hidden>' + (isTrade ? '<div class="cNote">' + tr('Предмет будет выставлен и на рынок по этой цене') + '</div>' : '') + '<div class="cRow"><input id="cpPrice" inputmode="numeric" placeholder="' + tr('Цена, монет') + '"' + (isTrade ? '' : ' hidden') + '></div><button type="button" class="pfBtn" id="cpGo">' + tr('Отправить') + '</button><div class="cErr" id="cpErr"></div></div></div></div>';
@@ -2408,11 +2458,11 @@ $('chatItem').onclick = () => {                                                 
     const ok = await chatSend({ itemId: pick.id, ...(isTrade ? { price } : {}) }); if (ok) close(); else { e.target.disabled = false; $('cpErr').textContent = $('chatErr').textContent; }
   };
 };
-function setChatBadge(n) { const b = document.querySelector('#bottomNav [data-nav=chat]'); if (!b) return; let x = b.querySelector('.dot'); if (!n) { if (x) x.remove(); return; } if (!x) { x = document.createElement('b'); x.className = 'dot'; b.appendChild(x); } x.textContent = n > 99 ? '99+' : n; }
+function setChatBadge(n, hot) { const b = document.querySelector('#bottomNav [data-nav=chat]'); if (!b) return; let x = b.querySelector('.dot'); if (!n) { if (x) x.remove(); return; } if (!x) { x = document.createElement('b'); x.className = 'dot'; b.appendChild(x); } x.textContent = n > 99 ? '99+' : n; x.classList.toggle('hot', !!hot); }
 let badgeBusy = false;
 setInterval(async () => {                                   // unread counter on the menu button, only while the home screen is shown
   if (badgeBusy || document.hidden || !document.body.classList.contains('home') || document.body.classList.contains('chat') || !srv || !srv.player.heroCreated) return; badgeBusy = true;
-  try { const seen = chatSeen(); const r = await api('GET', '/api/chat' + (seen ? '?after=' + seen : '')); if (r.ok) { if (!seen) { const ms = r.data.messages; if (ms.length) localStorage.setItem(CHAT_SEEN, String(ms[ms.length - 1].id)); setChatBadge(0); } else { const dm = await api('POST', '/api/chat/dms', { seen: dmSeen() }); setChatBadge(r.data.messages.filter(m => m.pid !== srv.player.id).length + (dm.ok ? dm.data.reduce((a, t) => a + t.unread, 0) : 0)); } } } finally { badgeBusy = false; }
+  try { const seen = chatSeen(); const r = await api('GET', '/api/chat' + (seen ? '?after=' + seen : '')); if (r.ok) { if (!seen) { const ms = r.data.messages; if (ms.length) localStorage.setItem(CHAT_SEEN, String(ms[ms.length - 1].id)); setChatBadge(0); } else { const dm = await api('POST', '/api/chat/dms', { seen: dmSeen() }); setChatBadge(r.data.messages.filter(m => m.pid !== srv.player.id).length + (dm.ok ? dm.data.reduce((a, t) => a + t.unread, 0) : 0), r.data.messages.some(m => m.pid !== srv.player.id && ((m.mentions || []).some(x => x.pid === srv.player.id) || (m.reply && m.reply.pid === srv.player.id)))); } } } finally { badgeBusy = false; }
 }, 12000);
 $('btnCollect').onclick = () => collectNow();
 async function collectNow(away) {

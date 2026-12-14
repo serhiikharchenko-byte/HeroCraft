@@ -7,7 +7,7 @@ const nick = require('./nick');
 const items = require('./items');
 
 const CFG = { maxLen: 200, cooldownMs: 2000, perMinute: 15, repeatMs: 30000, keep: 500, first: 50, page: 100 };
-const LINK = /(https?:|www\.|t\.me|@\w|\b[a-z0-9-]+\.(com|ru|net|org|io|me|ua|by|kz|su|xyz|gg|tv)\b)/i;
+const LINK = /(https?:|www\.|t\.me|\b[a-z0-9-]+\.(com|ru|net|org|io|me|ua|by|kz|su|xyz|gg|tv)\b)/i;
 const ROOMS = ['global', 'trade', 'clan', 'dm'];
 
 function clean(raw, allowEmpty) {
@@ -15,11 +15,13 @@ function clean(raw, allowEmpty) {
   const t = raw.normalize('NFC').replace(/[\u0000-\u001f\u007f​-‏‪-‮⁠﻿]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!t) { if (allowEmpty) return ''; throw new GameError('bad_text', 'Пустое сообщение'); }
   if (t.length > CFG.maxLen) throw new GameError('too_long', 'Слишком длинное сообщение (до ' + CFG.maxLen + ' символов)');
-  if (LINK.test(t)) throw new GameError('bad_text', 'Ссылки и @упоминания в чате запрещены');
+  if (LINK.test(t)) throw new GameError('bad_text', 'Ссылки в чате запрещены');
   if (nick.profane(t)) throw new GameError('bad_text', 'Сообщение содержит недопустимые слова');
   return t;
 }
 const rowOut = r => ({ id: Number(r.id), pid: Number(r.player_id), nick: r.nick, level: r.level, text: r.text, ts: Number(r.ts), channel: r.channel || 'global',
+  reply: r.reply_to == null ? null : { id: Number(r.reply_to), pid: r.reply_pid == null ? null : Number(r.reply_pid), nick: r.reply_nick || '', text: r.reply_text || '' },
+  mentions: Array.isArray(r.mentions) ? r.mentions : (typeof r.mentions === 'string' ? JSON.parse(r.mentions) : []),
   to: r.to_pid == null ? null : Number(r.to_pid), item: r.item || null, price: r.price == null ? null : Number(r.price), listingId: r.listing_id == null ? null : Number(r.listing_id), sale: r.sale || null });
 // a trade offer is also a market lot: tell the reader whether it is still for sale
 async function withSale(tx, rows) {
@@ -28,6 +30,20 @@ async function withSale(tx, rows) {
   return rows.map(r => r.listing_id == null ? r : { ...r, sale: m.get(Number(r.listing_id)) || 'cancelled' });
 }
 
+// @nick -> players: every "@" must name a real hero (longest nick that fits, case / look-alike folded), at most 3 per message, no self-mentions
+const ALNUM = /[A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9]/;
+async function mentionsOf(tx, text, pid) {
+  const out = [];
+  for (const m of text.matchAll(/@/g)) {
+    const rest = text.slice(m.index + 1, m.index + 18); let hit = null;
+    const cand = []; for (let n = Math.min(16, rest.length); n >= 3; n--) { const w = rest.slice(0, n); if (/[ _-]$/.test(w) || (rest[n] && ALNUM.test(rest[n]))) continue; cand.push([n, nick.key(w)]); }
+    if (cand.length) { const rows = await tx.q('SELECT id, nick, nick_key FROM players WHERE nick_key = ANY($1::text[]) AND hero_created', [cand.map(c => c[1])]); for (const [, k] of cand) { const r = rows.find(x => x.nick_key === k); if (r) { hit = r; break; } } }
+    if (!hit) throw new GameError('bad_text', 'Игрок после @ не найден');
+    if (Number(hit.id) !== pid && !out.some(o => o.pid === Number(hit.id))) out.push({ pid: Number(hit.id), nick: hit.nick });
+    if (out.length > 3) throw new GameError('bad_text', 'Можно упомянуть не больше 3 игроков');
+  }
+  return out;
+}
 const myClan = async (tx, pid) => { const r = await tx.q('SELECT c.id, c.name, c.tag FROM clan_members m JOIN clans c ON c.id=m.clan_id WHERE m.player_id=$1', [pid]); return r[0] || null; };
 function dmClause(pid, other) { return { sql: `channel='dm' AND ((player_id=$1 AND to_pid=$2) OR (player_id=$2 AND to_pid=$1))`, par: [pid, other] }; }
 
@@ -80,6 +96,13 @@ async function post(tx, content, pid, body, now) {
       if (!text) text = 'Продам';
     }
   } else if (!text) throw new GameError('bad_text', 'Пустое сообщение');
+  const men = text ? await mentionsOf(tx, text, pid) : []; let rep = null;
+  if (body.replyTo != null) {
+    const id = parseInt(body.replyTo, 10), q = (await tx.q('SELECT id, player_id, nick, text, item FROM chat_messages WHERE id=$1 AND channel=$2 AND scope=$3', [Number.isInteger(id) ? id : 0, room, scope]))[0];
+    if (!q || (room === 'dm' && !((Number(q.player_id) === pid) || Number(q.player_id) === to))) throw new GameError('bad_request', 'Сообщение для ответа не найдено', 404);
+    const it = q.item && (typeof q.item === 'string' ? JSON.parse(q.item) : q.item);
+    rep = { id: Number(q.id), pid: Number(q.player_id), nick: q.nick, text: String(q.text || (it && it.name) || '').slice(0, 80) };
+  }
   const last = (await tx.q('SELECT text, ts FROM chat_messages WHERE player_id=$1 AND channel=$2 ORDER BY id DESC LIMIT 1', [pid, room]))[0];
   if (last && now - Number(last.ts) < cooldown) throw new GameError('slow_down', 'Не так быстро', 429);
   if (!itemId && last && last.text === text && now - Number(last.ts) < CFG.repeatMs) throw new GameError('repeat', 'Это сообщение уже отправлено', 409);
@@ -88,8 +111,8 @@ async function post(tx, content, pid, body, now) {
   if (room === 'trade' && itemId) {                                         // the offer goes to the market at the same price (the buyer pays the commission on top there)
     listingId = (await require('./market').list(tx, content, pid, itemId, price, now)).listingId; item = await items.one(tx, content, itemId);
   }
-  const r = await tx.q('INSERT INTO chat_messages (player_id, nick, level, text, ts, channel, scope, to_pid, item_id, item, price, listing_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *',
-    [pid, p.nick, p.level, text, now, room, scope, to, itemId, item ? JSON.stringify(item) : null, price, listingId]);
+  const r = await tx.q('INSERT INTO chat_messages (player_id, nick, level, text, ts, channel, scope, to_pid, item_id, item, price, listing_id, reply_to, reply_pid, reply_nick, reply_text, mentions) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *',
+    [pid, p.nick, p.level, text, now, room, scope, to, itemId, item ? JSON.stringify(item) : null, price, listingId, rep && rep.id, rep && rep.pid, rep && rep.nick, rep && rep.text, men.length ? JSON.stringify(men) : null]);
   if (room === 'dm') await tx.q(`DELETE FROM chat_messages WHERE channel='dm' AND ((player_id=$1 AND to_pid=$2) OR (player_id=$2 AND to_pid=$1)) AND id <= $3::bigint - $4::bigint`, [pid, to, Number(r[0].id), E.dm.keep]);
   else await tx.q('DELETE FROM chat_messages WHERE channel=$1 AND scope=$2 AND id <= $3::bigint - $4::bigint', [room, scope, Number(r[0].id), room === 'clan' ? E.clan.keep : CFG.keep]);
   return rowOut({ ...r[0], sale: listingId ? 'active' : null });
