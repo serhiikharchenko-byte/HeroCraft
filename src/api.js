@@ -93,6 +93,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'POST /api/dungeon/leave': (tx, c) => dungeon.leave(tx, content, c.pid, c.now),
     'GET /api/arena/opponents': (tx, c) => combat.opponents(tx, content, c.pid, c.now),
     'POST /api/battle/arena': (tx, c) => combat.arena(tx, content, c.pid, c.body.revenge ? '' : str(c.body.token, 'token', 300), c.now, c.body.revenge ? String(c.body.revenge) : null),
+    'GET /api/arena/rewards': async () => ({ tiers: content.economy.arena.rankRewards || [], paid: false }),          // shown to players; no season payout exists yet
     'GET /api/arena/log': (tx, c) => combat.arenaLog(tx, content, c.pid, c.now),
     'GET /api/battle': (tx, c) => combat.replay(tx, c.pid, c.query.id),
     'GET /api/history/battles': (tx, c) => combat.history(tx, c.pid),

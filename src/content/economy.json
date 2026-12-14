@@ -56,11 +56,42 @@
  },
  "drop": {
   "chanceMult": 0.4,
-    "spread": 0.6,
+  "spread": 0.6,
   "chestMult": 0.5,
-  "gradeMult": { "D": 0.6, "C": 0.28, "B": 0.14, "A": 0.07, "S": 0.04 },
-  "skew": { "stats": 2.2, "bonus": 3, "paid": 1.5 },
-  "quality": [[0, "Слабый"], [25, "Обычный"], [50, "Хороший"], [72, "Отличный"], [90, "Идеальный"]]
+  "gradeMult": {
+   "D": 0.6,
+   "C": 0.28,
+   "B": 0.14,
+   "A": 0.07,
+   "S": 0.04
+  },
+  "skew": {
+   "stats": 2.2,
+   "bonus": 3,
+   "paid": 1.5
+  },
+  "quality": [
+   [
+    0,
+    "Слабый"
+   ],
+   [
+    25,
+    "Обычный"
+   ],
+   [
+    50,
+    "Хороший"
+   ],
+   [
+    72,
+    "Отличный"
+   ],
+   [
+    90,
+    "Идеальный"
+   ]
+  ]
  },
  "arena": {
   "revengeSec": 86400,
@@ -83,6 +114,32 @@
   "loseTokens": [
    1,
    2
+  ],
+  "rankRewards": [
+   {
+    "from": 1,
+    "to": 3,
+    "gems": 300,
+    "coins": 20000
+   },
+   {
+    "from": 4,
+    "to": 10,
+    "gems": 150,
+    "coins": 10000
+   },
+   {
+    "from": 11,
+    "to": 50,
+    "gems": 60,
+    "coins": 5000
+   },
+   {
+    "from": 51,
+    "to": 200,
+    "gems": 20,
+    "coins": 2000
+   }
   ]
  },
  "premium": {
@@ -108,7 +165,7 @@
  },
  "paint": {
   "partsPerSec": 0.0015,
-  "partsPerBoss": 0.00004,
+  "partsPerBoss": 4e-05,
   "perPaint": 100,
   "maxPaints": 3,
   "resetTokens": 20,
@@ -119,9 +176,29 @@
    11
   ]
  },
- "clan": { "createCost": 1000, "maxMembers": 30, "nameMin": 3, "nameMax": 16, "tagMin": 2, "tagMax": 4 },
-  "chat": { "trade": { "cooldownMs": 8000, "perMinute": 6, "maxPrice": 1000000000 }, "clan": { "keep": 300 }, "dm": { "keep": 200, "perMinute": 20 } },
-  "sweep": {
+ "clan": {
+  "createCost": 1000,
+  "maxMembers": 30,
+  "nameMin": 3,
+  "nameMax": 16,
+  "tagMin": 2,
+  "tagMax": 4
+ },
+ "chat": {
+  "trade": {
+   "cooldownMs": 8000,
+   "perMinute": 6,
+   "maxPrice": 1000000000
+  },
+  "clan": {
+   "keep": 300
+  },
+  "dm": {
+   "keep": 200,
+   "perMinute": 20
+  }
+ },
+ "sweep": {
   "_doc": "AFK sweep (\"зачистка\"): an instant payout of `sec` seconds of AFK income (coins, XP, paint parts, scrolls, crafting pieces) that does not touch the normal collect timer. `free` per UTC day, then one more try per entry of `gems` (the 3rd, 4th, 5th ...), the last entry is the day's limit.",
   "sec": 7200,
   "free": 2,
