@@ -36,8 +36,8 @@ async function mint(tx, content, pid, tpl, mintKey, ts, opts = {}) {
   return { id, serial: r[0].serial, template_id: tpl.id, grade: tpl.grade, stats, bonus, name: content.itemName(tpl, look, r[0].serial) };
 }
 async function bodyOf(tx, pid) { const r = await tx.q('SELECT hero FROM players WHERE id=$1', [pid]); return (r[0] && r[0].hero && r[0].hero.body) || 'Male'; }
-function pickTemplate(content, grade, filter) {                    // filter: {slot?, family?, body?}: gender-bound items (skirts) drop only for that body type
-  const all = Object.values(content.templates).filter(t => t.grade === grade && (!t.noDrop || (filter && filter.family === t.family)) && (!t.gender || (filter && filter.body === t.gender))
+function pickTemplate(content, grade, filter) {                    // filter: {slot?, family?}
+  const all = Object.values(content.templates).filter(t => t.grade === grade && (!t.noDrop || (filter && filter.family === t.family))
     && (!filter || ((!filter.slot || t.slots.includes(filter.slot)) && (!filter.family || t.family === filter.family))));        // drops are random over ALL classes' gear (weapons included), so players trade what they cannot use: the market lives
   const real = content.catalogue ? all.filter(t => content.catalogueHas(t)) : all;     // prefer items that really exist in the Unity export
   if (real.length) all.splice(0, all.length, ...real);

@@ -946,7 +946,7 @@ test('Skirts: worn in the pants slot, drawn in the rig skirt slot, only for fema
   const C = T.content, tpl = C.templates.skirt_d || Object.values(C.templates).find(t => t.family === 'skirt');
   assert.deepEqual(tpl.slots, ['pants']); assert.equal(tpl.gender, 'Female'); assert.equal(tpl.rigSlot, 'skirt');
   const roll = body => { const f = new Set(); for (let i = 0; i < 400; i++) f.add(items.pickTemplate(C, 'D', { slot: 'pants', body }).family); return f; };
-  assert.ok(!roll('Male').has('skirt'), 'a male hero never gets skirts'); assert.ok(roll('Female').has('skirt'), 'a female hero does');
+  assert.ok(roll('Male').has('skirt') && roll('Female').has('skirt'), 'skirts drop for everybody (the market lives); only females can wear them');
   assert.ok(!Object.values(C.templates).some(t => t.family !== 'skirt' && t.gender));
   await mkHero(9701); const it = await mintFor(9701, tpl.id);
   const bad = await T.call(9701, 'POST', '/api/equip', { itemId: it.id, slot: 'pants' }); assert.equal(bad.ok, false); assert.equal(bad.error, 'gender_rule');
