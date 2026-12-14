@@ -1083,7 +1083,7 @@
       <div id="tab-name" hidden>
         <div id="heroSum"></div>
         <div class="lbl">Имя героя</div>
-        <div class="nickrow"><input id="nickIn" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Ник героя (3–16 символов)"><button id="btnRandName" type="button" aria-label="Random name">🎲</button></div>
+        <div class="nickrow"><input id="nickIn" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Ник героя (3–16 символов)"></div>
         <div id="nickMsg"></div>
       </div>
       <div class="row" id="wizNav"><button id="btnBack" type="button" aria-label="Back">←</button><button id="btnRandomHero">🎲 Случайно</button><button class="primary" id="btnNext">Далее →</button><button class="primary" id="btnDone">В бой!</button></div>
@@ -1728,7 +1728,7 @@ function wizGo(step, sub) {
   $('btnNext').hidden = step === 4; $('btnDone').hidden = step !== 4; $('btnRandomHero').hidden = step === 4;
   $('btnRepick').textContent = tr('← Назад'); $('btnDone').textContent = reclass ? tr('Сохранить') : tr('В бой!');
   zoomGoal = (step === 2 && (cSub === 'face' || cSub === 'hair') && document.body.dataset.mode === 'create') ? 1 : 0;
-  if (step === 4) { renderSummary(); if (!reclass && !$('nickIn').value) { $('nickIn').value = randName(); $('nickIn').dispatchEvent(new Event('input')); } }
+  if (step === 4) { renderSummary(); }
   const sc = $('secCreator'); sc.classList.remove('anim'); void sc.offsetWidth; sc.classList.add('anim');
   requestAnimationFrame(() => { if (document.body.dataset.mode === 'create') layout(); });
   try { if (rigView && rigView.emotes && rigView.emotes.Smile) rigView.emote('Smile', 900); } catch (e) { }
@@ -1765,17 +1765,6 @@ window.__wiz = { go: wizGo, slots: () => JSON.stringify(manifest.slots.filter(x 
 const markPreset = id => document.querySelectorAll('#bodyPresets button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
 function randomPreset() { const [id, , , map] = BODY_PRESETS[Math.floor(Math.random() * BODY_PRESETS.length)]; applyBodyPreset(map); markPreset(id); }
 
-// RPG names: a first name with an optional epithet ("Торин_Громобой"), always 3–16 characters, no spaces
-const RPG_EN = { first: ['Aldric', 'Thorin', 'Eldrin', 'Kael', 'Morgana', 'Lyra', 'Zarek', 'Brannoch', 'Isolde', 'Gorath', 'Valdis', 'Syrena', 'Draven', 'Torvald', 'Mirael', 'Ragnar', 'Seraph', 'Ulfric', 'Vexa', 'Rhaegor', 'Thalia', 'Orin', 'Fenrik', 'Elowen', 'Baldur', 'Kaelith', 'Garrick', 'Nyx', 'Ysolde', 'Corvin'],
-  epi: ['Ironfist', 'Stormborn', 'Blackthorn', 'Dawnbane', 'Frostmane', 'Ashwalker', 'Nightveil', 'Emberfall', 'Wolfsbane', 'Dragonbane', 'Shadowfox', 'Goldhand', 'Oathkeeper', 'Stonefang', 'Ravenwing', 'Grimward', 'Sunblade', 'Bonecrusher'] };
-const RPG_RU = { first: [tr('Торин'), tr('Элдрин'), tr('Каэль'), tr('Мирэль'), tr('Горат'), tr('Вальдис'), tr('Дракар'), tr('Изольда'), tr('Рагнар'), tr('Сирена'), tr('Ульфрик'), tr('Зарек'), tr('Лира'), tr('Бранок'), tr('Тарвин'), tr('Эйрик'), tr('Аларик'), tr('Моргана'), tr('Фенрик'), tr('Эловен'), tr('Бальдр'), tr('Гаррик'), tr('Ниса'), tr('Корвин'), tr('Тиэль'), tr('Орин'), tr('Свен'), tr('Велес')],
-  epi: [tr('Громобой'), tr('Сумрак'), tr('Ветролом'), tr('Рассвет'), tr('Железный'), tr('Чернотал'), tr('Стальной'), tr('Пепельный'), tr('Ледоруб'), tr('Огнедар'), tr('Тень'), tr('Ястреб'), tr('Волкобой'), tr('Драконор'), tr('Златорук'), tr('Клятва'), tr('Костолом'), tr('Звездочёт')] };
-function randName() {
-  const L = I18n.lang === 'en' ? RPG_EN : RPG_RU, r = a => a[Math.floor(Math.random() * a.length)];
-  for (let i = 0; i < 40; i++) { const f = r(L.first), n = Math.random() < 0.7 ? f + (Math.random() < 0.5 ? '_' : '-') + r(L.epi) : f + r(['', '', '99', '07']); if (n.length >= 3 && n.length <= 16) return n; }
-  return r(L.first);
-}
-$('btnRandName').onclick = () => { $('nickIn').value = randName(); $('nickIn').dispatchEvent(new Event('input')); try { Sfx.step(); } catch (e) { } };
 function renderSummary() {
   const c = CLASSES.find(x => x.id === heroClass) || { icon: '', name: '', desc: '' }, r = ratingOf(heroClass), box = $('heroSum'); box.className = heroClass;
   box.innerHTML = '<span class="emb">' + c.icon + '</span><div class="tx"><b>' + c.name + '</b><small>' + c.desc + '</small></div><div class="rt">' +
