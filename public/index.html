@@ -3090,13 +3090,13 @@ function drawCorridor(g, w, h, P, gw, kw) {
     g.beginFill(0x000000, .1).drawEllipse(x, Math.min(h * 0.97, y), rw, h * 0.008).endFill();
   }
 }
-const INV_FEET = 0.405;                                   // the hero's feet on the character screen (share of the stage height)
+const INV_FEET = 0.37;                                   // the hero's feet on the character screen (share of the stage height)
 const SCENES = ['castle', 'forest', 'dusk']; let sceneIdx = 0;          // night backdrops of the hero screen (built from CC0 Kenney layers); one is picked at random each time the screen opens
 function drawSanctum(g, w, h) {                           // экран персонажа: ночная сцена за героем и постамент
   g.clear();
   if (!g._scene) { g._scene = new PIXI.Sprite(); g.addChildAt(g._scene, 0); }
   const tx = PIXI.Texture.from('assets/bg/scene_' + SCENES[sceneIdx] + '.jpg'); g._scene.texture = tx;
-  const fit = () => { const k = Math.max(w / tx.width, h / tx.height); g._scene.scale.set(k); g._scene.position.set((w - tx.width * k) / 2, 0); };
+  const fit = () => { const k = Math.max(w / tx.width, h / tx.height); g._scene.scale.set(k); g._scene.position.set((w - tx.width * k) / 2, -h * 0.09); };          // lifted: the moon sits beside the hero's head, the extra bottom strip is under the inventory panel
   if (tx.baseTexture.valid) fit(); else tx.baseTexture.once('loaded', fit);
   const P = g._ped || (g._ped = g.addChild(new PIXI.Graphics())); P.clear(); P.visible = true;               // drawn above the scene sprite (a parent's own geometry renders under its children)
   const cx = w / 2, fy = h * INV_FEET, rx = w * 0.25, ry = h * 0.027, th = Math.max(9, h * 0.016);
