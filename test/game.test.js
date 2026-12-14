@@ -966,13 +966,13 @@ test('Item gender: fixed at the drop to the body of the hero it dropped for; the
   const bad = await T.call(9712, 'POST', '/api/equip', { itemId: f.id, slot: 'pants' }); assert.equal(bad.error, 'gender_rule');
 });
 
-test('Item gender drops at random (both genders appear), starter kit and skirts are fixed', async () => {
+test('Item gender drops at random (70% own gender, the rest the other), starter kit and skirts are fixed', async () => {
   const C = T.content; C.economy.drop.randomGender = true;
   try {
     await mkHero(9721); const ids = [];
-    for (let i = 0; i < 60; i++) ids.push((await mintFor(9721, 'pants_d')).id);
+    for (let i = 0; i < 200; i++) ids.push((await mintFor(9721, 'pants_d')).id);
     const g = await T.db.q('SELECT gender FROM items WHERE id = ANY($1)', [ids]), n = x => g.filter(r => r.gender === x).length;
-    assert.ok(n('Male') > 10 && n('Female') > 10, n('Male') + '/' + n('Female'));
+    assert.ok(n('Male') > 200 * 0.6 && n('Male') < 200 * 0.8 && n('Female') > 30, 'about 70% own gender: ' + n('Male') + '/' + n('Female'));
     const st = await T.db.q("SELECT gender FROM items WHERE owner_id=9721 AND mint_key LIKE 'starter:%'"); assert.ok(st.length >= 4 && st.every(r => r.gender === 'Male'), 'the starter kit fits the hero');
     const sk = await mintFor(9721, 'skirt_d'); assert.equal((await T.db.q('SELECT gender FROM items WHERE id=$1', [sk.id]))[0].gender, 'Female');
   } finally { C.economy.drop.randomGender = false; }

@@ -31,11 +31,15 @@ const minStats = tpl => { const s = {}; for (const [k, [a]] of Object.entries(tp
 async function mint(tx, content, pid, tpl, mintKey, ts, opts = {}) {
   const D = content.economy.drop.skew, skS = opts.paid ? D.paid : D.stats, skB = opts.paid ? D.paid : D.bonus, id = crypto.randomUUID(), stats = opts.min ? minStats(tpl) : rollStats(tpl, skS), look = opts.plain ? (plainLook(content, tpl) || content.rollLook(tpl)) : content.rollLook(tpl), bonus = opts.min ? {} : rollBonus(content, tpl.grade, skB);
   const r = await tx.q(`INSERT INTO items (id,template_id,grade,stats,owner_id,mint_key,minted_at,look,bonus,gender) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (mint_key) DO NOTHING RETURNING id, serial`,
-    [id, tpl.id, tpl.grade, JSON.stringify(stats), pid, mintKey, ts, look, JSON.stringify(bonus), tpl.gender || opts.gender || (content.economy.drop.randomGender ? (crypto.randomInt(0, 2) ? 'Female' : 'Male') : await bodyOf(tx, pid))]);          // the gender of an item is random (so the market lives); guaranteed gear (starter kit) takes the hero's own body
+    [id, tpl.id, tpl.grade, JSON.stringify(stats), pid, mintKey, ts, look, JSON.stringify(bonus), tpl.gender || opts.gender || await pickGender(tx, content, pid)]);          // the gender is random, mostly the hero's own (economy.drop.ownGenderPct); guaranteed gear (starter kit) takes the hero's own body
   if (!r.length) return null;                                      // already minted for this key
   return { id, serial: r[0].serial, template_id: tpl.id, grade: tpl.grade, stats, bonus, name: content.itemName(tpl, look, r[0].serial) };
 }
 async function bodyOf(tx, pid) { const r = await tx.q('SELECT hero FROM players WHERE id=$1', [pid]); return (r[0] && r[0].hero && r[0].hero.body) || 'Male'; }
+async function pickGender(tx, content, pid) {
+  const own = await bodyOf(tx, pid), D = content.economy.drop; if (!D.randomGender) return own;
+  return crypto.randomInt(0, 100) < (D.ownGenderPct === undefined ? 70 : D.ownGenderPct) ? own : own === 'Male' ? 'Female' : 'Male';
+}
 function pickTemplate(content, grade, filter) {                    // filter: {slot?, family?}
   const all = Object.values(content.templates).filter(t => t.grade === grade && (!t.noDrop || (filter && filter.family === t.family))
     && (!filter || ((!filter.slot || t.slots.includes(filter.slot)) && (!filter.family || t.family === filter.family))));        // drops are random over ALL classes' gear (weapons included), so players trade what they cannot use: the market lives

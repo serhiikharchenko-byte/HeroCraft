@@ -92,7 +92,8 @@
     "Идеальный"
    ]
   ],
-  "randomGender": true
+  "randomGender": true,
+  "ownGenderPct": 70
  },
  "arena": {
   "revengeSec": 86400,
