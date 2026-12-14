@@ -924,3 +924,12 @@ test('Pass: daily quests give points once, levels pay free / premium rewards onc
     assert.equal(gl > 0, true);
   } finally { clock.set(() => Date.now()); Object.assign(R, R0); }
 });
+
+test('Campaign: bosses are numbered as stages 1..N and the power rises smoothly (no jump above 30% between neighbours)', async () => {
+  const C = T.content, power = b => Object.entries(C.economy.power).reduce((t, [k, w]) => t + (b.stats[k] || 0) * w, 0);
+  const list = C.bossOrder.map(id => C.bossById[id]);
+  assert.ok(list.length >= 10, 'a longer campaign');
+  list.forEach((b, i) => assert.equal(b.no, i + 1));
+  for (let i = 1; i < list.length; i++) { const r = power(list[i]) / power(list[i - 1]); assert.ok(r >= 1 && r <= 1.3, 'smooth step ' + list[i - 1].id + ' -> ' + list[i].id + ': x' + r.toFixed(2)); }
+  const bl = (await T.call(9400, 'GET', '/api/bosses')).data.flatMap(s => s.bosses); assert.deepEqual(bl.map(b => b.no), list.map((_, i) => i + 1));
+});

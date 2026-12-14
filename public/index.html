@@ -1787,7 +1787,7 @@ async function loadGoal() {
 function paintGoal() {
   const b = goalData; if (!b || !srv) return; const mine = srv.player.power, need = Math.max(1, b.power), pk = b.rewards && b.rewards.perk && !srv.perks.owned.includes(b.rewards.perk) ? srv.perks.all[b.rewards.perk] : null;
   $('goalT').textContent = (b.wins ? tr('Повторить · ') : tr('Цель · ')) + b.name; $('goalBar').style.width = Math.min(100, 100 * mine / need) + '%'; $('goalBar').parentNode.classList.toggle('ok', mine >= need);
-  $('goalS').textContent = tr('Ур. ') + b.level + tr(' · БМ ') + mine + ' / ' + need + (pk ? tr(' · руна ') + pk.name : '');
+  $('goalS').textContent = tr('Этап ') + b.no + tr(' · БМ ') + mine + ' / ' + need + (pk ? tr(' · руна ') + pk.name : '');
 }
 // face icons for the rating list: drawn from the rig like the player's own avatar, only for the rows that scroll into view, one at a time, cached by look
 const iconCache = new Map(); let iconQ = Promise.resolve(), iconRT = null;
@@ -2509,7 +2509,7 @@ function afkInfo() {
 function goalInfo() {
   const b = goalData; if (!b) return; const mine = srv.player.power, need = Math.max(1, b.power), R = b.rewards || {}, pk = R.perk ? srv.perks.all[R.perk] : null, left = Math.max(0, need - mine);
   infoSheet({ icon: ico('target', '#ff9f43'), title: b.name, lead: [b.wins ? tr('Босс уже побеждён: можно повторить ради наград.') : tr('Ближайшая цель: победите босса, чтобы идти дальше.')], bar: 100 * mine / need,
-    sections: [{ h: tr('Босс'), rows: [[tr('Уровень'), String(b.level), ico('star', '#ffd166')], [tr('Его БМ'), need.toLocaleString(), ico('sword')], [tr('Ваш БМ'), mine.toLocaleString(), ico('sword'), mine >= need ? 'g' : ''], [tr('Не хватает'), left ? left.toLocaleString() : tr('достаточно'), ico('bolt', '#ffd166'), left ? 'y' : 'g'], [tr('Побед'), String(b.wins || 0), ico('cup')]] },
+    sections: [{ h: tr('Босс'), rows: [[tr('Этап'), String(b.no), ico('star', '#ffd166')], [tr('Его БМ'), need.toLocaleString(), ico('sword')], [tr('Ваш БМ'), mine.toLocaleString(), ico('sword'), mine >= need ? 'g' : ''], [tr('Не хватает'), left ? left.toLocaleString() : tr('достаточно'), ico('bolt', '#ffd166'), left ? 'y' : 'g'], [tr('Побед'), String(b.wins || 0), ico('cup')]] },
       { h: tr('Награда'), rows: [R.coins ? [tr('Монеты'), R.coins[0] + '–' + R.coins[1], ico('coin', '#f2b84b'), 'y'] : null, R.exp ? [tr('Опыт'), '+' + R.exp, ico('star', '#ffd166')] : null, b.dropChance ? [tr('Шанс предмета'), Math.round(b.dropChance * 100) + '%', ico('helmet')] : null, (b.dropGrades || []).length ? [tr('Грейды'), b.dropGrades.map(gname).join(' · '), ico('best')] : null, pk ? [tr('Руна'), pk.name, ico('rune', '#c9a7ff')] : null].filter(Boolean) }],
     acts: [{ t: tr('К боссам'), primary: true, fn: () => openFights() }] });
 }
@@ -3933,7 +3933,7 @@ function showFighterStats(side) {
   const rows = ['hp', 'attack', 'defense', 'speed', 'crit', 'dodge', 'vamp', 'critdmg'], pc = { crit: 1, dodge: 1, vamp: 1, critdmg: 1 };
   const ov = document.createElement('div'); ov.className = 'stcmp';
   ov.innerHTML = '<div class="card"><div class="sc-h"><span>' + esc(me.name) + '</span><i>' + tr('БМ') + '</i><span>' + esc(foe.name) + '</span></div>'
-    + '<div class="sc-s"><span>' + tr('Ур. ') + me.level + '</span><i>' + (me.power > foe.power ? '▲' : me.power < foe.power ? '▼' : '=') + ' ' + me.power + ' : ' + foe.power + '</i><span>' + tr('Ур. ') + foe.level + '</span></div>'
+    + '<div class="sc-s"><span>' + tr('Ур. ') + me.level + '</span><i>' + (me.power > foe.power ? '▲' : me.power < foe.power ? '▼' : '=') + ' ' + me.power + ' : ' + foe.power + '</i><span>' + (foe.stageNo ? tr('Этап ') + foe.stageNo : tr('Ур. ') + foe.level) + '</span></div>'
     + rows.map(k => { const a = (me.stats[k] || 0), b = (foe.stats[k] || 0); return '<div class="sc-r"><span>' + (a > b ? '<b class="up">' : '<b>') + a + (pc[k] ? '%' : '') + '</b></span><i>' + STAT_RU[k] + '</i><span>' + (b > a ? '<b class="up">' : '<b>') + b + (pc[k] ? '%' : '') + '</b></span></div>'; }).join('')
     + '<div class="row"><button class="primary">' + tr('Закрыть') + '</button></div></div>';
   ov.onclick = e => { if (e.target === ov || e.target.tagName === 'BUTTON') ov.remove(); }; document.body.appendChild(ov);

@@ -47,9 +47,9 @@
  "collect": {
   "perSec": 0.5,
   "perLevel": 0.04,
-  "perBoss": 0.12,
+  "perBoss": 0.05,
   "expPerSec": 0.02,
-  "expPerBoss": 0.01,
+  "expPerBoss": 0.004,
   "capSec": 7200,
   "premiumCapMult": 2,
   "minSec": 30
@@ -107,7 +107,7 @@
  },
  "paint": {
   "partsPerSec": 0.0015,
-  "partsPerBoss": 0.0001,
+  "partsPerBoss": 0.00004,
   "perPaint": 100,
   "maxPaints": 3,
   "resetTokens": 20,

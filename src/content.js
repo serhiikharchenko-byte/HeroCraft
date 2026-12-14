@@ -26,7 +26,7 @@ function load(dir = path.join(__dirname, 'content')) {
     });
   }
   const bossById = {}, bossOrder = [];
-  stages.forEach((st, si) => st.bosses.forEach(b => { bossById[b.id] = { ...b, stage: st.id, stageIdx: si }; bossOrder.push(b.id); }));
+  stages.forEach((st, si) => st.bosses.forEach(b => { bossById[b.id] = { ...b, stage: st.id, stageIdx: si, no: bossOrder.length + 1 }; bossOrder.push(b.id); }));
 
   // ---- validation (fail fast on broken content)
   for (const b of Object.values(bossById)) live(b.drop.grades);

@@ -1,5 +1,5 @@
 {
-  "_doc": "Runes no longer drop from bosses (only from achievements). Stages are played in order; a boss unlocks after the previous boss was beaten. Drop gradeWeights rise with the stage (NG/D early, C..S later). Add a stage/boss here, no code change.",
+  "_doc": "Runes no longer drop from bosses (only from achievements). Stages are played in order; a boss unlocks after the previous boss was beaten. Drop gradeWeights rise with the stage (NG/D early, C..S later). Add a stage/boss here, no code change. The `level` of a boss is only its power step; players see the boss number (stage 1, 2, 3...) = position in this list.",
   "stages": [
     {
       "id": "s1",
@@ -71,6 +71,65 @@
           }
         },
         {
+          "id": "forest_bandit",
+          "name": "Лесной разбойник",
+          "level": 2,
+          "stats": {
+            "hp": 180,
+            "attack": 17,
+            "defense": 5,
+            "speed": 11,
+            "crit": 5,
+            "dodge": 3
+          },
+          "rewards": {
+            "exp": 32,
+            "coins": [
+              24,
+              42
+            ]
+          },
+          "drop": {
+            "chance": 0.6,
+            "grades": {
+              "D": 30,
+              "NG": 70
+            }
+          },
+          "appearance": {
+            "body": "Male",
+            "skin": "#b88a63",
+            "items": {
+              "hair": "00",
+              "eyes": "00",
+              "armor": "Fantasy_00_Male",
+              "pants": "Base_00_Male",
+              "boots": "Fantasy_00",
+              "mainhand": "Dagger_00"
+            }
+          },
+          "lines": {
+            "intro": [
+              "Кошелёк или жизнь, путник!",
+              "Тут моя дорога, а не твоя!"
+            ],
+            "hit": [
+              "Ай! Ты кусаешься!",
+              "Это был мой лучший нож!"
+            ],
+            "low": [
+              "Всё-всё, забирай мешок!",
+              "Я только пошутил!"
+            ],
+            "win": [
+              "Дорога снова моя!"
+            ],
+            "die": [
+              "Я... сбился с пути..."
+            ]
+          }
+        },
+        {
           "id": "wolf_alpha",
           "name": "Вожак волков",
           "level": 3,
@@ -134,6 +193,66 @@
               "Лес... запомнит..."
             ]
           }
+        },
+        {
+          "id": "wolf_hunter",
+          "name": "Охотник на волков",
+          "level": 4,
+          "stats": {
+            "hp": 259,
+            "attack": 23,
+            "defense": 8,
+            "speed": 12,
+            "crit": 6,
+            "dodge": 4
+          },
+          "rewards": {
+            "exp": 48,
+            "coins": [
+              38,
+              61
+            ]
+          },
+          "drop": {
+            "chance": 0.63,
+            "grades": {
+              "D": 45,
+              "NG": 48,
+              "C": 7
+            }
+          },
+          "appearance": {
+            "body": "Male",
+            "skin": "#a67b5b",
+            "items": {
+              "hair": "00",
+              "eyes": "00",
+              "armor": "Fantasy_01_Male",
+              "pants": "Fantasy_01_Male",
+              "boots": "Fantasy_01",
+              "mainhand": "Axe_00"
+            }
+          },
+          "lines": {
+            "intro": [
+              "Волки меня боятся. А ты?",
+              "Ещё одна шкура на мою стену!"
+            ],
+            "hit": [
+              "Крепкая добыча!",
+              "Ты быстрее волка!"
+            ],
+            "low": [
+              "Не может быть... я промазал?",
+              "Отпусти, я уйду из леса!"
+            ],
+            "win": [
+              "Ещё один трофей!"
+            ],
+            "die": [
+              "Лес... запомнит меня..."
+            ]
+          }
         }
       ]
     },
@@ -141,6 +260,67 @@
       "id": "s2",
       "name": "Руины",
       "bosses": [
+        {
+          "id": "ghost_guard",
+          "name": "Призрачный страж",
+          "level": 5,
+          "stats": {
+            "hp": 311,
+            "attack": 26,
+            "defense": 10,
+            "speed": 11,
+            "crit": 6,
+            "dodge": 4
+          },
+          "rewards": {
+            "exp": 58,
+            "coins": [
+              48,
+              74
+            ]
+          },
+          "drop": {
+            "chance": 0.67,
+            "grades": {
+              "D": 50,
+              "NG": 37,
+              "C": 13
+            }
+          },
+          "appearance": {
+            "body": "Male",
+            "skin": "#9db7c9",
+            "items": {
+              "hair": "00",
+              "armor": "Fantasy_01_Male",
+              "helmet": "Fantasy_00",
+              "pants": "Fantasy_01_Male",
+              "boots": "Fantasy_01",
+              "gloves": "Fantasy_01",
+              "mainhand": "Axe_01"
+            }
+          },
+          "lines": {
+            "intro": [
+              "Руины не пускают живых...",
+              "Назад, смертный!"
+            ],
+            "hit": [
+              "Холод... проходит сквозь меня!",
+              "Ты тревожишь мой покой!"
+            ],
+            "low": [
+              "Мой свет... гаснет...",
+              "Я так устал стоять на страже..."
+            ],
+            "win": [
+              "Покойся здесь с нами."
+            ],
+            "die": [
+              "Наконец... тишина..."
+            ]
+          }
+        },
         {
           "id": "skeleton_knight",
           "name": "Рыцарь-скелет",
@@ -205,6 +385,130 @@
             "die": [
               "Наконец-то... покой...",
               "Я рассыпаюсь... как и обещал..."
+            ]
+          }
+        },
+        {
+          "id": "stone_golem",
+          "name": "Каменный голем",
+          "level": 7,
+          "stats": {
+            "hp": 414,
+            "attack": 33,
+            "defense": 13,
+            "speed": 11,
+            "crit": 7,
+            "dodge": 4
+          },
+          "rewards": {
+            "exp": 79,
+            "coins": [
+              69,
+              102
+            ]
+          },
+          "drop": {
+            "chance": 0.7,
+            "grades": {
+              "D": 53,
+              "B": 3,
+              "NG": 17,
+              "C": 27
+            }
+          },
+          "appearance": {
+            "body": "Male",
+            "skin": "#8a8a8a",
+            "items": {
+              "hair": "00",
+              "armor": "Fantasy_02_Male",
+              "helmet": "Fantasy_02",
+              "pants": "Fantasy_02_Male",
+              "boots": "Fantasy_02",
+              "gloves": "Fantasy_02",
+              "mainhand": "Axe_02"
+            },
+            "scale": 1.1
+          },
+          "lines": {
+            "intro": [
+              "ГР-РР... РАЗДАВЛЮ...",
+              "Камень не боится железа!"
+            ],
+            "hit": [
+              "Трещина... но я стою!",
+              "Больно... нет, не больно!"
+            ],
+            "low": [
+              "Рассыпаюсь... по камешку...",
+              "Ты... слишком упрям..."
+            ],
+            "win": [
+              "Камень всегда побеждает."
+            ],
+            "die": [
+              "Я... снова просто валун..."
+            ]
+          }
+        },
+        {
+          "id": "dark_priest",
+          "name": "Тёмный жрец",
+          "level": 8,
+          "stats": {
+            "hp": 459,
+            "attack": 38,
+            "defense": 13,
+            "speed": 11,
+            "crit": 8,
+            "dodge": 5
+          },
+          "rewards": {
+            "exp": 89,
+            "coins": [
+              79,
+              115
+            ]
+          },
+          "drop": {
+            "chance": 0.7,
+            "grades": {
+              "D": 52,
+              "B": 7,
+              "NG": 8,
+              "C": 33
+            }
+          },
+          "appearance": {
+            "body": "Male",
+            "skin": "#6b5a7a",
+            "items": {
+              "hair": "00",
+              "eyes": "00",
+              "armor": "Fantasy_03_Male",
+              "pants": "Fantasy_03_Male",
+              "boots": "Fantasy_03",
+              "cape": "Fantasy_01"
+            }
+          },
+          "lines": {
+            "intro": [
+              "Тьма призвала тебя ко мне...",
+              "Склонись перед тенью!"
+            ],
+            "hit": [
+              "Ты смеешь прерывать обряд?!",
+              "Тьма отвечает на боль!"
+            ],
+            "low": [
+              "Тени... отвернулись от меня...",
+              "Пощади... я всё расскажу!"
+            ],
+            "win": [
+              "Тьма всегда побеждает."
+            ],
+            "die": [
+              "Мой бог... где ты..."
             ]
           }
         },
@@ -280,6 +584,131 @@
       "id": "s3",
       "name": "Вулканическая цитадель",
       "bosses": [
+        {
+          "id": "fire_mage",
+          "name": "Огненный чародей",
+          "level": 11,
+          "stats": {
+            "hp": 647,
+            "attack": 49,
+            "defense": 16,
+            "speed": 11,
+            "crit": 9,
+            "dodge": 4
+          },
+          "rewards": {
+            "exp": 127,
+            "coins": [
+              113,
+              166
+            ]
+          },
+          "drop": {
+            "chance": 0.74,
+            "grades": {
+              "D": 30,
+              "B": 19,
+              "A": 4,
+              "C": 46
+            }
+          },
+          "appearance": {
+            "body": "Female",
+            "skin": "#c4552b",
+            "items": {
+              "hair": "01",
+              "eyes": "01",
+              "armor": "Fantasy_03_Female",
+              "pants": "Fantasy_03_Female",
+              "boots": "Fantasy_03",
+              "cape": "Fantasy_01"
+            }
+          },
+          "lines": {
+            "intro": [
+              "Здесь жарко. Скоро станет жарче!",
+              "Сгори в моём пламени!"
+            ],
+            "hit": [
+              "Ай! Мою мантию!",
+              "Ты потушил мне рукав!"
+            ],
+            "low": [
+              "Пламя... слабеет...",
+              "Я перегрелся... дай передышку!"
+            ],
+            "win": [
+              "Пепел. Только пепел."
+            ],
+            "die": [
+              "Я... выгорел..."
+            ]
+          }
+        },
+        {
+          "id": "lava_warden",
+          "name": "Страж лавы",
+          "level": 12,
+          "stats": {
+            "hp": 730,
+            "attack": 53,
+            "defense": 18,
+            "speed": 10,
+            "crit": 9,
+            "dodge": 3
+          },
+          "rewards": {
+            "exp": 142,
+            "coins": [
+              127,
+              188
+            ]
+          },
+          "drop": {
+            "chance": 0.76,
+            "grades": {
+              "D": 20,
+              "B": 24,
+              "A": 6,
+              "C": 49
+            }
+          },
+          "appearance": {
+            "body": "Male",
+            "skin": "#d2552a",
+            "items": {
+              "hair": "00",
+              "facialhair": "01",
+              "armor": "Fantasy_01_Male",
+              "pants": "Fantasy_02_Male",
+              "boots": "Fantasy_02",
+              "gloves": "Fantasy_02",
+              "helmet": "Fantasy_02",
+              "mainhand": "Axe_02"
+            },
+            "scale": 1.15
+          },
+          "lines": {
+            "intro": [
+              "Лава течёт, а ты тонешь!",
+              "Цитадель не отдаёт своих!"
+            ],
+            "hit": [
+              "Лава тебя не греет?!",
+              "Крепкий ты для смертного!"
+            ],
+            "low": [
+              "Остываю... я остываю...",
+              "Лава... отступает..."
+            ],
+            "win": [
+              "Лава тебя сожрёт."
+            ],
+            "die": [
+              "Тону... в собственной лаве..."
+            ]
+          }
+        },
         {
           "id": "fire_giant",
           "name": "Огненный великан",
