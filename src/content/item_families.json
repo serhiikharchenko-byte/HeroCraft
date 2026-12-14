@@ -498,6 +498,7 @@
     {
       "id": "skirt",
       "name": "Юбка",
+      "noDrop": true,
       "slots": [
         "skirt"
       ],

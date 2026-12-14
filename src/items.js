@@ -53,6 +53,7 @@ async function equip(tx, content, pid, itemId, slot) {
   if (!r.length || r[0].owner_id !== pid) throw new GameError('not_owner', 'Предмет не ваш', 403);
   const it = r[0], tpl = content.templates[it.template_id];
   if (!tpl.slots.includes(slot)) throw new GameError('bad_slot', 'Предмет не подходит в этот слот');
+  if (slot === 'skirt') throw new GameError('bad_slot', 'Юбки больше не носят: слота нет');
   if ((await tx.q(`SELECT 1 FROM market_listings WHERE item_id=$1 AND status='active'`, [itemId])).length) throw new GameError('listed', 'Предмет выставлен на рынок', 409);
   const p = (await tx.q('SELECT cls FROM players WHERE id=$1', [pid]))[0], cls = content.classes[p.cls];
   if (!cls) throw new GameError('no_class', 'Сначала создайте героя', 409);

@@ -2614,7 +2614,7 @@ function itoast(m) { const t = $('invToast'); t.textContent = m; t.classList.add
 const invOf = slot => srv.inventory.find(i => i.equipped === slot);
 // БМ of the piece currently worn in the slot(s) this item could go to; the item is an upgrade if its БМ is higher
 // class rules for weapons: which hand-slots of an item the current class may use, and which classes may wield it at all
-function usableSlots(it) { const cls = (srv.classes || {})[srv.player.cls] || {}; return it.slots.filter(sl => !it.weapon || (sl === 'mainhand' ? cls.mainhand : sl === 'offhand' ? cls.offhand : null) === it.weapon); }
+function usableSlots(it) { const cls = (srv.classes || {})[srv.player.cls] || {}; return it.slots.filter(sl => sl !== 'skirt' && (!it.weapon || (sl === 'mainhand' ? cls.mainhand : sl === 'offhand' ? cls.offhand : null) === it.weapon)); }
 function classesFor(it) { return Object.entries(srv.classes || {}).filter(([, c]) => it.slots.some(sl => (sl === 'mainhand' ? c.mainhand : sl === 'offhand' ? c.offhand : null) === it.weapon)).map(([, c]) => c.name); }
 const classLocked = it => !!it.weapon && !usableSlots(it).length;
 function powerUp(it) {
