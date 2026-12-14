@@ -326,7 +326,7 @@
   .eq.full { border-bottom-width:1px; } .eq.lock .ic { opacity:.6; filter:none; font-size:calc(var(--slot) * .34); }
   .eq.sel { outline:2px solid var(--gold); outline-offset:2px; }
   .inv-panel { top:51%; }
-  .inv-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; }
+  .inv-grid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; }
   .it { aspect-ratio:1; border-radius:10px; border:1px solid var(--gb); border-bottom:1px solid var(--gb); justify-content:center; padding:0; box-shadow:inset 0 0 0 1px #0009, 0 2px 6px #0006; }
   .it::before { content:''; position:absolute; inset:3px; border-radius:7px; border:1px solid #ffffff0d; pointer-events:none; }
   .it .ic { top:0; bottom:0; font-size:26px; } .it .icimg { height:76%; max-width:76%; } .it small { display:none; }
@@ -645,7 +645,7 @@
   #boot .ham::after { content:''; position:absolute; left:6%; right:2%; bottom:-12%; height:9%; border-radius:50%; background:radial-gradient(ellipse at center, #000a 0%, transparent 70%); pointer-events:none; }
   #boot:not(:has(.fig.has)) { gap:56px; justify-content:center; } #boot:not(:has(.fig.has)) .load { width:min(76vw,320px) !important; } #boot:not(:has(.fig.has)) .bt { font-size:clamp(54px,18vw,76px); }
   #boot.ready .ham .hl { animation:bootHit .5s ease-out; }
-  .inv-foot { flex:none; display:flex; justify-content:flex-end; padding-top:6px; } #btnForgeQ { width:52px; height:52px; flex-direction:column; gap:4px; border-radius:8px; } #btnForgeQ .si { width:30px; height:30px; object-fit:contain; }
+  #btnForgeQ { width:52px; height:52px; flex-direction:column; gap:4px; border-radius:8px; } #btnForgeQ .si { width:24px; height:24px; object-fit:contain; }
   #btnReclass { flex:none; width:100%; height:42px; margin:8px 0 0; border-radius:12px; border:1px solid #f2b84b66; background:#f2b84b1a; color:#f6d98e; font:700 13px var(--fnt); }
   #rcCancel { position:fixed; z-index:6000; left:8px; top:calc(env(safe-area-inset-top,0px) + 10px); width:44px; height:44px; padding:0; font-size:18px !important; border-radius:50%; border:2px solid #2a170c; background:#b8306e; color:#fff; font:800 13px var(--fnt); } #rcCancel[hidden] { display:none; }
   body.reclass #tab-name .lbl, body.reclass #tab-name .nickrow, body.reclass #nickMsg { display:none; } body.reclass #btnRandName { display:none; }
@@ -1046,10 +1046,10 @@
     <div id="inv">
       <div class="inv-top"><button id="invClose">←</button><b>Персонаж</b><span class="pw">БМ <i id="invPow" style="font-style:normal">0</i></span></div>
       <div id="invWho" style="text-align:center;font-size:13px;opacity:.8;margin-top:-4px"></div>
-      <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg><span>Статы</span></button><button id="btnRune" class="hb" type="button" title="Руны" aria-label="Руны"><svg class="si" viewBox="0 0 24 24"><use href="#i-rune"/></svg><span>Руны</span></button><button id="btnTal" class="hb" type="button" title="Таланты" aria-label="Таланты"><svg class="si" viewBox="0 0 24 24"><use href="#i-star"/></svg><span>Таланты</span></button><button id="btnBest" class="hb" type="button" title="Надеть лучшее" aria-label="Надеть лучшее"><svg class="si" viewBox="0 0 24 24"><use href="#i-best"/></svg><span>Лучшее</span></button></div>
+      <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg><span>Статы</span></button><button id="btnRune" class="hb" type="button" title="Руны" aria-label="Руны"><svg class="si" viewBox="0 0 24 24"><use href="#i-rune"/></svg><span>Руны</span></button><button id="btnTal" class="hb" type="button" title="Таланты" aria-label="Таланты"><svg class="si" viewBox="0 0 24 24"><use href="#i-star"/></svg><span>Таланты</span></button><button id="btnBest" class="hb" type="button" title="Надеть лучшее" aria-label="Надеть лучшее"><svg class="si" viewBox="0 0 24 24"><use href="#i-best"/></svg><span>Лучшее</span></button><button id="btnForgeQ" class="hb" type="button" title="Кузнец" aria-label="Кузнец"><img class="si" src="assets/ui/cur_anvil.png" alt=""><span>Кузнец</span></button></div>
       <div class="ped" aria-hidden="true"></div>
       <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
-            <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div><div class="inv-foot"><button id="btnForgeQ" class="hb" type="button" title="Кузнец" aria-label="Кузнец"><img class="si" src="assets/ui/cur_anvil.png" alt=""><span>Кузнец</span></button></div></div>
+            <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div></div>
       <div id="invDetail" hidden><div class="card" id="invCard"></div></div>
       <div id="invToast"></div>
     </div>
