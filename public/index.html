@@ -3468,6 +3468,7 @@ async function dodge(d, dir) {                    // a miss: a shield block clip
   Sfx.miss();
   floatText(d, tr('Мимо'), false);
   const bl = d.blockName && d.blockName(); if (bl && d.loadout().off === 'shield') { await d.loadAnim(bl); d.play(bl, true); await sleep(Math.min(700, deathMs(d, bl))); return; }
+  const ev = d.B && d.clip(/^evade$/i); if (ev) { d.play(ev, true); await sleep(Math.min(600, deathMs(d, ev))); return; }          // animals: their own sheet frames (a ducking pose), no sliding
   const jn = d.clip && (d.clip(/^walk back$/i) || d.clip(/^run back$/i)), x0 = d.dx; if (!jn) return;
   await d.loadAnim(jn); d.play(jn, true);
   await tween(420, p => { d.dx = x0 + dir * 46 * easeOut(p); d.root.x = d.baseX + d.dx; });
@@ -3655,8 +3656,8 @@ async function sideHit(ev) {                              // the second, third �
 }
 async function playMisc(B, ev) {                          // events that are not a blow: movement, statuses, damage over time, taunt, guard, stun, death
   const f = fighters[ev.d !== undefined ? ev.d : ev.a], quick = B.wb ? 40 : 120;
-  if (ev.t === 'status') { if (f) { (f.st || (f.st = {}))[ev.status] = ev.turns; labelFx(f, tr(ST_NAME[ev.status] || ev.status), ST_COL[ev.status]); } await sleep(quick * 2); }
-  else if (ev.t === 'statusEnd') { if (f && f.st) delete f.st[ev.status]; }
+  if (ev.t === 'status') { if (f) { (f.st || (f.st = {}))[ev.status] = ev.turns; if (ev.status === 'stun' && f.B && f.hp > 0) f.play('stun', false, true); labelFx(f, tr(ST_NAME[ev.status] || ev.status), ST_COL[ev.status]); } await sleep(quick * 2); }
+  else if (ev.t === 'statusEnd') { if (f && f.st) delete f.st[ev.status]; if (ev.status === 'stun' && f && f.B && f.hp > 0 && !f.dying) f.play('idle'); }
   else if (ev.t === 'dot') { if (f) { f.hp = ev.hp[ev.d]; setHp(ev.d); floatText(f, '-' + ev.dmg, false); f.flash && f.flash(160); Sfx.hit && Sfx.hit(0.8); if (f.hp <= 0) { f.st = {}; startDeath(f); } drawFoeBars(); if (dgWorld) renderDgSlots(); } await sleep(quick * 4); }
   else if (ev.t === 'stunned') { if (f) labelFx(f, tr('Оглушён'), ST_COL.stun); await sleep(quick * 3); }
   else if (ev.t === 'taunt') { const a = fighters[ev.a]; if (a) labelFx(a, tr('Вызов'), ST_COL.taunt); for (const k of ev.targets || []) if (fighters[k]) { (fighters[k].st || (fighters[k].st = {})).taunt = 2; } await sleep(quick * 3); }
