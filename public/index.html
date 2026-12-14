@@ -1277,6 +1277,19 @@ function bootSnap(c) {
   } catch (e) { }
 }
 let bootCapT = 0, rigErr = 0, rigStuck = 0;
+let invActBusy = false;          // character screen: every few seconds the hero does something (strike, jump) and goes back to idle
+setInterval(async () => {
+  if (invActBusy || document.hidden || !document.body.classList.contains('inv') || !$('invDetail').hidden) return;
+  const rv = rigView; if (!rv || rv.destroyed) return; const hb = bodies[bodyIdx]; if (!hb || !hb.rig) return;
+  invActBusy = true;
+  try {
+    const idle = duelClip(hb.rig, /^idle$/i) || 'Idle', atk = homeAttack(hb.rig, srv && srv.hero && srv.hero.items) || duelClip(hb.rig, /^attack/i), jmp = duelClip(hb.rig, /^jump$/i);
+    const pool = [atk, atk, atk, jmp].filter(Boolean); if (!pool.length) return;
+    const a = pool[Math.floor(Math.random() * pool.length)];
+    await rv.load(a);
+    if (document.body.classList.contains('inv') && !rv.destroyed) await rv.play(a, { once: true, onEnd: () => { if (!rv.destroyed) rv.play(idle); } });
+  } catch (e) { } finally { invActBusy = false; }
+}, 3200);
 let rigView = null, rigToken = 0, rigTimer = 0, rigKey = '';
 const bodySliders = {};          // segment -> [width, length] (0..1, 0.5 = default): CC2D body sliders, set in the creator, stored on the server
 function rigLook() {
@@ -1393,7 +1406,7 @@ function layout() {
     viewFull = { sc: k * HOME_K, x: w * HERO_AT - px * k * HOME_K, y: h * 0.69 - py * k * HOME_K };       // ноги героя и основание чучела на одной линии (60% высоты)
   }
   if (document.body.classList.contains('inv')) {            // экран персонажа: герой по центру между колонками слотов
-    const k = Math.min(w * 0.46 / fw, h * 0.4 / fh);
+    const k = Math.min(w * 0.46 / fw, h * 0.42 / fh);
     const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
     viewFull = { sc: k, x: w / 2 - px * k, y: h * INV_FEET - py * k };
     if (rigView && !rigView.destroyed && rigView.root._p) { const r = rigView.root; r.position.set(r._p[0], r._p[1]); r.scale.set(r._b[0], r._b[1]); r._s0 = [r._b[0], r._b[1]]; ground.scale.set(1); ground.position.set(0, 0); } if (gridG && !gridG.destroyed) gridG.visible = false;          // the home board had moved / scaled him: back to the centre of the podium
@@ -3077,7 +3090,7 @@ function drawCorridor(g, w, h, P, gw, kw) {
     g.beginFill(0x000000, .1).drawEllipse(x, Math.min(h * 0.97, y), rw, h * 0.008).endFill();
   }
 }
-const INV_FEET = 0.43;                                   // the hero's feet on the character screen (share of the stage height)
+const INV_FEET = 0.405;                                   // the hero's feet on the character screen (share of the stage height)
 const SCENES = ['castle', 'forest', 'dusk']; let sceneIdx = 0;          // night backdrops of the hero screen (built from CC0 Kenney layers); one is picked at random each time the screen opens
 function drawSanctum(g, w, h) {                           // экран персонажа: ночная сцена за героем и постамент
   g.clear();
