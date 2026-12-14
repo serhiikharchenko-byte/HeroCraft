@@ -15,7 +15,7 @@ async function list(tx, content, pid, itemId, price, now) {
   const it = (await tx.q('SELECT * FROM items WHERE id=$1 FOR UPDATE', [itemId]))[0];
   if (!it || it.owner_id !== pid) throw new GameError('not_owner', 'Предмет не ваш', 403);
   if (/^starter:/.test(it.mint_key || '')) throw new GameError('starter', 'Стартовые вещи нельзя продавать — их можно разобрать на части', 409);
-  if (Number(it.locked_until) > now) throw new GameError('cooldown', 'Недавно купленный предмет нельзя сразу перепродать', 409);
+  if (Number(it.locked_until) > now) throw new GameError('cooldown', 'Предмет недавно куплен или изменён в кузнице — продать его можно позже', 409);
   const base = content.templates[it.template_id].value, lo = Math.ceil(base * cfg.priceBand[0]), hi = Math.floor(base * cfg.priceBand[1]);
   if (price < lo || price > hi) throw new GameError('price_band', `Цена должна быть от ${lo} до ${hi}`);
   if ((await tx.q(`SELECT 1 FROM market_listings WHERE item_id=$1 AND status='active'`, [itemId])).length) throw new GameError('listed', 'Уже выставлен', 409);

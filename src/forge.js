@@ -78,4 +78,25 @@ async function craft(tx, content, pid, grade, now) {                  // N piece
   await require('./achievements').emit(tx, content, pid, 'craft', 1, now);
   return { chest: grade, grade: got, item: await items.one(tx, content, it.id) };
 }
-module.exports = { upgrade, reforge, salvage, craft, costOf };
+// Смена пола: the same item for the other body type. The look key is gender-neutral, so it stays when the other body has it (else the nearest exported one);
+// a skirt (a leftover female-only piece) becomes the pants of the same grade with the lowest roll. +N, paints, colours and bonuses stay. A sale lock stops buying cheap for one gender and flipping.
+async function gender(tx, content, pid, itemId, now) {
+  const F = content.forge.gender; await players.lock(tx, pid);
+  const it = await lockItem(tx, pid, itemId);
+  if (await isEquipped(tx, itemId)) throw new GameError('equipped', 'Снимите надетый предмет', 409);
+  const tpl = content.templates[it.template_id], cur = it.gender || tpl.gender || await items.bodyOf(tx, pid), target = cur === 'Male' ? 'Female' : 'Male';
+  let nt = tpl, stats = it.stats;
+  if (tpl.family === 'skirt') { nt = content.templates['pants_' + tpl.grade.toLowerCase()]; stats = items.minStats(nt); }
+  else if (tpl.gender && tpl.gender !== target) throw new GameError('fixed_gender', 'У этого предмета нет версии для другого пола', 409);
+  const cost = F.cost[it.grade]; if (cost === undefined) throw new GameError('bad_items', 'Этот грейд нельзя переделать', 409);
+  let look = it.look;
+  if (content.catalogue) {
+    const cand = require('./catalogue').candidates(content.catalogue, nt, target, nt.slots[0]);
+    if (!cand.length) throw new GameError('no_model', 'Для другого пола нет модели этого предмета', 409);
+    if (!cand.some(e => e.key === look)) look = cand[(nt.gradeIdx || 0) % cand.length].key;
+  }
+  await economy.debit(tx, pid, 'coins', cost, 'forge_gender', 'item', itemId + ':g' + (it.forge_n + 1), now);
+  await tx.q('UPDATE items SET gender=$2, template_id=$3, stats=$4, look=$5, forge_n=forge_n+1, locked_until=GREATEST(COALESCE(locked_until,0), $6) WHERE id=$1', [itemId, target, nt.id, JSON.stringify(stats), look, now + F.lockSec * 1000]);
+  return { cost, item: await items.one(tx, content, itemId) };
+}
+module.exports = { upgrade, reforge, salvage, craft, gender, costOf };

@@ -126,4 +126,4 @@ async function one(tx, content, id) {
       (SELECT l.id FROM market_listings l WHERE l.item_id=i.id AND l.status='active') AS listing_id FROM items i LEFT JOIN equipped e ON e.item_id=i.id WHERE i.id=$1`, [id]);
   return r.length ? publicItem(content, r[0]) : null;
 }
-module.exports = { bodyOf, quality, one, liftPct, totalStats, itemPower, rollBonus, boosted, paintBonus, recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem };
+module.exports = { minStats, bodyOf, quality, one, liftPct, totalStats, itemPower, rollBonus, boosted, paintBonus, recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem };

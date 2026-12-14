@@ -886,6 +886,7 @@
   .svcGrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; } .svcGrid .it { aspect-ratio:1; cursor:pointer; } .svcGrid .it small { position:absolute; left:2px; right:2px; bottom:1px; text-align:center; font-size:9px; text-shadow:0 1px 2px #000; } .svcGrid .it.dim { opacity:.4; } .svcGrid .it .cntb { position:absolute; right:3px; top:2px; font:800 10px var(--fnt); background:#000a; padding:1px 4px; border-radius:6px; }
   #svcFoot { flex:none; margin-top:6px; padding:10px; border-radius:14px; background:var(--glass2,#151a2c); border:1px solid #f2b84b44; display:none; } #svcFoot.on { display:block; } #svcFoot h4 { margin:0 0 4px; font-size:14px; } #svcFoot .row2 { display:flex; justify-content:space-between; font-size:12px; color:var(--mut); margin:2px 0; } #svcFoot .row2 b { color:#fff; }
   #svcFoot .go { width:100%; min-height:44px; margin-top:8px; border:0; border-radius:12px; background:linear-gradient(180deg,#8bd24a,#5aa82a); color:#10300a; font:800 14px var(--fnt); } #svcFoot .go:disabled { filter:grayscale(.7) brightness(.7); } #svcFoot input { width:100%; box-sizing:border-box; height:40px; border-radius:10px; border:1px solid var(--hair); background:#05070d; color:#fff; padding:0 10px; font:700 15px var(--fnt); margin-top:6px; }
+  .gswap { display:flex; align-items:center; justify-content:center; gap:12px; margin:4px 0 6px; white-space:nowrap; } .gswap .gs { width:64px; height:64px; border-radius:12px; background:#ffffff0d center/contain no-repeat; border:1px solid var(--hair); } .gswap b { font:800 16px var(--fnt); color:#f2b84b; }
   .chc { display:flex; align-items:center; gap:10px; padding:10px; margin-bottom:9px; border-radius:14px; background:linear-gradient(135deg, var(--ga), rgba(255,255,255,.04)); border:1px solid var(--gb); box-shadow:0 4px 14px rgba(0,0,0,.35); } .chc.rdy { box-shadow:0 0 16px var(--ga), 0 4px 14px rgba(0,0,0,.35); animation:chGlow 2.2s ease-in-out infinite; }
   .chc .chi { flex:none; width:78px; display:flex; justify-content:center; } .chc .chi .chest.open { animation:chBob 1.6s ease-in-out infinite; } .chc .chm { flex:1; min-width:0; } .chc .chm b { display:block; font-size:15px; white-space:nowrap; margin-bottom:5px; }
   .chc .chb { position:relative; height:16px; border-radius:8px; background:rgba(0,0,0,.45); overflow:hidden; margin-bottom:6px; } .chc .chb i { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg, var(--gb), var(--g)); } .chc .chb span { position:relative; display:block; text-align:center; font:700 11px/16px var(--fnt); white-space:nowrap; text-shadow:0 1px 2px #000; }
@@ -1963,7 +1964,7 @@ const SVC_DEF = {
   ach: { title: () => tr('Достижения'), tabs: () => [['list', tr('Все')]] },
   pass: { title: () => tr('Пропуск'), tabs: () => [['lv', tr('Награды')], ['q', tr('Задания')], ['sub', tr('Подписка')]] },
   shop: { title: () => tr('Магазин'), tabs: () => [['packs', tr('Донат')], ['regular', tr('Расходники')], ['arena', tr('Арена')], ['buy', tr('Рынок')]] },
-  forge: { title: () => tr('Кузнец'), tabs: () => [['up', tr('Заточка')], ['reforge', tr('Перековка')], ['salv', tr('Разбор')], ['craft', tr('Крафт')]] },
+  forge: { title: () => tr('Кузнец'), tabs: () => [['up', tr('Заточка')], ['reforge', tr('Перековка')], ['gender', tr('Пол')], ['salv', tr('Разбор')], ['craft', tr('Крафт')]] },
 };
 const svcToast = m => { const t = $('svcToast'); t.textContent = m; t.classList.add('on'); fitToast(t); clearTimeout(svcToast.t); svcToast.t = setTimeout(() => t.classList.remove('on'), 2200); };
 const MK_TABS = ['buy', 'mine', 'sell'];          // the market lives inside the shop as its last tab
@@ -2068,6 +2069,16 @@ function svcForge() {
       const f = svcFoot('<h4>2× ' + esc(svcPlainName(it)) + ' [' + it.grade + '] → 1</h4><div class="row2"><span>' + tr('Есть') + '</span><b>' + g.length + ' / 2</b></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + (cost || '—') + '</b></div><button class="go"' + (can ? '' : ' disabled') + '>' + tr('Перековать') + '</button>');
       f.querySelector('.go').onclick = () => { const ids = g.slice().sort((a, b) => a.plus - b.plus || a.serial - b.serial).slice(0, 2).map(x => x.id); run('/api/forge/reforge', { itemIds: ids }, d => svcReveal(tr('Новый предмет'), d.item)).then(() => { SVC.sel = null; renderSvc(); }); };
     }
+  } else if (SVC.tab === 'gender') {
+    note(tr('Тот же предмет для другого пола'), () => forgeInfo('gender'));
+    sel1(sorted(freeItems()), it => {
+      const to = it.gender === 'Female' ? 'Male' : 'Female', cost = F.gender.cost[it.grade], skirt = it.family === 'skirt', mine = (srv.bodyType || 'Male'), can = cost !== undefined && (srv.balances.coins || 0) >= cost;
+      const pv = { ...it, gender: to, ...(skirt ? { family: 'pants', rigSlot: null, slots: ['pants'] } : {}) };
+      const f = svcFoot('<h4>' + esc(it.name) + '</h4><div class="gswap"><span class="gs a"></span><b>' + (it.gender === 'Female' ? '♀' : '♂') + ' → ' + (to === 'Female' ? '♀' : '♂') + '</b><span class="gs b"></span></div>'
+        + (skirt ? '<div class="row2"><span>' + tr('Юбка станет штанами') + '</span></div>' : '') + '<div class="row2"><span>' + (to === mine ? tr('Подойдёт вашему герою') : tr('Не для вашего героя')) + '</span></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + (cost === undefined ? '—' : cost) + '</b></div><div class="row2"><span>' + tr('Продажа закроется на ') + F.gender.lockSec / 3600 + tr(' ч') + '</span></div><button class="go"' + (can ? '' : ' disabled') + '>' + tr('Сменить пол') + '</button>');
+      invIconUrl(it, it.slot, 96).then(u => { const h = f.querySelector('.gs.a'); if (u && h) h.style.backgroundImage = 'url(' + u + ')'; }); invIconUrl(pv, pv.slot, 96).then(u => { const h = f.querySelector('.gs.b'); if (u && h) h.style.backgroundImage = 'url(' + u + ')'; });
+      f.querySelector('.go').onclick = () => run('/api/forge/gender', { itemId: it.id }, d => svcReveal(tr('Пол изменён'), d.item)).then(() => { SVC.sel = null; renderSvc(); });
+    });
   } else if (SVC.tab === 'salv') {
     note(tr('Ненужное → монеты, краска и куски'), () => forgeInfo('salvage'));
     const list = sorted(freeItems()); if (!list.length) return empty(tr('Подходящих предметов нет'));
@@ -2487,6 +2498,9 @@ function forgeInfo(tab) {
     infoSheet({ icon: ico('anvil', '#f2b84b'), title: tr('Заточка'), lead: [tr('Предмет не ломается: неудача лишь тратит ресурсы.'), tr('Каждый плюс даёт +') + E.pctPerPlus + tr('% к статам, максимум +') + E.maxPlus + '.'],
       sections: [{ h: tr('Шанс и свитки'), rows: E.chance.map((c, i) => ['+' + (i + 1), Math.round(c * 1000) / 10 + '% · ' + E.scrolls[i] + ' ' + tr('свит.'), ico('scroll', '#c9a7ff'), c >= 0.85 ? 'g' : c < 0.2 ? 'y' : '']) },
         { h: tr('Цена в монетах'), rows: [1, 5, 10].map(n => [tr('До +') + n, gs.map(g => cost(g, n - 1).toLocaleString()).join(' / '), ico('coin', '#f2b84b')]), lines: [gs.join(' / ') + tr(' · цена растёт ×') + E.growth + tr(' за плюс')] }] });
+  } else if (tab === 'gender') {
+    infoSheet({ icon: ico('anvil', '#f2b84b'), title: tr('Смена пола'), lead: [tr('Предмет становится таким же, но для другого пола.'), tr('Заточка, краски, бонусы и характеристики остаются.'), tr('Меняется и внешний вид: модель для нового пола.'), tr('Юбка превращается в штаны того же грейда.'), tr('После смены предмет нельзя продать ') + F.gender.lockSec / 3600 + tr(' ч.')],
+      sections: [{ h: tr('Цена в монетах'), rows: act.filter(g => F.gender.cost[g]).map(g => [G(g), F.gender.cost[g].toLocaleString(), ico('coin', '#f2b84b'), 'y']) }] });
   } else if (tab === 'reforge') {
     infoSheet({ icon: ico('anvil', '#f2b84b'), title: tr('Перековка'), lead: [tr('Два предмета одного типа и грейда сгорают.'), tr('Взамен один предмет того же типа и грейда.'), tr('Характеристики выпадают заново.')],
       sections: [{ h: tr('Цена в монетах'), rows: act.filter(g => F.reforge.cost[g]).map(g => [G(g), F.reforge.cost[g].toLocaleString(), ico('coin', '#f2b84b'), 'y']) }] });
@@ -2695,9 +2709,9 @@ function renderNavDot() {
 }
 // real item pictures from the rig (its atlas sprites, recoloured as the item is); emoji stays as a placeholder / fallback (cape and other mesh items)
 async function invIconUrl(it, slot, px) {
-  const A = rigView && rigView.A; if (!A || !A.itemIcon || !it || !it.look) return null;
+  const bt0 = it && it.gender; const A = (bt0 && (bodies.find(b => b.manifest.bodyType === bt0) || {}).rig) || (rigView && rigView.A); if (!A || !A.itemIcon || !it || !it.look) return null;
   const tries = it.rigSlot ? [it.rigSlot] : slot ? [slot, ...it.slots.filter(x => x !== slot)] : it.slots;          // a skirt is worn in the pants slot but lives in the rig's skirt slot
-  const bt = (rigView && rigView.hero && rigView.hero.body) || (srv && srv.bodyType) || 'Male', ids = [it.look + '_' + bt, it.look, it.look + '_Male'];     // looks are gender-neutral; the rig ids of armour / pants carry the _Male / _Female suffix
+  const bt = bt0 || (rigView && rigView.hero && rigView.hero.body) || (srv && srv.bodyType) || 'Male', ids = [it.look + '_' + bt, it.look, it.look + '_Male'];     // looks are gender-neutral; the rig ids of armour / pants carry the _Male / _Female suffix
   for (const sl of tries) for (const id of ids) { if (!A.item(sl, id)) continue; const u = await A.itemIcon(sl, id, it.colors, px || 96); if (u) return u; }
   return null;
 }

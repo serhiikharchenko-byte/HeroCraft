@@ -83,6 +83,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'POST /api/forge/upgrade': async (tx, c) => { const r = await forge.upgrade(tx, content, c.pid, str(c.body.itemId, 'itemId'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/forge/reforge': async (tx, c) => { const r = await forge.reforge(tx, content, c.pid, c.body.itemIds, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/forge/salvage': async (tx, c) => { const r = await forge.salvage(tx, content, c.pid, c.body.itemIds, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
+    'POST /api/forge/gender': async (tx, c) => { const r = await forge.gender(tx, content, c.pid, str(c.body.itemId, 'itemId'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/forge/craft': async (tx, c) => { const r = await forge.craft(tx, content, c.pid, str(c.body.grade, 'grade'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/dungeon/start': (tx, c) => dungeon.start(tx, content, c.pid, c.now, c.body && c.body.tier),
     'POST /api/dungeon/sweep': (tx, c) => dungeon.sweep(tx, content, c.pid, str(c.body && c.body.tier, 'tier'), c.now),
