@@ -54,6 +54,7 @@ async function change(tx, content, pid, input, allowed) {
   if (worn.length) throw new GameError('wear_off', 'Сначала снимите все предметы (надето: ' + worn.length + ')', 409);
   if ((await tx.q('SELECT 1 FROM dungeon_runs WHERE player_id=$1', [pid])).length) throw new GameError('in_dungeon', 'Нельзя менять облик во время забега в подземелье', 409);
   await tx.q('UPDATE players SET hero=$1, cls=$2 WHERE id=$3', [JSON.stringify(hero), input.cls, pid]);
+  await tx.q("UPDATE items SET gender=$1 WHERE owner_id=$2 AND template_id NOT LIKE 'skirt\\_%'", [hero.body, pid]);          // the items follow the hero to the new body type (skirts stay female)
   await require('./combat').refreshPower(tx, content, pid);
   return hero;
 }

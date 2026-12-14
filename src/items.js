@@ -30,8 +30,8 @@ function quality(content, r) {
 const minStats = tpl => { const s = {}; for (const [k, [a]] of Object.entries(tpl.stats)) s[k] = a; return s; };
 async function mint(tx, content, pid, tpl, mintKey, ts, opts = {}) {
   const D = content.economy.drop.skew, skS = opts.paid ? D.paid : D.stats, skB = opts.paid ? D.paid : D.bonus, id = crypto.randomUUID(), stats = opts.min ? minStats(tpl) : rollStats(tpl, skS), look = opts.plain ? (plainLook(content, tpl) || content.rollLook(tpl)) : content.rollLook(tpl), bonus = opts.min ? {} : rollBonus(content, tpl.grade, skB);
-  const r = await tx.q(`INSERT INTO items (id,template_id,grade,stats,owner_id,mint_key,minted_at,look,bonus) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (mint_key) DO NOTHING RETURNING id, serial`,
-    [id, tpl.id, tpl.grade, JSON.stringify(stats), pid, mintKey, ts, look, JSON.stringify(bonus)]);
+  const r = await tx.q(`INSERT INTO items (id,template_id,grade,stats,owner_id,mint_key,minted_at,look,bonus,gender) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (mint_key) DO NOTHING RETURNING id, serial`,
+    [id, tpl.id, tpl.grade, JSON.stringify(stats), pid, mintKey, ts, look, JSON.stringify(bonus), tpl.gender || await bodyOf(tx, pid)]);          // an item is for the body type of the hero it dropped for
   if (!r.length) return null;                                      // already minted for this key
   return { id, serial: r[0].serial, template_id: tpl.id, grade: tpl.grade, stats, bonus, name: content.itemName(tpl, look, r[0].serial) };
 }
@@ -47,7 +47,7 @@ function pickTemplate(content, grade, filter) {                    // filter: {s
   return all[crypto.randomInt(0, all.length)];
 }
 async function equippedRows(tx, pid) {
-  return tx.q(`SELECT e.slot, i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.colors, i.look, i.paints, i.plus FROM equipped e JOIN items i ON i.id = e.item_id WHERE e.player_id=$1`, [pid]);
+  return tx.q(`SELECT e.slot, i.id, i.serial, i.template_id, i.gender, i.grade, i.stats, i.bonus, i.colors, i.look, i.paints, i.plus FROM equipped e JOIN items i ON i.id = e.item_id WHERE e.player_id=$1`, [pid]);
 }
 async function equip(tx, content, pid, itemId, slot) {
   const r = await tx.q('SELECT * FROM items WHERE id=$1 FOR UPDATE', [itemId]);
@@ -57,7 +57,7 @@ async function equip(tx, content, pid, itemId, slot) {
   if ((await tx.q(`SELECT 1 FROM market_listings WHERE item_id=$1 AND status='active'`, [itemId])).length) throw new GameError('listed', 'Предмет выставлен на рынок', 409);
   const p = (await tx.q('SELECT cls, hero FROM players WHERE id=$1', [pid]))[0], cls = content.classes[p.cls];
   if (!cls) throw new GameError('no_class', 'Сначала создайте героя', 409);
-  if (tpl.gender && ((p.hero || {}).body || 'Male') !== tpl.gender) throw new GameError('gender_rule', 'Этот предмет только для ' + (tpl.gender === 'Female' ? 'женских' : 'мужских') + ' героев', 409);
+  const need = it.gender || tpl.gender; if (need && ((p.hero || {}).body || 'Male') !== need) throw new GameError('gender_rule', 'Этот предмет только для ' + (need === 'Female' ? 'женских' : 'мужских') + ' героев', 409);
   if (tpl.weapon) {                                                // class rules: duelist 1h+1h, guardian 1h+shield, berserker 2h
     const want = slot === 'mainhand' ? cls.mainhand : slot === 'offhand' ? cls.offhand : null;
     if (want !== tpl.weapon) throw new GameError('class_rule', `Класс «${cls.name}» не может использовать это оружие в этой руке`);
@@ -67,7 +67,7 @@ async function equip(tx, content, pid, itemId, slot) {
 }
 async function unequip(tx, pid, slot) { await tx.q('DELETE FROM equipped WHERE player_id=$1 AND slot=$2', [pid, slot]); }
 async function inventory(tx, content, pid) {
-  const rows = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.colors, i.recolors, i.paints, i.plus, i.look, i.locked_until, i.mint_key, e.slot AS equipped_slot,
+  const rows = await tx.q(`SELECT i.id, i.serial, i.template_id, i.gender, i.grade, i.stats, i.bonus, i.colors, i.recolors, i.paints, i.plus, i.look, i.locked_until, i.mint_key, e.slot AS equipped_slot,
       (SELECT l.id FROM market_listings l WHERE l.item_id=i.id AND l.status='active') AS listing_id
     FROM items i LEFT JOIN equipped e ON e.item_id=i.id WHERE i.owner_id=$1 ORDER BY i.serial DESC`, [pid]);
   return rows.map(r => publicItem(content, r));
@@ -114,13 +114,13 @@ async function recolor(tx, content, pid, itemId, colors, now) {
 }
 function publicItem(content, r) {
   const t = content.templates[r.template_id], pct = liftPct(content, r), lifted = o => Object.fromEntries(Object.entries(boosted(content, o, pct)).map(([k, v]) => [k, Math.round(v * 10) / 10]));
-  return { id: r.id, serial: r.serial, template: r.template_id, name: content.itemName(t, r.look, r.serial), family: t.family, grade: r.grade, slots: t.slots, rigSlot: t.rigSlot || null, gender: t.gender || null, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, paints: r.paints || 0, plus: r.plus || 0, bonus: r.bonus || {}, rng: t.stats, brng: ((content.grades[r.grade] || {}).bonus || {}).ranges || {}, ...quality(content, r), power: itemPower(content, r), paintBonus: paintBonus(content, r.paints), liftPct: pct,
+  return { id: r.id, serial: r.serial, template: r.template_id, name: content.itemName(t, r.look, r.serial), family: t.family, grade: r.grade, slots: t.slots, rigSlot: t.rigSlot || null, gender: r.gender || t.gender || null, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, paints: r.paints || 0, plus: r.plus || 0, bonus: r.bonus || {}, rng: t.stats, brng: ((content.grades[r.grade] || {}).bonus || {}).ranges || {}, ...quality(content, r), power: itemPower(content, r), paintBonus: paintBonus(content, r.paints), liftPct: pct,
     beff: pct ? lifted(r.bonus) : (r.bonus || {}), eff: pct ? lifted(r.stats) : r.stats,
     equipped: r.equipped_slot || null, listingId: r.listing_id || null, lockedUntil: Number(r.locked_until || 0), starter: /^starter:/.test(r.mint_key || '') };
 }
 // one item of a player with its equipped slot / listing, as the client sees it
 async function one(tx, content, id) {
-  const r = await tx.q(`SELECT i.id, i.serial, i.template_id, i.grade, i.stats, i.bonus, i.colors, i.recolors, i.paints, i.plus, i.look, i.locked_until, i.mint_key, e.slot AS equipped_slot,
+  const r = await tx.q(`SELECT i.id, i.serial, i.template_id, i.gender, i.grade, i.stats, i.bonus, i.colors, i.recolors, i.paints, i.plus, i.look, i.locked_until, i.mint_key, e.slot AS equipped_slot,
       (SELECT l.id FROM market_listings l WHERE l.item_id=i.id AND l.status='active') AS listing_id FROM items i LEFT JOIN equipped e ON e.item_id=i.id WHERE i.id=$1`, [id]);
   return r.length ? publicItem(content, r[0]) : null;
 }

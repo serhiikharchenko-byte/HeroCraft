@@ -955,3 +955,13 @@ test('Skirts: worn in the pants slot, drawn in the rig skirt slot, only for fema
   const me = await T.call(9701, 'GET', '/api/me'); assert.equal(me.data.inventory.find(i => i.id === it.id).equipped, 'pants');
   assert.ok(me.data.hero.items.skirt && !me.data.hero.items.pants, 'the skirt is drawn in the rig skirt slot and the trousers are gone: ' + JSON.stringify(me.data.hero.items));
 });
+
+test('Item gender: fixed at the drop to the body of the hero it dropped for; the other body type cannot wear it', async () => {
+  await mkHero(9711); await T.db.q("UPDATE players SET hero = jsonb_set(hero, '{body}', '\"Female\"') WHERE id=9711"); await mkHero(9712);
+  const f = await mintFor(9711, 'pants_d'), m = await mintFor(9712, 'pants_d');
+  const inv = async id => (await T.call(id, 'GET', '/api/me')).data.inventory;
+  assert.equal((await inv(9711)).find(i => i.id === f.id).gender, 'Female'); assert.equal((await inv(9712)).find(i => i.id === m.id).gender, 'Male');
+  assert.equal((await T.call(9711, 'POST', '/api/equip', { itemId: f.id, slot: 'pants' })).ok, true);
+  await T.db.q("UPDATE items SET owner_id=9712 WHERE id=$1", [f.id]);                          // the female item reaches a male hero (trade)
+  const bad = await T.call(9712, 'POST', '/api/equip', { itemId: f.id, slot: 'pants' }); assert.equal(bad.error, 'gender_rule');
+});
