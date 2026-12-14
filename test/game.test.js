@@ -676,6 +676,11 @@ test('World boss: 2 a day, one attempt, unlimited +20% boosts before it, ranking
     assert.ok(avg(1, 10) > avg(11, 30) && avg(11, 30) > avg(31, 60) && avg(31, 60) > avg(61, 100), 'higher group gets more per player');
     assert.equal(pay.filter(x => x.lucky).length, 1); assert.ok(pay.find(x => x.lucky).rank <= 10, 'lucky one is in the top 10');
     await T.db.tx(tx => wb.finalize(tx, T.content, ev)); assert.equal((await T.db.q('SELECT COUNT(*)::int AS n FROM wb_payouts WHERE event=$1', [ev]))[0].n, 100, 'finalized once');
+    for (const [cnt, want] of [[50, 250], [7, 35], [1, 5]]) {          // fewer players -> proportionally fewer fragments (100 players = 500)
+      const e2 = ev + 5000 + cnt; for (let i = 0; i < cnt; i++) await T.db.q('INSERT INTO wb_entries (event,player_id,dmg,tries) VALUES ($1,$2,$3,1)', [e2, ids[i], 500 + i]);
+      await T.db.tx(tx => wb.finalize(tx, T.content, e2)); const q = await T.db.q('SELECT frags FROM wb_payouts WHERE event=$1', [e2]);
+      assert.equal(q.length, cnt); assert.equal(q.reduce((s, x) => s + x.frags, 0), want, cnt + ' players'); assert.ok(q.every(x => x.frags >= 1));
+    }
     const i2 = (await T.call(4030, 'GET', '/api/worldboss')).data; assert.equal(i2.last.top.filter(t => t.lucky).length, 1); assert.equal(i2.unclaimed.length, 1);
     await T.db.q('DELETE FROM wb_payouts WHERE event=$1 AND player_id=4030', [ev]); await T.db.q('INSERT INTO wb_payouts (event,player_id,rank,frags,lucky) VALUES ($1,4030,3,9,true)', [ev]);
     const pc0 = (await T.call(4030, 'GET', '/api/me')).data.balances.piece_C || 0, inv0 = (await T.call(4030, 'GET', '/api/me')).data.inventory.length;

@@ -71,13 +71,16 @@ async function finalize(tx, content, ev) {
   const R = cfg(content).rewards, F = R.fragments, last = F.groups[F.groups.length - 1].to;
   const ins = await tx.q('INSERT INTO wb_results (event, ts) VALUES ($1,$2) ON CONFLICT DO NOTHING RETURNING event', [ev, Date.now()]); if (!ins.length) return;
   const rows = await tx.q('SELECT player_id FROM wb_entries WHERE event=$1 AND dmg>0 ORDER BY dmg DESC, player_id ASC LIMIT $2', [ev, last]);
-  const frags = new Array(rows.length).fill(0); let carry = 0;
-  for (const g of [...F.groups].reverse()) {                                     // a group nobody reached passes its pool to the next higher one: the total stays exact
-    const lo = g.from - 1, hi = Math.min(g.to, rows.length), n = hi - lo, pool = g.pool + carry; if (n <= 0) { carry = pool; continue; } carry = 0;
+  const frags = new Array(rows.length).fill(0), size = g => g.to - g.from + 1, present = g => Math.max(0, Math.min(g.to, rows.length) - g.from + 1);
+  // fewer players than slots -> proportionally fewer fragments (50 players = half of the total); each group's share follows its filled slots
+  const total = Math.round(F.total * Math.min(rows.length, last) / last), basis = F.groups.map(g => g.pool * present(g) / size(g)), bsum = basis.reduce((a, b) => a + b, 0) || 1;
+  const rawG = basis.map(x => x * total / bsum), pools = rawG.map(Math.floor); { let rest = total - pools.reduce((a, b) => a + b, 0); const o = rawG.map((x, i) => [x - pools[i], i]).sort((a, b) => b[0] - a[0]); for (let k = 0; k < rest; k++) pools[o[k % o.length][1]]++; }
+  F.groups.forEach((g, gi) => {
+    const lo = g.from - 1, n = present(g), pool = pools[gi]; if (n <= 0 || pool <= 0) return;
     const w = Array.from({ length: n }, () => .85 + .3 * crypto.randomInt(0, 1e6) / 1e6), sum = w.reduce((a, b) => a + b, 0), raw = w.map(x => pool * x / sum), base = raw.map(Math.floor);
-    let left = pool - base.reduce((a, b) => a + b, 0); const ord = raw.map((x, i) => [x - base[i], i]).sort((a, b) => b[0] - a[0]); for (let k = 0; k < left; k++) base[ord[k][1]]++;
+    const left = pool - base.reduce((a, b) => a + b, 0), ord = raw.map((x, i) => [x - base[i], i]).sort((a, b) => b[0] - a[0]); for (let k = 0; k < left; k++) base[ord[k][1]]++;
     for (let i = 0; i < n; i++) frags[lo + i] = base[i];
-  }
+  });
   const pool = rows.slice(0, R.lucky.top), luckyId = pool.length ? pool[crypto.randomInt(0, pool.length)].player_id : null;
   for (let i = 0; i < rows.length; i++) await tx.q('INSERT INTO wb_payouts (event, player_id, rank, frags, lucky) VALUES ($1,$2,$3,$4,$5)', [ev, rows[i].player_id, i + 1, frags[i], String(rows[i].player_id) === String(luckyId)]);
   await tx.q('UPDATE wb_results SET lucky=$2 WHERE event=$1', [ev, luckyId]);
