@@ -56,6 +56,7 @@
  },
  "drop": {
   "chanceMult": 0.4,
+    "spread": 0.6,
   "chestMult": 0.5,
   "gradeMult": { "D": 0.6, "C": 0.28, "B": 0.14, "A": 0.07, "S": 0.04 },
   "skew": { "stats": 2.2, "bonus": 3, "paid": 1.5 },

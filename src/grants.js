@@ -33,9 +33,12 @@ async function grant(tx, content, pid, key, bundle, ts) {
 // boss drop: chance + grade weights from content (harder stage -> better grades)
 // hardcore drops: the chance is cut by economy.drop.chanceMult and every grade above NG is made rarer by economy.drop.gradeMult
 const dropWeights = (content, w) => { const m = content.economy.drop.gradeMult, o = {}; for (const [g, v] of Object.entries(w)) o[g] = v * (m[g] === undefined ? 1 : m[g]); return o; };
+// the chance itself is random too: every kill draws it between (1 - spread) and (1 + spread) times the nominal value, so the average stays the same but luck swings
+const dropRange = (content, c) => { const n = c * content.economy.drop.chanceMult, sp = content.economy.drop.spread || 0; return [Math.max(0, n * (1 - sp)), Math.min(1, n * (1 + sp))]; };
+const dropChanceRoll = (content, c) => { const [lo, hi] = dropRange(content, c); return lo + Math.random() * (hi - lo); };
 function rollBossDrop(content, boss) {
-  if (Math.random() >= boss.drop.chance * content.economy.drop.chanceMult) return [];
+  if (Math.random() >= dropChanceRoll(content, boss.drop.chance)) return [];
   return [{ grade: weighted(dropWeights(content, boss.drop.grades)) }];
 }
 const rollRange = ([a, b]) => randInt(a, b);
-module.exports = { grant, rollBossDrop, dropWeights, rollRange };
+module.exports = { grant, rollBossDrop, dropWeights, rollRange, dropRange };

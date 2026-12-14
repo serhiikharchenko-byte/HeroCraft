@@ -10,7 +10,7 @@ async function bossList(tx, content, pid) {
   const wins = {}; for (const r of await tx.q('SELECT boss_id, wins FROM boss_progress WHERE player_id=$1', [pid])) wins[r.boss_id] = r.wins;
   return content.stages.map(st => ({ id: st.id, name: st.name, bosses: st.bosses.map(b => {
     const idx = content.bossOrder.indexOf(b.id), unlocked = idx === 0 || (wins[content.bossOrder[idx - 1]] || 0) > 0;
-    return { id: b.id, name: b.name, level: b.level, no: content.bossById[b.id].no, wins: wins[b.id] || 0, unlocked, rewards: b.rewards, dropGrades: Object.keys(b.drop.grades), dropChance: b.drop.chance, power: Math.round(Object.entries(content.economy.power).reduce((t, [k, w]) => t + (b.stats[k] || 0) * w, 0)) };
+    return { id: b.id, name: b.name, level: b.level, no: content.bossById[b.id].no, wins: wins[b.id] || 0, unlocked, rewards: b.rewards, dropGrades: Object.keys(b.drop.grades), dropChance: b.drop.chance, dropRange: require('./grants').dropRange(content, b.drop.chance).map(x => Math.round(x * 100)), power: Math.round(Object.entries(content.economy.power).reduce((t, [k, w]) => t + (b.stats[k] || 0) * w, 0)) };
   }) }));
 }
 async function getMe(tx, content, pid, now) {

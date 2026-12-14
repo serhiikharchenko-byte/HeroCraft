@@ -933,3 +933,11 @@ test('Campaign: bosses are numbered as stages 1..N and the power rises smoothly 
   for (let i = 1; i < list.length; i++) { const r = power(list[i]) / power(list[i - 1]); assert.ok(r >= 1 && r <= 1.3, 'smooth step ' + list[i - 1].id + ' -> ' + list[i].id + ': x' + r.toFixed(2)); }
   const bl = (await T.call(9400, 'GET', '/api/bosses')).data.flatMap(s => s.bosses); assert.deepEqual(bl.map(b => b.no), list.map((_, i) => i + 1));
 });
+
+test('Drops: the item chance is itself random per kill (a range around the nominal value), the average stays', async () => {
+  const C = T.content, G = require('../src/grants'), b = C.bossById.goblin_chief, [lo, hi] = G.dropRange(C, b.drop.chance), nom = b.drop.chance * C.economy.drop.chanceMult;
+  assert.ok(lo < nom && nom < hi, 'a range, not a fixed number'); assert.ok(Math.abs((lo + hi) / 2 - nom) < 1e-9);
+  let n = 0; const N = 20000; for (let i = 0; i < N; i++) if (G.rollBossDrop(C, b).length) n++;
+  assert.ok(Math.abs(n / N - nom) < 0.02, 'average drop rate ~ nominal: ' + (n / N).toFixed(3) + ' vs ' + nom.toFixed(3));
+  const bl = (await T.call(9400, 'GET', '/api/bosses')).data.flatMap(s => s.bosses); assert.ok(bl.every(x => x.dropRange[0] < x.dropRange[1]));
+});
