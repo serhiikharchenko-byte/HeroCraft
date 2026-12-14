@@ -1,7 +1,7 @@
 // Deterministic auto-battle. Input: two stat snapshots + seed. Output: winner + full event log (client only REPLAYS it).
 const { mulberry32 } = require('./rng');
 
-function simulate(content, a, b, seed, heals, extra, focus) {          // heals: log indices at which side 0 drinks a potion (live dungeon fights); they consume no randomness, so the log before them is unchanged
+function simulateClassic(content, a, b, seed, heals, extra, focus) {          // heals: log indices at which side 0 drinks a potion (live dungeon fights); they consume no randomness, so the log before them is unchanged
   const cfg = content.economy.battle, rng = mulberry32(seed);
   // `extra`: more enemies fighting alongside `b` (index 2, 3...). The hero (0) hits the first living one of `focus` (default 1, 2, 3...), every enemy hits the hero.
   const C = [a, b, ...(extra || [])], N = C.length, order = focus || C.slice(1).map((_, k) => k + 1), grp = N > 2;
@@ -61,4 +61,8 @@ function simulate(content, a, b, seed, heals, extra, focus) {          // heals:
   if (winner < 0) winner = hp[0] / max[0] >= order.reduce((x, k) => x + hp[k], 0) / order.reduce((x, k) => x + max[k], 0) ? 0 : 1;      // timeout: higher HP% wins (tie -> attacker)
   return { winner, rounds: Math.min(round, cfg.maxRounds), log, hp };
 }
-module.exports = { simulate };
+// the engine is chosen in economy.json battle.engine: 'tbs' (tactical turn-based, src/tbs.js) or 'classic' (this file's meter-based auto-battle)
+function simulate(content, a, b, seed, heals, extra, focus) {
+  return (content.economy.battle.engine === 'classic' ? simulateClassic : require('./tbsAdapter').simulate)(content, a, b, seed, heals, extra, focus);
+}
+module.exports = { simulate, simulateClassic };

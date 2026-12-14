@@ -392,9 +392,9 @@ test('bonus stats: vampirism heals, crit damage hits harder, items expose БМ, 
   const { simulate } = require('../src/battle');
   const st = (o = {}) => ({ hp: 100, attack: 20, defense: 0, speed: 10, crit: 0, dodge: 0, vamp: 0, critdmg: 0, ...o });
   const A = { stats: st({ vamp: 50 }) }, B = { stats: st({ speed: 5, attack: 10 }) };
-  const r = simulate(T.content, A, B, 7), h = r.log.find(e => e.a === 0 && e.t === 'hit' && e.heal);
-  assert.ok(h && h.heal === Math.round(h.dmg * .5), 'vamp 50% of the damage comes back');
-  const c = simulate(T.content, { stats: st({ crit: 100, critdmg: 100 }) }, { stats: st({ speed: 1 }) }, 3).log[0];
+  const r = simulate(T.content, A, B, 7), h = r.log.find(e => e.a === 0 && e.t === 'hit' && e.heal === Math.round(e.dmg * .5));
+  assert.ok(h, 'vamp 50% of the damage comes back (while health is missing)'); assert.ok(r.log.filter(e => e.a === 0 && e.t === 'hit' && e.heal).every(e => e.heal <= Math.round(e.dmg * .5)));
+  const c = simulate(T.content, { stats: st({ crit: 100, critdmg: 100 }) }, { stats: st({ speed: 1 }) }, 3).log.find(e => e.t === 'hit' && e.a === 0);
   assert.ok(c.crit && c.dmg >= 45 && c.dmg <= 55, 'crit +100% -> x2.5, got ' + c.dmg);
   await funded(6202, 0); const it = await mintFor(6202, 'helmet_s');
   await T.db.q(`UPDATE items SET stats='{"hp":100,"defense":30}', bonus='{"vamp":3,"crit":2}' WHERE id=$1`, [it.id]);
@@ -429,8 +429,8 @@ test('dungeon consumables: starter potions, heal / boost / limit rules, spent fr
 test('weapon styles: dual blades strike twice, shield blocks and counters, two-hander pierces armor', async () => {
   const content = T.content;
   const st = (o = {}) => ({ hp: 400, attack: 60, defense: 40, speed: 10, crit: 0, dodge: 0, vamp: 0, critdmg: 0, ...o });
-  const avg = (cls, foeCls, o = {}, p = {}) => { let t = 0, n = 0; for (let s = 1; s <= 200; s++) { const r = simulate(content, { cls, stats: st(o) }, { cls: foeCls, stats: st({ speed: 1, hp: 9999, ...p }) }, s); for (const e of r.log) if (e.a === 0 && e.t === 'hit' && !e.counter) { t += e.dmg; n++; } } return t / n; };
-  const dualEv = simulate(content, { cls: 'duelist', stats: st() }, { cls: null, stats: st({ speed: 1 }) }, 5).log.find(e => e.a === 0);
+  const avg = (cls, foeCls, o = {}, p = {}) => { let t = 0, n = 0; for (let s = 1; s <= 200; s++) { const r = simulate(content, { cls, stats: st(o) }, { cls: foeCls, stats: st({ speed: 1, hp: 9999, ...p }) }, s); for (const e of r.log) if (e.a === 0 && e.t === 'hit' && !e.counter && e.skill === 'strike') { t += e.dmg; n++; } } return t / n; };
+  const dualEv = simulate(content, { cls: 'duelist', stats: st() }, { cls: null, stats: st({ speed: 1 }) }, 5)  .log.find(e => e.a === 0 && e.t === 'hit');
   assert.equal(dualEv.parts.length, 2, 'duelist logs two blows per turn');
   assert.equal(dualEv.parts[0] + dualEv.parts[1], dualEv.dmg);
   // armor: duelist loses to nothing at 0 defense, but pierce beats armor
@@ -441,7 +441,7 @@ test('weapon styles: dual blades strike twice, shield blocks and counters, two-h
   for (let s = 1; s <= 100; s++) for (const e of simulate(content, { cls: null, stats: st() }, { cls: 'guardian', stats: st({ defense: 80 }) }, s).log) { if (e.blocked) blocks++; if (e.counter) { counters++; assert.equal(e.a, 1); } }
   assert.ok(blocks > 50 && counters > 0 && counters <= blocks);
   // two-hander acts later than an equally fast hero
-  assert.equal(simulate(content, { cls: 'berserker', stats: st() }, { cls: null, stats: st() }, 3).log[0].a, 1);
+  assert.equal(simulate(content, { cls: 'berserker', stats: st() }, { cls: null, stats: st() }, 3).log.find(e => e.t === 'turn').a, 1);
 });
 
 test('only NG, D, C are active grades: nothing else drops or is offered', async () => {
@@ -503,7 +503,7 @@ test('dungeon: a potion drunk in the middle of a live fight heals in the log, is
   assert.equal(f.data.live, true);
   const again = await T.call(6401, 'POST', '/api/dungeon/fight', { live: true }); assert.equal(again.data.battle.id, f.data.battle.id);          // no re-rolling
   assert.equal((await T.call(6401, 'POST', '/api/dungeon/use', { item: 'potion' })).error, 'in_fight');
-  const log = f.data.battle.log, max = f.data.battle.fighters[0].maxHp, kh = log.findIndex(e => e.hp[0] < max && e.hp[0] > max * 0.8), k = log.findIndex(e => e.hp[0] <= max * 0.8);
+  const log = f.data.battle.log, max = f.data.battle.fighters[0].maxHp, kh = log.findIndex(e => e.hp && e.hp[0] < max && e.hp[0] > max * 0.8), k = log.findIndex(e => e.hp && e.hp[0] <= max * 0.8);
   if (kh >= 0 && (k < 0 || kh < k)) assert.equal((await T.call(6401, 'POST', '/api/dungeon/potion', { at: kh + 1 })).error, 'hp_high');          // too healthy: refused, nothing spent
   if (k < 0) return;                                                                         // the hero never got hurt: nothing to heal
   const before = (await T.call(6401, 'GET', '/api/me')).data.balances.potion;
@@ -581,8 +581,8 @@ test('Public profile: look, gear, stats, runes of another player; no private dat
   assert.equal((await T.call(1301, 'GET', '/api/player?id=abc')).error, 'no_player');
 });
 
-test('Turn meter: the faster fighter acts proportionally more often, capped at 2:1; equal speed is fair', async () => {
-  const { simulate } = require('../src/battle');
+test('Classic turn meter: the faster fighter acts proportionally more often, capped at 2:1; equal speed is fair', async () => {
+  const { simulateClassic: simulate } = require('../src/battle');
   const st = o => ({ hp: 100000, attack: 1, defense: 0, speed: 10, crit: 0, dodge: 0, vamp: 0, critdmg: 0, ...o });
   const ratio = (sa, sb) => { let a = 0, b = 0; for (let s = 1; s <= 40; s++) for (const e of simulate(T.content, { stats: st({ speed: sa }) }, { stats: st({ speed: sb }) }, s).log) e.a === 0 ? a++ : b++; return a / b; };
   assert.ok(Math.abs(ratio(10, 10) - 1) < 0.05, 'equal speed -> equal turns');
@@ -591,8 +591,8 @@ test('Turn meter: the faster fighter acts proportionally more often, capped at 2
   assert.ok(ratio(10, 60) < 0.54 && ratio(10, 60) > 0.46, 'and symmetric');
 });
 
-test('Dungeon groups: some floors bring helpers; the hero hits helpers first, all of them hit the hero', async () => {
-  const dg = require('../src/dungeon'), { simulate } = require('../src/battle'), C = T.content;
+test('Dungeon groups (classic engine): some floors bring helpers; the hero hits helpers first, all of them hit the hero', async () => {
+  const dg = require('../src/dungeon'), { simulateClassic: simulate } = require('../src/battle'), C = T.content;
   assert.ok(dg.templateInfo(C, 1).helpers.length >= 1 && dg.templateInfo(C, 1).helpers.length <= 3); assert.equal(dg.templateInfo(C, 7).helpers.length, 3); assert.ok(dg.templateInfo(C, C.dungeon.floors).helpers.length >= 2, 'the boss has helpers');
   const i = dg.templateInfo(C, 7), hl = i.helpers.map(h => ({ cls: null, stats: h.stats, maxHp: h.stats.hp })), focus = [...hl.map((_, k) => k + 2), 1];
   const me = { cls: 'guardian', stats: { hp: 5000, attack: 60, defense: 20, speed: 14, crit: 5, dodge: 0 }, maxHp: 5000 };

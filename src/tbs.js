@@ -30,11 +30,11 @@ const RULES = {
 // Skills. kind: enemy|ally|self. range: 'weapon' (the unit's own) or hexes. cd: own turns before it is usable again. ini: starting cooldown.
 const SKILLS = {
   strike:   { ru: 'Удар', kind: 'enemy', range: 'weapon', mult: 1, cd: 0 },
-  power:    { ru: 'Мощный удар', kind: 'enemy', range: 'weapon', mult: 1.7, cd: 3, ini: 1, pierce: 0.25 },
+  power:    { ru: 'Мощный удар', kind: 'enemy', range: 'weapon', mult: 1.45, cd: 4, ini: 1, pierce: 0.2 },
   cleave:   { ru: 'Рассекающий удар', kind: 'enemy', range: 1, mult: 0.75, cd: 3, ini: 1, shape: 'adjacent' },
-  bash:     { ru: 'Оглушающий удар', kind: 'enemy', range: 1, mult: 0.8, cd: 4, ini: 2, status: { type: 'stun', turns: 1, chance: 100 } },
+  bash:     { ru: 'Оглушающий удар', kind: 'enemy', range: 1, mult: 0.8, cd: 5, ini: 2, status: { type: 'stun', turns: 1, chance: 50 } },
   rend:     { ru: 'Рваная рана', kind: 'enemy', range: 1, mult: 0.8, cd: 3, status: { type: 'bleed', turns: 3, power: 0.15, chance: 100 } },
-  snipe:    { ru: 'Прицельный выстрел', kind: 'enemy', range: 6, mult: 1.6, cd: 3, ini: 1, pierce: 0.4 },
+  snipe:    { ru: 'Прицельный выстрел', kind: 'enemy', range: 6, mult: 1.3, cd: 4, ini: 1, pierce: 0.3 },
   fireball: { ru: 'Огненный шар', kind: 'enemy', range: 4, mult: 0.85, cd: 3, ini: 1, magic: true, aoe: 1, status: { type: 'burn', turns: 2, power: 0.2, chance: 100 } },
   taunt:    { ru: 'Вызов', kind: 'self', cd: 4, radius: 3, status: { type: 'taunt', turns: 2 } },
   heal:     { ru: 'Исцеление', kind: 'ally', range: 4, cd: 3, healMult: 1.2, magic: true },
@@ -134,7 +134,7 @@ class Battle {
   // v: variance factor (0.9…1.1), crit: bool, blocked: bool. `from`: the attacker's cell (default: where he stands).
   dmgFor(att, def, sk, o = {}) {
     const R = this.R, from = o.from || att.cell, d = dist(from, def.cell), melee = d === 1, mods = [], magic = !!sk.magic;
-    let mul = sk.mult * (o.falloff || 1), flank = false;
+    let mul = sk.mult * att.hitMul * (o.falloff || 1), flank = false;
     if (melee && !magic) {
       const rear = def.team === 0 ? wx(def.cell) - wx(from) : wx(from) - wx(def.cell);   // team 0 faces right, team 1 faces left
       if (rear >= 1) { flank = true; mul *= 1 + R.flankBonus; mods.push('в спину +' + Math.round(R.flankBonus * 100) + '%'); }
@@ -165,13 +165,23 @@ class Battle {
     }
     return out;
   }
+  // cheap estimate for the AI (3 variance points × crit/no crit, block as an average): expected capped damage and kill chance of one attack
+  quick(att, def, sk, from, falloff) {
+    const cr = clamp(att.crit, 0, 100) / 100, blk = this.blockChance(att, def, sk, from) / 100, nb = sk.aoe || sk.shape === 'adjacent' ? 1 : att.strikes, bm = 1 - blk * (1 - (def.block ? def.block.mul : 1));
+    let exp = 0, kill = 0;
+    for (const c of cr > 0 ? [false, true] : [false]) for (const v of [0.9, 1, 1.1]) {
+      const p = (c ? cr : 1 - cr) / 3, d = this.dmgFor(att, def, sk, { from, v, crit: c, falloff }).dmg * nb * bm; exp += p * Math.min(d, def.hp); if (d >= def.hp) kill += p;
+    }
+    return { exp, kill };
+  }
   // everything the UI needs to show before the player commits: hit %, damage range, average, kill chance, modifiers
   forecast(actorId, skillId, targetId, from) {
     const a = this.unit(actorId), d = this.unit(targetId), sk = this.skillDef(skillId); if (!a || !d || !sk || sk.kind !== 'enemy') return null;
     const f = from || a.cell, hit = this.hitChance(a, d, sk), oc = this.outcomes(a, d, sk, { from: f }), ds = oc.map(x => x.dmg);
     const exp = oc.reduce((s, x) => s + x.p * x.dmg, 0), kill = oc.reduce((s, x) => s + (x.dmg >= d.hp ? x.p : 0), 0);
     const base = this.dmgFor(a, d, sk, { from: f, v: 1 });
-    return { hit, min: Math.min(...ds), max: Math.max(...ds), avg: Math.round(exp * 10) / 10, crit: clamp(a.crit, 0, 100), block: this.blockChance(a, d, sk, f),
+    const nb = sk.aoe || sk.shape === 'adjacent' ? 1 : a.strikes;
+    return { hit, blows: nb, min: Math.min(...ds) * nb, max: Math.max(...ds) * nb, avg: Math.round(exp * nb * 10) / 10, crit: clamp(a.crit, 0, 100), block: this.blockChance(a, d, sk, f),
       kill: Math.round(hit * kill) / 100, mods: base.mods, dist: dist(f, d.cell), aoe: !!sk.aoe || sk.shape === 'adjacent' };
   }
 
@@ -226,6 +236,13 @@ class Battle {
     this.L({ type: 'heal', a: u.id, d: u.id, heal: h, item: 'potion', hp: this.hpMap(u) }, u.name + ' пьёт зелье: +' + h + ' ЗД (' + u.hp + '/' + u.maxHp + ')');
     this.endTurn(u); return { ok: true };
   }
+  // a potion outside the unit's own turn (the live dungeon: the player drinks at any moment). No turn is spent, no randomness is used.
+  drink(id, pct) {
+    const u = this.unit(id); if (!u || !u.alive || this.S.over) return 0;
+    const h = Math.min(Math.round(u.maxHp * (pct === undefined ? this.R.potionPct : pct)), u.maxHp - u.hp); if (h <= 0) return 0;
+    u.hp += h; u.stat.healed += h; this.S.lastEffect = this.S.round;
+    this.L({ type: 'heal', a: u.id, d: u.id, heal: h, item: 'potion', hp: this.hpMap(u) }, u.name + ' пьёт зелье: +' + h + ' ЗД (' + u.hp + '/' + u.maxHp + ')'); return h;
+  }
   doAct(u, id, targetId) {
     const sk = this.skillDef(id); if (!sk) return this.fail('bad-skill', 'Нет такого умения');
     if (!(id === 'strike' || u.skills.includes(id))) return this.fail('bad-skill', 'Умение не изучено');
@@ -266,12 +283,17 @@ class Battle {
     if (rng.next() * 100 >= this.hitChance(att, def, sk)) {
       def.stat.dodged++; this.L({ type: 'miss', a: att.id, d: def.id, skill: id }, def.name + ' уклоняется от «' + sk.ru + '» (' + att.name + ')'); return;
     }
-    const v = 1 - R.variance + 2 * R.variance * rng.next(), crit = rng.next() * 100 < clamp(att.crit, 0, 100);
-    const blocked = rng.next() * 100 < this.blockChance(att, def, sk);
-    const r = this.dmgFor(att, def, sk, { v, crit, blocked, falloff }); let dmg = Math.min(r.dmg, def.hp);
-    const over = r.dmg - dmg; def.hp -= dmg; att.stat.dealt += dmg; def.stat.taken += dmg; this.S.lastEffect = this.S.round;
+    const n = sk.aoe || sk.shape === 'adjacent' ? 1 : att.strikes, parts = []; let crit = false, blocked = false, r = { mods: [] };
+    const bc = this.blockChance(att, def, sk);
+    for (let k = 0; k < n; k++) {                                                    // dual wield: n lighter blows, each with its own variance and crit; one dodge roll and one block roll for the whole attack
+      const v = 1 - R.variance + 2 * R.variance * rng.next(), c = rng.next() * 100 < clamp(att.crit, 0, 100);
+      r = this.dmgFor(att, def, sk, { v, crit: c, falloff }); parts.push(r.dmg); if (c) crit = true;
+    }
+    blocked = rng.next() * 100 < bc;
+    let total = parts.reduce((x, y) => x + y, 0); if (blocked && def.block) total = Math.max(1, Math.round(total * def.block.mul));
+    let dmg = Math.min(total, def.hp); const over = total - dmg; def.hp -= dmg; att.stat.dealt += dmg; def.stat.taken += dmg; this.S.lastEffect = this.S.round;
     let heal = 0; if (att.vamp > 0 && att.alive) { heal = Math.min(Math.round(dmg * att.vamp / 100), att.maxHp - att.hp); att.hp += heal; att.stat.healed += heal; }
-    const ev = { type: 'hit', a: att.id, d: def.id, skill: id, dmg, crit, hp: this.hpMap(att, def) }; if (blocked) ev.blocked = true; if (heal) ev.heal = heal; if (over) ev.over = over; if (r.mods.length) ev.mods = r.mods; if (falloff !== 1) ev.falloff = falloff;
+    const ev = { type: 'hit', a: att.id, d: def.id, skill: id, dmg, crit, hp: this.hpMap(att, def) }; if (blocked) ev.blocked = true; if (n > 1 && !blocked) ev.parts = parts; if (heal) ev.heal = heal; if (over) ev.over = over; if (r.mods.length) ev.mods = r.mods; if (falloff !== 1) ev.falloff = falloff;
     this.L(ev, att.name + ' → ' + def.name + ': «' + sk.ru + '» −' + dmg + (crit ? ' КРИТ!' : '') + (blocked ? ' (блок)' : '') + (r.mods.length ? ' [' + r.mods.join(', ') + ']' : '') + ' (' + def.hp + '/' + def.maxHp + ')' + (heal ? ' · вампиризм +' + heal : ''));
     if (def.hp <= 0) { this.kill(def, att); return; }
     if (sk.status && sk.kind === 'enemy') this.tryStatus(att, def, sk);
@@ -377,8 +399,7 @@ class Battle {
           if (sk.kind === 'ally') { const miss = Math.min(t.maxHp - t.hp, Math.round(u.attack * sk.healMult)); sc += miss / t.maxHp * 120 + (t.hp / t.maxHp < 0.35 ? 30 : 0); consider(sc, mv, { t: 'act', skill: id, target: t.id }); continue; }
           const hitList = [t].concat(sk.aoe ? foes.filter(f => f !== t && dist(f.cell, t.cell) <= sk.aoe) : sk.shape === 'adjacent' ? foes.filter(f => f !== t && dist(f.cell, from) === 1) : []);
           for (const h of hitList) {
-            const oc = this.outcomes(u, h, sk, { from, falloff: h === t ? 1 : (sk.aoe ? this.R.aoeFalloff : 1) }), hc = this.hitChance(u, h, sk) / 100;
-            const exp = hc * oc.reduce((s, x) => s + x.p * Math.min(x.dmg, h.hp), 0), kp = hc * oc.reduce((s, x) => s + (x.dmg >= h.hp ? x.p : 0), 0);
+            const q = this.quick(u, h, sk, from, h === t ? 1 : (sk.aoe ? this.R.aoeFalloff : 1)), hc = this.hitChance(u, h, sk) / 100, exp = hc * q.exp, kp = hc * q.kill;
             sc += exp / h.maxHp * 60 + kp * 50 + (h === t ? this.threat(h) / tot * 15 : 0) + (sk.status && h.hp > exp ? { stun: 25, bleed: 10, burn: 10 }[sk.status.type] * hc : 0) * (this.has(h, sk.status && sk.status.type) ? 0.2 : 1);
           }
           consider(sc, mv, { t: 'act', skill: id, target: t.id });
@@ -434,7 +455,7 @@ function create(setup, seed = 1) {
       attack: Math.max(0, num(x.attack, 1)), defense: Math.max(0, num(x.defense, 0)), speed: Math.max(1, num(x.speed, 100)),
       crit: clamp(num(x.crit, 0), 0, 100), critdmg: Math.max(0, num(x.critdmg, 0)), dodge: clamp(num(x.dodge, 0), 0, 100), accuracy: Math.max(0, num(x.accuracy, 0)),
       resist: clamp(num(x.resist, 0), 0, 100), vamp: clamp(num(x.vamp, 0), 0, 100), pierce: clamp(num(x.pierce, 0), 0, 0.9),
-      range, move: Math.max(0, Math.round(num(x.move, range > 1 ? 2 : 3))), role: x.role || (range > 1 ? 'ranged' : 'melee'), skills: sk,
+      hitMul: Math.max(0.05, num(x.hitMul, 1)), strikes: Math.max(1, Math.round(num(x.strikes, 1))), range, move: Math.max(0, Math.round(num(x.move, range > 1 ? 2 : 3))), role: x.role || (range > 1 ? 'ranged' : 'melee'), skills: sk,
       block: x.block ? { chance: clamp(num(x.block.chance, 0), 0, 75), mul: clamp(num(x.block.mul, 0.5), 0, 1), counter: Math.max(0, num(x.block.counter, 0)) } : null,
       items: { ...(x.items || {}) }, cd: {}, st: [], alive: true, at: 0, stat: { dealt: 0, taken: 0, healed: 0, kills: 0, turns: 0, moves: 0, dodged: 0 },
     };

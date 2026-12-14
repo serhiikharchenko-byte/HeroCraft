@@ -32,7 +32,7 @@ async function refreshPower(tx, content, pid) {
 }
 function bossCombatant(content, boss) {
   const stats = { ...boss.stats };
-  return { id: boss.id, name: boss.name, lines: boss.lines || null, level: boss.level, stageNo: boss.no, cls: null, stats, power: power(content, stats), appearance: { v: 2, ...boss.appearance, colors: boss.appearance.colors || {} } };
+  return { id: boss.id, name: boss.name, lines: boss.lines || null, level: boss.level, stageNo: boss.no, tbs: boss.tbs || null, cls: null, stats, power: power(content, stats), appearance: { v: 2, ...boss.appearance, colors: boss.appearance.colors || {} } };
 }
 function makeBot(content, seed, me) {
   const rng = mulberry32(seed), f = 0.9 + 0.2 * rng(), b = content.bots;
