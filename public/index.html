@@ -783,6 +783,18 @@
   #chatJump { position:absolute; right:14px; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:6; height:34px; padding:0 14px; border:0; border-radius:17px; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 13px var(--fnt); white-space:nowrap; box-shadow:0 4px 14px #0008; }
   .mmenu button { display:flex; align-items:center; gap:10px; white-space:nowrap; } .mmenu .mq { margin:0 0 8px; padding:7px 10px; border-radius:10px; background:#ffffff12; font:500 13px var(--fnt); color:#fffc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #chatItem { flex:none; width:44px; border-radius:12px; border:1px solid var(--hair); background:var(--glass); font:20px var(--fnt); color:var(--txt); }
+  /* ---- chat, Telegram-like: quiet colours, tight bubbles, time inside the bubble, grouped lines of one author ---- */
+  #chatList { gap:2px; padding:4px 0 8px; } .cm { gap:6px; max-width:84%; margin-top:6px; animation:none; } .cm.grp { margin-top:0; } .cm.me { margin-left:auto; }
+  .cm .cb { padding:5px 9px 5px; border-radius:14px 14px 14px 4px; background:#182533; border:0; box-shadow:none; } .cm.me .cb { border-radius:14px 14px 4px 14px; background:#2b5278; border:0; } .cm.grp .cb { border-radius:14px 14px 14px 4px; } .cm.me.grp .cb { border-radius:14px 14px 4px 14px; }
+  .cm.hl .cb { background:#223a55; box-shadow:inset 3px 0 0 #6ab3f3; } .cm.flash .cb { animation:chFlash 1.2s ease; } @keyframes chFlash { 0%,60% { background:#3b5f86; } }
+  .cm .h { display:flex; align-items:baseline; gap:6px; margin-bottom:1px; } .cm .h .cn { font:700 13px var(--fnt); } .cm .h .ctg { font:500 11px var(--fnt); color:#6d7f92; max-width:40%; } .cm .h i { font:500 10px var(--fnt); color:#6d7f92; background:none; padding:0; margin-left:auto; border-radius:0; }
+  .cm .t { font:400 14.5px/1.3 var(--fnt); margin-top:0; } .cm .t .ctm, .cm .ctm { float:right; margin:7px 0 -2px 10px; font:400 10.5px var(--fnt); color:#ffffff80; } .cm .ctm.solo { float:none; display:block; text-align:right; margin:2px 0 0; }
+  .cav { width:30px; height:30px; font:700 13px var(--fnt); border:0; text-shadow:none; } .cav.sp { background:none; } .csep { background:#18253399; color:#c5d0dc; font:600 11px var(--fnt); padding:2px 10px; margin:8px 0 4px; }
+  .cm .cmn { color:#6ab3f3; background:none; padding:0; font-weight:500; } .cm .cmn.mine { color:#fff; background:#ffffff26; padding:0 3px; border-radius:4px; } .cq { background:#ffffff0f; border-left-color:var(--qc,#6ab3f3); } .cm.me .cq { background:#00000026; }
+  .cItem { background:#0e162188; border-color:#ffffff14; } .cdel { margin:4px 0 0; }
+  #chatTabs { background:#0e1621; gap:2px; } #chatTabs button { background:transparent; color:#6d7f92; font-weight:600; } #chatTabs button.on { background:#2b5278; color:#fff; }
+  #chatIn { background:#17212b; border:1px solid #17212b; border-radius:20px; padding:10px 14px; } #chatIn:focus { border-color:#2b5278; } #chatSend { background:#2f81c0; border-radius:50%; width:44px; height:44px; font-size:18px; } #chatItem { background:#17212b; border-color:#17212b; border-radius:50%; width:44px; height:44px; }
+  #chatRep { background:#17212b; border-left-color:#6ab3f3; } #chatRep b { color:#6ab3f3; } #chatJump { background:#2f81c0; color:#fff; } #chat { background:#0e1621; }
   .sidemenu button { position:relative; } .sidemenu button .bdg { position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e0493a; color:#fff; font:800 10px/16px var(--fnt); text-align:center; box-shadow:0 1px 0 #0006; }
   /* ===== character creator, cartoon skin (matches the pick screen) ===== */
   body[data-mode=create] #panel { background:#6b4d3b !important; border-top:5px solid #3b2112 !important; border-radius:22px 22px 0 0; box-shadow:0 -4px 0 #a8693a inset; padding:14px 14px 16px !important; color:#fff; }
@@ -2328,7 +2340,7 @@ function chatQuote(m) {
   q.onclick = e => { e.stopPropagation(); const t = $('chatList').querySelector('[data-id="' + m.reply.id + '"]'); if (!t) { toast(tr('Сообщение выше в истории')); return; } t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); };
   return q;
 }
-let chatNew = 0;
+let chatNew = 0, chatPrev = null;
 function chatJumpUi() { const b = $('chatJump'), l = $('chatList'), far = l.scrollHeight - l.scrollTop - l.clientHeight > 140; if (!far) chatNew = 0; b.hidden = !far; b.textContent = '↓ ' + (chatNew ? chatNew + ' ' + tr('новых') : tr('Вниз')); }
 function chatSugUpdate() {
   const i = $('chatIn'), sg = $('chatSug'), pre = i.value.slice(0, i.selectionStart == null ? i.value.length : i.selectionStart), m = /(^|\s)@([^\s@]{0,16})$/.exec(pre);
@@ -2360,21 +2372,23 @@ function chatViewItem(m) {
 }
 function chatRender(msgs, replace) {
   const box = $('chatList'), near = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
-  if (replace) { box.innerHTML = ''; chatMsgs = []; chatLast = 0; delete box.dataset.day; }
+  if (replace) { box.innerHTML = ''; chatMsgs = []; chatLast = 0; chatPrev = null; delete box.dataset.day; }
   if (box.querySelector('.empty')) box.innerHTML = '';
   let lastDay = box.dataset.day || '', added = 0;
   for (const m of msgs) {
     if (chatMsgs.some(x => x.id === m.id)) continue; chatMsgs.push(m);
-    const day = new Date(m.ts).toDateString(); if (day !== lastDay) { lastDay = day; const s = document.createElement('div'); s.className = 'csep'; s.textContent = fmtDay(m.ts); box.appendChild(s); } box.dataset.day = lastDay;
+    const day = new Date(m.ts).toDateString(); if (day !== lastDay) { lastDay = day; const s = document.createElement('div'); s.className = 'csep'; s.textContent = fmtDay(m.ts); box.appendChild(s); chatPrev = null; } box.dataset.day = lastDay;
     const me = srv && m.pid === srv.player.id, d = document.createElement('div'); d.className = 'cm' + (me ? ' me' : '');
-    const av = document.createElement('span'); av.className = 'cav'; av.textContent = (m.nick || '?').slice(0, 1).toUpperCase(); av.style.background = 'linear-gradient(145deg,hsl(' + nickHue(m.nick) + ' 70% 62%),hsl(' + nickHue(m.nick) + ' 55% 36%))';
-    const bub = document.createElement('div'); bub.className = 'cb'; const h = document.createElement('div'); h.className = 'h'; const n = document.createElement('span'); n.textContent = m.nick; n.style.color = 'hsl(' + nickHue(m.nick) + ' 80% 72%)'; if (!me) n.className = 'tapn';
-    const lv = document.createElement('i'); lv.textContent = tr('Ур. ') + m.level; const tm = document.createElement('time'); tm.textContent = fmtHm(m.ts); if (chatTab === 'dm') h.append(tm); else { h.append(n); if (m.tg) { const tg = document.createElement('em'); tg.className = 'ctg'; tg.textContent = '@' + m.tg; h.append(tg); } h.append(lv, tm); }
-    if (me && m.sale === 'active') { const x = document.createElement('button'); x.type = 'button'; x.className = 'cdel'; x.textContent = tr('Снять лот'); x.onclick = async () => { if (!await gameDialog({ icon: '🏷', title: tr('Снять лот?'), lines: [tr('Предмет вернётся к вам и пропадёт с рынка')], ok: tr('Снять'), cancel: tr('Отмена'), danger: true })) return; const r = await api('POST', '/api/chat/cancel', { id: m.id }); if (!r.ok) { toast(r.message || tr('Не удалось')); return; } toast(tr('Лот снят')); chatPoll(false); }; h.append(x); }
-    bub.appendChild(h); if (m.reply) bub.appendChild(chatQuote(m)); if (m.item) bub.appendChild(chatItemCard(m)); if (m.text) bub.appendChild(chatText(m));
+    const prev = chatPrev, grp = !!prev && prev.pid === m.pid && m.ts - prev.ts < 180000 && !m.item && !prev.item && chatTab !== 'trade'; chatPrev = m; if (grp) d.classList.add('grp');
+    const av = document.createElement('span'); av.className = 'cav'; av.textContent = (m.nick || '?').slice(0, 1).toUpperCase(); av.style.background = 'hsl(' + nickHue(m.nick) + ' 38% 42%)';
+    const bub = document.createElement('div'); bub.className = 'cb';
+    if (!me && !grp && chatTab !== 'dm') { const h = document.createElement('div'); h.className = 'h'; const n = document.createElement('span'); n.className = 'cn'; n.textContent = m.nick; n.style.color = 'hsl(' + nickHue(m.nick) + ' 55% 68%)'; h.append(n); if (m.tg) { const tg = document.createElement('em'); tg.className = 'ctg'; tg.textContent = '@' + m.tg; h.append(tg); } const lv = document.createElement('i'); lv.textContent = tr('Ур. ') + m.level; h.append(lv); bub.appendChild(h); }
+    if (me && m.sale === 'active') { const x = document.createElement('button'); x.type = 'button'; x.className = 'cdel'; x.textContent = tr('Снять лот'); x.onclick = async () => { if (!await gameDialog({ icon: '🏷', title: tr('Снять лот?'), lines: [tr('Предмет вернётся к вам и пропадёт с рынка')], ok: tr('Снять'), cancel: tr('Отмена'), danger: true })) return; const r = await api('POST', '/api/chat/cancel', { id: m.id }); if (!r.ok) { toast(r.message || tr('Не удалось')); return; } toast(tr('Лот снят')); chatPoll(false); }; bub.append(x); }
+    const tm = document.createElement('time'); tm.textContent = fmtHm(m.ts); tm.className = 'ctm';
+    if (m.reply) bub.appendChild(chatQuote(m)); if (m.item) bub.appendChild(chatItemCard(m)); if (m.text) { const t = chatText(m); t.appendChild(tm); bub.appendChild(t); } else { tm.classList.add('solo'); bub.appendChild(tm); }
     d.dataset.id = m.id; if (!me && ((m.mentions || []).some(x => x.pid === srv.player.id) || (m.reply && m.reply.pid === srv.player.id))) d.classList.add('hl');
     bub.onclick = e => { if (e.target.closest('.cItem,.cdel,.cq')) return; openMsgMenu(m.pid, m.nick, m); }; if (!replace && !me) added++;
-    if (me || chatTab === 'dm') d.append(bub); else d.append(av, bub); box.appendChild(d); chatLast = Math.max(chatLast, m.id);
+    if (me || chatTab === 'dm') d.append(bub); else { if (grp) { const sp = document.createElement('span'); sp.className = 'cav sp'; d.append(sp, bub); } else d.append(av, bub); } box.appendChild(d); chatLast = Math.max(chatLast, m.id);
   }
   if (!box.querySelector('.cm')) box.innerHTML = '<div class="empty">' + (chatTab === 'trade' ? tr('Выставить предмет — кнопка слева') : tr('Пока тихо. Напиши первым!')) + '</div>';
   if (near || replace) { box.scrollTop = box.scrollHeight; chatNew = 0; } else chatNew += added; chatJumpUi(); chatSugUpdate();
