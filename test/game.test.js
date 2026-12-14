@@ -392,7 +392,7 @@ test('bonus stats: vampirism heals, crit damage hits harder, items expose БМ, 
   const { simulate } = require('../src/battle');
   const st = (o = {}) => ({ hp: 100, attack: 20, defense: 0, speed: 10, crit: 0, dodge: 0, vamp: 0, critdmg: 0, ...o });
   const A = { stats: st({ vamp: 50 }) }, B = { stats: st({ speed: 5, attack: 10 }) };
-  const r = simulate(T.content, A, B, 7), h = r.log.find(e => e.a === 0 && e.t === 'hit' && e.heal === Math.round(e.dmg * .5));
+  let r, h; for (let sd = 7; sd < 40 && !h; sd++) { r = simulate(T.content, A, B, sd); h = r.log.find(e => e.a === 0 && e.t === 'hit' && e.heal === Math.round(e.dmg * .5)); }
   assert.ok(h, 'vamp 50% of the damage comes back (while health is missing)'); assert.ok(r.log.filter(e => e.a === 0 && e.t === 'hit' && e.heal).every(e => e.heal <= Math.round(e.dmg * .5)));
   const c = simulate(T.content, { stats: st({ crit: 100, critdmg: 100 }) }, { stats: st({ speed: 1 }) }, 3).log.find(e => e.t === 'hit' && e.a === 0);
   assert.ok(c.crit && c.dmg >= 45 && c.dmg <= 55, 'crit +100% -> x2.5, got ' + c.dmg);

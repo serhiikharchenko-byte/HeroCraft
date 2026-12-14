@@ -4,7 +4,9 @@
 // so saved battles and the classic player keep working; the engine adds events (turn, move, status, dot, taunt, death …) and `sk`/`mods`/`text` on blows.
 const tbs = require('./tbs');
 
-const HERO_CELL = [1, 2], MAIN_CELL = [6, 2], HELP_CELLS = [[4, 1], [4, 3], [5, 0], [5, 4], [3, 2], [3, 0], [3, 4]];
+// formation: the hero on the left; enemies melee / tanks / beasts in front (columns 4-5), shooters, mages and healers behind them (6-7)
+const HERO_CELL = [1, 2], FRONT = [[5, 2], [5, 1], [5, 3], [4, 0], [4, 4], [4, 2], [5, 0], [5, 4]], BACK = [[7, 2], [7, 0], [7, 4], [6, 1], [6, 3], [6, 2], [6, 0], [6, 4]];
+const isBack = u => u.role === 'ranged' || u.role === 'mage' || u.role === 'support' || (u.range || 1) > 1;
 
 function unitOf(content, c, team, cell, i) {
   const st = (content.classes[c.cls] && content.classes[c.cls].style) || {}, cls = content.classes[c.cls] || {}, S = c.stats, extra = c.tbs || {};
@@ -21,7 +23,8 @@ function unitOf(content, c, team, cell, i) {
 
 function simulate(content, a, b, seed, heals, extra, focus) {
   const cfg = content.economy.battle, C = [a, b, ...(extra || [])], N = C.length;
-  const units = C.map((c, i) => unitOf(content, c, i === 0 ? 0 : 1, i === 0 ? HERO_CELL : i === 1 ? MAIN_CELL : HELP_CELLS[(i - 2) % HELP_CELLS.length], i));
+  const units = C.map((c, i) => unitOf(content, c, i === 0 ? 0 : 1, HERO_CELL, i)), fr = FRONT.slice(), bk = BACK.slice();
+  for (const u of units) if (u.team === 1) u.cell = (isBack(u) ? (bk.length ? bk : fr) : (fr.length ? fr : bk)).shift();
   const eng = tbs.create({ units, rules: { roundLen: 10000 / (units.reduce((x, u) => x + u.speed, 0) / N), maxRounds: cfg.maxRounds, speedCapRatio: cfg.speedCap || 2, critMult: cfg.critMult } }, seed);
   const hp = C.map(c => c.stats.hp), out = [], hq = (heals || []).slice().sort((x, y) => x - y), pct = (content.dungeon && content.dungeon.consumables && content.dungeon.consumables.items.potion.healPct) || 0.4;
   let seen = 0;
