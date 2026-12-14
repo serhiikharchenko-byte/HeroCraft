@@ -11,7 +11,7 @@ const players = require('./players');
 function visualOf(content, hero, rows) {
   hero = hero || {}; const out = { ...(hero.items || {}) };
   const itemColors = {};
-  for (const r of rows) { const v = content.visualFor(content.templates[r.template_id], hero.body, r.slot, r.look); if (v) out[r.slot] = v; if (r.colors) itemColors[r.slot] = r.colors; }
+  for (const r of rows) { const tpl = content.templates[r.template_id], v = content.visualFor(tpl, hero.body, r.slot, r.look), rs = tpl.rigSlot || r.slot; if (rs !== r.slot) delete out[r.slot]; if (v) out[rs] = v; if (r.colors) itemColors[rs] = r.colors; }          // a skirt replaces the trousers: the pants slot is emptied, the skirt goes into its own rig slot
   const res = { v: 2, cls: hero.cls, body: hero.body, skin: hero.skin, colors: hero.colors || {}, items: out, itemColors };
   if (hero.sliders) res.sliders = hero.sliders;
   return res;

@@ -26,6 +26,7 @@ function matches(tpl, slot, e) {
   return true;
 }
 function candidates(cat, tpl, bodyType, slot) {
+  slot = tpl.rigSlot || slot;                            // a skirt is worn in the pants slot but drawn in the rig's own skirt slot
   const list = (cat && (cat[bodyType] || cat.Male) || {})[slot] || [];
   return list.filter(e => matches(tpl, slot, e));
 }

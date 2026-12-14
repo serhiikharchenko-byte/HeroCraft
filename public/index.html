@@ -2614,9 +2614,10 @@ function itoast(m) { const t = $('invToast'); t.textContent = m; t.classList.add
 const invOf = slot => srv.inventory.find(i => i.equipped === slot);
 // БМ of the piece currently worn in the slot(s) this item could go to; the item is an upgrade if its БМ is higher
 // class rules for weapons: which hand-slots of an item the current class may use, and which classes may wield it at all
-function usableSlots(it) { const cls = (srv.classes || {})[srv.player.cls] || {}; return it.slots.filter(sl => sl !== 'skirt' && (!it.weapon || (sl === 'mainhand' ? cls.mainhand : sl === 'offhand' ? cls.offhand : null) === it.weapon)); }
+function usableSlots(it) { const cls = (srv.classes || {})[srv.player.cls] || {}; if (it.gender && it.gender !== ((srv && srv.bodyType) || 'Male')) return [];
+  return it.slots.filter(sl => (!it.weapon || (sl === 'mainhand' ? cls.mainhand : sl === 'offhand' ? cls.offhand : null) === it.weapon)); }
 function classesFor(it) { return Object.entries(srv.classes || {}).filter(([, c]) => it.slots.some(sl => (sl === 'mainhand' ? c.mainhand : sl === 'offhand' ? c.offhand : null) === it.weapon)).map(([, c]) => c.name); }
-const classLocked = it => !!it.weapon && !usableSlots(it).length;
+const classLocked = it => (!!it.weapon || !!it.gender) && !usableSlots(it).length;
 function powerUp(it) {
   if (it.equipped || it.power == null) return 0;
   const cls = srv.classes[srv.player.cls] || {}, ok = it.slots.filter(sl => !it.weapon || (sl === 'mainhand' ? cls.mainhand : sl === 'offhand' ? cls.offhand : null) === it.weapon);
@@ -2639,7 +2640,7 @@ function renderNavDot() {
 // real item pictures from the rig (its atlas sprites, recoloured as the item is); emoji stays as a placeholder / fallback (cape and other mesh items)
 async function invIconUrl(it, slot, px) {
   const A = rigView && rigView.A; if (!A || !A.itemIcon || !it || !it.look) return null;
-  const tries = slot ? [slot, ...it.slots.filter(x => x !== slot)] : it.slots;
+  const tries = it.rigSlot ? [it.rigSlot] : slot ? [slot, ...it.slots.filter(x => x !== slot)] : it.slots;          // a skirt is worn in the pants slot but lives in the rig's skirt slot
   const bt = (rigView && rigView.hero && rigView.hero.body) || (srv && srv.bodyType) || 'Male', ids = [it.look + '_' + bt, it.look, it.look + '_Male'];     // looks are gender-neutral; the rig ids of armour / pants carry the _Male / _Female suffix
   for (const sl of tries) for (const id of ids) { if (!A.item(sl, id)) continue; const u = await A.itemIcon(sl, id, it.colors, px || 96); if (u) return u; }
   return null;
@@ -2817,7 +2818,7 @@ function itemInfo(it, o = {}) {
   for (const [k, v] of Object.entries(it.beff || it.bonus || {})) rows.push('<div class="st bonus sb"><span>✦ ' + STAT_RU[k] + '</span><b>+' + v + '%</b>' + rollBar(k, (it.bonus || {})[k], (it.brng || {})[k], '%') + '</div>');
   rows.push(qChip(it));
   if (it.colors) rows.push('<div class="st"><span>' + tr('Цвета') + '</span><b class="cols">' + Object.values(it.colors).map(c => '<i style="background:' + c + '"></i>').join('') + '</b></div>');
-  if (classLocked(it)) rows.push('<div class="clnote">' + tr('Это оружие не подходит классу «') + ((srv.classes[srv.player.cls] || {}).name || '') + tr('». Подходит: ') + classesFor(it).join(', ') + '.</div>');
+  if (it.gender && classLocked(it)) rows.push('<div class="clnote">' + tr('Только для женских героев') + '</div>'); else if (classLocked(it)) rows.push('<div class="clnote">' + tr('Это оружие не подходит классу «') + ((srv.classes[srv.player.cls] || {}).name || '') + tr('». Подходит: ') + classesFor(it).join(', ') + '.</div>');
   if (it.starter) rows.push('<div class="cNote">' + tr('Стартовую вещь нельзя продать, но можно разобрать на части') + '</div>');
   const up = powerUp(it), drop = !up && cur && cur.id !== it.id && it.power != null && it.power < (cur.power || 0) ? (cur.power || 0) - it.power : 0;
   rows.push('<div class="st pwr"><span>' + tr('БМ предмета') + '</span><b>' + (it.power != null ? it.power : '—') + (up ? ' <span class="up">▲ +' + up + '</span>' : drop ? ' <span class="down">▼ −' + drop + '</span>' : '') + '</b></div>');
@@ -2834,7 +2835,7 @@ function showItem(it, fromSlot) {
   let btns = '';
   if (it.equipped) btns += ('<button class="primary" data-a="un">' + tr('Снять') + '</button>');
   else if (it.listingId) btns += ('<button disabled>' + tr('На рынке') + '</button>');
-  else if (classLocked(it)) btns += '<button disabled>' + tr('Не для вашего класса') + '</button>';
+  else if (classLocked(it)) btns += '<button disabled>' + (it.gender ? tr('Только для женщин') : tr('Не для вашего класса')) + '</button>';
   else { const us = usableSlots(it), SH = { mainhand: tr('В правую'), offhand: tr('В левую') }; for (const sl of us) btns += '<button class="primary" data-a="eq" data-s="' + sl + '">' + (us.length > 1 && SH[sl] ? SH[sl] : tr('Надеть')) + '</button>'; }
   const recol = it.colorable && !it.listingId ? ('<button data-a="rc">' + tr('Перекрасить') + '</button>') : '';
   card.innerHTML = itemInfo(it) + '<div class="row">' + btns + recol + ('<button data-a="x">' + tr('Закрыть') + '</button></div>');

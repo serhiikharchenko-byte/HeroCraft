@@ -35,9 +35,10 @@ async function mint(tx, content, pid, tpl, mintKey, ts, opts = {}) {
   if (!r.length) return null;                                      // already minted for this key
   return { id, serial: r[0].serial, template_id: tpl.id, grade: tpl.grade, stats, bonus, name: content.itemName(tpl, look, r[0].serial) };
 }
-function pickTemplate(content, grade, filter) {                    // filter: {slot?, family?, weaponKinds?}
+async function bodyOf(tx, pid) { const r = await tx.q('SELECT hero FROM players WHERE id=$1', [pid]); return (r[0] && r[0].hero && r[0].hero.body) || 'Male'; }
+function pickTemplate(content, grade, filter) {                    // filter: {slot?, family?, body?}: gender-bound items (skirts) drop only for that body type
   const c = filter && filter.cls ? content.classes[filter.cls] : null;
-  const all = Object.values(content.templates).filter(t => t.grade === grade && (!t.noDrop || (filter && filter.family === t.family))
+  const all = Object.values(content.templates).filter(t => t.grade === grade && (!t.noDrop || (filter && filter.family === t.family)) && (!t.gender || (filter && filter.body === t.gender))
     && (!filter || ((!filter.slot || t.slots.includes(filter.slot)) && (!filter.family || t.family === filter.family)))
     && (!c || !t.weapon || t.weapon === c.mainhand || t.weapon === c.offhand));        // drops fit the player's class
   const real = content.catalogue ? all.filter(t => content.catalogueHas(t)) : all;     // prefer items that really exist in the Unity export
@@ -53,10 +54,10 @@ async function equip(tx, content, pid, itemId, slot) {
   if (!r.length || r[0].owner_id !== pid) throw new GameError('not_owner', 'Предмет не ваш', 403);
   const it = r[0], tpl = content.templates[it.template_id];
   if (!tpl.slots.includes(slot)) throw new GameError('bad_slot', 'Предмет не подходит в этот слот');
-  if (slot === 'skirt') throw new GameError('bad_slot', 'Юбки больше не носят: слота нет');
   if ((await tx.q(`SELECT 1 FROM market_listings WHERE item_id=$1 AND status='active'`, [itemId])).length) throw new GameError('listed', 'Предмет выставлен на рынок', 409);
-  const p = (await tx.q('SELECT cls FROM players WHERE id=$1', [pid]))[0], cls = content.classes[p.cls];
+  const p = (await tx.q('SELECT cls, hero FROM players WHERE id=$1', [pid]))[0], cls = content.classes[p.cls];
   if (!cls) throw new GameError('no_class', 'Сначала создайте героя', 409);
+  if (tpl.gender && ((p.hero || {}).body || 'Male') !== tpl.gender) throw new GameError('gender_rule', 'Этот предмет только для ' + (tpl.gender === 'Female' ? 'женских' : 'мужских') + ' героев', 409);
   if (tpl.weapon) {                                                // class rules: duelist 1h+1h, guardian 1h+shield, berserker 2h
     const want = slot === 'mainhand' ? cls.mainhand : slot === 'offhand' ? cls.offhand : null;
     if (want !== tpl.weapon) throw new GameError('class_rule', `Класс «${cls.name}» не может использовать это оружие в этой руке`);
@@ -113,7 +114,7 @@ async function recolor(tx, content, pid, itemId, colors, now) {
 }
 function publicItem(content, r) {
   const t = content.templates[r.template_id], pct = liftPct(content, r), lifted = o => Object.fromEntries(Object.entries(boosted(content, o, pct)).map(([k, v]) => [k, Math.round(v * 10) / 10]));
-  return { id: r.id, serial: r.serial, template: r.template_id, name: content.itemName(t, r.look, r.serial), family: t.family, grade: r.grade, slots: t.slots, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, paints: r.paints || 0, plus: r.plus || 0, bonus: r.bonus || {}, rng: t.stats, brng: ((content.grades[r.grade] || {}).bonus || {}).ranges || {}, ...quality(content, r), power: itemPower(content, r), paintBonus: paintBonus(content, r.paints), liftPct: pct,
+  return { id: r.id, serial: r.serial, template: r.template_id, name: content.itemName(t, r.look, r.serial), family: t.family, grade: r.grade, slots: t.slots, rigSlot: t.rigSlot || null, gender: t.gender || null, weapon: t.weapon, stats: r.stats, colorable: t.colorable, colors: r.colors || null, look: r.look || null, recolors: r.recolors || 0, paints: r.paints || 0, plus: r.plus || 0, bonus: r.bonus || {}, rng: t.stats, brng: ((content.grades[r.grade] || {}).bonus || {}).ranges || {}, ...quality(content, r), power: itemPower(content, r), paintBonus: paintBonus(content, r.paints), liftPct: pct,
     beff: pct ? lifted(r.bonus) : (r.bonus || {}), eff: pct ? lifted(r.stats) : r.stats,
     equipped: r.equipped_slot || null, listingId: r.listing_id || null, lockedUntil: Number(r.locked_until || 0), starter: /^starter:/.test(r.mint_key || '') };
 }
@@ -123,4 +124,4 @@ async function one(tx, content, id) {
       (SELECT l.id FROM market_listings l WHERE l.item_id=i.id AND l.status='active') AS listing_id FROM items i LEFT JOIN equipped e ON e.item_id=i.id WHERE i.id=$1`, [id]);
   return r.length ? publicItem(content, r[0]) : null;
 }
-module.exports = { quality, one, liftPct, totalStats, itemPower, rollBonus, boosted, paintBonus, recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem };
+module.exports = { bodyOf, quality, one, liftPct, totalStats, itemPower, rollBonus, boosted, paintBonus, recolor, mint, pickTemplate, equippedRows, equip, unequip, inventory, publicItem };

@@ -941,3 +941,17 @@ test('Drops: the item chance is itself random per kill (a range around the nomin
   assert.ok(Math.abs(n / N - nom) < 0.02, 'average drop rate ~ nominal: ' + (n / N).toFixed(3) + ' vs ' + nom.toFixed(3));
   const bl = (await T.call(9400, 'GET', '/api/bosses')).data.flatMap(s => s.bosses); assert.ok(bl.every(x => x.dropRange[0] < x.dropRange[1]));
 });
+
+test('Skirts: worn in the pants slot, drawn in the rig skirt slot, only for female heroes (drops, equip, look)', async () => {
+  const C = T.content, tpl = C.templates.skirt_d || Object.values(C.templates).find(t => t.family === 'skirt');
+  assert.deepEqual(tpl.slots, ['pants']); assert.equal(tpl.gender, 'Female'); assert.equal(tpl.rigSlot, 'skirt');
+  const roll = body => { const f = new Set(); for (let i = 0; i < 400; i++) f.add(items.pickTemplate(C, 'D', { slot: 'pants', body }).family); return f; };
+  assert.ok(!roll('Male').has('skirt'), 'a male hero never gets skirts'); assert.ok(roll('Female').has('skirt'), 'a female hero does');
+  assert.ok(!Object.values(C.templates).some(t => t.family !== 'skirt' && t.gender));
+  await mkHero(9701); const it = await mintFor(9701, tpl.id);
+  const bad = await T.call(9701, 'POST', '/api/equip', { itemId: it.id, slot: 'pants' }); assert.equal(bad.ok, false); assert.equal(bad.error, 'gender_rule');
+  await T.db.q("UPDATE players SET hero = jsonb_set(hero, '{body}', '\"Female\"') WHERE id=9701");
+  const ok = await T.call(9701, 'POST', '/api/equip', { itemId: it.id, slot: 'pants' }); assert.equal(ok.ok, true, JSON.stringify(ok));
+  const me = await T.call(9701, 'GET', '/api/me'); assert.equal(me.data.inventory.find(i => i.id === it.id).equipped, 'pants');
+  assert.ok(me.data.hero.items.skirt && !me.data.hero.items.pants, 'the skirt is drawn in the rig skirt slot and the trousers are gone: ' + JSON.stringify(me.data.hero.items));
+});

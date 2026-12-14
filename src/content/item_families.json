@@ -498,9 +498,10 @@
     {
       "id": "skirt",
       "name": "Юбка",
-      "noDrop": true,
+      "rigSlot": "skirt",
+      "gender": "Female",
       "slots": [
-        "skirt"
+        "pants"
       ],
       "colorable": 3,
       "stats": {

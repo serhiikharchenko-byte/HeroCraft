@@ -1262,6 +1262,8 @@
   'место': 'place',
   'Выплата скоро': 'Payout coming soon',
   'За территории': 'For territories',
+  'Только для женских героев': 'Female heroes only',
+  'Только для женщин': 'Female only',
   'Скуу-у-уль...': 'Whiiine...',
   'Зачистка': 'Sweep',
   'Сразу весь доход АФК за ': 'All AFK income for ',

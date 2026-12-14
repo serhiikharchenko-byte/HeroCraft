@@ -46,7 +46,7 @@ async function reforge(tx, content, pid, ids, now) {
   const grade = rows[0].grade, cost = F.reforge.cost[grade]; if (!cost) throw new GameError('bad_items', 'Этот грейд нельзя перековать', 409);
   await economy.debit(tx, pid, 'coins', cost, 'forge_reforge', 'items', h(ids), now);
   await tx.q('UPDATE items SET owner_id=0 WHERE id = ANY($1)', [ids]);
-  const tpl = items.pickTemplate(content, grade, { family: fam(rows[0]) });
+  const tpl = items.pickTemplate(content, grade, { family: fam(rows[0]), body: await items.bodyOf(tx, pid) });
   const it = await items.mint(tx, content, pid, tpl, 'reforge:' + h(ids), now);
   await require('./achievements').emit(tx, content, pid, 'item_gain', 1, now);
   return { cost, item: await items.one(tx, content, it.id) };
@@ -72,7 +72,7 @@ async function craft(tx, content, pid, grade, now) {                  // N piece
   await economy.debit(tx, pid, 'piece_' + grade, C.need, 'craft_chest', 'chest', key, now);
   let x = Math.random() * Object.values(odds).reduce((a, b) => a + b, 0), got = grade;
   for (const [g, w] of Object.entries(odds)) { if ((x -= w) < 0) { got = g; break; } }
-  const tpl = items.pickTemplate(content, got, { cls: pl.cls || undefined });
+  const tpl = items.pickTemplate(content, got, { cls: pl.cls || undefined, body: await items.bodyOf(tx, pid) });
   const it = await items.mint(tx, content, pid, tpl, 'craft:' + key, now);
   await require('./achievements').emit(tx, content, pid, 'item_gain', 1, now);
   await require('./achievements').emit(tx, content, pid, 'craft', 1, now);

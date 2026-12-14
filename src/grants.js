@@ -16,7 +16,7 @@ async function grant(tx, content, pid, key, bundle, ts) {
   if (bundle.exp > 0) { applied.exp = bundle.exp; applied.level = await addExp(tx, content, pid, bundle.exp); }
   let n = 0;
   for (const spec of bundle.items || []) {
-    const tpl = spec.templateId ? content.templates[spec.templateId] : items.pickTemplate(content, spec.grade, spec);
+    const tpl = spec.templateId ? content.templates[spec.templateId] : items.pickTemplate(content, spec.grade, { ...spec, body: await items.bodyOf(tx, pid) });
     const it = await items.mint(tx, content, pid, tpl, `${key}:${n++}`, ts, { min: !!spec.min, plain: !!spec.plain, paid: !!spec.paid });
     if (it) applied.items.push(it);
   }
