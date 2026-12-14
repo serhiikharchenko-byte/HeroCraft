@@ -986,7 +986,7 @@
   .fgw .tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .fgw .tile { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:14px 6px 12px; border-radius:14px; color:#fff; background:linear-gradient(135deg,#232a46,#141729); border:1px solid var(--hair); font:inherit; min-height:0; white-space:nowrap; }
   .fgw .tile.arena { background:linear-gradient(135deg,#4a2222,#201325); border-color:#c9774e88; } .fgw .tile:disabled { opacity:.55; } .fgw .tile .timg { height:54px; width:auto; filter:drop-shadow(0 2px 4px #000a); } .fgw .tile b { font-size:15px; } .fgw .tile small { color:var(--dim); font-size:10.5px; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
   .fgw .tile .go { color:#ffd98a; font-size:11px; font-weight:700; } .fgw .md.hist { margin-top:8px; } .fgw .rwv { display:flex; align-items:center; gap:6px; font:700 13px var(--fnt); color:#ffd98a; white-space:nowrap; }
-  #invGrid .it .gbadge, .it .gbadge { position:absolute; left:5px; top:24px; font:800 11px var(--fnt); color:#ff9ad8; text-shadow:0 1px 2px #000; pointer-events:none; } .clnote.gnote { color:#ff9ad8; white-space:nowrap; }
+  #invGrid .it .gbadge, .it .gbadge { position:absolute; left:5px; top:24px; font:800 11px var(--fnt); color:#ff9ad8; text-shadow:0 1px 2px #000; pointer-events:none; } .clnote.gnote { color:#ff9ad8; white-space:nowrap; } .clnote.gnote.any { color:var(--dim); background:#ffffff0a; border-color:#ffffff18; } .clnote.gnote.male { color:#7ac0ff; }
 </style>
 </head>
 <body data-mode="boot">
@@ -2793,7 +2793,7 @@ function renderInv() {
     const d = document.createElement('div'); d.className = 'it' + (it.equipped ? ' on' : '') + (classLocked(it) ? ' cl' : '') + (['B', 'A', 'S'].includes(it.grade) ? ' hi' : ''); d.style.setProperty('--i', Math.min(i, 19)); gradeVars(d, it.grade);
     const dots = it.colors ? '<span class="dots">' + [it.colors.c1, it.colors.c2, it.colors.c3].filter(Boolean).map(c => '<i style="background:' + c + '"></i>').join('') + '</span>' : '';
     d.title = it.name; d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '') + (it.paints ? '<span class="pn">🎨' + it.paints + '</span>' : '') + '<span class="pw' + (powerUp(it) ? ' up' : '') + '">' + it.power + '</span>';
-    if (it.gender) d.insertAdjacentHTML('beforeend', '<span class="gbadge">♀</span>');
+    if (it.gender) d.insertAdjacentHTML('beforeend', '<span class="gbadge">' + (it.gender === 'Male' ? '♂' : '♀') + '</span>');
     if ((it.serial || 0) > invSeen() && !it.equipped) d.insertAdjacentHTML('beforeend', '<span class="newb">NEW</span>');
     putIcon(d, it, null, 96);
     d.onclick = () => showItem(it, null); grid.appendChild(d);
@@ -2820,7 +2820,7 @@ function itemInfo(it, o = {}) {
   for (const [k, v] of Object.entries(it.beff || it.bonus || {})) rows.push('<div class="st bonus sb"><span>✦ ' + STAT_RU[k] + '</span><b>+' + v + '%</b>' + rollBar(k, (it.bonus || {})[k], (it.brng || {})[k], '%') + '</div>');
   rows.push(qChip(it));
   if (it.colors) rows.push('<div class="st"><span>' + tr('Цвета') + '</span><b class="cols">' + Object.values(it.colors).map(c => '<i style="background:' + c + '"></i>').join('') + '</b></div>');
-  if (it.gender) rows.push('<div class="clnote gnote">♀ ' + tr('Только для женских героев') + '</div>'); else if (classLocked(it)) rows.push('<div class="clnote">' + tr('Это оружие не подходит классу «') + ((srv.classes[srv.player.cls] || {}).name || '') + tr('». Подходит: ') + classesFor(it).join(', ') + '.</div>');
+  rows.push('<div class="clnote gnote' + (it.gender ? ' ' + it.gender.toLowerCase() : ' any') + '">' + (it.gender === 'Female' ? '♀ ' + tr('Только для женских героев') : it.gender === 'Male' ? '♂ ' + tr('Только для мужских героев') : '♂♀ ' + tr('Для всех героев')) + '</div>'); if (!it.gender && classLocked(it)) rows.push('<div class="clnote">' + tr('Это оружие не подходит классу «') + ((srv.classes[srv.player.cls] || {}).name || '') + tr('». Подходит: ') + classesFor(it).join(', ') + '.</div>');
   if (it.starter) rows.push('<div class="cNote">' + tr('Стартовую вещь нельзя продать, но можно разобрать на части') + '</div>');
   const up = powerUp(it), drop = !up && cur && cur.id !== it.id && it.power != null && it.power < (cur.power || 0) ? (cur.power || 0) - it.power : 0;
   rows.push('<div class="st pwr"><span>' + tr('БМ предмета') + '</span><b>' + (it.power != null ? it.power : '—') + (up ? ' <span class="up">▲ +' + up + '</span>' : drop ? ' <span class="down">▼ −' + drop + '</span>' : '') + '</b></div>');
@@ -2837,7 +2837,7 @@ function showItem(it, fromSlot) {
   let btns = '';
   if (it.equipped) btns += ('<button class="primary" data-a="un">' + tr('Снять') + '</button>');
   else if (it.listingId) btns += ('<button disabled>' + tr('На рынке') + '</button>');
-  else if (classLocked(it)) btns += '<button disabled>' + (it.gender ? tr('Только для женщин') : tr('Не для вашего класса')) + '</button>';
+  else if (classLocked(it)) btns += '<button disabled>' + (it.gender ? tr(it.gender === 'Female' ? tr('Только для женщин') : tr('Только для мужчин')) : tr('Не для вашего класса')) + '</button>';
   else { const us = usableSlots(it), SH = { mainhand: tr('В правую'), offhand: tr('В левую') }; for (const sl of us) btns += '<button class="primary" data-a="eq" data-s="' + sl + '">' + (us.length > 1 && SH[sl] ? SH[sl] : tr('Надеть')) + '</button>'; }
   const recol = it.colorable && !it.listingId ? ('<button data-a="rc">' + tr('Перекрасить') + '</button>') : '';
   card.innerHTML = itemInfo(it) + '<div class="row">' + btns + recol + ('<button data-a="x">' + tr('Закрыть') + '</button></div>');
