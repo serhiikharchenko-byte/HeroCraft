@@ -4,7 +4,7 @@
 // so saved battles and the classic player keep working; the engine adds events (turn, move, status, dot, taunt, death …) and `sk`/`mods`/`text` on blows.
 const tbs = require('./tbs');
 
-const HERO_CELL = [1, 2], MAIN_CELL = [8, 2], HELP_CELLS = [[6, 1], [6, 3], [7, 0], [7, 4], [5, 2], [4, 0], [4, 4]];
+const HERO_CELL = [1, 2], MAIN_CELL = [6, 2], HELP_CELLS = [[4, 1], [4, 3], [5, 0], [5, 4], [3, 2], [3, 0], [3, 4]];
 
 function unitOf(content, c, team, cell, i) {
   const st = (content.classes[c.cls] && content.classes[c.cls].style) || {}, cls = content.classes[c.cls] || {}, S = c.stats, extra = c.tbs || {};

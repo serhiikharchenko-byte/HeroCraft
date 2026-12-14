@@ -1,6 +1,6 @@
 'use strict';
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────
-//  TBS — tactical turn-based battle engine on the 10×5 hex board (odd-r offset, like the client board).
+//  TBS — tactical turn-based battle engine on the 8×5 hex board (odd-r offset, like the client board).
 //  NOT WIRED INTO THE GAME YET: nothing requires this file except its tests. The existing auto-battle (src/battle.js) is untouched.
 //
 //  Pure + deterministic: the same setup + seed + the same actions always give the same log (own seeded RNG whose state is part of the snapshot).
@@ -21,7 +21,7 @@
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const RULES = {
-  cols: 10, rows: 5, roundLen: 100, maxRounds: 40, stallRounds: 8, startFrac: 0.5, speedCapRatio: 3,
+  cols: 8, rows: 5, roundLen: 100, maxRounds: 40, stallRounds: 8, startFrac: 0.5, speedCapRatio: 3,
   critMult: 1.5, variance: 0.1, dodgeCap: 60, resistCap: 80,
   flankBonus: 0.15, pincerBonus: 0.08, pincerMax: 3, pointBlank: 0.75, aoeFalloff: 0.7, magicPierce: 0.5, pierceCap: 0.9,
   guardCut: 0.4, guardAdvance: 0.2, guardBlock: 15, zoc: 1, potionPct: 0.4, counterDef: 0.25, steadyTurns: 2,

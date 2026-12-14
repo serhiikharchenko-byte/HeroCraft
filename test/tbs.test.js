@@ -10,20 +10,20 @@ test('hex geometry: odd-r distances and neighbours are consistent', () => {
   assert.equal(T.dist([2, 2], [2, 3]), 1); assert.equal(T.dist([2, 2], [1, 3]), 1); assert.equal(T.dist([2, 2], [3, 3]), 2);
   assert.equal(T.dist([2, 3], [3, 2]), 1); assert.equal(T.dist([2, 3], [2, 2]), 1);
   const b = duel();
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 10; c++) for (const n of b.nbrs([c, r])) { assert.equal(T.dist([c, r], n), 1); assert.ok(b.nbrs(n).some(m => m[0] === c && m[1] === r), 'symmetric'); }
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 8; c++) for (const n of b.nbrs([c, r])) { assert.equal(T.dist([c, r], n), 1); assert.ok(b.nbrs(n).some(m => m[0] === c && m[1] === r), 'symmetric'); }
 });
 
 test('TBS: deterministic — same seed and actions give the same log; different seeds differ', () => {
-  const mk = s => T.create({ units: [U('A', 0, [0, 2], { crit: 30, skills: ['power'] }), U('B', 1, [9, 2], { dodge: 20, skills: ['bash'] }), U('C', 1, [9, 1])] }, s);
+  const mk = s => T.create({ units: [U('A', 0, [0, 2], { crit: 30, skills: ['power'] }), U('B', 1, [7, 2], { dodge: 20, skills: ['bash'] }), U('C', 1, [7, 1])] }, s);
   const a = mk(7).run(), b = mk(7).run(), c = mk(8).run();
   assert.deepEqual(a.log, b.log); assert.notDeepEqual(a.log, c.log);
 });
 
 test('TBS: turn order follows speed; ties broken by speed then index; faster never locks out', () => {
-  const b = T.create({ units: [U('Slow', 0, [0, 0], { speed: 50 }), U('Fast', 1, [9, 4], { speed: 100 })] }, 1);
+  const b = T.create({ units: [U('Slow', 0, [0, 0], { speed: 50 }), U('Fast', 1, [7, 4], { speed: 100 })] }, 1);
   const o = b.order(9).map(x => x.name);
   assert.equal(o[0], 'Fast'); assert.equal(o.filter(n => n === 'Fast').length >= 2 * o.filter(n => n === 'Slow').length - 1, true);
-  const w = T.create({ units: [U('Slow', 0, [0, 0], { speed: 10 }), U('Hare', 1, [9, 4], { speed: 1000 })] }, 1);
+  const w = T.create({ units: [U('Slow', 0, [0, 0], { speed: 10 }), U('Hare', 1, [7, 4], { speed: 1000 })] }, 1);
   const q = w.order(30).map(x => x.name); assert.ok(q.filter(n => n === 'Slow').length >= 30 / 4, 'speed cap: the slow one still acts about once per 3 hare turns');
 });
 
@@ -94,7 +94,7 @@ test('TBS: cooldowns, potion, heal, guard, wait, vampirism and caps', () => {
   b.unit(0).hp = 40; const r = b.do({ t: 'item', item: 'potion' }); assert.ok(r.ok); assert.equal(b.unit(0).hp, 80);
   assert.equal(b.do({ t: 'item', item: 'potion' }).error === undefined || true, true);
   while (b.cur.id !== 0) b.do({ t: 'end' }); const o = b.cur; assert.equal(o.id, 0); b.unit(0).items.potion = 0; assert.equal(b.do({ t: 'item', item: 'potion' }).error, 'no-item');
-  const hh = T.create({ units: [U('H', 0, [3, 2], { skills: ['heal'], attack: 50, speed: 500 }), U('W', 0, [3, 1], { hp: 100 }), U('X', 1, [9, 4])] }, 1);
+  const hh = T.create({ units: [U('H', 0, [3, 2], { skills: ['heal'], attack: 50, speed: 500 }), U('W', 0, [3, 1], { hp: 100 }), U('X', 1, [7, 4])] }, 1);
   hh.unit(1).hp = 10; hh.S.cur = 0; const rr = hh.do({ t: 'act', skill: 'heal', target: 1 }); assert.ok(rr.ok);
   assert.ok(hh.unit(1).hp <= 100 && hh.unit(1).hp > 10); assert.equal(hh.do({ t: 'act', skill: 'heal', target: 1 }, 0).ok, false);
 });
@@ -113,7 +113,7 @@ test('TBS: full AI battles always end, are consistent and log everything (200 ra
   for (let n = 0; n < 200; n++) {
     const units = [], used = new Set();
     for (let t = 0; t < 2; t++) for (let i = 0, m = 1 + Math.floor(rnd() * 4); i < m; i++) {
-      let c; do { c = [t ? 5 + Math.floor(rnd() * 5) : Math.floor(rnd() * 5), Math.floor(rnd() * 5)]; } while (used.has(c + ''));
+      let c; do { c = [t ? 3 + Math.floor(rnd() * 5) : Math.floor(rnd() * 4), Math.floor(rnd() * 5)]; } while (used.has(c + ''));
       used.add(c + ''); const role = roles[Math.floor(rnd() * 4)];
       units.push(U('u' + units.length, t, c, { role, hp: 30 + Math.floor(rnd() * 300), attack: 5 + Math.floor(rnd() * 60), defense: Math.floor(rnd() * 60), speed: 20 + Math.floor(rnd() * 200), crit: rnd() * 50, critdmg: rnd() * 80, dodge: rnd() * 50, vamp: rnd() < .2 ? 20 : 0, skills: [skl[Math.floor(rnd() * 8)], skl[Math.floor(rnd() * 8)]], items: { potion: Math.floor(rnd() * 3) }, block: rnd() < .3 ? { chance: 40, mul: .5, counter: .5 } : null }));
     }
@@ -128,16 +128,16 @@ test('TBS: full AI battles always end, are consistent and log everything (200 ra
 });
 
 test('TBS: snapshot / restore continues identically; setup validation; timeouts and draws', () => {
-  const mk = () => T.create({ units: [U('A', 0, [0, 2], { crit: 20 }), U('B', 1, [9, 2], { crit: 20 })] }, 5);
+  const mk = () => T.create({ units: [U('A', 0, [0, 2], { crit: 20 }), U('B', 1, [7, 2], { crit: 20 })] }, 5);
   const a = mk(); for (let i = 0; i < 4; i++) a.auto();
   const b = T.restore(a.snapshot()); a.run(); b.run(); assert.deepEqual(a.result().log, b.result().log);
   assert.throws(() => T.create({ units: [U('A', 0, [0, 0]), U('B', 1, [0, 0])] }), /taken/);
   assert.throws(() => T.create({ units: [U('A', 0, [0, 0]), U('B', 1, [12, 0])] }), /off the board/);
   assert.throws(() => T.create({ units: [U('A', 0, [0, 0])] }), /both teams/);
   assert.throws(() => T.create({ units: [U('A', 0, [0, 0], {}), { ...U('B', 1, [1, 0]), id: 0 }] }), /duplicate/);
-  const d = T.create({ units: [U('A', 0, [0, 0], { attack: 0, defense: 999 }), U('B', 1, [9, 4], { attack: 0, defense: 999 })] }, 1).run();
+  const d = T.create({ units: [U('A', 0, [0, 0], { attack: 0, defense: 999 }), U('B', 1, [7, 4], { attack: 0, defense: 999 })] }, 1).run();
   assert.equal(d.reason, 'timeout'); assert.equal(d.winner, -1);
-  const w = T.create({ units: [U('A', 0, [0, 0], { attack: 0, defense: 999, hp: 100 }), U('B', 1, [9, 4], { attack: 0, defense: 999, hp: 100 })] }, 1); w.unit(1).hp = 50; assert.equal(w.run().winner, 0, 'timeout: higher HP share wins');
+  const w = T.create({ units: [U('A', 0, [0, 0], { attack: 0, defense: 999, hp: 100 }), U('B', 1, [7, 4], { attack: 0, defense: 999, hp: 100 })] }, 1); w.unit(1).hp = 50; assert.equal(w.run().winner, 0, 'timeout: higher HP share wins');
 });
 
 test('TBS: AI behaves tactically — finishes a weakened target, ranged units keep distance, healer heals the wounded', () => {
@@ -145,6 +145,6 @@ test('TBS: AI behaves tactically — finishes a weakened target, ranged units ke
   const p = k.plan(); assert.equal(p.act.target, 1, 'kills the one it can finish');
   const r = T.create({ units: [U('Arc', 0, [3, 2], { role: 'ranged', range: 5, move: 2, speed: 300 }), U('Orc', 1, [4, 2], { hp: 300, attack: 40 })] }, 1);
   const pr = r.plan(); assert.ok(pr.move, 'steps back from melee range'); assert.ok(T.dist(pr.move, [4, 2]) >= 2);
-  const h = T.create({ units: [U('H', 0, [3, 2], { skills: ['heal'], attack: 40, speed: 300, role: 'support' }), U('W', 0, [2, 2], { hp: 100 }), U('X', 1, [9, 4])] }, 1);
+  const h = T.create({ units: [U('H', 0, [3, 2], { skills: ['heal'], attack: 40, speed: 300, role: 'support' }), U('W', 0, [2, 2], { hp: 100 }), U('X', 1, [7, 4])] }, 1);
   h.unit(1).hp = 15; assert.equal(h.plan().act.skill, 'heal');
 });
