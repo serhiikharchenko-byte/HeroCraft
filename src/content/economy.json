@@ -47,9 +47,9 @@
  "collect": {
   "perSec": 0.5,
   "perLevel": 0.04,
-  "perBoss": 0.05,
+  "perBoss": 0.03,
   "expPerSec": 0.02,
-  "expPerBoss": 0.004,
+  "expPerBoss": 0.0015,
   "capSec": 7200,
   "premiumCapMult": 2,
   "minSec": 30

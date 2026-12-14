@@ -94,13 +94,9 @@
  },
  "afk": {
   "scrollsPerSec": 0.0012,
-  "scrollsPerBoss": 0.00004,
+  "scrollsPerBoss": 4e-05,
   "pieces": {
-   "D": 0.004,
-   "C": 0.0007,
-   "B": 0.0001,
-   "A": 2e-05,
-   "S": 4e-06
+   "D": 0.0006
   }
  }
 }

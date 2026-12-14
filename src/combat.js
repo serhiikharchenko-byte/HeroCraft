@@ -53,7 +53,7 @@ const publicBattle = (id, kind, seed, res, snap) => ({ id, kind, seed, winner: r
 
 // ---------------------------------------------------------------- PvE
 async function pve(tx, content, pid, bossId, now) {
-  const { grant, rollBossDrop, rollRange } = require('./grants'), ach = require('./achievements');
+  const ach = require('./achievements');
   const boss = content.bossById[bossId]; if (!boss) throw new GameError('no_boss', 'Босс не найден', 404);
   const p = await players.lock(tx, pid);
   if (!p.hero_created) throw new GameError('no_hero', 'Сначала создайте героя', 409);
@@ -63,17 +63,17 @@ async function pve(tx, content, pid, bossId, now) {
   const me = await loadCombatant(tx, content, pid), foe = bossCombatant(content, boss);
   const seed = newSeed(), res = simulate(content, me, foe, seed), id = crypto.randomUUID(), snap = [snapOf(me), snapOf(foe)];
   await saveBattle(tx, content, { id, kind: 'pve', pid, opponent: bossId, seed, snap, winner: res.winner, rounds: res.rounds, log: res.log, ts: now });
-  let rewards = null;
+  let afkInfo = null;                          // a stage pays nothing: a first win only raises the AFK farm (24 h figures before -> after)
   if (res.winner === 0) {
-    const bundle = { exp: boss.rewards.exp, coins: rollRange(boss.rewards.coins), items: rollBossDrop(content, boss).map(d => ({ ...d, cls: p.cls })), perks: boss.rewards.perk && Math.random() < (boss.rewards.perkChance ?? 1) ? [boss.rewards.perk] : [] };
-    const g = await grant(tx, content, pid, 'battle:' + id, bundle, now); rewards = g.applied;
+    const prev = await tx.q('SELECT wins FROM boss_progress WHERE player_id=$1 AND boss_id=$2', [pid, bossId]), first = !prev.length || prev[0].wins < 1;
+    const afk = require('./afk'), n0 = await afk.beaten(tx, pid), before = afk.daily(content, p, n0, now);
     await tx.q(`INSERT INTO boss_progress (player_id,boss_id,wins) VALUES ($1,$2,1) ON CONFLICT (player_id,boss_id) DO UPDATE SET wins = boss_progress.wins + 1`, [pid, bossId]);
+    if (first) afkInfo = { before, after: afk.daily(content, p, n0 + 1, now) };
     await ach.emit(tx, content, pid, 'boss_win', 1, now);
     await refreshPower(tx, content, pid);
-    await tx.q('UPDATE battles SET rewards=$1 WHERE id=$2', [JSON.stringify(rewards), id]);
   }
   await ach.emit(tx, content, pid, 'battle', 1, now);
-  return { battle: publicBattle(id, 'pve', seed, res, snap), rewards };
+  return { battle: publicBattle(id, 'pve', seed, res, snap), rewards: null, afk: afkInfo, stage: boss.code, last: content.bossOrder[content.bossOrder.length - 1] === bossId };
 }
 
 // ---------------------------------------------------------------- Arena (PvP)

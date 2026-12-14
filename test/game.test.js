@@ -265,7 +265,7 @@ test('paint: 100 parts -> 1 paint; no paint, no recolour; 1/2/3 paints = +3/+7/+
 
 test('Runes: only from achievements; bonus + curse; school set bonuses', async () => {
   const C = T.content;
-  for (const b of Object.values(C.bossById)) assert.ok(!b.rewards.perk, 'bosses no longer drop runes: ' + b.id);
+  for (const b of Object.values(C.bossById)) assert.ok(!b.rewards && !b.drop, 'stages pay nothing: ' + b.id);
   assert.ok(!C.dungeon.boss.perk);
   const fromAch = new Set(Object.values(C.achievements).flatMap(a => a.tiers.map(t => t.reward.perk).filter(Boolean)));
   for (const id of Object.keys(C.perks)) { assert.ok(fromAch.has(id), 'a rune nobody can earn: ' + id); assert.ok(C.perks[id].curse && Object.keys(C.perks[id].curse).length, 'every rune has a drawback: ' + id); assert.ok(C.perkSchools[C.perks[id].school], id); }
@@ -447,7 +447,7 @@ test('weapon styles: dual blades strike twice, shield blocks and counters, two-h
 test('only NG, D, C are active grades: nothing else drops or is offered', async () => {
   const c = T.content;
   assert.deepEqual(c.order, ['NG', 'D', 'C']);
-  const tables = [...Object.values(c.bossById).map(b => b.drop.grades), c.dungeon.events.chest.grades, c.dungeon.boss.drop.grades];
+  const tables = [...Object.values(c.bossById).map(b => (b.afk || {}).pieces || {}), c.dungeon.events.chest.grades, c.dungeon.boss.drop.grades];
   for (const t of tables) for (const g of Object.keys(t)) assert.ok(c.order.includes(g), 'inactive grade ' + g + ' in a drop table');
   for (const a of Object.values(c.achievements)) for (const t of a.tiers) if (t.reward.item) assert.ok(c.order.includes(t.reward.item.grade));
   assert.ok(c.grades.S && c.templates.sword_s || c.grades.S, 'future grades stay defined');
@@ -934,12 +934,18 @@ test('Campaign: bosses are numbered as stages 1..N and the power rises smoothly 
   const bl = (await T.call(9400, 'GET', '/api/bosses')).data.flatMap(s => s.bosses); assert.deepEqual(bl.map(b => b.no), list.map((_, i) => i + 1));
 });
 
-test('Drops: the item chance is itself random per kill (a range around the nominal value), the average stays', async () => {
-  const C = T.content, G = require('../src/grants'), b = C.bossById.goblin_chief, [lo, hi] = G.dropRange(C, b.drop.chance), nom = b.drop.chance * C.economy.drop.chanceMult;
-  assert.ok(lo < nom && nom < hi, 'a range, not a fixed number'); assert.ok(Math.abs((lo + hi) / 2 - nom) < 1e-9);
-  let n = 0; const N = 20000; for (let i = 0; i < N; i++) if (G.rollBossDrop(C, b).length) n++;
-  assert.ok(Math.abs(n / N - nom) < 0.02, 'average drop rate ~ nominal: ' + (n / N).toFixed(3) + ' vs ' + nom.toFixed(3));
-  const bl = (await T.call(9400, 'GET', '/api/bosses')).data.flatMap(s => s.bosses); assert.ok(bl.every(x => x.dropRange[0] < x.dropRange[1]));
+test('Stages: no rewards, a first win raises the AFK farm (24 h before -> after), a repeat changes nothing', async () => {
+  const C = T.content, afk = require('../src/afk'); await mkHero(9400);
+  await T.db.q('UPDATE players SET energy=50, energy_at=$1 WHERE id=9400', [Date.now()]);
+  const bl = (await T.call(9400, 'GET', '/api/bosses')).data.flatMap(s => s.bosses); assert.ok(bl.every(x => x.code && x.gain && !x.rewards && !x.dropRange));
+  assert.deepEqual(bl.slice(3, 8).map(x => x.code), ['D1', 'D2', 'D3', 'D4', 'D5']); assert.equal(bl[8].code, 'C1');
+  const p = (await T.db.q('SELECT * FROM players WHERE id=9400'))[0], d0 = afk.daily(C, p, 0, Date.now()), d3 = afk.daily(C, p, 3, Date.now()), d4 = afk.daily(C, p, 4, Date.now()), d9 = afk.daily(C, p, 9, Date.now());
+  assert.ok(d3.exp > d0.exp && d3.coins > d0.coins && d3.pieces.D === d0.pieces.D, 'NG stages: exp/coins only');
+  assert.ok(d4.pieces.D > d3.pieces.D && !d4.pieces.C, 'D1 adds D pieces'); assert.ok(d9.pieces.C > 0, 'C1 adds C pieces'); assert.ok(d4.exp / d0.exp < 1.5, 'small gap');
+  await T.db.q('INSERT INTO boss_progress (player_id,boss_id,wins) VALUES (9400,$1,0) ON CONFLICT DO NOTHING', ['goblin_chief']);
+  const bal0 = JSON.stringify((await T.call(9400, 'GET', '/api/me')).data.balances);
+  let won = null; for (let i = 0; i < 6 && !won; i++) { const r = await T.call(9400, 'POST', '/api/battle/pve', { bossId: 'goblin_chief' }); assert.equal(r.ok, true); assert.equal(r.data.rewards, null); if (r.data.battle.winner === 0) won = r.data; }
+  if (won) { assert.ok(won.afk.after.exp > won.afk.before.exp); assert.equal(won.stage, 'NG1'); assert.equal(JSON.stringify((await T.call(9400, 'GET', '/api/me')).data.balances), bal0, 'no coins/items for a stage'); }
 });
 
 test('Skirts: worn in the pants slot, drawn in the rig skirt slot, only for female heroes (drops, equip, look)', async () => {

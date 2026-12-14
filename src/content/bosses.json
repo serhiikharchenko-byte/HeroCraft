@@ -1,5 +1,5 @@
 {
-  "_doc": "Runes no longer drop from bosses (only from achievements). Stages are played in order; a boss unlocks after the previous boss was beaten. Drop gradeWeights rise with the stage (NG/D early, C..S later). Add a stage/boss here, no code change. The `level` of a boss is only its power step; players see the boss number (stage 1, 2, 3...) = position in this list.",
+  "_doc": "Stages give NO rewards. A first win only raises the AFK farm: every beaten stage adds the economy `collect` per-stage coefficients (coins, exp, paint, scrolls) and its own `afk.pieces` (crafting pieces per second of its grade; D1-D5 add D, C1-C4 add C). Stages unlock in order. Add a stage here, no code change.",
   "stages": [
     {
       "id": "s1",
@@ -16,20 +16,6 @@
             "speed": 9,
             "crit": 4,
             "dodge": 2
-          },
-          "rewards": {
-            "exp": 25,
-            "coins": [
-              20,
-              35
-            ]
-          },
-          "drop": {
-            "chance": 0.6,
-            "grades": {
-              "NG": 80,
-              "D": 20
-            }
           },
           "appearance": {
             "body": "Male",
@@ -68,7 +54,9 @@
               "Скажите племени... я был велик...",
               "Это нечестно... я же вожак..."
             ]
-          }
+          },
+          "code": "NG1",
+          "afk": {}
         },
         {
           "id": "forest_bandit",
@@ -81,20 +69,6 @@
             "speed": 11,
             "crit": 5,
             "dodge": 3
-          },
-          "rewards": {
-            "exp": 32,
-            "coins": [
-              24,
-              42
-            ]
-          },
-          "drop": {
-            "chance": 0.6,
-            "grades": {
-              "D": 30,
-              "NG": 70
-            }
           },
           "appearance": {
             "body": "Male",
@@ -132,7 +106,9 @@
             "skills": [
               "rend"
             ]
-          }
+          },
+          "code": "NG2",
+          "afk": {}
         },
         {
           "id": "wolf_alpha",
@@ -145,20 +121,6 @@
             "speed": 13,
             "crit": 6,
             "dodge": 5
-          },
-          "rewards": {
-            "exp": 40,
-            "coins": [
-              30,
-              50
-            ]
-          },
-          "drop": {
-            "chance": 0.6,
-            "grades": {
-              "NG": 60,
-              "D": 40
-            }
           },
           "appearance": {
             "body": "Female",
@@ -197,7 +159,9 @@
               "Прощай, стая... ау...",
               "Лес... запомнит..."
             ]
-          }
+          },
+          "code": "NG3",
+          "afk": {}
         },
         {
           "id": "wolf_hunter",
@@ -210,21 +174,6 @@
             "speed": 12,
             "crit": 6,
             "dodge": 4
-          },
-          "rewards": {
-            "exp": 48,
-            "coins": [
-              38,
-              61
-            ]
-          },
-          "drop": {
-            "chance": 0.63,
-            "grades": {
-              "D": 45,
-              "NG": 48,
-              "C": 7
-            }
           },
           "appearance": {
             "body": "Male",
@@ -262,6 +211,12 @@
             "skills": [
               "snipe"
             ]
+          },
+          "code": "D1",
+          "afk": {
+            "pieces": {
+              "D": 0.00012
+            }
           }
         }
       ]
@@ -281,21 +236,6 @@
             "speed": 11,
             "crit": 6,
             "dodge": 4
-          },
-          "rewards": {
-            "exp": 58,
-            "coins": [
-              48,
-              74
-            ]
-          },
-          "drop": {
-            "chance": 0.67,
-            "grades": {
-              "D": 50,
-              "NG": 37,
-              "C": 13
-            }
           },
           "appearance": {
             "body": "Male",
@@ -334,6 +274,12 @@
             "skills": [
               "bash"
             ]
+          },
+          "code": "D2",
+          "afk": {
+            "pieces": {
+              "D": 0.00012
+            }
           }
         },
         {
@@ -347,21 +293,6 @@
             "speed": 10,
             "crit": 6,
             "dodge": 3
-          },
-          "rewards": {
-            "exp": 70,
-            "coins": [
-              60,
-              90
-            ]
-          },
-          "drop": {
-            "chance": 0.7,
-            "grades": {
-              "NG": 25,
-              "D": 55,
-              "C": 20
-            }
           },
           "appearance": {
             "body": "Male",
@@ -401,6 +332,12 @@
               "Наконец-то... покой...",
               "Я рассыпаюсь... как и обещал..."
             ]
+          },
+          "code": "D3",
+          "afk": {
+            "pieces": {
+              "D": 0.00012
+            }
           }
         },
         {
@@ -414,22 +351,6 @@
             "speed": 11,
             "crit": 7,
             "dodge": 4
-          },
-          "rewards": {
-            "exp": 79,
-            "coins": [
-              69,
-              102
-            ]
-          },
-          "drop": {
-            "chance": 0.7,
-            "grades": {
-              "D": 53,
-              "B": 3,
-              "NG": 17,
-              "C": 27
-            }
           },
           "appearance": {
             "body": "Male",
@@ -469,6 +390,12 @@
             "skills": [
               "bash"
             ]
+          },
+          "code": "D4",
+          "afk": {
+            "pieces": {
+              "D": 0.00012
+            }
           }
         },
         {
@@ -482,22 +409,6 @@
             "speed": 11,
             "crit": 8,
             "dodge": 5
-          },
-          "rewards": {
-            "exp": 89,
-            "coins": [
-              79,
-              115
-            ]
-          },
-          "drop": {
-            "chance": 0.7,
-            "grades": {
-              "D": 52,
-              "B": 7,
-              "NG": 8,
-              "C": 33
-            }
           },
           "appearance": {
             "body": "Male",
@@ -537,6 +448,12 @@
             ],
             "role": "mage",
             "range": 4
+          },
+          "code": "D5",
+          "afk": {
+            "pieces": {
+              "D": 0.00012
+            }
           }
         },
         {
@@ -550,21 +467,6 @@
             "speed": 12,
             "crit": 10,
             "dodge": 6
-          },
-          "rewards": {
-            "exp": 100,
-            "coins": [
-              90,
-              130
-            ]
-          },
-          "drop": {
-            "chance": 0.7,
-            "grades": {
-              "D": 50,
-              "C": 40,
-              "B": 10
-            }
           },
           "appearance": {
             "body": "Female",
@@ -603,6 +505,12 @@
               "Ошибка в расчётах...",
               "Книга... возьмите книгу..."
             ]
+          },
+          "code": "C1",
+          "afk": {
+            "pieces": {
+              "C": 0.00023
+            }
           }
         }
       ]
@@ -622,22 +530,6 @@
             "speed": 11,
             "crit": 9,
             "dodge": 4
-          },
-          "rewards": {
-            "exp": 127,
-            "coins": [
-              113,
-              166
-            ]
-          },
-          "drop": {
-            "chance": 0.74,
-            "grades": {
-              "D": 30,
-              "B": 19,
-              "A": 4,
-              "C": 46
-            }
           },
           "appearance": {
             "body": "Female",
@@ -677,6 +569,12 @@
             ],
             "role": "mage",
             "range": 4
+          },
+          "code": "C2",
+          "afk": {
+            "pieces": {
+              "C": 6e-05
+            }
           }
         },
         {
@@ -690,22 +588,6 @@
             "speed": 10,
             "crit": 9,
             "dodge": 3
-          },
-          "rewards": {
-            "exp": 142,
-            "coins": [
-              127,
-              188
-            ]
-          },
-          "drop": {
-            "chance": 0.76,
-            "grades": {
-              "D": 20,
-              "B": 24,
-              "A": 6,
-              "C": 49
-            }
           },
           "appearance": {
             "body": "Male",
@@ -746,6 +628,12 @@
             "skills": [
               "cleave"
             ]
+          },
+          "code": "C3",
+          "afk": {
+            "pieces": {
+              "C": 6e-05
+            }
           }
         },
         {
@@ -759,22 +647,6 @@
             "speed": 9,
             "crit": 8,
             "dodge": 2
-          },
-          "rewards": {
-            "exp": 180,
-            "coins": [
-              160,
-              240
-            ]
-          },
-          "drop": {
-            "chance": 0.8,
-            "grades": {
-              "C": 55,
-              "B": 33,
-              "A": 10,
-              "S": 2
-            }
           },
           "appearance": {
             "body": "Male",
@@ -816,6 +688,12 @@
               "Остыну... и снова встану...",
               "Горы... падают..."
             ]
+          },
+          "code": "C4",
+          "afk": {
+            "pieces": {
+              "C": 6e-05
+            }
           }
         }
       ]
