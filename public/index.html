@@ -967,6 +967,15 @@
   #heroBar { gap:4px; } #heroBar .hb { width:44px; height:48px; } #heroBar .hb span { font-size:8.5px; }
   .inv-tabs { align-items:center; } .inv-tabs button { flex:none; width:42px; padding:5px 0; display:flex; align-items:center; justify-content:center; } .inv-tabs button .si { width:18px; height:18px; }
   .inv-tabs .cap { margin-left:auto; padding:0 8px 0 4px; font:700 11px var(--fnt); color:#aab3d6; white-space:nowrap; }
+  /* ===== character screen v5: 6 rows of slots, two inner slots at the head, segmented nav in the bottom row ===== */
+  #inv { --slot:min(12.4vw, 5.9vh, 54px); --gap:calc(var(--slot) * .14); }
+  #inv > .eqin { z-index:1; } .eqin.left { left:calc(8px + var(--slot) + var(--gap) * 1.5); } .eqin.right { left:auto; right:calc(8px + var(--slot) + var(--gap) * 1.5); }
+  .eqin .eq::after { display:none !important; }
+  .inv-panel { top:calc(84px + env(safe-area-inset-top) + var(--slot) * 6 + var(--gap) * 6 + 4px); }
+  #heroBar { left:calc(8px + var(--slot) + var(--gap)); right:calc(8px + var(--slot) + var(--gap)); top:calc(84px + env(safe-area-inset-top) + (var(--slot) + var(--gap)) * 5); height:var(--slot); justify-content:stretch; gap:0; overflow:hidden; pointer-events:auto; border-radius:12px; background:#05070dd9; border:1px solid #2b3350; box-shadow:0 4px 12px #000a; }
+  #heroBar .hb { flex:1 1 0; width:auto; height:100%; min-width:0; border:0; border-left:1px solid #1d2338; border-radius:0; background:none; box-shadow:none; color:#8d96b8; position:relative; gap:2px; }
+  #heroBar .hb:first-child { border-left:0; } #heroBar .hb .si { width:18px; height:18px; } #heroBar .hb span { font-size:8.5px; white-space:nowrap; }
+  #heroBar .hb:active, #heroBar .hb.on { color:#f2b84b; background:linear-gradient(#f2b84b22, transparent); } #heroBar .hb:active::after, #heroBar .hb.on::after { content:''; position:absolute; left:10px; right:10px; bottom:0; height:3px; border-radius:2px 2px 0 0; background:#f2b84b; box-shadow:0 0 8px #f2b84b; }
 </style>
 </head>
 <body data-mode="boot">
@@ -1061,7 +1070,7 @@
       <div id="invWho" style="text-align:center;font-size:13px;opacity:.8;margin-top:-4px"></div>
       <div class="hbar" id="heroBar"><button id="btnStats" class="hb" type="button" title="Характеристики" aria-label="Характеристики"><svg class="si" viewBox="0 0 24 24"><use href="#i-stats"/></svg><span>Статы</span></button><button id="btnRune" class="hb" type="button" title="Руны" aria-label="Руны"><svg class="si" viewBox="0 0 24 24"><use href="#i-rune"/></svg><span>Руны</span></button><button id="btnTal" class="hb" type="button" title="Таланты" aria-label="Таланты"><svg class="si" viewBox="0 0 24 24"><use href="#i-star"/></svg><span>Таланты</span></button><button id="btnBest" class="hb" type="button" title="Надеть лучшее" aria-label="Надеть лучшее"><svg class="si" viewBox="0 0 24 24"><use href="#i-best"/></svg><span>Лучшее</span></button><button id="btnForgeQ" class="hb" type="button" title="Кузнец" aria-label="Кузнец"><img class="si" src="assets/ui/cur_anvil.png" alt=""><span>Кузнец</span></button></div>
       <div class="ped" aria-hidden="true"></div>
-      <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div>
+      <div class="eqcol left" id="eqL"></div><div class="eqcol right" id="eqR"></div><div class="eqcol eqin left" id="eqIL"></div><div class="eqcol eqin right" id="eqIR"></div>
             <div class="inv-panel"><div class="inv-tabs" id="invTabs"></div><div class="inv-grid" id="invGrid"></div></div>
       <div id="invDetail" hidden><div class="card" id="invCard"></div></div>
       <div id="invToast"></div>
@@ -1384,7 +1393,7 @@ function layout() {
     viewFull = { sc: k * HOME_K, x: w * HERO_AT - px * k * HOME_K, y: h * 0.69 - py * k * HOME_K };       // ноги героя и основание чучела на одной линии (60% высоты)
   }
   if (document.body.classList.contains('inv')) {            // экран персонажа: герой по центру между колонками слотов
-    const k = Math.min(w * 0.5 / fw, h * 0.375 / fh);
+    const k = Math.min(w * 0.46 / fw, h * 0.4 / fh);
     const py = manifest && manifest.pivot ? manifest.pivot.y : fh * 0.9, px = manifest && manifest.pivot ? manifest.pivot.x : fw / 2;
     viewFull = { sc: k, x: w / 2 - px * k, y: h * INV_FEET - py * k };
     if (rigView && !rigView.destroyed && rigView.root._p) { const r = rigView.root; r.position.set(r._p[0], r._p[1]); r.scale.set(r._b[0], r._b[1]); r._s0 = [r._b[0], r._b[1]]; ground.scale.set(1); ground.position.set(0, 0); } if (gridG && !gridG.destroyed) gridG.visible = false;          // the home board had moved / scaled him: back to the centre of the podium
@@ -2548,8 +2557,9 @@ $('bottomNav').onclick = e => {
 { const av = document.querySelector('.topbar .avw'); if (av) { av.style.cursor = 'pointer'; av.setAttribute('role', 'button'); av.onclick = () => openProfile(); } }                 // the profile opens from the avatar
 
 // ------------------------------------------------------------------ экран персонажа: экипировка + инвентарь (данные только с сервера)
-const EQ_L = [['helmet', tr('Шлем'), '⛑️'], ['armor', tr('Броня'), '🥋'], ['gloves', tr('Перчатки'), '🧤'], ['pants', tr('Штаны'), '👖'], ['boots', tr('Сапоги'), '🥾']];
-const EQ_R = [['mainhand', tr('Правая рука'), '🗡️'], ['offhand', tr('Левая рука'), '🛡️'], ['cape', tr('Плащ'), '🧣'], ['skindetails', tr('Тату'), '🌀'], ['amulet', tr('Амулет'), '📿', true]];
+const EQ_L = [['helmet', tr('Шлем'), '⛑️'], ['armor', tr('Броня'), '🥋'], ['gloves', tr('Перчатки'), '🧤'], ['pants', tr('Штаны'), '👖'], ['boots', tr('Сапоги'), '🥾'], ['belt', tr('Пояс'), '', true]];
+const EQ_R = [['mainhand', tr('Правая рука'), '🗡️'], ['offhand', tr('Левая рука'), '🛡️'], ['cape', tr('Плащ'), '🧣'], ['skindetails', tr('Тату'), '🌀'], ['amulet', tr('Амулет'), '📿', true], ['relic', tr('Реликвия'), '', true]];
+const EQ_IL = [['ring1', tr('Кольцо'), '', true]], EQ_IR = [['ring2', tr('Кольцо'), '', true]];
 const ico = (n, c) => '<svg class="si" viewBox="0 0 24 24"' + (c ? ' style="color:' + c + '"' : '') + '><use href="#i-' + n + '"/></svg>';
 const SLOT_SVG = { helmet: 'helmet', armor: 'armor', gloves: 'gloves', pants: 'pants', boots: 'boots', mainhand: 'sword', offhand: 'shield', cape: 'cape', skindetails: 'rune', amulet: 'amulet' };
 const FAM_IC = { sword: '⚔️', dagger: '🗡️', greatsword: '🗡️', waraxe: '🪓', warhammer: '🔨', shield: '🛡️', helmet: '⛑️', armor: '🥋', pants: '👖', boots: '🥾', gloves: '🧤', tattoo: '🌀', cape: '🧣', scar: '🩹', dirt: '🎨' };
@@ -2665,7 +2675,7 @@ function renderInv() {
     b.onclick = () => { if (it) showItem(it, slot); else { invSlot = invSlot === slot ? null : slot; renderInv(); } };
     if (it) putIcon(b, it, slot, 72); else ghostIcon(b, slot, 72);
     box.appendChild(b); } };
-  mk(EQ_L, $('eqL')); mk(EQ_R, $('eqR'));
+  mk(EQ_L, $('eqL')); mk(EQ_R, $('eqR')); mk(EQ_IL, $('eqIL')); mk(EQ_IR, $('eqIR'));
   const STAT_C = { attack: '#ff8a6b', defense: '#6bb6ff', hp: '#ff6b81', speed: '#ffd166', crit: '#ff9f43', dodge: '#7ee0c3' };
   const STAT_IC = { attack: ico('sword', '#ff8a6b'), defense: ico('shield', '#6bb6ff'), hp: ico('heart', '#ff6b81'), speed: ico('bolt', '#ffd166'), crit: ico('target', '#ff9f43'), dodge: ico('wind', '#7ee0c3'), vamp: ico('heart', '#e0457b'), critdmg: ico('target', '#ffb347') };
   const STAT_D = { attack: tr('Сила удара: чем выше, тем больше урон.'), defense: tr('Снижает урон от каждого удара врага.'), hp: tr('Запас жизней: бой идёт, пока он не кончится.'), speed: tr('У кого выше — тот бьёт первым в раунде.'), crit: tr('Шанс критического удара (максимум 75%).'), vamp: tr('Доля нанесённого урона, которая возвращается вам как здоровье.'), critdmg: tr('Дополнительный урон критического удара.'), dodge: tr('Шанс полностью избежать удара (максимум 60%).') };
@@ -3067,7 +3077,7 @@ function drawCorridor(g, w, h, P, gw, kw) {
     g.beginFill(0x000000, .1).drawEllipse(x, Math.min(h * 0.97, y), rw, h * 0.008).endFill();
   }
 }
-const INV_FEET = 0.465;                                   // the hero's feet on the character screen (share of the stage height)
+const INV_FEET = 0.43;                                   // the hero's feet on the character screen (share of the stage height)
 const SCENES = ['castle', 'forest', 'dusk']; let sceneIdx = 0;          // night backdrops of the hero screen (built from CC0 Kenney layers); one is picked at random each time the screen opens
 function drawSanctum(g, w, h) {                           // экран персонажа: ночная сцена за героем и постамент
   g.clear();
