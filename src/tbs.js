@@ -466,7 +466,7 @@ function create(setup, seed = 1) {
   const S = { rules, skills, units, clock: 0, round: 1, cur: null, mp: 0, over: false, winner: -1, reason: null, lastEffect: 1, log: [], rng: seed };
   const b = new Battle(S);
   for (const u of units) u.at = b.interval(u) * rules.startFrac + u.ord * 1e-6;
-  b.L({ type: 'start', units: units.map(u => ({ id: u.id, name: u.name, team: u.team, cell: u.cell, hp: u.hp, maxHp: u.maxHp })) }, 'Бой начался: ' + units.filter(u => u.team === 0).map(u => u.name).join(', ') + ' против ' + units.filter(u => u.team === 1).map(u => u.name).join(', '));
+  b.L({ type: 'start', units: units.map(u => ({ id: u.id, name: u.name, team: u.team, cell: u.cell, hp: u.hp, maxHp: u.maxHp, role: u.role, range: u.range, move: u.move, skills: (u.skills || []).slice() })) }, 'Бой начался: ' + units.filter(u => u.team === 0).map(u => u.name).join(', ') + ' против ' + units.filter(u => u.team === 1).map(u => u.name).join(', '));
   b.advance(); return b;
 }
 function restore(snap) { const S = JSON.parse(JSON.stringify(snap)); return new Battle(S); }

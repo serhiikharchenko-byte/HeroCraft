@@ -3247,10 +3247,10 @@ app.ticker.add(() => {
 });
 
 let foeBarG = null;                                      // small life bars over every enemy while there is more than one (the big bar at the top shows the main enemy)
-const barTxt = [];                                       // pooled captions (hp numbers) for the bars
+const barTxt = [], pipTxt = [], ST_LET = { stun: tr('О'), bleed: tr('К'), burn: tr('Г'), taunt: tr('В'), haste: tr('У'), slow: tr('З'), guard: tr('Щ'), steady: tr('С') };                                       // pooled captions (hp numbers) for the bars
 function drawFoeBars() {
   if (!foeBarG || foeBarG.destroyed) foeBarG = new PIXI.Graphics(); if (foeBarG.parent !== bfx) bfx.addChild(foeBarG);
-  const g = foeBarG; g.clear(); for (const t of barTxt) if (t && !t.destroyed) t.visible = false;
+  const g = foeBarG; g.clear(); for (const t of barTxt) if (t && !t.destroyed) t.visible = false; for (const t of pipTxt) if (t && !t.destroyed) t.visible = false;
   const tbs = btLogB && btLogB.log && btLogB.log.some(e => e.t === 'turn');            // tactical-engine fights: a bar, numbers and status marks over EVERY fighter
   if (!battleOn || (fighters.length <= 2 && !tbs)) return;
   for (let i = tbs ? 0 : 1; i < fighters.length; i++) {
@@ -3260,7 +3260,9 @@ function drawFoeBars() {
     if (tbs) {
       let t = barTxt[i]; if (!t || t.destroyed) { t = barTxt[i] = new PIXI.Text('', { fontFamily: 'Inter, system-ui, sans-serif', fontWeight: '800', fontSize: 10, fill: 0xffffff, stroke: 0x05070d, strokeThickness: 3 }); t.anchor.set(0.5, 1); }
       if (t.parent !== bfx) bfx.addChild(t); t.visible = true; const tx = Math.ceil(f.hp) + ' / ' + (f.maxHp || 1); if (t.text !== tx) t.text = tx; t.position.set(x + w / 2, y - 2);
-      const keys = f.st ? Object.keys(f.st) : []; keys.forEach((kk, j) => { g.lineStyle(1, 0x05070d, .9).beginFill(ST_COL[kk] || 0xffffff).drawCircle(x + 5 + j * 11, y + h + 8, 4).endFill(); });
+      const keys = f.st ? Object.keys(f.st) : []; keys.forEach((kk, j) => { const px = x + 7 + j * 15, py = y + h + 10; g.lineStyle(1, 0x05070d, .9).beginFill(ST_COL[kk] || 0xffffff).drawCircle(px, py, 6.5).endFill();
+        const pk = i * 8 + j; let pt = pipTxt[pk]; if (!pt || pt.destroyed) { pt = pipTxt[pk] = new PIXI.Text('', { fontFamily: 'Inter, system-ui, sans-serif', fontWeight: '900', fontSize: 9, fill: 0x05070d }); pt.anchor.set(0.5); }
+        if (pt.parent !== bfx) bfx.addChild(pt); pt.visible = true; pt.text = ST_LET[kk] || '?'; pt.position.set(px, py); });
     }
   }
 }
@@ -3603,6 +3605,42 @@ async function livePotion() {
 let btCur = -1;                                           // index of the fighter whose turn it is (tactical engine logs)
 const ST_NAME = { stun: tr('Оглушение'), bleed: tr('Кровотечение'), burn: tr('Горение'), taunt: tr('Вызов'), haste: tr('Ускорение'), slow: tr('Замедление'), guard: tr('Защита'), steady: tr('Стойкость') };
 const ST_COL = { stun: 0xffd23f, bleed: 0xff4d4d, burn: 0xff8a2a, taunt: 0xb06cff, haste: 0x5cf2c6, slow: 0x6ab0ff, guard: 0x7ac0ff, steady: 0xcfd6e6 };
+// ---- tap a fighter (enemy, beast, helper, the hero): the full sheet with stats, role, skills with numbers and active statuses
+const ROLE_RU = { melee: tr('Ближний бой'), ranged: tr('Стрелок'), mage: tr('Маг'), tank: tr('Танк'), support: tr('Поддержка') };
+function skillLine(sk) {                                  // numbers come from the server's skill table (srv.tbs)
+  const p = [];
+  if (sk.mult) p.push(tr('урон ×') + sk.mult); if (sk.healMult) p.push(tr('лечит ×') + sk.healMult + tr(' атаки'));
+  if (sk.pierce) p.push(tr('игнор брони ') + Math.round(sk.pierce * 100) + '%'); if (sk.magic) p.push(tr('магия: не уклониться'));
+  if (typeof sk.range === 'number') p.push(tr('дальность ') + sk.range); if (sk.aoe) p.push(tr('по площади'));  if (sk.shape === 'adjacent') p.push(tr('всех рядом'));
+  if (sk.radius) p.push(tr('радиус ') + sk.radius);
+  if (sk.status) p.push((ST_NAME[sk.status.type] || sk.status.type) + ' ' + sk.status.turns + tr(' х.') + (sk.status.chance && sk.status.chance < 100 ? ' · ' + sk.status.chance + '%' : ''));
+  if (sk.cd) p.push(tr('перезарядка ') + sk.cd);
+  return p.join(' · ');
+}
+function statusText(t) {
+  const R = (srv.tbs && srv.tbs.rules) || {};
+  return { stun: tr('Пропускает ход, затем ') + (R.steadyTurns || 2) + tr(' х. стойкости'), bleed: tr('Урон каждый ход, броня не защищает'), burn: tr('Урон каждый ход, броня не защищает'), taunt: tr('Враги рядом обязаны бить его'), haste: tr('Ходит чаще'), slow: tr('Ходит реже'), guard: tr('Входящий урон −') + Math.round((R.guardCut || .4) * 100) + '%', steady: tr('Нельзя оглушить') }[t] || '';
+}
+function fighterSheet(i) {
+  const B = btLogB, q = B && B.fighters[i], f = fighters[i]; if (!q || !f) return;
+  const form = ((B.log || []).find(e => e.t === 'form') || {}).units || [], u = form.find(x => x.id === i) || {}, S = q.stats || {}, T = (srv && srv.tbs) || { skills: {}, rules: {} };
+  const role = ROLE_RU[u.role] || tr('Ближний бой'), mine = i === 0, hp = Math.max(0, Math.ceil(f.hp)), mx = f.maxHp || q.maxHp || q.hp;
+  const sts = Object.entries(f.st || {}).filter(([, v]) => v > 0 || v === 0);
+  const skills = ['strike', ...(u.skills || [])].filter((x, k, a) => a.indexOf(x) === k).map(id => T.skills[id] ? [tr(T.skills[id].ru), id === 'strike' ? tr('урон ×1') + ' · ' + tr('дальность ') + (u.range || 1) : skillLine(T.skills[id]), ico('sword', '#ffb347')] : null).filter(Boolean);
+  const rows = [[tr('Атака'), fx(S.attack || 0), ico('sword')], [tr('Защита'), fx(S.defense || 0), ico('shield')], [tr('Скорость'), fx(S.speed || 0), ico('bolt', '#ffd166')], [tr('Крит'), (S.crit || 0) + '%', ico('target', '#ff9f43')], [tr('Уклонение'), (S.dodge || 0) + '%', ico('replay')]];
+  if (S.vamp) rows.push([tr('Вампиризм'), S.vamp + '%', ico('heart', '#ff5b6b')]); if (S.critdmg) rows.push([tr('Крит-урон'), '+' + S.critdmg + '%', ico('star', '#ffd166')]);
+  const secs = [{ h: tr('Состояние'), rows: [[tr('Здоровье'), hp + ' / ' + mx, ico('heart', '#ff5b6b'), hp / mx < .35 ? 'y' : 'g'], [tr('Роль'), role, ico('target', '#ff9f43')], [tr('Дальность атаки'), String(u.range || 1) + tr(' кл.'), ico('target')], [tr('Ход'), (u.move !== undefined ? u.move : 3) + tr(' кл.'), ico('replay')]] },
+    { h: tr('Характеристики'), rows }];
+  if (sts.length) secs.push({ h: tr('Сейчас действует'), rows: sts.map(([k, v]) => [tr(ST_NAME[k] || k), v ? v + tr(' х.') : '', ico('star', '#' + (ST_COL[k] || 0xffffff).toString(16).padStart(6, '0'))]), lines: sts.map(([k]) => (ST_LET[k] || '?') + ' — ' + statusText(k)).filter(x => x.length > 4) });
+  if (skills.length) secs.push({ h: tr('Умения'), rows: skills.map(r => [r[0], '', r[2]]), lines: skills.map(r => r[0] + ': ' + r[1]) });
+  secs.push({ h: tr('Значки над бойцом'), lines: Object.keys(ST_LET).map(k => ST_LET[k] + ' ' + tr(ST_NAME[k]) + ' — ' + statusText(k)) });
+  infoSheet({ icon: ico(mine ? 'helmet' : 'target', '#ff8a5c'), title: q.name, lead: [(q.level ? tr('Уровень ') + q.level + ' · ' : '') + tr('БМ ') + (q.power || 0), role], bar: 100 * hp / mx, sections: secs });
+}
+app.view.addEventListener('pointerdown', e => {
+  if (!battleOn || !btLogB) return; const r = app.view.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = -1, bz = -1e9;
+  fighters.forEach((f, i) => { if (!f || !f.root || f.root.destroyed || !(f.hp > 0) || f.dying) return; try { if (f.root.getBounds().contains(x, y) && (f.root.zIndex || 0) >= bz) { best = i; bz = f.root.zIndex || 0; } } catch (er) { } });
+  if (best >= 0) fighterSheet(best);
+});
 const cellName = c => String.fromCharCode(65 + c[0]) + (c[1] + 1);
 function labelFx(f, txt, col) {                           // a small caption floating up over a fighter (skills, statuses)
   if (!f || !f.root || f.root.destroyed) return;
@@ -3641,6 +3679,7 @@ async function playLog(B, token) {
   while (liveI < B.log.length) {
     const ev = B.log[liveI]; if (token !== battleToken) { $('btOrder').hidden = true; return false; }
     renderOrder(B, liveI); if (ev.t === 'turn') { btCur = ev.a; lastHit = null; const g = fighters[ev.a]; if (g && g.st) delete g.st.guard; }
+    if (ev.t === 'form') { liveI++; continue; }
     if (ev.t === 'heal') { btLogI = liveI + 1; btLogRender(); if (ev.sk && fighters[ev.a]) labelFx(fighters[ev.a], tr(ev.sk), 0x7dff9a); healFx(fighters[ev.d !== undefined ? ev.d : 0] || fighters[0], ev); liveI++; await sleep(380); continue; }
     if (ev.t !== 'hit' && ev.t !== 'miss') { btLogI = liveI + 1; btLogRender(); await playMisc(B, ev); liveI++; continue; }
     renderOrder(B, liveI); if (dgWorld) renderDgSlots(); if (ev.rage && foe) { floatText(foe, '🔥 ×' + ev.rage); Sfx.click && Sfx.click(); }
@@ -3667,7 +3706,7 @@ async function showBattle(B) {
   fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx); layoutBattle();
   const all = B.fighters.map((q, i) => { const f = newFighter(q.appearance, i > 0, q.name); f.info = q; f.hp = q.hp; f.maxHp = q.maxHp || f.hp; f.power = q.power; f.lines = i === 1 ? q.lines || null : null; return f; });
   const me = all[0], foe = all[1]; btInfo = [me.info, foe.info]; const nh = all.length - 2; all.forEach((f, i) => { if (i >= 2) { f.helper = true; f.rank = i - 2; } else f.rank = i === 1 ? nh : 0; f.nh = nh; });
-  { const st = ((B.log || []).find(e => e.type === 'start') || {}).units || [], col = i => { const u = st.find(x => x.id === i); return u ? u.cell[0] : (i === 1 ? 99 : 50 - i); };          // formation: the engine put melee and beasts in front, shooters and mages behind; the stage shows the same order
+  { const st = ((B.log || []).find(e => e.t === 'form') || {}).units || [], col = i => { const u = st.find(x => x.id === i); return u ? u.cell[0] : (i === 1 ? 99 : 50 - i); };          // formation: the engine put melee and beasts in front, shooters and mages behind; the stage shows the same order
     all.map((f, i) => [f, i]).filter(x => x[1] > 0).sort((x, y) => col(x[1]) - col(y[1]) || x[1] - y[1]).forEach(([f], k, arr) => { f.vk = k; f.nf = arr.length; }); }
   await Promise.all(all.map(f => f.init()));
   if (token !== battleToken) return null;
@@ -3727,6 +3766,7 @@ function btLogRow(B, e, k, n) {                          // one line of the batt
   const nm = i => B.fighters[i] ? esc(B.fighters[i].name) : '?', side = i => i === 0 ? '' : ' foe', who = i => '<span class="w' + side(i) + '">' + nm(i) + '</span>', cls = 'lg-e' + (k === n - 1 ? ' new' : ''), num = '<span class="n">' + (k + 1) + '</span>';
   const sk = e.sk && e.skill !== 'strike' && e.skill !== 'counter' ? '<span class="tg sk">' + esc(tr(e.sk)) + '</span>' : '', st = x => esc(tr(ST_NAME[x] || x));
   switch (e.t) {
+    case 'form': return '';
     case 'turn': return '<div class="' + cls + ' sys">' + num + '<span>' + tr('Ход') + ': ' + who(e.a) + '</span></div>';
     case 'round': return '<div class="' + cls + ' sys">' + num + '<span>— ' + tr('Раунд') + ' ' + e.n + ' —</span></div>';
     case 'move': return '<div class="' + cls + ' mv">' + num + who(e.a) + '<span>' + cellName(e.from) + ' → ' + cellName(e.to) + (e.disengage ? ' · ' + tr('выход из боя') : '') + '</span></div>';

@@ -27,6 +27,7 @@ function simulate(content, a, b, seed, heals, extra, focus) {
   for (const u of units) if (u.team === 1) u.cell = (isBack(u) ? (bk.length ? bk : fr) : (fr.length ? fr : bk)).shift();
   const eng = tbs.create({ units, rules: { roundLen: 10000 / (units.reduce((x, u) => x + u.speed, 0) / N), maxRounds: cfg.maxRounds, speedCapRatio: cfg.speedCap || 2, critMult: cfg.critMult } }, seed);
   const hp = C.map(c => c.stats.hp), out = [], hq = (heals || []).slice().sort((x, y) => x - y), pct = (content.dungeon && content.dungeon.consumables && content.dungeon.consumables.items.potion.healPct) || 0.4;
+  { const st = eng.S.log.find(e => e.type === 'start'); if (st) out.push({ r: 0, t: 'form', text: 'Расстановка', units: st.units }); }          // the starting formation: cells, roles, skills (the stage and the unit sheet read it)
   let seen = 0;
   const take = () => {
     const L = eng.S.log;
