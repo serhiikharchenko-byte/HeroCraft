@@ -31,7 +31,7 @@ const minStats = tpl => { const s = {}; for (const [k, [a]] of Object.entries(tp
 async function mint(tx, content, pid, tpl, mintKey, ts, opts = {}) {
   const D = content.economy.drop.skew, skS = opts.paid ? D.paid : D.stats, skB = opts.paid ? D.paid : D.bonus, id = crypto.randomUUID(), stats = opts.min ? minStats(tpl) : rollStats(tpl, skS), look = opts.plain ? (plainLook(content, tpl) || content.rollLook(tpl)) : content.rollLook(tpl), bonus = opts.min ? {} : rollBonus(content, tpl.grade, skB);
   const r = await tx.q(`INSERT INTO items (id,template_id,grade,stats,owner_id,mint_key,minted_at,look,bonus,gender) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (mint_key) DO NOTHING RETURNING id, serial`,
-    [id, tpl.id, tpl.grade, JSON.stringify(stats), pid, mintKey, ts, look, JSON.stringify(bonus), tpl.gender || await bodyOf(tx, pid)]);          // an item is for the body type of the hero it dropped for
+    [id, tpl.id, tpl.grade, JSON.stringify(stats), pid, mintKey, ts, look, JSON.stringify(bonus), tpl.gender || opts.gender || (content.economy.drop.randomGender ? (crypto.randomInt(0, 2) ? 'Female' : 'Male') : await bodyOf(tx, pid))]);          // the gender of an item is random (so the market lives); guaranteed gear (starter kit) takes the hero's own body
   if (!r.length) return null;                                      // already minted for this key
   return { id, serial: r[0].serial, template_id: tpl.id, grade: tpl.grade, stats, bonus, name: content.itemName(tpl, look, r[0].serial) };
 }

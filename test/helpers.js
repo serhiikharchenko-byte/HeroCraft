@@ -5,7 +5,7 @@ const { createApp } = require('../src/app');
 process.env.DEV_AUTH = '1';
 
 async function boot() {
-  const content = load(); content.economy.market.minAccountAgeSec = 0;
+  const content = load(); content.economy.market.minAccountAgeSec = 0; content.economy.drop.randomGender = false;          // tests mint gear for their own hero; the random-gender drop has its own test
   const db = await open({ embedded: true });
   const handler = createApp({ db, content, botToken: '', publicDir: __dirname });
   const server = http.createServer(handler); await new Promise(r => server.listen(0, r));
