@@ -130,7 +130,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     const query = Object.fromEntries(url.searchParams);
     try {
       const now = clock.now();
-      const data = await db.tx(async tx => { await players.ensure(tx, content, user.id, user.name, now, user.ref); return route(tx, { pid: user.id, body, query, now }); });
+      const data = await db.tx(async tx => { await players.ensure(tx, content, user.id, user.name, now, user.ref, user.tg); return route(tx, { pid: user.id, body, query, now }); });
       return send(200, { ok: true, data });
     } catch (e) {
       if (e instanceof GameError) return send(e.status, { ok: false, error: e.code, message: e.message });

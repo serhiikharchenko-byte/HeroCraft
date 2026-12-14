@@ -91,12 +91,12 @@ test('a finished battle can be fetched again by its owner (replay), nobody else 
 
 test('nickname: required, filtered, unique; telegram name stays separate', async () => {
   const H = (nick) => ({ ...HERO('guardian'), nick });
-  for (const bad of [undefined, '', 'ab', '@vasya', 'x'.repeat(17), 'Fuck_you', 'Хуй', 'h u y', 'Admin', 'Аdmin', '😀😀😀', '12345', 'a<b>c']) {
+  for (const bad of [undefined, '', 'ab', '@vasya', 'x'.repeat(17), 'Fuck_you', 'Хуй', 'h u y', 'Рыцарь 88', 'Admin', 'Аdmin', '😀😀😀', '12345', 'a<b>c']) {
     const r = await T.call(3001, 'POST', '/api/hero/create', H(bad)); assert.equal(r.ok, false, String(bad)); assert.equal(r.error, 'bad_nick', String(bad));
   }
   const ok = await T.call(3001, 'POST', '/api/hero/create', H('Рыцарь_88')); assert.equal(ok.ok, true, JSON.stringify(ok));
   assert.equal(ok.data.player.name, 'Рыцарь_88'); assert.ok(ok.data.player.tgName);
-  const dup = await T.call(3002, 'POST', '/api/hero/create', H('рыцарь 88')); assert.equal(dup.error, 'nick_taken');
+  const dup = await T.call(3002, 'POST', '/api/hero/create', H('рыцарь-88')); assert.equal(dup.error, 'nick_taken');
   const chk = await T.call(3002, 'GET', '/api/nick/check?nick=' + encodeURIComponent('Рыцарь_88')); assert.equal(chk.data.ok, false);
   assert.equal((await T.call(3002, 'GET', '/api/nick/check?nick=Free_one')).data.ok, true);
   assert.equal((await T.call(3002, 'POST', '/api/hero/create', H('Free_one'))).ok, true);

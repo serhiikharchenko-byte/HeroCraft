@@ -1,9 +1,9 @@
 'use strict';
-// Hero nicknames: 3-16 chars, letters (Latin / Cyrillic), digits, and single "_", "-" or space between them. No @, links, symbols or emoji; no obscenity,
+// Hero nicknames: 3-16 chars, letters (Latin / Cyrillic), digits, and single "_" or "-" between them (no spaces). No @, links, symbols or emoji; no obscenity,
 // no staff/system names. The uniqueness key folds case and look-alike letters (Latin a / Cyrillic а ...), so "Admin" and "Аdmin" cannot both exist.
 const { GameError } = require('./errors');
 
-const SHAPE = /^[A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9]+(?:[ _-][A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9]+)*$/;
+const SHAPE = /^[A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9]+(?:[_-][A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9]+)*$/;
 const FOLD = { a: 'a', 'а': 'a', b: 'b', 'в': 'b', c: 'c', 'с': 'c', e: 'e', 'е': 'e', 'ё': 'e', h: 'h', 'н': 'h', k: 'k', 'к': 'k', m: 'm', 'м': 'm', o: 'o', 'о': 'o', p: 'p', 'р': 'p', t: 't', 'т': 't', x: 'x', 'х': 'x', y: 'y', 'у': 'y', 'і': 'i', 'ї': 'i', 'є': 'e', 'ґ': 'g' };
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 6: 'g', 7: 't', 8: 'b', 9: 'g' };
 const key = s => [...String(s).toLowerCase()].map(ch => FOLD[ch] || ch).join('').replace(/[ _-]+/g, '');
@@ -26,7 +26,7 @@ function problem(raw) {
   const s = String(raw == null ? '' : raw).normalize('NFC').trim().replace(/\s+/g, ' ');
   if (s.length < 3) return 'Ник слишком короткий (от 3 символов)';
   if (s.length > 16) return 'Ник слишком длинный (до 16 символов)';
-  if (!SHAPE.test(s)) return 'Только буквы, цифры и _ - (без @, ссылок, эмодзи и прочих символов)';
+  if (!SHAPE.test(s)) return 'Только буквы, цифры и _ - (без пробелов, @, ссылок и эмодзи)';
   if (/^[0-9]+$/.test(s.replace(/[ _-]/g, ''))) return 'В нике должны быть буквы';
   if (/(https?|www|t\.me|com|ru|net)$/i.test(s.replace(/[ _-]/g, '')) && /\d|www|http/i.test(s)) return 'Ссылки в нике запрещены';
   const k = key(s), f = flat(s);

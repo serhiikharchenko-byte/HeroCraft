@@ -22,9 +22,11 @@ function clean(raw, allowEmpty) {
 const rowOut = r => ({ id: Number(r.id), pid: Number(r.player_id), nick: r.nick, level: r.level, text: r.text, ts: Number(r.ts), channel: r.channel || 'global',
   reply: r.reply_to == null ? null : { id: Number(r.reply_to), pid: r.reply_pid == null ? null : Number(r.reply_pid), nick: r.reply_nick || '', text: r.reply_text || '' },
   mentions: Array.isArray(r.mentions) ? r.mentions : (typeof r.mentions === 'string' ? JSON.parse(r.mentions) : []),
-  to: r.to_pid == null ? null : Number(r.to_pid), item: r.item || null, price: r.price == null ? null : Number(r.price), listingId: r.listing_id == null ? null : Number(r.listing_id), sale: r.sale || null });
+  tg: r.tg || null, to: r.to_pid == null ? null : Number(r.to_pid), item: r.item || null, price: r.price == null ? null : Number(r.price), listingId: r.listing_id == null ? null : Number(r.listing_id), sale: r.sale || null });
 // a trade offer is also a market lot: tell the reader whether it is still for sale
 async function withSale(tx, rows) {
+  const pids = [...new Set(rows.map(r => Number(r.player_id)))];
+  if (pids.length) { const t = await tx.q('SELECT id, tg_username FROM players WHERE id = ANY($1::bigint[])', [pids]), m = new Map(t.map(x => [Number(x.id), x.tg_username])); rows = rows.map(r => ({ ...r, tg: m.get(Number(r.player_id)) || null })); }
   const ids = [...new Set(rows.filter(r => r.listing_id != null).map(r => Number(r.listing_id)))]; if (!ids.length) return rows;
   const st = await tx.q('SELECT id, status FROM market_listings WHERE id = ANY($1::bigint[])', [ids]), m = new Map(st.map(x => [Number(x.id), x.status]));
   return rows.map(r => r.listing_id == null ? r : { ...r, sale: m.get(Number(r.listing_id)) || 'cancelled' });
@@ -75,7 +77,7 @@ async function threads(tx, pid, seen = {}) {
 }
 async function post(tx, content, pid, body, now) {
   body = body || {}; const room = ROOMS.includes(body.channel) ? body.channel : 'global';
-  const p = (await tx.q('SELECT nick, level, hero_created FROM players WHERE id=$1 FOR UPDATE', [pid]))[0];
+  const p = (await tx.q('SELECT nick, level, hero_created, tg_username FROM players WHERE id=$1 FOR UPDATE', [pid]))[0];
   if (!p || !p.hero_created || !p.nick) throw new GameError('no_hero', 'Сначала создайте героя', 403);
   const E = content.economy.chat; let scope = 0, to = null, item = null, itemId = null, listingId = null, price = null, perMinute = CFG.perMinute, cooldown = CFG.cooldownMs;
   if (room === 'clan') { const c = await myClan(tx, pid); if (!c) throw new GameError('no_clan', 'Вы не состоите в клане', 403); scope = Number(c.id); }
@@ -115,7 +117,7 @@ async function post(tx, content, pid, body, now) {
     [pid, p.nick, p.level, text, now, room, scope, to, itemId, item ? JSON.stringify(item) : null, price, listingId, rep && rep.id, rep && rep.pid, rep && rep.nick, rep && rep.text, men.length ? JSON.stringify(men) : null]);
   if (room === 'dm') await tx.q(`DELETE FROM chat_messages WHERE channel='dm' AND ((player_id=$1 AND to_pid=$2) OR (player_id=$2 AND to_pid=$1)) AND id <= $3::bigint - $4::bigint`, [pid, to, Number(r[0].id), E.dm.keep]);
   else await tx.q('DELETE FROM chat_messages WHERE channel=$1 AND scope=$2 AND id <= $3::bigint - $4::bigint', [room, scope, Number(r[0].id), room === 'clan' ? E.clan.keep : CFG.keep]);
-  return rowOut({ ...r[0], sale: listingId ? 'active' : null });
+  return rowOut({ ...r[0], tg: p.tg_username, sale: listingId ? 'active' : null });
 }
 // messages are never deleted; the only thing an author can take back is an active trade offer (the lot leaves the market, the card stays and reads "withdrawn")
 async function remove(tx, pid, id) {

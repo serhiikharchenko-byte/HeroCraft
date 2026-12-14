@@ -13,7 +13,7 @@ function validateInitData(initData, botToken, nowSec = Math.floor(Date.now() / 1
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
   const age = nowSec - Number(params.get('auth_date') || 0);
   if (age > maxAge || age < -300) return null;
-  try { const u = JSON.parse(params.get('user') || 'null'); return u && u.id ? { id: Number(u.id), name: u.first_name || u.username || 'Hero', ref: refOf(params.get('start_param')) } : null; } catch (e) { return null; }
+  try { const u = JSON.parse(params.get('user') || 'null'); return u && u.id ? { id: Number(u.id), name: u.first_name || u.username || 'Hero', tg: /^[A-Za-z0-9_]{4,32}$/.test(u.username || '') ? u.username : null, ref: refOf(params.get('start_param')) } : null; } catch (e) { return null; }
 }
 // DEV_AUTH=1 allows "X-Dev-User: <id>" (local tests only; NEVER set it on Railway)
 function authenticate(req, botToken) {

@@ -745,6 +745,7 @@
   #chat .top { display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:16px; font-weight:700; } #chat .top b { flex:1; } #chat .top button { flex:none; width:36px; height:36px; font:18px var(--fnt); background:var(--glass); color:var(--txt); border:1px solid var(--hair); border-radius:10px; padding:0; }
   #chatOn { font:600 11px var(--fnt); color:var(--mut); }
   #chatList { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:7px; padding:4px 2px 8px; -webkit-overflow-scrolling:touch; }
+  .cm .h .ctg { font:500 10px var(--fnt); font-style:normal; color:#9fb4e8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; max-width:34%; } .cm .h > * { flex:none; } .cm .h .ctg { flex:0 1 auto; } .cm .h time { flex:1 0 auto; text-align:right; }
   #chatList .empty { margin:auto; color:#fff9; text-align:center; font-size:13px; }
   .cm { max-width:86%; align-self:flex-start; padding:6px 10px 7px; border-radius:4px 14px 14px 14px; background:#ffffff14; border:1px solid #ffffff18; animation:wizIn .2s ease both; }
   .cm.me { align-self:flex-end; border-radius:14px 4px 14px 14px; background:linear-gradient(#3a6fd8aa,#2b53a8aa); border-color:#7fa6ff55; }
@@ -1764,9 +1765,16 @@ window.__wiz = { go: wizGo, slots: () => JSON.stringify(manifest.slots.filter(x 
 const markPreset = id => document.querySelectorAll('#bodyPresets button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
 function randomPreset() { const [id, , , map] = BODY_PRESETS[Math.floor(Math.random() * BODY_PRESETS.length)]; applyBodyPreset(map); markPreset(id); }
 
-const NAME_A = I18n.lang === 'en' ? ['Dark', 'Swift', 'Iron', 'Wild', 'Night', 'Crimson', 'Frost', 'Grim', 'Storm', 'Ash'] : [tr('Тёмный'), tr('Быстрый'), tr('Грозный'), tr('Стальной'), tr('Дикий'), tr('Ночной'), tr('Багровый'), tr('Ледяной'), tr('Серый'), tr('Яростный')];
-const NAME_B = I18n.lang === 'en' ? ['Blade', 'Wolf', 'Raven', 'Shield', 'Hammer', 'Knight', 'Guard', 'Hunter', 'Drake', 'Fox'] : [tr('Клинок'), tr('Волк'), tr('Ворон'), tr('Щит'), tr('Молот'), tr('Рыцарь'), tr('Страж'), tr('Охотник'), tr('Дракон'), tr('Лис')];
-function randName() { const r = a => a[Math.floor(Math.random() * a.length)]; for (let i = 0; i < 30; i++) { const n = r(NAME_A) + ' ' + r(NAME_B); if (n.length <= 16) return n; } return r(NAME_B); }
+// RPG names: a first name with an optional epithet ("Торин_Громобой"), always 3–16 characters, no spaces
+const RPG_EN = { first: ['Aldric', 'Thorin', 'Eldrin', 'Kael', 'Morgana', 'Lyra', 'Zarek', 'Brannoch', 'Isolde', 'Gorath', 'Valdis', 'Syrena', 'Draven', 'Torvald', 'Mirael', 'Ragnar', 'Seraph', 'Ulfric', 'Vexa', 'Rhaegor', 'Thalia', 'Orin', 'Fenrik', 'Elowen', 'Baldur', 'Kaelith', 'Garrick', 'Nyx', 'Ysolde', 'Corvin'],
+  epi: ['Ironfist', 'Stormborn', 'Blackthorn', 'Dawnbane', 'Frostmane', 'Ashwalker', 'Nightveil', 'Emberfall', 'Wolfsbane', 'Dragonbane', 'Shadowfox', 'Goldhand', 'Oathkeeper', 'Stonefang', 'Ravenwing', 'Grimward', 'Sunblade', 'Bonecrusher'] };
+const RPG_RU = { first: [tr('Торин'), tr('Элдрин'), tr('Каэль'), tr('Мирэль'), tr('Горат'), tr('Вальдис'), tr('Дракар'), tr('Изольда'), tr('Рагнар'), tr('Сирена'), tr('Ульфрик'), tr('Зарек'), tr('Лира'), tr('Бранок'), tr('Тарвин'), tr('Эйрик'), tr('Аларик'), tr('Моргана'), tr('Фенрик'), tr('Эловен'), tr('Бальдр'), tr('Гаррик'), tr('Ниса'), tr('Корвин'), tr('Тиэль'), tr('Орин'), tr('Свен'), tr('Велес')],
+  epi: [tr('Громобой'), tr('Сумрак'), tr('Ветролом'), tr('Рассвет'), tr('Железный'), tr('Чернотал'), tr('Стальной'), tr('Пепельный'), tr('Ледоруб'), tr('Огнедар'), tr('Тень'), tr('Ястреб'), tr('Волкобой'), tr('Драконор'), tr('Златорук'), tr('Клятва'), tr('Костолом'), tr('Звездочёт')] };
+function randName() {
+  const L = I18n.lang === 'en' ? RPG_EN : RPG_RU, r = a => a[Math.floor(Math.random() * a.length)];
+  for (let i = 0; i < 40; i++) { const f = r(L.first), n = Math.random() < 0.7 ? f + (Math.random() < 0.5 ? '_' : '-') + r(L.epi) : f + r(['', '', '99', '07']); if (n.length >= 3 && n.length <= 16) return n; }
+  return r(L.first);
+}
 $('btnRandName').onclick = () => { $('nickIn').value = randName(); $('nickIn').dispatchEvent(new Event('input')); try { Sfx.step(); } catch (e) { } };
 function renderSummary() {
   const c = CLASSES.find(x => x.id === heroClass) || { icon: '', name: '', desc: '' }, r = ratingOf(heroClass), box = $('heroSum'); box.className = heroClass;
@@ -2301,10 +2309,10 @@ function openMsgMenu(pid, nick, m) {
   if (!srv) return; const mine = pid === srv.player.id, canTalk = chatTab === 'global' || chatTab === 'trade' || (chatTab === 'clan' && chatClan) || (chatTab === 'dm' && chatPeer);
   const w = document.createElement('div'); w.className = 'gdlg'; const L = [];
   if (m && canTalk) L.push(['rp', '↩ ' + tr('Ответить'), 'go']); if (!mine && canTalk && chatTab !== 'dm') L.push(['mn', '@ ' + tr('Упомянуть'), 'gc']);
-  if (!mine && chatTab !== 'dm') L.push(['dm', '✉ ' + tr('Написать в личку'), 'gc']); if (!mine) L.push(['pf', '👤 ' + tr('Профиль'), 'gc']); if (m && m.text) L.push(['cp', '⧉ ' + tr('Скопировать'), 'gc']);
+  if (!mine && chatTab !== 'dm') L.push(['dm', '✉ ' + tr('Написать в личку'), 'gc']); if (!mine) L.push(['pf', '👤 ' + tr('Профиль'), 'gc']); if (m && m.tg && !mine) L.push(['tg', '✈ ' + tr('Открыть в Telegram'), 'gc']); if (m && m.text) L.push(['cp', '⧉ ' + tr('Скопировать'), 'gc']);
   w.innerHTML = '<div class="gcard mmenu"><div class="gh"><b>' + esc(nick) + '</b></div>' + (m && m.text ? '<div class="mq">' + esc(m.text) + '</div>' : '') + '<div class="gr" style="flex-direction:column">' + L.map(x => '<button type="button" class="' + x[2] + '" data-a="' + x[0] + '">' + esc(x[1]) + '</button>').join('') + '</div></div>';
   document.body.appendChild(w); w.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (e.target === w) w.remove(); if (!a) return; w.remove();
-    if (a === 'pf') openPlayer(pid); else if (a === 'dm') chatOpenDm({ pid, nick }); else if (a === 'rp') chatSetReply(m); else if (a === 'mn') chatMention(nick);
+    if (a === 'pf') openPlayer(pid); else if (a === 'dm') chatOpenDm({ pid, nick }); else if (a === 'rp') chatSetReply(m); else if (a === 'mn') chatMention(nick); else if (a === 'tg') { try { (window.Telegram.WebApp.openTelegramLink || window.open)('https://t.me/' + m.tg); } catch (x) { } }
     else if (a === 'cp') { try { navigator.clipboard.writeText(m.text); toast(tr('Скопировано')); } catch (x) { } } };
 }
 const escRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -2361,7 +2369,7 @@ function chatRender(msgs, replace) {
     const me = srv && m.pid === srv.player.id, d = document.createElement('div'); d.className = 'cm' + (me ? ' me' : '');
     const av = document.createElement('span'); av.className = 'cav'; av.textContent = (m.nick || '?').slice(0, 1).toUpperCase(); av.style.background = 'linear-gradient(145deg,hsl(' + nickHue(m.nick) + ' 70% 62%),hsl(' + nickHue(m.nick) + ' 55% 36%))';
     const bub = document.createElement('div'); bub.className = 'cb'; const h = document.createElement('div'); h.className = 'h'; const n = document.createElement('span'); n.textContent = m.nick; n.style.color = 'hsl(' + nickHue(m.nick) + ' 80% 72%)'; if (!me) n.className = 'tapn';
-    const lv = document.createElement('i'); lv.textContent = tr('Ур. ') + m.level; const tm = document.createElement('time'); tm.textContent = fmtHm(m.ts); if (chatTab === 'dm') h.append(tm); else h.append(n, lv, tm);
+    const lv = document.createElement('i'); lv.textContent = tr('Ур. ') + m.level; const tm = document.createElement('time'); tm.textContent = fmtHm(m.ts); if (chatTab === 'dm') h.append(tm); else { h.append(n); if (m.tg) { const tg = document.createElement('em'); tg.className = 'ctg'; tg.textContent = '@' + m.tg; h.append(tg); } h.append(lv, tm); }
     if (me && m.sale === 'active') { const x = document.createElement('button'); x.type = 'button'; x.className = 'cdel'; x.textContent = tr('Снять лот'); x.onclick = async () => { if (!await gameDialog({ icon: '🏷', title: tr('Снять лот?'), lines: [tr('Предмет вернётся к вам и пропадёт с рынка')], ok: tr('Снять'), cancel: tr('Отмена'), danger: true })) return; const r = await api('POST', '/api/chat/cancel', { id: m.id }); if (!r.ok) { toast(r.message || tr('Не удалось')); return; } toast(tr('Лот снят')); chatPoll(false); }; h.append(x); }
     bub.appendChild(h); if (m.reply) bub.appendChild(chatQuote(m)); if (m.item) bub.appendChild(chatItemCard(m)); if (m.text) bub.appendChild(chatText(m));
     d.dataset.id = m.id; if (!me && ((m.mentions || []).some(x => x.pid === srv.player.id) || (m.reply && m.reply.pid === srv.player.id))) d.classList.add('hl');
@@ -4286,8 +4294,8 @@ $('btnDone').onclick = async () => {
 
 // ------------------------------------------------------------------ hero save / load (for the game: inventory, battles…)
 // nickname (server mode, at creation): same rules as the server; the server stays authoritative (filter, uniqueness)
-const NICK_RE = /^[A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9]+(?:[ _-][A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9]+)*$/;
-function nickLocal(v) { v = v.trim().replace(/\s+/g, ' '); if (v.length < 3) return tr('От 3 символов'); if (!NICK_RE.test(v)) return tr('Только буквы, цифры и _ - без @, ссылок и эмодзи'); return ''; }
+const NICK_RE = /^[A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9]+(?:[_-][A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9]+)*$/;
+function nickLocal(v) { v = v.trim(); if (/\s/.test(v)) return tr('Без пробелов: используй _ или -'); if (v.length < 3) return tr('От 3 символов'); if (!NICK_RE.test(v)) return tr('Только буквы, цифры и _ - без @, ссылок и эмодзи'); return ''; }
 let nickTimer = 0;
 $('nickIn').oninput = () => {
   const v = $('nickIn').value, m = $('nickMsg'); clearTimeout(nickTimer); m.style.color = '';
@@ -4298,7 +4306,7 @@ function heroJson() {
   const items = {}; for (const k of Object.keys(selected)) if (selected[k]) items[k] = selected[k];
   const o = { v: 2, cls: heroClass, body: manifest ? manifest.bodyType : null, skin: skinColor, colors: { ...slotColors }, items };
   if (Object.keys(bodySliders).length) o.sliders = JSON.parse(JSON.stringify(bodySliders));
-  if (srv && !srv.player.heroCreated) o.nick = $('nickIn').value.trim().replace(/\s+/g, ' ');
+  if (srv && !srv.player.heroCreated) o.nick = $('nickIn').value.trim();
   return o;
 }
 async function applyHero(h) {

@@ -471,13 +471,17 @@ test('chat: only heroes write, text is cleaned and checked, cooldown / repeat / 
 
 test('stop-lists do not hit innocent words: Night / Knight pass, real slurs still fail', () => {
   const nick = require('../src/nick');
-  for (const ok of ['Night Blade', 'Dark Knight', 'Knight', 'Nigel']) assert.equal(nick.clean(ok).nick, ok);
+  for (const ok of ['Night_Blade', 'Dark-Knight', 'Knight', 'Nigel']) assert.equal(nick.clean(ok).nick, ok);
   assert.throws(() => nick.clean('Nigger'), /Ник/); assert.throws(() => nick.clean('NightNigger'), /Ник/);
+  assert.throws(() => nick.clean('Night Blade'), /пробел/);
   assert.equal(nick.profane('Night Wolf в деле, рыцарь'), false); assert.equal(nick.profane('ты хуй'), true);
-  // every random name the creator can offer is a valid nickname
-  const A = ['Dark', 'Swift', 'Iron', 'Wild', 'Night', 'Crimson', 'Frost', 'Grim', 'Storm', 'Ash', 'Тёмный', 'Быстрый', 'Грозный', 'Стальной', 'Дикий', 'Ночной', 'Багровый', 'Ледяной', 'Серый', 'Яростный'];
-  const B = ['Blade', 'Wolf', 'Raven', 'Shield', 'Hammer', 'Knight', 'Guard', 'Hunter', 'Drake', 'Fox', 'Клинок', 'Волк', 'Ворон', 'Щит', 'Молот', 'Рыцарь', 'Страж', 'Охотник', 'Дракон', 'Лис'];
-  for (const a of A) for (const b of B) { const n = a + ' ' + b; if (n.length <= 16 && /[A-Za-z]/.test(a) === /[A-Za-z]/.test(b)) assert.equal(nick.clean(n).nick, n, n); }
+  // every random name the creator can offer is a valid nickname (the lists live in the client)
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../public/index.html'), 'utf8');
+  for (const nm of ['RPG_EN', 'RPG_RU']) {
+    const L = new Function('tr', 'return ' + html.match(new RegExp('const ' + nm + ' = (\\{[\\s\\S]*?\\});\\nconst|const ' + nm + ' = (\\{[\\s\\S]*?\\});\\nfunction'))[0].replace(/^const \w+ = /, '').replace(/;\n(const|function)$/, ''))(x => x);
+    for (const f of L.first) for (const e of L.epi) for (const sep of ['_', '-']) { const n = f + sep + e; if (n.length <= 16) assert.equal(nick.clean(n).nick, n, n); }
+    for (const f of L.first) { assert.equal(nick.clean(f).nick, f); assert.equal(nick.clean(f + '99').nick, f + '99'); }
+  }
 });
 
 test('beta reset really starts over: level, coins, items, dungeon and rating are back to the start after re-creating the hero', async () => {

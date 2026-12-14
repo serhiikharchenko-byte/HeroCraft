@@ -2,9 +2,10 @@ const { GameError } = require('./errors');
 const { credit } = require('./economy');
 const { expNeeded } = require('./stats');
 
-async function ensure(tx, content, id, name, ts, ref) {
+async function ensure(tx, content, id, name, ts, ref, tg) {
   const r = await tx.q(`INSERT INTO players (id,name,rating,energy,energy_at,collect_at,created_at) VALUES ($1,$2,$3,$4,$5,$5,$5) ON CONFLICT (id) DO NOTHING RETURNING id`,
     [id, String(name || 'Hero').slice(0, 32), content.economy.arena.startRating, content.economy.energy.start, ts]);
+  if (tg !== undefined) await tx.q('UPDATE players SET tg_username=$2 WHERE id=$1 AND tg_username IS DISTINCT FROM $2', [id, tg]);
   if (r.length && ref && ref !== id && (await tx.q('SELECT 1 FROM players WHERE id=$1', [ref])).length) await tx.q('UPDATE players SET referrer=$1 WHERE id=$2', [ref, id]);          // only a brand-new player can be invited, by an existing one
 }
 async function lock(tx, id) {                                   // row lock: all mutations of one player are serialised
