@@ -877,6 +877,11 @@
   .svcGrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; } .svcGrid .it { aspect-ratio:1; cursor:pointer; } .svcGrid .it small { position:absolute; left:2px; right:2px; bottom:1px; text-align:center; font-size:9px; text-shadow:0 1px 2px #000; } .svcGrid .it.dim { opacity:.4; } .svcGrid .it .cntb { position:absolute; right:3px; top:2px; font:800 10px var(--fnt); background:#000a; padding:1px 4px; border-radius:6px; }
   #svcFoot { flex:none; margin-top:6px; padding:10px; border-radius:14px; background:var(--glass2,#151a2c); border:1px solid #f2b84b44; display:none; } #svcFoot.on { display:block; } #svcFoot h4 { margin:0 0 4px; font-size:14px; } #svcFoot .row2 { display:flex; justify-content:space-between; font-size:12px; color:var(--mut); margin:2px 0; } #svcFoot .row2 b { color:#fff; }
   #svcFoot .go { width:100%; min-height:44px; margin-top:8px; border:0; border-radius:12px; background:linear-gradient(180deg,#8bd24a,#5aa82a); color:#10300a; font:800 14px var(--fnt); } #svcFoot .go:disabled { filter:grayscale(.7) brightness(.7); } #svcFoot input { width:100%; box-sizing:border-box; height:40px; border-radius:10px; border:1px solid var(--hair); background:#05070d; color:#fff; padding:0 10px; font:700 15px var(--fnt); margin-top:6px; }
+  .chc { display:flex; align-items:center; gap:10px; padding:10px; margin-bottom:9px; border-radius:14px; background:linear-gradient(135deg, var(--ga), rgba(255,255,255,.04)); border:1px solid var(--gb); box-shadow:0 4px 14px rgba(0,0,0,.35); } .chc.rdy { box-shadow:0 0 16px var(--ga), 0 4px 14px rgba(0,0,0,.35); animation:chGlow 2.2s ease-in-out infinite; }
+  .chc .chi { flex:none; width:78px; display:flex; justify-content:center; } .chc .chi .chest.open { animation:chBob 1.6s ease-in-out infinite; } .chc .chm { flex:1; min-width:0; } .chc .chm b { display:block; font-size:15px; white-space:nowrap; margin-bottom:5px; }
+  .chc .chb { position:relative; height:16px; border-radius:8px; background:rgba(0,0,0,.45); overflow:hidden; margin-bottom:6px; } .chc .chb i { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg, var(--gb), var(--g)); } .chc .chb span { position:relative; display:block; text-align:center; font:700 11px/16px var(--fnt); white-space:nowrap; text-shadow:0 1px 2px #000; }
+  .chc .cho { display:flex; gap:4px; white-space:nowrap; overflow:hidden; } .chc .cho span { font-size:10px; padding:2px 6px; border-radius:8px; background:rgba(0,0,0,.35); color:var(--dim); white-space:nowrap; } .chc button { flex:none; white-space:nowrap; min-width:78px; min-height:38px; border:0; border-radius:10px; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 12px var(--fnt); } .chc button:disabled { filter:grayscale(.7) brightness(.7); }
+  @keyframes chGlow { 50% { box-shadow:0 0 24px var(--gb), 0 4px 14px rgba(0,0,0,.35); } } @keyframes chBob { 50% { transform:translateY(-3px); } }
   .lrow { display:flex; align-items:center; gap:10px; padding:8px; margin-bottom:7px; border-radius:12px; background:var(--glass); border:1px solid var(--hair); } .lrow .it { width:52px; height:52px; flex:none; } .lrow .lm { flex:1; min-width:0; } .lrow .lm b { display:block; font-size:13px; } .lrow .lm small { display:block; color:var(--mut); font-size:10.5px; line-height:1.3; } .lrow button { flex:none; min-width:78px; min-height:38px; border:0; border-radius:10px; background:linear-gradient(180deg,#f7c660,#d98f1c); color:#2a1a00; font:800 12px var(--fnt); } .lrow button.no { background:#3a3f55; color:#fff; } .lrow button:disabled { filter:grayscale(.7) brightness(.7); }
   .chips { display:flex; gap:6px; margin:0 0 8px; flex-wrap:wrap; } .chips button { padding:6px 12px; border-radius:16px; border:1px solid var(--hair); background:var(--glass); color:#aeb6d4; font:700 11px var(--fnt); } .chips button.on { background:#f2b84b26; border-color:#f2b84b88; color:#ffd98a; }
   #svcModal .card.rv { position:relative; overflow:hidden; padding:20px 14px 14px; border-color:var(--gb); box-shadow:0 0 36px var(--ga), inset 0 0 40px var(--ga); background:radial-gradient(120% 70% at 50% 28%, var(--ga), #0e1220 70%); animation:rvPop .45s cubic-bezier(.2,1.4,.4,1) both; }
@@ -2072,12 +2077,13 @@ function svcForge() {
     }
   } else {
     note(tr('Куски падают в АФК · на сундук ') + F.craft.need, () => forgeInfo('craft'));
-    const gl = Object.keys(F.craft.chests).filter(g => srv.order.includes(g) && F.afk.pieces[g]), nm = g => g === 'NG' ? tr('Без грейда') : g;
+    const gl = Object.keys(F.craft.chests).filter(g => srv.order.includes(g) && (((srv.collect || {}).pieces || {})[g] || F.afk.pieces[g] || (srv.balances['piece_' + g] || 0) > 0)), nm = g => g === 'NG' ? tr('Без грейда') : g;
     if (!gl.length) return empty(tr('Пока нет доступных сундуков'));
     for (const g of gl) {
       const have = srv.balances['piece_' + g] || 0, need = F.craft.need, odds = Object.entries(F.craft.chests[g]).map(([k, w]) => w + '% ' + nm(k)).join(' · '), can = have >= need;
-      const c = document.createElement('div'); c.className = 'lrow'; c.innerHTML = '<div class="lm"><b>' + tr('Сундук ') + g + '</b><small>' + puzzleSvg(g, 12) + ' ' + have + ' / ' + need + '</small><small>' + esc(odds) + '</small></div>';
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Открыть'); b.disabled = !can;
+      const c = document.createElement('div'); c.className = 'chc' + (can ? ' rdy' : ''); c.style.cssText = gradeStyle(g);
+      c.innerHTML = '<div class="chi">' + chestSvg(g, 78, can) + '</div><div class="chm"><b>' + tr('Сундук ') + (g === 'NG' ? tr('без грейда') : g) + '</b><div class="chb"><i style="width:' + Math.min(100, 100 * have / need) + '%"></i><span>' + puzzleSvg(g, 12) + ' ' + have + ' / ' + need + '</span></div><div class="cho">' + odds.split(' · ').map(x => '<span>' + esc(x) + '</span>').join('') + '</div></div>';
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = can ? tr('Открыть') : tr('Не хватает'); b.disabled = !can;
       b.onclick = () => { b.disabled = true; run('/api/forge/craft', { grade: g }, d => svcReveal(tr('Сундук ') + d.chest, d.item)).then(() => renderSvc()); };
       c.appendChild(b); body.appendChild(c);
     }
@@ -2667,6 +2673,27 @@ const consDesc = id => {                                       // always the ful
   if (id === 'potion') { const hp = srv.stats && srv.stats.hp; return tr('Восстанавливает ') + Math.round(d.healPct * 100) + tr('% максимального здоровья') + (hp ? ' (≈ ' + Math.round(hp * d.healPct) + ' HP)' : '') + tr(' между боями подземелья.') + lim; }
   return '+' + d.pct + '% ' + (STAT_RU[d.stat] || d.stat).toLowerCase() + tr(' на следующие ') + d.fights + tr(' боя подземелья.') + lim;
 };
+let chestN = 0;
+function chestSvg(g, px, open) {                           // a hand-drawn vector chest (ours, no third-party art): wooden body, metal bands and a gem in the grade colour; `open` lifts the lid and lets the light out
+  const c = gcol(g), id = 'ch' + (++chestN), W = px || 84;
+  const lid = open ? 'translate(0,-13) rotate(-9 60 46)' : '';
+  return '<svg class="chest' + (open ? ' open' : '') + '" viewBox="0 0 120 104" width="' + W + '" height="' + Math.round(W * 104 / 120) + '" style="--g:' + c + '"><defs>'
+    + '<linearGradient id="' + id + 'w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9783a"/><stop offset="1" stop-color="#7a4620"/></linearGradient>'
+    + '<linearGradient id="' + id + 'm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d7380"/><stop offset=".5" stop-color="#d9dde6"/><stop offset="1" stop-color="#6d7380"/></linearGradient>'
+    + '<radialGradient id="' + id + 'g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="' + c + '" stop-opacity=".9"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient></defs>'
+    + '<ellipse cx="60" cy="98" rx="48" ry="6" fill="#000" opacity=".35"/>'
+    + (open ? '<ellipse cx="60" cy="44" rx="44" ry="26" fill="url(#' + id + 'g)"/><path d="M26 50 L60 -6 L94 50Z" fill="' + c + '" opacity=".28"/>' : '')
+    + '<rect x="12" y="46" width="96" height="46" rx="7" fill="url(#' + id + 'w)" stroke="#3b2210" stroke-width="2.5"/>'
+    + '<path d="M12 62H108M12 76H108" stroke="#3b2210" stroke-opacity=".45" stroke-width="1.5"/>'
+    + '<rect x="24" y="46" width="12" height="46" fill="url(#' + id + 'm)" stroke="#2b2f38" stroke-width="1.5"/><rect x="84" y="46" width="12" height="46" fill="url(#' + id + 'm)" stroke="#2b2f38" stroke-width="1.5"/>'
+    + '<rect x="12" y="84" width="96" height="8" rx="3" fill="url(#' + id + 'm)" stroke="#2b2f38" stroke-width="1.5"/>'
+    + '<g transform="' + lid + '"><path d="M12 46 C12 20 30 10 60 10 C90 10 108 20 108 46 Z" fill="url(#' + id + 'w)" stroke="#3b2210" stroke-width="2.5"/>'
+    + '<path d="M16 34C26 22 42 18 60 18" stroke="#fff" stroke-opacity=".22" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    + '<rect x="24" y="14" width="12" height="32" fill="url(#' + id + 'm)" stroke="#2b2f38" stroke-width="1.5"/><rect x="84" y="14" width="12" height="32" fill="url(#' + id + 'm)" stroke="#2b2f38" stroke-width="1.5"/>'
+    + '<rect x="10" y="42" width="100" height="8" rx="3" fill="url(#' + id + 'm)" stroke="#2b2f38" stroke-width="1.5"/>'
+    + '<path d="M60 14 L70 26 L60 38 L50 26Z" fill="' + c + '" stroke="#fff" stroke-opacity=".8" stroke-width="1.5"/><path d="M60 14L70 26L60 26Z" fill="#fff" opacity=".35"/></g>'
+    + '<rect x="50" y="48" width="20" height="22" rx="4" fill="#f2c14e" stroke="#7a5a12" stroke-width="2"/><circle cx="60" cy="56" r="3.2" fill="#3b2a08"/><rect x="58.6" y="57" width="2.8" height="8" rx="1" fill="#3b2a08"/></svg>';
+}
 const puzzleSvg = (g, px) => '<img class="shard" src="assets/ui/shard_' + (['NG', 'D', 'C', 'B', 'A', 'S'].includes(g) ? g : 'NG') + '.png" alt="" style="height:' + (px || 34) + 'px;width:auto;vertical-align:middle;filter:drop-shadow(0 2px 3px #0008)">';
 function stackCells() {
   const P = srv.paint, parts = srv.balances.paintparts || 0, n = srv.balances.paint || 0, out = [];
