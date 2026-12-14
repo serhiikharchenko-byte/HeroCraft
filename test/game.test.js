@@ -603,21 +603,19 @@ test('Dungeon groups (classic engine): some floors bring helpers; the hero hits 
   assert.ok(r.hp.slice(1).every(x => x === 0));
 });
 
-test('Dungeon roster: every floor has its own enemy, creatures have complete sprite atlases', async () => {
-  const dg = require('../src/dungeon'), C = T.content, fs = require('fs'), path = require('path');
+test('Dungeon roster: every floor has its own enemy, every enemy is a rigged humanoid (no sprite creatures)', async () => {
+  const dg = require('../src/dungeon'), C = T.content;
   const names = Array.from({ length: C.dungeon.floors }, (_, i) => dg.templateInfo(C, i + 1).name);
   assert.ok(new Set(names).size >= 8, 'the floors are not all the same enemy: ' + names.join(', '));
-  assert.deepEqual(dg.templateInfo(C, 5).helpers.map(h => h.appearance.beast), ['wolf', 'wolf']);
-  for (const e of C.dungeon.enemies) if (e.appearance.beast) {
-    const a = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'assets', 'beasts', e.appearance.beast + '.json'), 'utf8')), png = path.join(__dirname, '..', 'public', 'assets', 'beasts', e.appearance.beast + '.png');
-    assert.ok(fs.existsSync(png)); for (const c of ['idle', 'walk', 'attack', 'hit', 'die']) assert.ok(a.clips[c] && a.clips[c].f.length, e.id + ' needs clip ' + c);
-  }
+  assert.deepEqual(dg.templateInfo(C, 5).helpers.map(h => h.name), ['Разбойник-следопыт', 'Разбойник-следопыт']);
+  for (const e of [...C.dungeon.enemies, ...C.worldboss.bosses]) { assert.ok(!e.appearance.beast, e.id + ' has no sprite creature'); assert.ok(e.appearance.body && e.appearance.items, e.id + ' is a rig look'); }
+  assert.ok(!require('fs').existsSync(require('path').join(__dirname, '..', 'public', 'assets', 'beasts')), 'sprite creatures are gone');
 });
 
-test('Creatures have their own character: bats are fast and brittle, trolls slow and tough', async () => {
+test('Enemies keep their own character: runners are fast and brittle, trolls slow and tough', async () => {
   const dg = require('../src/dungeon'), C = T.content, h9 = dg.templateInfo(C, 9).helpers, h10 = dg.templateInfo(C, 10).helpers;
-  const bat = h9.find(h => h.appearance.beast === 'bat'), shep = h9.find(h => h.appearance.beast === 'shepherd'), troll = h10.find(h => h.appearance.beast === 'troll'), aco = h10.find(h => !h.appearance.beast);
-  assert.ok(bat.stats.speed > shep.stats.speed && bat.stats.hp < shep.stats.hp && bat.stats.dodge > shep.stats.dodge);
+  const run = h9.find(h => h.name === 'Скороход-налётчик'), mil = h9.find(h => h.name === 'Страж-ополченец'), troll = h10.find(h => h.name === 'Горный тролль'), aco = h10.find(h => h.name !== 'Горный тролль');
+  assert.ok(run.stats.speed > mil.stats.speed && run.stats.hp < mil.stats.hp && run.stats.dodge > mil.stats.dodge);
   assert.ok(troll.stats.speed < aco.stats.speed && troll.stats.hp > aco.stats.hp * 2);
 });
 

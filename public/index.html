@@ -2092,7 +2092,6 @@ function svcForge() {
 
 // ---- about the game: credits for third-party art, fonts and libraries (some licences require the author to be named in the game)
 const CREDITS = [
-  ['Free Foes', 'Robert Pinero (Low)', 'https://robertpinero.itch.io/free-animated-enemy-sprites', tr('Спрайты врагов')],
   ['Russo One', 'Jovanny Lemonad', 'https://fonts.google.com/specimen/Russo+One', tr('Шрифт игры · SIL Open Font License 1.1')],
   ['PixiJS', 'PixiJS contributors', 'https://pixijs.com', tr('Отрисовка · MIT')],
 ];
@@ -3055,44 +3054,7 @@ function faceFill(h, name) {
   if (!colors.eyebrow) colors.eyebrow = colors.hair; if (!colors.eyes) colors.eyes = pk(['#3b5bdb', '#2f8f4e', '#8a5a2b', '#b3392e', '#d9a21f'], 8);
   return { items, colors };
 }
-// ---- animal fighters: a frame-animated sprite (Free Foes by Robert Pinero, packed by tools/make-beast.py) instead of a skeletal rig. It answers the same calls as RigFighter, so strike / hit / death / layout work unchanged
-const BEASTS = {};
-function loadBeast(n) {
-  return BEASTS[n] || (BEASTS[n] = (async () => {
-    const meta = await (await fetch('assets/beasts/' + n + '.json')).json(), tex = await PIXI.Assets.load('assets/beasts/' + n + '.png'), bt = tex.baseTexture;
-    const frames = Array.from({ length: Math.round(bt.width / meta.w) }, (_, i) => new PIXI.Texture(bt, new PIXI.Rectangle(i * meta.w, 0, meta.w, meta.h)));
-    return { ...meta, frames };
-  })());
-}
-class BeastFighter extends RigFighter {
-  async init() {
-    const B = this.B = await loadBeast(this.hero.beast); this.caster = false; this.magic = 0x8a5cff; this.size = this.hero.scale > 0 ? this.hero.scale : 1;
-    this.sp = new PIXI.Sprite(B.frames[0]); this.sp.anchor.set(0.5, B.feet / B.h); this.sp.scale.x = -1;          // the art looks left; the root's mirror turns it to the hero
-    this.root = new PIXI.Container(); this.view = this.root; this.root.addChild(this.sp);
-    this.cn = 'idle'; this.ct = Math.random(); this.once = false; this.hold = false;
-    const k = (this.hero.beastK || B.k) * this.size; this.sp.y = -(B.hover || 0) * B.bodyH;      // the standing body's height as a share of a hero's (set per creature in tools/beasts.json); flyers hover above their shadow
-    this.rh = { emote() { }, fx: [], objs: [], track: { length: 1 }, t: 0, pose() { }, root: this.root, height: B.h, A: { meta: { renderers: {} } }, destroy: () => { try { this.sp.destroy(); } catch (e) { } } };
-    this.A = { meta: { clips: Object.keys(B.clips).map(n => ({ name: n })) } };
-    this.m = { frame: { height: B.bodyH * 1.25 / k }, pixelsPerUnit: 0, bodyType: 'beast', animations: Object.entries(B.clips).map(([n, c]) => ({ name: n, frames: c.f.length, fps: c.fps })) };
-    this.flt = new PIXI.ColorMatrixFilter(); this.shadow = new PIXI.Graphics();
-  }
-  clip(re) { return Object.keys(this.B.clips).find(n => re.test(n)) || null; }
-  idleName() { return 'idle'; } hitName() { return 'hit'; } deathName() { return 'die'; } walkName() { return 'walk'; } backName() { return null; } blockName() { return null; }
-  loadout() { return { main: null, off: null }; }
-  attackName() { return 'attack'; }
-  combatClips() { return Object.keys(this.B.clips); }
-  loadAnim(n) { return Promise.resolve(!!n); }
-  async stance() { }
-  play(n, once, hold) { if (!n || !this.B.clips[n]) return; if (n === this.cn && !once && !hold) return; this.cn = n; this.ct = 0; this.once = !!once; this.hold = !!hold; this.paint(); }
-  paint() { const c = this.B.clips[this.cn], i = Math.min(c.f.length - 1, Math.floor(this.ct * c.fps)); this.sp.texture = this.B.frames[c.f[i]]; }
-  tick(dt) {
-    if (performance.now() < hitStopUntil || !this.B) return; this.ct += dt * spd(); const c = this.B.clips[this.cn], n = c.f.length;
-    if (this.ct * c.fps >= n) { if (this.once) { if (this.hold) this.ct = (n - 0.001) / c.fps; else { this.cn = 'idle'; this.once = false; this.ct = 0; } } else this.ct %= n / c.fps; }
-    this.paint();
-  }
-  destroyBake() { try { this.sp.destroy(); } catch (e) { } }
-}
-const newFighter = (hero, mirror, name) => hero && hero.beast ? new BeastFighter(hero, mirror, name) : new RigFighter(hero, mirror, name);
+const newFighter = (hero, mirror, name) => new RigFighter(hero, mirror, name);
 
 const mixc = (a, b, t) => { const ch = s => [(a >> s) & 255, (b >> s) & 255]; return [16, 8, 0].reduce((o, s) => { const [x, y] = ch(s); return (o << 8) | Math.round(x + (y - x) * t); }, 0); };
 function skyStrips(g, w, y0, y1, stops, x0 = 0) {              // вертикальный градиент полосами
@@ -3468,7 +3430,6 @@ async function dodge(d, dir) {                    // a miss: a shield block clip
   Sfx.miss();
   floatText(d, tr('Мимо'), false);
   const bl = d.blockName && d.blockName(); if (bl && d.loadout().off === 'shield') { await d.loadAnim(bl); d.play(bl, true); await sleep(Math.min(700, deathMs(d, bl))); return; }
-  const ev = d.B && d.clip(/^evade$/i); if (ev) { d.play(ev, true); await sleep(Math.min(600, deathMs(d, ev))); return; }          // animals: their own sheet frames (a ducking pose), no sliding
   const jn = d.clip && (d.clip(/^walk back$/i) || d.clip(/^run back$/i)), x0 = d.dx; if (!jn) return;
   await d.loadAnim(jn); d.play(jn, true);
   await tween(420, p => { d.dx = x0 + dir * 46 * easeOut(p); d.root.x = d.baseX + d.dx; });
@@ -3606,7 +3567,7 @@ async function livePotion() {
 let btCur = -1;                                           // index of the fighter whose turn it is (tactical engine logs)
 const ST_NAME = { stun: tr('Оглушение'), bleed: tr('Кровотечение'), burn: tr('Горение'), taunt: tr('Вызов'), haste: tr('Ускорение'), slow: tr('Замедление'), guard: tr('Защита'), steady: tr('Стойкость') };
 const ST_COL = { stun: 0xffd23f, bleed: 0xff4d4d, burn: 0xff8a2a, taunt: 0xb06cff, haste: 0x5cf2c6, slow: 0x6ab0ff, guard: 0x7ac0ff, steady: 0xcfd6e6 };
-// ---- tap a fighter (enemy, beast, helper, the hero): the full sheet with stats, role, skills with numbers and active statuses
+// ---- tap a fighter (enemy, helper, the hero): the full sheet with stats, role, skills with numbers and active statuses
 const ROLE_RU = { melee: tr('Ближний бой'), ranged: tr('Стрелок'), mage: tr('Маг'), tank: tr('Танк'), support: tr('Поддержка') };
 function skillLine(sk) {                                  // numbers come from the server's skill table (srv.tbs)
   const p = [];
@@ -3656,8 +3617,8 @@ async function sideHit(ev) {                              // the second, third �
 }
 async function playMisc(B, ev) {                          // events that are not a blow: movement, statuses, damage over time, taunt, guard, stun, death
   const f = fighters[ev.d !== undefined ? ev.d : ev.a], quick = B.wb ? 40 : 120;
-  if (ev.t === 'status') { if (f) { (f.st || (f.st = {}))[ev.status] = ev.turns; if (ev.status === 'stun' && f.B && f.hp > 0) f.play('stun', false, true); labelFx(f, tr(ST_NAME[ev.status] || ev.status), ST_COL[ev.status]); } await sleep(quick * 2); }
-  else if (ev.t === 'statusEnd') { if (f && f.st) delete f.st[ev.status]; if (ev.status === 'stun' && f && f.B && f.hp > 0 && !f.dying) f.play('idle'); }
+  if (ev.t === 'status') { if (f) { (f.st || (f.st = {}))[ev.status] = ev.turns; labelFx(f, tr(ST_NAME[ev.status] || ev.status), ST_COL[ev.status]); } await sleep(quick * 2); }
+  else if (ev.t === 'statusEnd') { if (f && f.st) delete f.st[ev.status]; }
   else if (ev.t === 'dot') { if (f) { f.hp = ev.hp[ev.d]; setHp(ev.d); floatText(f, '-' + ev.dmg, false); f.flash && f.flash(160); Sfx.hit && Sfx.hit(0.8); if (f.hp <= 0) { f.st = {}; startDeath(f); } drawFoeBars(); if (dgWorld) renderDgSlots(); } await sleep(quick * 4); }
   else if (ev.t === 'stunned') { if (f) labelFx(f, tr('Оглушён'), ST_COL.stun); await sleep(quick * 3); }
   else if (ev.t === 'taunt') { const a = fighters[ev.a]; if (a) labelFx(a, tr('Вызов'), ST_COL.taunt); for (const k of ev.targets || []) if (fighters[k]) { (fighters[k].st || (fighters[k].st = {})).taunt = 2; } await sleep(quick * 3); }
@@ -4241,12 +4202,7 @@ $('btAgain').onclick = () => arMode ? (leaveBattle(), arMode = false, openArena(
 $('btSpeed').textContent = '×' + battleSpeed;
 $('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
 $('btnBattle').onclick = enterBattle;
-window.__battle = { lay: () => layout(), rv: () => ({ x: rigView.root.x, y: rigView.root.y, p: rigView.root._p, b: rigView.root._b, sx: rigView.root.scale.x, wx: world.x, wsc: world.scale.x, piv: manifest.pivot, vf: viewFull, gx: ground.x, gy: ground.y }), lineup: async (names, mirror) => {            // debug: every creature of the list standing in a grid next to a hero (size / anchor check)
-    battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true; document.body.classList.add('battle', 'arena'); for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
-    const hero = newFighter(srv.hero, false, 'hero'), row = names.map(n => newFighter({ beast: n }, !!mirror, n)); await Promise.all([hero.init(), ...row.map(f => f.init())]);
-    fighters = [hero, ...row]; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx, ...fighters.flatMap(f => [f.shadow, f.root])); layoutBattle();
-    const w = app.screen.width, h = app.screen.height; fighters.forEach((f, i) => { f.lock = 1; f.baseX = f.homeX = w * (0.14 + 0.24 * (i % 4)); f.groundY = h * (0.3 + 0.17 * Math.floor(i / 4)); f.root.position.set(f.baseX, f.groundY); f.shadow.position.set(f.baseX, f.groundY + 2); f.shadow.clear().beginFill(0, .3).drawEllipse(0, 0, w * .06, h * .008).endFill(); }); arenaGeo = null; drawArena();
-  }, drawBody, home: () => ({ w: app.screen.width, h: app.screen.height, grid: { ...grid }, heroU: heroUnit(), hb: rigView.root.getBounds().height, sy: rigView.root.scale.y, k: depthK(.5), arena: arenaGeo, hp: rigView.root.getGlobalPosition(), gb: gridG.getBounds(), cs: character.scale.x }), beastGo: i => beastAttack(beasts[i], bodies[bodyIdx]), setTheme: t => { corridorTheme = t; layoutBattle(); }, setCorridor: v => { corridor = v; layoutBattle(); }, playEvent, dg: () => [dgHero, dgFoes, dgPhase], fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
+window.__battle = { lay: () => layout(), rv: () => ({ x: rigView.root.x, y: rigView.root.y, p: rigView.root._p, b: rigView.root._b, sx: rigView.root.scale.x, wx: world.x, wsc: world.scale.x, piv: manifest.pivot, vf: viewFull, gx: ground.x, gy: ground.y }), drawBody, home: () => ({ w: app.screen.width, h: app.screen.height, grid: { ...grid }, heroU: heroUnit(), hb: rigView.root.getBounds().height, sy: rigView.root.scale.y, k: depthK(.5), arena: arenaGeo, hp: rigView.root.getGlobalPosition(), gb: gridG.getBounds(), cs: character.scale.x }), setTheme: t => { corridorTheme = t; layoutBattle(); }, setCorridor: v => { corridor = v; layoutBattle(); }, playEvent, dg: () => [dgHero, dgFoes, dgPhase], fighters: () => fighters, strike, trails: () => [...trails.values()].map(t => [t.on, t.pts.length]), trailG: () => trailG.parent === bfx };
 
 // ------------------------------------------------------------------ phases: create the hero once, then only equipment
 function setMode(m) { document.body.dataset.mode = m; if (m !== 'create') zoomGoal = 0; }
@@ -4359,32 +4315,9 @@ async function buildGoblinOnce() {
       made.push({ def, h, shadow: new PIXI.Graphics(), x: 0, i: made.length });
     }
     for (const f of made) { f.shadow.zIndex = -5; f.h.root.zIndex = 1; character.addChild(f.shadow, f.h.root); foes.push(f); }
-    await buildBeasts();
     await Promise.race([preloadDuelClips(b.rig), new Promise(r => setTimeout(r, 2200))]);
     layoutGoblin(); if (!window.__nod) duelLoop();
   } catch (e) { console.warn('[shooters] build failed', e); throw e; }
-}
-// two monsters stand on the same board and keep charging the hero (they are sprite creatures, the same ones as in the dungeon)
-const BEAST_DEFS = [{ beast: 'skeleton', cell: [3, 3] }, { beast: 'gnoll', cell: [3, 1] }];          // formation: a staggered wedge, a figure every two columns: the two melee beasts in front, the shooters behind them, so nobody hides behind anybody and there is room behind for the recoil
-let beasts = [];
-async function buildBeasts() {
-  if (beasts.length) return;
-  for (const def of BEAST_DEFS) {
-    try {
-      const b = new BeastFighter({ beast: def.beast }, true, def.beast); await b.init(); b.def = def; b.off = 0; b.shadow = new PIXI.Graphics(); b.shadow.zIndex = -5; b.root.zIndex = 1;
-      b.play('idle'); b.ct = Math.random() * 2; character.addChild(b.shadow, b.root); beasts.push(b);
-    } catch (e) { console.warn('[beasts]', e); }
-  }
-}
-function beastPose(b, i) {      // the art only has a 3-frame walk cycle: standing still holds the neutral frame and breathes, running hops
-  if (!b.s || b.root.destroyed) return; const T = performance.now() / 1000;
-  if (b.cn === 'idle' && !b.busy) { b.sp.texture = b.B.frames[b.B.clips.idle.f[1]]; b.root.scale.set(-b.s, b.s * (1 + 0.022 * Math.sin(T * 2.1 + i * 1.9))); b.sp.y = 0; }
-  else { b.root.scale.set(-b.s, b.s); b.sp.y = b.cn === 'walk' ? -Math.abs(Math.sin(b.ct * 9 * Math.PI / 2)) * b.B.bodyH * 0.09 : 0; }
-}
-function placeBeast(b) {
-  if (!grid || !b.root || b.root.destroyed) return; const cp = cellPos(b.def.cell[0], b.def.cell[1]), dep = depthK(b.def.cell[1] / 2), heroU = grid.heroU, gh = heroU * dep * FIELD.size;
-  const s = gh * (b.hero.beastK || b.B.k) * b.size * 0.7 / b.B.bodyH; b.s = s; b.root.scale.set(-s, s); b.root.position.set(cp.x + b.off, cp.y + (b.oy || 0) + (b.lift || 0)); b.root.zIndex = cp.y + (b.oy || 0) + 0.2;
-  b.shadow.position.set(cp.x + b.off, cp.y + (b.oy || 0)); fieldShadow(b.shadow, grid.cw, grid.ry);
 }
 // hex neighbours of a cell (pointy-top, odd rows shifted half a cell to the right)
 function hexNear(c, r) {
@@ -4392,26 +4325,7 @@ function hexNear(c, r) {
   for (const q of [r - 1, r + 1]) { out.push([Math.round(x - .5 - off(q)), q], [Math.round(x + .5 - off(q)), q]); }
   return out.filter(([cc, rr]) => cc >= 0 && cc < GRID_C && rr >= 0 && rr < GRID_R);
 }
-const cellTaken = (cell, self) => cell.join(',') === HERO_CELL.join(',') || [...foes, ...beasts].some(o => o !== self && o.def.cell.join(',') === cell.join(','));          // one figure per cell, always
-async function beastAttack(b, hb) {                      // the monster runs to a free cell next to the hero, bites and walks home
-  if (!grid || !homeOn() || b.busy) return; b.busy = true;
-  try {
-    const hit = duelClip(hb.rig, /^hit$/i); if (hit) await rigView.load(hit); if (!homeOn()) return;
-    const home = b.def.cell, hp = cellPos(home[0], home[1]), hpos = cellPos(HERO_CELL[0], HERO_CELL[1]);
-    const cand = hexNear(HERO_CELL[0], HERO_CELL[1]).filter(c => !cellTaken(c, b)).sort((p, q) => Math.hypot(cellPos(p[0], p[1]).x - hp.x, cellPos(p[0], p[1]).y - hp.y) - Math.hypot(cellPos(q[0], q[1]).x - hp.x, cellPos(q[0], q[1]).y - hp.y));
-    const tc = cand[0]; if (!tc) return; const tp = cellPos(tc[0], tc[1]), dx = tp.x - hp.x, dy = tp.y - hp.y, dist = Math.hypot(dx, dy);
-    b.play('walk'); await tween(Math.max(300, dist / grid.cw * 150), p => { b.off = dx * p; b.oy = dy * p; placeBeast(b); }); if (!homeOn()) return;
-    b.play('attack', true); await sleep(180); if (!homeOn()) return;
-    heroHurt(); if (hit && !rigView.destroyed) rigView.play(hit, { once: true, onEnd: () => rigView.play(duelClip(hb.rig, /^idle$/i) || 'Idle') });
-    await sleep(240); b.play('idle');
-    b.play('walk'); await tween(Math.max(300, dist / grid.cw * 150), p => { b.off = dx * (1 - p); b.oy = dy * (1 - p); placeBeast(b); });          // back to its own cell on foot (the walk clip), nobody is thrown around
-  } finally { b.off = 0; b.oy = 0; b.lift = 0; b.busy = false; b.play('idle'); placeBeast(b); if (rigView && !rigView.destroyed) homeStance(rigView, hb.rig); }
-}
-function beastHead(b) { if (!b.root || b.root.destroyed) return null; const vr = app.view.getBoundingClientRect(), h = homeBox(), g = b.root.getGlobalPosition(), bb = b.root.getBounds(); return { x: vr.left - h.left + g.x, y: vr.top - h.top + bb.y }; }
-function beastHit(b) {                                   // the hero's blow lands on a monster: flinch, number
-  const atk = srv && srv.stats ? srv.stats.attack : 12, crit = Math.random() < .15, dmg = Math.max(1, Math.round(atk * (.55 + Math.random() * .5) * (crit ? 1.8 : 1) / 3));
-  b.play('hit', true); hFloat(beastHead(b), '−' + dmg, crit ? 'crit' : ''); setTimeout(() => { if (!b.busy || b.recoiling) b.play('idle'); }, 380);
-}
+const cellTaken = (cell, self) => cell.join(',') === HERO_CELL.join(',') || foes.some(o => o !== self && o.def.cell.join(',') === cell.join(','));          // one figure per cell, always
 // ---- the battlefield is a hex grid (pointy-top, odd rows shifted half a cell): every figure stands on a cell, the hero moves cell by cell
 const GRID_C = FIELD.C, GRID_R = FIELD.R;
 const HERO_CELL = [0, FIELD.MID];                        // the hero's own cell: the middle row, the left edge
@@ -4424,7 +4338,7 @@ function heroPlace() {
 let grid = null, heroBusy = false, gridG = null, gridHi = { path: [], cur: null, foe: null };
 const cellPos = (c, r) => fieldXY(grid, c, r);
 function heroRoute(from, fc) {                           // the hero's way: hex steps up/down onto the target's row (always to the neighbour ahead), then cell by cell along the row to the free cell beside the target
-  const taken = new Set([...foes, ...beasts].map(f => f.def.cell.join(','))), off = r => r & 1 ? .5 : 0, free = (c, r) => c >= 0 && c < GRID_C && !taken.has(c + ',' + r);
+  const taken = new Set(foes.map(f => f.def.cell.join(','))), off = r => r & 1 ? .5 : 0, free = (c, r) => c >= 0 && c < GRID_C && !taken.has(c + ',' + r);
   const goal = [-1, 1].map(d => [fc[0] + d, fc[1]]).find(c => free(c[0], c[1])); if (!goal) return null;
   const cells = [from.slice()], x0 = from[0] + off(from[1]), dr = Math.sign(fc[1] - from[1]);
   let xs = x0; if (dr) for (let r = from[1] + dr; r !== fc[1] + dr; r += dr) { let c = Math.round(xs + 0.5 - off(r)); if (c >= GRID_C || !free(c, r)) c = Math.round(xs - 0.5 - off(r)); c = Math.max(0, c); cells.push([c, r]); xs = c + off(r); }      // a hex step: to the neighbour cell AHEAD (to the right), like a turn-based battlefield
@@ -4440,7 +4354,7 @@ function drawGroundShadow(fw) {            // the hero's shadow: on the home boa
 function drawGrid() {
   if (!grid) return; if (!gridG || gridG.destroyed) { gridG = new PIXI.Graphics(); gridG.zIndex = -1e6; character.addChild(gridG); }
   const g = gridG; g.clear(); g.visible = homeOn(); for (const t of gridT) t.visible = false; if (!g.visible) return;
-  const key = c => c && c[0] + ',' + c[1], path = new Map(gridHi.path.map((c, i) => [key(c), i + 1])), foeK = new Set([...foes, ...beasts].map(f => key(f.def.cell))), cells = [];
+  const key = c => c && c[0] + ',' + c[1], path = new Map(gridHi.path.map((c, i) => [key(c), i + 1])), foeK = new Set(foes.map(f => key(f.def.cell))), cells = [];
   for (let r = 0; r < GRID_R; r++) for (let c = 0; c < GRID_C; c++) {
     const p = cellPos(c, r), kk = key([c, r]), st = key(gridHi.foe) === kk ? 'tgt' : key(gridHi.cur) === kk ? 'cur' : path.has(kk) ? 'hot' : foeK.has(kk) ? 'foe' : undefined;
     cells.push({ x: p.x, y: p.y, st, num: path.get(kk) });
@@ -4456,7 +4370,6 @@ function placeFoe(f) {
 function layoutGoblin() {
   if (!foes.length || !rigView || rigView.destroyed) return;
   for (const f of foes) f.h.root.visible = f.shadow.visible = homeOn();
-  for (const b of beasts) b.root.visible = b.shadow.visible = homeOn();
   if (!homeOn() || zoomT > 0.001 || zoomGoal > 0 || Math.abs(world.scale.x - viewFull.sc) > viewFull.sc * 0.02 || !manifest || !manifest.pivot) return;
   const hr = rigView.root; if (!hr._b) hr._b = [hr.scale.x, hr.scale.y]; const heroU = heroUnit(); if (!(heroU > 20)) return;
   const sc = world.scale.x;
@@ -4464,7 +4377,6 @@ function layoutGoblin() {
   grid = { x0: character.toLocal(new PIXI.Point(app.screen.width * FIELD.x0, 0), app.stage).x, y0: manifest.pivot.y + gry * (HERO_CELL[1] - 2), cw: gcw, ry: gry, heroU };      // the same board as everywhere (FIELD), in the units of this container
   if (!heroBusy) heroPlace(); drawGroundShadow(0);
   for (const f of foes) placeFoe(f);
-  for (const b of beasts) if (!b.busy) placeBeast(b);
   drawGrid();
   const d = $('dummy'), dw = 140; d.style.width = dw + 'px'; d.style.left = Math.round($('home').getBoundingClientRect().width * 0.5 - dw / 2) + 'px'; d.style.transform = 'none';
 }
@@ -4565,7 +4477,7 @@ async function foeShoot(f, hb, gb) {                    // the shooter aims and 
 }
 async function heroStrike(f, hb, gb) {                  // the hero runs up to the shooter, hits, and walks back
   const a = homeAttack(hb.rig, srv && srv.hero && srv.hero.items) || duelClip(hb.rig, /^attack/i), run = duelClip(hb.rig, /^run$/i) || duelClip(hb.rig, /^walk$/i), back = duelClip(hb.rig, /^walk back$/i) || duelClip(hb.rig, /^run back$/i) || run,
-    idle = duelClip(hb.rig, /^idle$/i), hit = f.B ? null : duelClip(gb.rig, /^hit$/i); if (!a) return;
+    idle = duelClip(hb.rig, /^idle$/i), hit = duelClip(gb.rig, /^hit$/i); if (!a) return;
   await rigView.load(a); if (run) await rigView.load(run); if (back) await rigView.load(back); if (hit) await f.h.load(hit); if (!homeOn()) return;
   const U = heroUnit(), route = grid && heroRoute(HERO_CELL, f.def.cell); if (!route) return;
   heroBusy = true; rigView.root._s0 = [rigView.root._b[0], rigView.root._b[1]];
@@ -4578,14 +4490,14 @@ async function heroStrike(f, hb, gb) {                  // the hero runs up to t
     gridHi.path = []; gridHi.cur = route.goal; drawGrid();
     await rigView.play(a, { once: true, onEnd: () => idle && rigView.play(idle) });
     const len = clipLen(rigView, a), hitAt = Math.round(Math.max(.25, Math.min(1.3, len * .55)) * 1000);
-    setTimeout(() => { if (!homeOn()) return; if (f.B) beastHit(f); else gobFlinch(f, false); }, hitAt);
+    setTimeout(() => { if (!homeOn()) return; gobFlinch(f, false); }, hitAt);
     await sleep(Math.min(hitAt + 350, len * 1000 + 100));
     const way = route.cells.slice(0, -1).reverse(); gridHi = { path: [], cur: route.goal, foe: null }; drawGrid();   // steps are numbered only going forward
     if (back) rigView.play(back);
     for (const c of way) if (!(await stepTo(c))) return;
   } finally { heroBusy = false; gridHi = { path: [], cur: null, foe: null }; heroPlace(); drawGrid(); if (idle && !rigView.destroyed) rigView.play(idle); }
-  if (!f.B && Math.random() < .5) hSay('gob' + f.i, goblinHead(f), sayFrom(FOE_SAY[f.def.kind].taunt));
-  await sleep(300); homeStance(rigView, hb.rig); if (!f.B) homeStance(f.h, gb.rig, f.def.kind === 'rifle' ? /^idle holding rifle$/i : /^idle( |$)(?!.*(swim|rifle))/i);
+  if (Math.random() < .5) hSay('gob' + f.i, goblinHead(f), sayFrom(FOE_SAY[f.def.kind].taunt));
+  await sleep(300); homeStance(rigView, hb.rig); homeStance(f.h, gb.rig, f.def.kind === 'rifle' ? /^idle holding rifle$/i : /^idle( |$)(?!.*(swim|rifle))/i);
 }
 let duelWarm = false;
 async function duelWarmUp(hb, gb) {                    // load every clip the duel uses up front: the very first exchange after opening the app plays in full
@@ -4595,11 +4507,11 @@ async function duelWarmUp(hb, gb) {                    // load every clip the du
 const UNIT_SPD = { rifle: 8, bow: 11, mage: 9, skeleton: 10, gnoll: 13 }, UNIT_THREAT = { mage: 1.3, rifle: 1.15, bow: 1, skeleton: 1.1, gnoll: 1.2 };
 let meter = null, meterN = 0, duelTurn = 0, lastTarget = null;
 function nextTurn() {                                   // the turn meter: everybody acts at a rate of his speed; the hero swings about twice per round (he is one against five)
-  const n = foes.length + beasts.length; if (!meter || meterN !== n) { meterN = n; const hs = Math.max(6, Math.min(24, (srv && srv.stats && srv.stats.speed) || 12)) * 2.4; meter = [{ k: 'hero', s: hs }, ...foes.map(f => ({ k: f, s: UNIT_SPD[f.def.kind] || 10 })), ...beasts.map(b => ({ k: b, s: UNIT_SPD[b.def.beast] || 10 }))].map((u, i) => ({ ...u, at: 0.5 / u.s + i * 1e-6 })); }
+  const n = foes.length; if (!meter || meterN !== n) { meterN = n; const hs = Math.max(6, Math.min(24, (srv && srv.stats && srv.stats.speed) || 12)) * 2.4; meter = [{ k: 'hero', s: hs }, ...foes.map(f => ({ k: f, s: UNIT_SPD[f.def.kind] || 10 }))].map((u, i) => ({ ...u, at: 0.5 / u.s + i * 1e-6 })); }
   if (!meter.length) return null; let u = meter[0]; for (const x of meter) if (x.at < u.at) u = x; u.at += (1 + (Math.random() - .5) * .3) / u.s; duelTurn++; return u.k;
 }
 function pickFoe() {                                    // the hero's target: the most dangerous one (threat x speed), preferring the one he has not hit for the longest; never the same one twice in a row
-  const all = [...foes, ...beasts], key = e => e.def.kind || e.def.beast;
+  const all = foes, key = e => e.def.kind;
   let best = null, bs = -1; for (const e of all) { const th = (UNIT_THREAT[key(e)] || 1) * (UNIT_SPD[key(e)] || 10), age = Math.min(6, duelTurn - (e.hitTurn || 0)), sc = th * (1 + 0.25 * age) * (e === lastTarget ? .4 : 1); if (sc > bs) { bs = sc; best = e; } }
   best.hitTurn = duelTurn; lastTarget = best; return best;
 }
@@ -4611,7 +4523,7 @@ async function duelLoop() {
       const hb = bodies[bodyIdx], gb = bodies.find(x => x.rig && x.manifest.bodyType === GOBLIN.body) || bodies.find(x => x.rig); if (!hb || !hb.rig || !gb) { await sleep(500); continue; }
       if (!duelWarm) duelWarmUp(hb, gb);            // in the background: the first shot must not wait for ~70 clips
       const u = nextTurn(); if (!u) { await sleep(500); continue; }          // who acts is decided by speed (a turn meter), whom the hero hits by tactics
-      if (u === 'hero') await heroStrike(pickFoe(), hb, gb); else if (u.B) await beastAttack(u, hb); else await foeShoot(u, hb, gb);
+      if (u === 'hero') await heroStrike(pickFoe(), hb, gb); else await foeShoot(u, hb, gb);
       await sleep(900);
     } catch (e) { await sleep(900); }
   }
@@ -4628,7 +4540,7 @@ app.ticker.add(() => {
     const rv = rigView, now = performance.now();          // watchdog: a finished one-shot clip that never handed back to Idle must not leave the hero frozen
     if (rv.ended && !rv.hold && !rv.destroyed) { if (!rigStuck) rigStuck = now; else if (now - rigStuck > 900) { rigStuck = 0; try { rv.play('Idle'); } catch (e) { } } } else rigStuck = 0;
   }
-  if (homeOn()) { for (const f of foes) if (!f.h.destroyed) f.h.tick(app.ticker.deltaMS / 1000); for (const [i, b] of beasts.entries()) { b.tick(app.ticker.deltaMS / 1000); beastPose(b, i); } }
+  if (homeOn()) { for (const f of foes) if (!f.h.destroyed) f.h.tick(app.ticker.deltaMS / 1000); }
 });
 
 layout();

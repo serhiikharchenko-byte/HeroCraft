@@ -47,7 +47,7 @@ function load(dir = path.join(__dirname, 'content')) {
   if (!(dungeon.floors >= 2) || !dungeon.enemies.length) throw new Error('dungeon: floors >= 2 and at least one enemy required');
   const ids = new Set(); for (const e of dungeon.enemies) { if (!e.id || ids.has(e.id)) throw new Error(`dungeon enemy ${e.name}: unique id required`); ids.add(e.id);
     for (const [k, m] of Object.entries(e.mods || {})) if (!(k in dungeon.base) || !(m >= 0.1 && m <= 3)) throw new Error(`dungeon enemy ${e.name}: bad mod ${k}`);
-    const bs = (e.appearance || {}).beast; if (bs !== undefined && (!/^[a-z]+$/.test(bs) || !require('fs').existsSync(require('path').join(__dirname, '..', 'public', 'assets', 'beasts', bs + '.json')))) throw new Error(`dungeon enemy ${e.name}: unknown beast ${bs} (run tools/make-beast.py)`); }
+    }
   for (const [f, id] of Object.entries(((dungeon.roster || {}).floors) || {})) if (!(+f >= 1 && +f < dungeon.floors) || !ids.has(id)) throw new Error(`dungeon roster: bad floor ${f} / enemy ${id}`);
   for (const [f, hs] of Object.entries(dungeon.groups.floors)) { if (!(+f >= 1 && +f <= dungeon.floors) || !Array.isArray(hs) || hs.length < 1 || hs.length > 3 || hs.some(i => !ids.has(i))) throw new Error(`dungeon groups: bad floor ${f}`); }
   { const tiers = dungeon.tiers, sw = dungeon.sweep; if (!Array.isArray(tiers) || !tiers.length) throw new Error('dungeon: tiers missing');
@@ -77,7 +77,7 @@ function load(dir = path.join(__dirname, 'content')) {
   }
   { const sw = economy.sweep; if (!sw || !(sw.sec > 0) || !(sw.free >= 0) || !Array.isArray(sw.gems) || sw.gems.some(g => !(g > 0))) throw new Error('economy.sweep invalid'); }
   { const w = worldboss, b = w.boost; if (!(w.cycleSec > w.fightSec && w.fightSec > 0 && w.attempts >= 1 && w.maxSec > 0 && w.rageEverySec > 0 && w.barHp > 0) || !w.bosses.length || !b.gems.length || !(b.gemsGrowth >= 1) || w.rewards.fragments.groups.reduce((t, g) => t + g.pool, 0) !== w.rewards.fragments.total || !grades[w.rewards.lucky.grade] || !grades[w.rewards.fragments.grade]) throw new Error('worldboss config invalid');
-    for (const x of w.bosses) { const bs = (x.appearance || {}).beast; if (!/^[a-z]+$/.test(bs || '') || !require('fs').existsSync(require('path').join(__dirname, '..', 'public', 'assets', 'beasts', bs + '.json'))) throw new Error(`worldboss ${x.id}: unknown beast`); } }
+  }
   for (const e of events.sales) { if (!(e.pct > 0 && e.pct < 100 && e.periodSec > 0 && e.lenSec > 0 && e.lenSec <= e.periodSec && e.offsetSec >= 0) || !(e.offers === 'all' || (Array.isArray(e.offers) && e.offers.length))) throw new Error(`events: bad sale ${e.id}`);
     if (Array.isArray(e.offers)) for (const id of e.offers) if (!shop.sections.some(sc => sc.offers.some(o => o.id === id))) throw new Error(`events: sale ${e.id} has unknown offer ${id}`); }
   { const r = referral; if (!r.friend || !r.inviter || !r.inviter.join || !Array.isArray(r.inviter.milestones) || r.inviter.milestones.some(m => !(m.lvl > 1))) throw new Error('referral config invalid'); }

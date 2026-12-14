@@ -83,48 +83,48 @@
       }
     },
     {
-      "name": "Лесной волк",
+      "name": "Разбойник-следопыт",
       "appearance": {
-        "beast": "wolf",
-        "body": "Female",
-        "skin": "#8a8a8a",
+        "body": "Male",
+        "skin": "#9a7b5a",
+        "scale": 0.95,
         "items": {
-          "hair": "01",
-          "eyes": "01",
-          "armor": "Base_00_Female",
-          "pants": "Base_00_Female",
-          "gloves": "Fantasy_01",
-          "boots": "Fantasy_01",
+          "hair": "07",
+          "eyes": "03",
+          "facialhair": "03",
+          "armor": "Fantasy_03_Male",
+          "pants": "Fantasy_03_Male",
+          "boots": "Fantasy_03",
+          "cape": "Base_00",
           "mainhand": "Dagger_01"
+        },
+        "sliders": {
+          "Body": [
+            0.4,
+            0.6
+          ]
         }
       },
       "lines": {
         "intro": [
-          "Р-р-р!",
-          "Ау-у! Чую чужого!",
-          "Гав! Гав!"
+          "Чую чужого!",
+          "Я иду по твоим следам."
         ],
         "hit": [
-          "Гр-р-ав!",
-          "Кусь!",
-          "Ф-ф! Больно!",
-          "Р-р-р! Не уйдёшь!"
+          "Ха! Царапина!",
+          "Ты хорош!"
         ],
         "low": [
-          "Скуль...",
-          "Р-р... я ещё могу!",
-          "Гав... хватит..."
+          "Уходи... прошу..."
         ],
         "win": [
-          "Ау-у-у! Победа!",
-          "Р-р-р! Мой лес!"
+          "Мой лес, мои правила!"
         ],
         "die": [
-          "Ау... у...",
-          "Скуу-у-уль..."
+          "След... оборвался..."
         ]
       },
-      "id": "wolf",
+      "id": "tracker",
       "mods": {
         "hp": 0.89,
         "attack": 0.99,
@@ -237,28 +237,48 @@
       }
     },
     {
-      "id": "rat",
-      "name": "Крыса-падальщица",
+      "id": "thief",
+      "name": "Вор-оборванец",
       "appearance": {
-        "beast": "rat"
+        "body": "Male",
+        "skin": "#b08a6a",
+        "scale": 0.8,
+        "items": {
+          "hair": "05",
+          "eyes": "02",
+          "armor": "Fantasy_00_Male",
+          "pants": "Base_01_Male",
+          "boots": "Fantasy_00",
+          "mainhand": "Dagger_00"
+        },
+        "sliders": {
+          "Body": [
+            0.35,
+            0.45
+          ],
+          "Head": [
+            0.7,
+            0.7
+          ]
+        }
       },
       "lines": {
         "intro": [
-          "Пи-и-и!",
-          "Ш-ш-шур-шур!"
+          "Тс-с! Кошелёк сюда.",
+          "Я тут просто гуляю..."
         ],
         "hit": [
-          "Цап!",
-          "Пи-и!"
+          "Ай!",
+          "Не по рукам!"
         ],
         "low": [
-          "Пи... пи..."
+          "Отпусти, я исправлюсь..."
         ],
         "win": [
-          "Пи-и-и-и!"
+          "Лёгкая добыча!"
         ],
         "die": [
-          "Пи..."
+          "Мой кошелёк..."
         ]
       },
       "mods": {
@@ -271,28 +291,54 @@
       }
     },
     {
-      "id": "bat",
-      "name": "Пещерная летучая мышь",
+      "id": "runner",
+      "name": "Скороход-налётчик",
       "appearance": {
-        "beast": "bat"
+        "body": "Male",
+        "skin": "#8a7aa8",
+        "scale": 0.85,
+        "items": {
+          "hair": "12",
+          "eyes": "05",
+          "armor": "Fantasy_00_Male",
+          "pants": "Base_00_Male",
+          "boots": "Fantasy_01",
+          "cape": "Base_01",
+          "mainhand": "Dagger_02",
+          "offhand": "Dagger_02"
+        },
+        "sliders": {
+          "Body": [
+            0.3,
+            0.4
+          ],
+          "UpperLeg": [
+            0.4,
+            0.7
+          ],
+          "LowerLeg": [
+            0.4,
+            0.7
+          ]
+        }
       },
       "lines": {
         "intro": [
-          "Ки-ки-ки!",
-          "Тр-р-р-р!"
+          "Не догонишь!",
+          "Быстрее ветра!"
         ],
         "hit": [
-          "Скри-и!",
-          "Ки-и!"
+          "Ай! Поймал!",
+          "Уф!"
         ],
         "low": [
-          "Скри... ки..."
+          "Я... не успел..."
         ],
         "win": [
-          "Ки-ки-ки!"
+          "Слишком медленно!"
         ],
         "die": [
-          "Кр-р..."
+          "Не... убежал..."
         ]
       },
       "mods": {
@@ -308,7 +354,29 @@
       "id": "kobold",
       "name": "Кобольд-налётчик",
       "appearance": {
-        "beast": "kobold"
+        "body": "Male",
+        "skin": "#b5483a",
+        "scale": 0.8,
+        "items": {
+          "hair": "00",
+          "eyes": "04",
+          "ear": "02",
+          "armor": "Fantasy_00_Male",
+          "pants": "Base_01_Male",
+          "boots": "Fantasy_00",
+          "helmet": "Fantasy_06",
+          "mainhand": "Dagger_03"
+        },
+        "sliders": {
+          "Body": [
+            0.4,
+            0.5
+          ],
+          "Ear": [
+            0.9,
+            0.9
+          ]
+        }
       },
       "lines": {
         "intro": [
@@ -339,28 +407,47 @@
       }
     },
     {
-      "id": "slime",
-      "name": "Болотная слизь",
+      "id": "hermit",
+      "name": "Болотный отшельник",
       "appearance": {
-        "beast": "slime"
+        "body": "Male",
+        "skin": "#3d9fd1",
+        "scale": 1.0,
+        "items": {
+          "hair": "00",
+          "eyes": "00",
+          "pants": "Base_01_Male",
+          "boots": "Fantasy_00",
+          "mainhand": "Staff_00"
+        },
+        "sliders": {
+          "Body": [
+            0.85,
+            0.6
+          ],
+          "Head": [
+            0.8,
+            0.5
+          ]
+        }
       },
       "lines": {
         "intro": [
-          "Бульк...",
-          "Хлюп-хлюп..."
+          "Бульк... кто в моём болоте?",
+          "Тише... тина слышит."
         ],
         "hit": [
-          "Хлюп!",
-          "Бульк!"
+          "Бульк!",
+          "Мокрое дело..."
         ],
         "low": [
-          "Буль... буль..."
+          "Тина... тянет вниз..."
         ],
         "win": [
-          "Бульк-бульк!"
+          "Болото берёт своё."
         ],
         "die": [
-          "Плюх..."
+          "Бульк..."
         ]
       },
       "mods": {
@@ -373,28 +460,50 @@
       }
     },
     {
-      "id": "crab",
-      "name": "Скальный краб",
+      "id": "sentry",
+      "name": "Скальный сторож",
       "appearance": {
-        "beast": "crab"
+        "body": "Male",
+        "skin": "#c75a3b",
+        "scale": 0.95,
+        "items": {
+          "hair": "00",
+          "armor": "Fantasy_05_Male",
+          "pants": "Fantasy_05_Male",
+          "boots": "Fantasy_05",
+          "helmet": "Fantasy_05",
+          "gloves": "Fantasy_05",
+          "mainhand": "Axe_00",
+          "offhand": "Shield_00"
+        },
+        "sliders": {
+          "Body": [
+            0.8,
+            0.5
+          ],
+          "Head": [
+            0.7,
+            0.6
+          ]
+        }
       },
       "lines": {
         "intro": [
-          "Щёлк-щёлк!",
-          "Щёлк!"
+          "Стоять! Это моя скала.",
+          "Дальше только через щит."
         ],
         "hit": [
-          "Щёлк!",
-          "Клац!"
+          "Звон! Не пробьёшь.",
+          "Щит держит!"
         ],
         "low": [
-          "Щёл... щёл..."
+          "Щит трещит..."
         ],
         "win": [
-          "Щёлк-щёлк-щёлк!"
+          "Скала непоколебима."
         ],
         "die": [
-          "Щёлк..."
+          "Щит... разбит..."
         ]
       },
       "mods": {
@@ -410,7 +519,32 @@
       "id": "goblin",
       "name": "Гоблин-налётчик",
       "appearance": {
-        "beast": "goblin"
+        "body": "Male",
+        "skin": "#6f9a3f",
+        "scale": 0.85,
+        "items": {
+          "hair": "00",
+          "eyes": "02",
+          "ear": "02",
+          "armor": "Fantasy_00_Male",
+          "pants": "Base_00_Male",
+          "boots": "Fantasy_00",
+          "mainhand": "Axe_00"
+        },
+        "sliders": {
+          "Head": [
+            0.9,
+            0.9
+          ],
+          "Ear": [
+            1,
+            1
+          ],
+          "Body": [
+            0.4,
+            0.5
+          ]
+        }
       },
       "lines": {
         "intro": [
@@ -442,28 +576,40 @@
       }
     },
     {
-      "id": "shepherd",
-      "name": "Сторожевой пёс",
+      "id": "militia",
+      "name": "Страж-ополченец",
       "appearance": {
-        "beast": "shepherd"
+        "body": "Male",
+        "skin": "#b99a7a",
+        "scale": 1.0,
+        "items": {
+          "hair": "09",
+          "eyes": "01",
+          "facialhair": "01",
+          "armor": "Fantasy_04_Male",
+          "pants": "Fantasy_04_Male",
+          "boots": "Fantasy_04",
+          "helmet": "Fantasy_04",
+          "mainhand": "Sword_00"
+        }
       },
       "lines": {
         "intro": [
-          "Гав! Гав! Стой!",
-          "Р-р-р... Ни шагу дальше!"
+          "Стой! Кто идёт?",
+          "Ни шагу дальше!"
         ],
         "hit": [
-          "Гав!",
-          "Кьяф!"
+          "Ха! Крепче бил наш кузнец.",
+          "Ай!"
         ],
         "low": [
-          "Скуль... скуль..."
+          "Я... отступаю..."
         ],
         "win": [
-          "Гав-гав! Ату!"
+          "Проход закрыт!"
         ],
         "die": [
-          "Кьяф..."
+          "Прости, командир..."
         ]
       },
       "mods": {
@@ -479,7 +625,27 @@
       "id": "sahuagin",
       "name": "Сахуагин-копейщик",
       "appearance": {
-        "beast": "sahuagin"
+        "body": "Male",
+        "skin": "#2f9a74",
+        "scale": 0.95,
+        "items": {
+          "hair": "00",
+          "eyes": "06",
+          "ear": "02",
+          "pants": "Base_01_Male",
+          "boots": "Fantasy_00",
+          "mainhand": "Staff_01"
+        },
+        "sliders": {
+          "Head": [
+            0.8,
+            0.8
+          ],
+          "Ear": [
+            1,
+            1
+          ]
+        }
       },
       "lines": {
         "intro": [
@@ -513,7 +679,28 @@
       "id": "gnoll",
       "name": "Гнолл-дробитель",
       "appearance": {
-        "beast": "gnoll"
+        "body": "Male",
+        "skin": "#b8893f",
+        "scale": 1.1,
+        "items": {
+          "hair": "08",
+          "eyes": "03",
+          "facialhair": "05",
+          "armor": "Fantasy_06_Male",
+          "pants": "Fantasy_06_Male",
+          "boots": "Fantasy_06",
+          "mainhand": "War_Hammer_00"
+        },
+        "sliders": {
+          "Body": [
+            0.85,
+            0.8
+          ],
+          "Head": [
+            0.85,
+            0.8
+          ]
+        }
       },
       "lines": {
         "intro": [
@@ -547,7 +734,41 @@
       "id": "skeleton",
       "name": "Костяной воин",
       "appearance": {
-        "beast": "skeleton"
+        "body": "Male",
+        "skin": "#e4e0cc",
+        "scale": 1.0,
+        "items": {
+          "hair": "00",
+          "armor": "Fantasy_01_Male",
+          "pants": "Fantasy_01_Male",
+          "boots": "Fantasy_01",
+          "helmet": "Fantasy_01",
+          "cape": "Fantasy_00",
+          "mainhand": "Sword_01",
+          "offhand": "Shield_00"
+        },
+        "sliders": {
+          "Body": [
+            0.3,
+            0.5
+          ],
+          "UpperArm": [
+            0.3,
+            0.5
+          ],
+          "LowerArm": [
+            0.3,
+            0.5
+          ],
+          "UpperLeg": [
+            0.3,
+            0.5
+          ],
+          "LowerLeg": [
+            0.3,
+            0.5
+          ]
+        }
       },
       "lines": {
         "intro": [
@@ -581,7 +802,29 @@
       "id": "zombie",
       "name": "Ходячий мертвец",
       "appearance": {
-        "beast": "zombie"
+        "body": "Male",
+        "skin": "#7d9a6a",
+        "scale": 1.0,
+        "items": {
+          "hair": "00",
+          "eyes": "08",
+          "pants": "Base_01_Male",
+          "boots": "Fantasy_00"
+        },
+        "sliders": {
+          "Body": [
+            0.4,
+            0.55
+          ],
+          "UpperArm": [
+            0.35,
+            0.7
+          ],
+          "LowerArm": [
+            0.35,
+            0.7
+          ]
+        }
       },
       "lines": {
         "intro": [
@@ -615,7 +858,32 @@
       "id": "werewolf",
       "name": "Оборотень",
       "appearance": {
-        "beast": "werewolf"
+        "body": "Male",
+        "skin": "#7a4a2a",
+        "scale": 1.2,
+        "items": {
+          "hair": "15",
+          "eyes": "07",
+          "facialhair": "10",
+          "ear": "02",
+          "pants": "Base_01_Male",
+          "boots": "Fantasy_00",
+          "gloves": "Fantasy_03"
+        },
+        "sliders": {
+          "Body": [
+            0.9,
+            0.85
+          ],
+          "UpperArm": [
+            0.85,
+            0.8
+          ],
+          "Ear": [
+            1,
+            1
+          ]
+        }
       },
       "lines": {
         "intro": [
@@ -649,7 +917,35 @@
       "id": "troll",
       "name": "Горный тролль",
       "appearance": {
-        "beast": "troll"
+        "body": "Male",
+        "skin": "#6f9a4f",
+        "scale": 1.4,
+        "items": {
+          "hair": "00",
+          "eyes": "09",
+          "ear": "02",
+          "pants": "Fantasy_07_Male",
+          "boots": "Fantasy_07",
+          "mainhand": "War_Hammer_02"
+        },
+        "sliders": {
+          "Head": [
+            0.75,
+            0.8
+          ],
+          "Body": [
+            1,
+            0.9
+          ],
+          "UpperArm": [
+            0.9,
+            0.8
+          ],
+          "LowerArm": [
+            0.9,
+            0.8
+          ]
+        }
       },
       "lines": {
         "intro": [
@@ -841,42 +1137,42 @@
     "rewardPerHelper": 0.2,
     "floors": {
       "1": [
-        "rat"
+        "thief"
       ],
       "2": [
-        "slime",
-        "rat"
+        "hermit",
+        "thief"
       ],
       "3": [
         "goblin",
-        "bat"
+        "runner"
       ],
       "4": [
-        "rat",
-        "rat",
-        "bat"
+        "thief",
+        "thief",
+        "runner"
       ],
       "5": [
-        "wolf",
-        "wolf"
+        "tracker",
+        "tracker"
       ],
       "6": [
-        "crab",
-        "slime"
+        "sentry",
+        "hermit"
       ],
       "7": [
-        "wolf",
+        "tracker",
         "kobold",
-        "bat"
+        "runner"
       ],
       "8": [
         "zombie",
         "skeleton"
       ],
       "9": [
-        "shepherd",
-        "bat",
-        "rat"
+        "militia",
+        "runner",
+        "thief"
       ],
       "10": [
         "troll",
@@ -887,10 +1183,10 @@
   "roster": {
     "_doc": "Main enemy of every regular floor (ids from `enemies`). A floor that is not listed falls back to the enemies in turn.",
     "floors": {
-      "1": "rat",
+      "1": "thief",
       "2": "kobold",
       "3": "scout",
-      "4": "wolf",
+      "4": "tracker",
       "6": "sahuagin",
       "7": "gnoll",
       "8": "guard",
