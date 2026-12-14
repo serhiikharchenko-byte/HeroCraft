@@ -3445,7 +3445,6 @@ function slashFx(d, dir, crit, kind) {            // белая дуга уда�
   tween(220, p => { g.alpha = 1 - p; g.scale.set(dir * (1 + p * .25), 1 + p * .25); }).then(() => { bfx.removeChild(g); g.destroy(); });
 }
 // реакция защитника на попадание: вспышка, число, клип Hit, отброс назад тем сильнее, чем больше урон (крит и добивание — ещё сильнее)
-const squash = (f, k) => { if (f.sx) f.root.scale.set(f.sx * (1 + .07 * k), f.sy * (1 - .06 * k)); };       // k>0 stretches along the blow (feet stay put)
 const easeIn = p => p * p;
 async function reactHit(a, d, dir, o) {
   const { dmg, crit, kill, part, last, kind } = o;
@@ -3460,37 +3459,19 @@ async function reactHit(a, d, dir, o) {
   if (kill) slowMo(0.3, 650);
   if (crit) Sfx.crit(); else Sfx.hit(kill || kind === 'two' ? 1.4 : 1);
   if (crit && a.rh) a.rh.emote('Attack', 900);
-  tween(170, p => squash(d, -Math.sin(p * Math.PI) * (big ? 1.4 : .8))).then(() => squash(d, 0));      // the defender is squashed by the blow
   if (kill) startDeath(d);                       // the loser starts falling at the moment of the blow, not after the winner has walked back
-  const hn = d.hitName(); if (hn && !kill) d.loadAnim(hn).then(() => { if (d.hp > 0) d.play(hn, true); });
-  const ratio = Math.min(.45, dmg / d.maxHp);
-  let dist = part ? 10 : (16 + ratio * 150) * (crit ? 1.5 : 1) * (kill ? 1.7 : 1) * (kind === 'two' ? 1.25 : 1);
-  if (arenaGeo && !part) {                       // every blow throws the target back two cells (fewer if another figure of its row stands right behind it): it never lands in an occupied cell, then it returns to its own cell
-    const cw = arenaGeo.cw; let room = 2;
-    for (const o of fighters) if (o && o !== d && o.row !== undefined && d.row !== undefined && o.row === d.row && !o.dying) { const gap = dir * ((o.baseX + o.dx) - (d.baseX + d.dx)); if (gap > 0) room = Math.min(room, Math.floor(gap / cw + 0.01) - 1); }
-    dist = Math.max(dist, Math.max(0, room) * cw);
-  }
-  const x0 = d.dx, lift = arenaGeo && !part && !kill ? Math.min(dist, arenaGeo.cw * 2) * 0.22 : 0, tilt = part || kill ? 0 : Math.min(.3, dist / 220) * dir * (d.mirror ? -1 : 1);       // the finishing blow does not tilt: the Die clip does the falling
-  const gy0 = d.root.y;
-  await tween(part ? 90 : dist > 40 ? 210 : 150, p => { const e = easeOut(p); d.dx = x0 + dir * dist * e; d.root.x = d.baseX + d.dx; d.root.rotation = tilt * e; if (lift) d.root.y = gy0 - Math.sin(p * Math.PI) * lift; });
+  const hn = d.hitName();          // the body reacts only through the rig: the Hit clip (the Die clip on the finishing blow); no sliding, tilting or squashing
+  if (hn && !kill) { await d.loadAnim(hn); if (d.hp > 0) d.play(hn, true); await sleep(part ? 180 : Math.min(650, Math.max(260, deathMs(d, hn)))); }
   if (kill) { await fitLoser(d); return; }
-  if (last) { await sleep(150); await tween(dist > 40 ? 520 : 380, p => { const e = easeOut(p); d.dx = (x0 + dir * dist) * (1 - e); d.root.x = d.baseX + d.dx; d.root.rotation = tilt * (1 - e); if (lift) d.root.y = gy0 - Math.sin(p * Math.PI) * lift * 0.6; }); d.dx = 0; d.root.x = d.baseX; d.root.rotation = 0; d.root.y = gy0; }
 }
-async function feint(d, dir, ms) {                  // the target reacts too late: leans / steps back just before the blow lands (cosmetic, the hit still counts)
-  const x = d.baseX + d.dx, r = d.mirror ? -1 : 1; await tween(Math.max(90, ms), p => { d.root.x = x + dir * 12 * easeOut(p); d.root.rotation = dir * r * .12 * p; }); d.root.rotation = 0;
-}
-async function dodge(d, dir) {                    // промах: защитник отскакивает/уклоняется (со щитом — блок)
+async function dodge(d, dir) {                    // a miss: a shield block clip, or a real backwards step with the rig's Walk Back clip (nothing artificial)
   Sfx.miss();
   floatText(d, tr('Мимо'), false);
-  const bl = d.blockName && d.blockName(); if (bl && d.loadout().off === 'shield') { await d.loadAnim(bl); d.play(bl, true); }
-  const jn = !bl && d.clip && (d.clip(/^walk back$/i) || d.clip(/^run back$/i)), x0 = d.dx;
-  if (jn && Math.random() < 0.6) {                                        // a real backwards step out of the way
-    await d.loadAnim(jn); d.play(jn, true);
-    await tween(420, p => { d.dx = x0 + dir * 46 * easeOut(p); d.root.x = d.baseX + d.dx; });
-    d.play(d.idleName()); await sleep(80); await tween(240, p => { d.dx = x0 + dir * 46 * (1 - easeOut(p)); d.root.x = d.baseX + d.dx; }); d.dx = 0; d.root.x = d.baseX; return;
-  }
-  await tween(140, p => { d.dx = x0 + dir * 34 * easeOut(p); d.root.x = d.baseX + d.dx; d.root.rotation = dir * (d.mirror ? -1 : 1) * .1 * p; });
-  await sleep(120); await tween(260, p => { d.dx = x0 + dir * 34 * (1 - easeOut(p)); d.root.x = d.baseX + d.dx; d.root.rotation = dir * (d.mirror ? -1 : 1) * .1 * (1 - p); }); d.dx = 0; d.root.x = d.baseX; d.root.rotation = 0;
+  const bl = d.blockName && d.blockName(); if (bl && d.loadout().off === 'shield') { await d.loadAnim(bl); d.play(bl, true); await sleep(Math.min(700, deathMs(d, bl))); return; }
+  const jn = d.clip && (d.clip(/^walk back$/i) || d.clip(/^run back$/i)), x0 = d.dx; if (!jn) return;
+  await d.loadAnim(jn); d.play(jn, true);
+  await tween(420, p => { d.dx = x0 + dir * 46 * easeOut(p); d.root.x = d.baseX + d.dx; });
+  d.play(d.idleName()); await sleep(80); await tween(240, p => { d.dx = x0 + dir * 46 * (1 - easeOut(p)); d.root.x = d.baseX + d.dx; }); d.dx = 0; d.root.x = d.baseX;
 }
 function bolt(a, d, dir) {                        // magic orb flies from the caster to the target
   const g = new PIXI.Graphics(), c = a.magic || 0x8a5cff, y = a.groundY - app.screen.height * 0.2;
@@ -3536,7 +3517,7 @@ async function strikeInner(a, d, ev) {
     a.root.y = ys;
     dustFx(a.baseX + a.dx, a.groundY, sgn, 4, 1.1); }
   // 2) удар(ы): момент попадания — в середине клипа
-  const pre = caster ? null : a.attackName(), both = combo && /both hand/i.test(pre || ''), hits = combo && !both ? 2 : 1, reacts = [], tryDodge = !caster && !miss && Math.random() < 0.3;          // sometimes the target tries to slip away and is hit anyway
+  const pre = caster ? null : a.attackName(), both = combo && /both hand/i.test(pre || ''), hits = combo && !both ? 2 : 1, reacts = [], tryDodge = false;          // sometimes the target tries to slip away and is hit anyway
   const killing = !ev ? d.hp - dmg <= 0 : ev.hp[fighters.indexOf(d)] <= 0;
   for (let i = 0; i < hits; i++) {
     const atk = i === 0 ? pre : a.attackName(), last = i === hits - 1;
@@ -3544,18 +3525,10 @@ async function strikeInner(a, d, ev) {
     if (atk) { await a.loadAnim(atk); a.play(atk, true); }
     if (a.rh) a.rh.emote('Attack', 600);
     Sfx.whoosh(kind === 'two'); trailStart(a, crit ? 0xffb347 : 0xdfeaff);
-    const impactAt = kind === 'two' ? .62 : .5; let feinted = false;
+    const impactAt = kind === 'two' ? .62 : .5; 
     const partOf = k => combo ? (ev && ev.parts && ev.parts.length === 2 ? ev.parts[k] : k === 1 ? dmg - Math.floor(dmg * .45) : Math.floor(dmg * .45)) : dmg;
     const imps = both ? [{ t: .36, k: 0, last: false }, { t: .6, k: 1, last: true }] : [{ t: impactAt, k: i, last }], doneI = imps.map(() => false);
     await tween(ms, p => {
-      if (!atk) a.root.rotation = dir * (a.mirror ? -1 : 1) * 0.28 * Math.sin(Math.min(1, p * 1.6) * Math.PI);
-      if (!caster) {                                                   // pull back (anticipation) -> lunge through the impact -> settle (follow-through)
-        const L = (kind === 'two' ? 22 : 12) * (a.rh ? .35 : 1), B = kind === 'two' ? 9 : 5, p1 = impactAt * .5;
-        const off = p < p1 ? -B * Math.sin(p / p1 * Math.PI / 2) : p < impactAt ? -B + (L + B) * easeIn((p - p1) / (impactAt - p1)) : L * (1 - .35 * easeOut((p - impactAt) / (1 - impactAt)));
-        a.root.x = a.baseX + a.dx + dir * off * (dgWorld && a !== dgHero ? 0 : 1);      // dungeon: the enemy stays put, only the hero lunges
-        squash(a, p < p1 ? -.5 * p / p1 : p < impactAt ? -.5 + 1.8 * easeIn((p - p1) / (impactAt - p1)) : 1.3 * (1 - easeOut((p - impactAt) / (1 - impactAt))));
-      }
-      if (tryDodge && !feinted && p >= impactAt * 0.45) { feinted = true; feint(d, dir, ms * impactAt * 0.5); }
       imps.forEach((im, j) => {                                         // two blades in one both-hands swing land two separate blows
         if (doneI[j] || p < im.t) return; doneI[j] = true; d.root.x = d.baseX + d.dx;
         const part = partOf(im.k), last = im.last, land = () => {
@@ -3568,7 +3541,7 @@ async function strikeInner(a, d, ev) {
       });
     });
   }
-  a.root.rotation = 0; squash(a, 0); trailStop(a);
+  a.root.rotation = 0; trailStop(a);
   await Promise.all(reacts);
   // 3) отскок назад к своему месту (прыжок дугой)
   const dx0 = a.dx, lunge = a.root.x - (a.baseX + a.dx), retDist = Math.abs(dx0) + Math.abs(lunge);
@@ -4419,10 +4392,7 @@ function hexNear(c, r) {
   return out.filter(([cc, rr]) => cc >= 0 && cc < GRID_C && rr >= 0 && rr < GRID_R);
 }
 const cellTaken = (cell, self) => cell.join(',') === HERO_CELL.join(',') || [...foes, ...beasts].some(o => o !== self && o.def.cell.join(',') === cell.join(','));          // one figure per cell, always
-async function flyTo(b, x1, y1, hop, ms) {                // an arc between two points of the board (the monster is thrown / leaps): ground position x/oy, the height of the arc in b.lift
-  const x0 = b.off, y0 = b.oy || 0; await tween(ms, p => { const q = easeOut(p); b.off = x0 + (x1 - x0) * q; b.oy = y0 + (y1 - y0) * q; b.lift = -Math.sin(Math.PI * p) * hop; placeBeast(b); }); b.lift = 0; b.off = x1; b.oy = y1;
-}
-async function beastAttack(b, hb) {                      // the monster runs to a free cell next to the hero, bites, and is thrown back two cells before it leaps home
+async function beastAttack(b, hb) {                      // the monster runs to a free cell next to the hero, bites and walks home
   if (!grid || !homeOn() || b.busy) return; b.busy = true;
   try {
     const hit = duelClip(hb.rig, /^hit$/i); if (hit) await rigView.load(hit); if (!homeOn()) return;
@@ -4433,33 +4403,13 @@ async function beastAttack(b, hb) {                      // the monster runs to 
     b.play('attack', true); await sleep(180); if (!homeOn()) return;
     heroHurt(); if (hit && !rigView.destroyed) rigView.play(hit, { once: true, onEnd: () => rigView.play(duelClip(hb.rig, /^idle$/i) || 'Idle') });
     await sleep(240); b.play('idle');
-    const back = [cellPos(Math.min(GRID_C - 1, tc[0] + 2), tc[1]).x - hp.x, dy];          // knocked two cells away from the hero along its row, then a leap back to its own cell
-    await flyTo(b, back[0], back[1], grid.ry * 1.6, 260); await sleep(160); b.play('walk');
-    await flyTo(b, 0, 0, grid.ry * 2.2, Math.max(380, Math.hypot(back[0], back[1] - 0) / grid.cw * 110));
+    b.play('walk'); await tween(Math.max(300, dist / grid.cw * 150), p => { b.off = dx * (1 - p); b.oy = dy * (1 - p); placeBeast(b); });          // back to its own cell on foot (the walk clip), nobody is thrown around
   } finally { b.off = 0; b.oy = 0; b.lift = 0; b.busy = false; b.play('idle'); placeBeast(b); if (rigView && !rigView.destroyed) homeStance(rigView, hb.rig); }
-}
-async function recoil(f) {                                // the shooter that was hit flies two cells back (as far as the board allows) and returns to its cell
-  if (!grid || f.recoiling) return; f.recoiling = true;
-  try {
-    const c = f.def.cell, n = [2, 1].find(k => c[0] + k < GRID_C && !cellTaken([c[0] + k, c[1]], f)) || 0; if (!n) return;
-    const dx = cellPos(c[0] + n, c[1]).x - cellPos(c[0], c[1]).x, gap = 0.22;
-    await tween(200, p => { const q = easeOut(p); f.ox = dx * q; f.lift = -Math.sin(Math.PI * p) * gap; placeFoe(f); });
-    await sleep(220);
-    await tween(520, p => { const q = easeOut(p); f.ox = dx * (1 - q); f.lift = -Math.sin(Math.PI * p) * gap * 0.7; placeFoe(f); });
-  } finally { f.ox = 0; f.lift = 0; f.recoiling = false; placeFoe(f); }
 }
 function beastHead(b) { if (!b.root || b.root.destroyed) return null; const vr = app.view.getBoundingClientRect(), h = homeBox(), g = b.root.getGlobalPosition(), bb = b.root.getBounds(); return { x: vr.left - h.left + g.x, y: vr.top - h.top + bb.y }; }
 function beastHit(b) {                                   // the hero's blow lands on a monster: flinch, number
   const atk = srv && srv.stats ? srv.stats.attack : 12, crit = Math.random() < .15, dmg = Math.max(1, Math.round(atk * (.55 + Math.random() * .5) * (crit ? 1.8 : 1) / 3));
   b.play('hit', true); hFloat(beastHead(b), '−' + dmg, crit ? 'crit' : ''); setTimeout(() => { if (!b.busy || b.recoiling) b.play('idle'); }, 380);
-}
-async function beastRecoil(b) {                          // thrown back two cells (fewer if the board or a neighbour is in the way), then it leaps back to its cell
-  if (!grid || b.busy) return; b.busy = true; b.recoiling = true;
-  try {
-    const c = b.def.cell, n = [2, 1].find(k => c[0] + k < GRID_C && !cellTaken([c[0] + k, c[1]], b)) || 0; if (!n) return;
-    const dx = cellPos(c[0] + n, c[1]).x - cellPos(c[0], c[1]).x;
-    await flyTo(b, dx, 0, grid.ry * 1.6, 240); await sleep(220); b.play('walk'); await flyTo(b, 0, 0, grid.ry * 1.8, 500);
-  } finally { b.off = 0; b.oy = 0; b.lift = 0; b.busy = false; b.recoiling = false; b.play('idle'); placeBeast(b); }
 }
 // ---- the battlefield is a hex grid (pointy-top, odd rows shifted half a cell): every figure stands on a cell, the hero moves cell by cell
 const GRID_C = FIELD.C, GRID_R = FIELD.R;
@@ -4627,7 +4577,7 @@ async function heroStrike(f, hb, gb) {                  // the hero runs up to t
     gridHi.path = []; gridHi.cur = route.goal; drawGrid();
     await rigView.play(a, { once: true, onEnd: () => idle && rigView.play(idle) });
     const len = clipLen(rigView, a), hitAt = Math.round(Math.max(.25, Math.min(1.3, len * .55)) * 1000);
-    setTimeout(() => { if (!homeOn()) return; if (f.B) { beastHit(f); beastRecoil(f); } else { gobFlinch(f, false); recoil(f); } }, hitAt);
+    setTimeout(() => { if (!homeOn()) return; if (f.B) beastHit(f); else gobFlinch(f, false); }, hitAt);
     await sleep(Math.min(hitAt + 350, len * 1000 + 100));
     const way = route.cells.slice(0, -1).reverse(); gridHi = { path: [], cur: route.goal, foe: null }; drawGrid();   // steps are numbered only going forward
     if (back) rigView.play(back);
