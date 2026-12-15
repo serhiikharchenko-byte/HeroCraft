@@ -1002,11 +1002,11 @@ test('chat: @mentions must name real heroes, replies keep a snapshot of the quot
 });
 
 test('blacksmith: change the gender of an item (same item, other body); a skirt becomes pants', async () => {
-  const id = 9511; await mkHero(id); await givePaint(id, 'coins', 99999);
-  const c0 = (await T.call(id, 'GET', '/api/me')).data.balances.coins; const it = await mintFor(id, 'armor_d'); const before = (await T.call(id, 'GET', '/api/me')).data.inventory.find(i => i.id === it.id);
+  const id = 9511; await mkHero(id); await givePaint(id, 'gender_stone', 5);
+  const c0 = (await T.call(id, 'GET', '/api/me')).data.balances.gender_stone; const it = await mintFor(id, 'armor_d'); const before = (await T.call(id, 'GET', '/api/me')).data.inventory.find(i => i.id === it.id);
   const r = await T.call(id, 'POST', '/api/forge/gender', { itemId: it.id }); assert.equal(r.ok, true, JSON.stringify(r));
   assert.notEqual(r.data.item.gender, before.gender); assert.equal(r.data.item.template, before.template); assert.deepEqual(r.data.item.stats, before.stats); assert.equal(r.data.item.serial, before.serial);
-  assert.ok(r.data.item.lockedUntil > Date.now(), 'the sale lock'); assert.equal(r.data.me.balances.coins, c0 - T.content.forge.gender.cost.D);
+  assert.ok(r.data.item.lockedUntil > Date.now(), 'the sale lock'); assert.equal(r.data.me.balances.gender_stone, c0 - 1);
   const back = await T.call(id, 'POST', '/api/forge/gender', { itemId: it.id }); assert.equal(back.ok, true); assert.equal(back.data.item.gender, before.gender);
   const sk = await mintFor(id, 'skirt_d'); assert.equal((await T.call(id, 'GET', '/api/me')).data.inventory.find(i => i.id === sk.id).gender, 'Female');
   const s2 = await T.call(id, 'POST', '/api/forge/gender', { itemId: sk.id }); assert.equal(s2.ok, true, JSON.stringify(s2));
@@ -1014,4 +1014,5 @@ test('blacksmith: change the gender of an item (same item, other body); a skirt 
   const eq = await mintFor(id, 'armor_c'); await T.call(id, 'POST', '/api/equip', { itemId: eq.id, slot: 'armor' });
   assert.equal((await T.call(id, 'POST', '/api/forge/gender', { itemId: eq.id })).error, 'equipped');
   assert.equal((await T.call(9599, 'POST', '/api/forge/gender', { itemId: it.id })).ok, false);
+  await mkHero(9512); const it2 = await mintFor(9512, 'armor_d'); assert.equal((await T.call(9512, 'POST', '/api/forge/gender', { itemId: it2.id })).ok, false, 'no stone, no swap');
 });

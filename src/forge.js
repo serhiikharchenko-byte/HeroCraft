@@ -88,15 +88,14 @@ async function gender(tx, content, pid, itemId, now) {
   let nt = tpl, stats = it.stats;
   if (tpl.family === 'skirt') { nt = content.templates['pants_' + tpl.grade.toLowerCase()]; stats = items.minStats(nt); }
   else if (tpl.gender && tpl.gender !== target) throw new GameError('fixed_gender', 'У этого предмета нет версии для другого пола', 409);
-  const cost = F.cost[it.grade]; if (cost === undefined) throw new GameError('bad_items', 'Этот грейд нельзя переделать', 409);
-  let look = it.look;
+    let look = it.look;
   if (content.catalogue) {
     const cand = require('./catalogue').candidates(content.catalogue, nt, target, nt.slots[0]);
     if (!cand.length) throw new GameError('no_model', 'Для другого пола нет модели этого предмета', 409);
     if (!cand.some(e => e.key === look)) look = cand[(nt.gradeIdx || 0) % cand.length].key;
   }
-  await economy.debit(tx, pid, 'coins', cost, 'forge_gender', 'item', itemId + ':g' + (it.forge_n + 1), now);
+  await economy.debit(tx, pid, 'gender_stone', F.stone, 'forge_gender', 'item', itemId + ':g' + (it.forge_n + 1), now);
   await tx.q('UPDATE items SET gender=$2, template_id=$3, stats=$4, look=$5, forge_n=forge_n+1, locked_until=GREATEST(COALESCE(locked_until,0), $6) WHERE id=$1', [itemId, target, nt.id, JSON.stringify(stats), look, now + F.lockSec * 1000]);
-  return { cost, item: await items.one(tx, content, itemId) };
+  return { stone: F.stone, item: await items.one(tx, content, itemId) };
 }
 module.exports = { upgrade, reforge, salvage, craft, gender, costOf };

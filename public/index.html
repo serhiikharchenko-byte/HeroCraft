@@ -196,6 +196,8 @@
   .ghue { position:relative; height:18px; border-radius:9px; border:1px solid #ffffff22; background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00); } .ghue i { position:absolute; top:-3px; width:12px; height:22px; margin-left:-6px; border-radius:6px; border:3px solid #fff; box-shadow:0 0 0 1px #0009; pointer-events:none; }
   .gpr { display:flex; gap:8px; align-items:center; } .gsw { flex:none; width:34px; height:34px; border-radius:9px; border:2px solid #fff6; } .ghex { flex:1; min-width:0; padding:8px 10px; border-radius:10px; border:1px solid var(--hair); background:#ffffff12; color:var(--txt); font:600 15px var(--fnt); text-transform:uppercase; outline:none; }
   .gpre { display:grid; grid-template-columns:repeat(8,1fr); gap:6px; } .gpre button { aspect-ratio:1; border-radius:8px; border:2px solid #ffffff33; padding:0; }
+  .gcard .go:disabled { filter:grayscale(.8) brightness(.65); box-shadow:none; }
+  #invDetail .row.r4 { display:grid; grid-template-columns:1fr 1fr; } .gswd .nm { text-align:center; font:700 15px var(--fnt); margin:0 0 4px; } .gswd .dim { color:var(--mut); font-size:12px; } .gswd p { white-space:nowrap; text-align:center; } .gstone { display:flex; align-items:center; gap:8px; justify-content:space-between; margin:8px 0; padding:8px 10px; border-radius:11px; background:#ffffff0d; white-space:nowrap; } .gstone b.ok { color:#8bd24a; } .gstone b.no { color:#ff8b8b; } .gstone .gbuy { height:30px; padding:0 12px; border:0; border-radius:9px; background:linear-gradient(#f7c660,#d98f1c); color:#2a1a00; font:800 12px var(--fnt); white-space:nowrap; }
   #invDetail .row, .civ .row { display:flex; gap:8px; margin-top:14px; } #invDetail .row button, .civ .row button { flex:1; }
   #invDetail .row button.primary, .civ .row button.primary { background:linear-gradient(var(--or1),var(--or2)); color:#fff; border-color:#7a2e08; text-shadow:0 1px 0 #7a2e08; }
   #invToast { position:absolute; left:50%; top:calc(60px + env(safe-area-inset-top)); transform:translateX(-50%); color:#fff; padding:8px 14px; border-radius:12px; font-size:15px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:6; } #invToast.on { opacity:1; }
@@ -1966,8 +1968,8 @@ $('pfClose').onclick = () => document.body.classList.remove('profile');
 
 // ------------------------------------------------------------------ services: shop / market / blacksmith (one overlay, three screens)
 const SVC = { kind: null, tab: null, sel: null, many: new Set(), shop: null, grade: '' };
-const CUR_IC = { coins: '🪙', gems: '💎', tokens: '🏅', scrolls: '📜' };
-const PIC_MAP = { '🧪': 'pot_potion', '🔥': 'pot_rage', '🛡': 'pot_ward', '🛡️': 'pot_ward', '🎨': 'pot_paint', '💧': 'pot_paintparts', '💎': 'cur_gems', '📜': 'cur_scrolls', '⚡': 'ic_energy', '🎁': 'ic_gift', '📦': 'ic_gift', '🧰': 'ic_gift' };
+const CUR_IC = { coins: '🪙', gems: '💎', tokens: '🏅', scrolls: '📜', gender_stone: '🔮' };
+const PIC_MAP = { '🧪': 'pot_potion', '🔥': 'pot_rage', '🛡': 'pot_ward', '🛡️': 'pot_ward', '🎨': 'pot_paint', '💧': 'pot_paintparts', '💎': 'cur_gems', '📜': 'cur_scrolls', '⚡': 'ic_energy', '🎁': 'ic_gift', '🔮': 'cur_gender_stone', '📦': 'ic_gift', '🧰': 'ic_gift' };
 const picI = e => PIC_MAP[e] ? '<img class="ci big" src="assets/ui/' + PIC_MAP[e] + '.png" alt="">' : e;          // painted icon for an emoji used in shop content / reward lists
 const curI = c => CUR_IC[c] ? '<img class="ci" src="assets/ui/cur_' + c + '.png" alt="">' : '';          // painted currency icons for HTML (CUR_IC stays plain text for toasts)
 const SVC_DEF = {
@@ -1976,7 +1978,7 @@ const SVC_DEF = {
   ach: { title: () => tr('Достижения'), tabs: () => [['list', tr('Все')]] },
   pass: { title: () => tr('Пропуск'), tabs: () => [['lv', tr('Награды')], ['q', tr('Задания')], ['sub', tr('Подписка')]] },
   shop: { title: () => tr('Магазин'), tabs: () => [['packs', tr('Донат')], ['regular', tr('Расходники')], ['arena', tr('Арена')], ['buy', tr('Рынок')]] },
-  forge: { title: () => tr('Кузнец'), tabs: () => [['up', tr('Заточка')], ['reforge', tr('Перековка')], ['gender', tr('Пол')], ['salv', tr('Разбор')], ['craft', tr('Крафт')]] },
+  forge: { title: () => tr('Кузнец'), tabs: () => [['up', tr('Заточка')], ['reforge', tr('Перековка')], ['salv', tr('Разбор')], ['craft', tr('Крафт')]] },
 };
 const svcToast = m => { const t = $('svcToast'); t.textContent = m; t.classList.add('on'); fitToast(t); clearTimeout(svcToast.t); svcToast.t = setTimeout(() => t.classList.remove('on'), 2200); };
 const MK_TABS = ['buy', 'mine', 'sell'];          // the market lives inside the shop as its last tab
@@ -2081,16 +2083,6 @@ function svcForge() {
       const f = svcFoot('<h4>2× ' + esc(svcPlainName(it)) + ' [' + it.grade + '] → 1</h4><div class="row2"><span>' + tr('Есть') + '</span><b>' + g.length + ' / 2</b></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + (cost || '—') + '</b></div><button class="go"' + (can ? '' : ' disabled') + '>' + tr('Перековать') + '</button>');
       f.querySelector('.go').onclick = () => { const ids = g.slice().sort((a, b) => a.plus - b.plus || a.serial - b.serial).slice(0, 2).map(x => x.id); run('/api/forge/reforge', { itemIds: ids }, d => svcReveal(tr('Новый предмет'), d.item)).then(() => { SVC.sel = null; renderSvc(); }); };
     }
-  } else if (SVC.tab === 'gender') {
-    note(tr('Тот же предмет для другого пола'), () => forgeInfo('gender'));
-    sel1(sorted(freeItems()), it => {
-      const to = it.gender === 'Female' ? 'Male' : 'Female', cost = F.gender.cost[it.grade], skirt = it.family === 'skirt', mine = (srv.bodyType || 'Male'), can = cost !== undefined && (srv.balances.coins || 0) >= cost;
-      const pv = { ...it, gender: to, ...(skirt ? { family: 'pants', rigSlot: null, slots: ['pants'] } : {}) };
-      const f = svcFoot('<h4>' + esc(it.name) + '</h4><div class="gswap"><span class="gs a"></span><b>' + (it.gender === 'Female' ? '♀' : '♂') + ' → ' + (to === 'Female' ? '♀' : '♂') + '</b><span class="gs b"></span></div>'
-        + (skirt ? '<div class="row2"><span>' + tr('Юбка станет штанами') + '</span></div>' : '') + '<div class="row2"><span>' + (to === mine ? tr('Подойдёт вашему герою') : tr('Не для вашего героя')) + '</span></div><div class="row2"><span>' + tr('Цена') + '</span><b>🪙 ' + (cost === undefined ? '—' : cost) + '</b></div><div class="row2"><span>' + tr('Продажа закроется на ') + F.gender.lockSec / 3600 + tr(' ч') + '</span></div><button class="go"' + (can ? '' : ' disabled') + '>' + tr('Сменить пол') + '</button>');
-      invIconUrl(it, it.slot, 96).then(u => { const h = f.querySelector('.gs.a'); if (u && h) h.style.backgroundImage = 'url(' + u + ')'; }); invIconUrl(pv, pv.slot, 96).then(u => { const h = f.querySelector('.gs.b'); if (u && h) h.style.backgroundImage = 'url(' + u + ')'; });
-      f.querySelector('.go').onclick = () => run('/api/forge/gender', { itemId: it.id }, d => svcReveal(tr('Пол изменён'), d.item)).then(() => { SVC.sel = null; renderSvc(); });
-    });
   } else if (SVC.tab === 'salv') {
     note(tr('Ненужное → монеты, краска и куски'), () => forgeInfo('salvage'));
     const list = sorted(freeItems()); if (!list.length) return empty(tr('Подходящих предметов нет'));
@@ -2512,9 +2504,6 @@ function forgeInfo(tab) {
     infoSheet({ icon: ico('anvil', '#f2b84b'), title: tr('Заточка'), lead: [tr('Предмет не ломается: неудача лишь тратит ресурсы.'), tr('Каждый плюс даёт +') + E.pctPerPlus + tr('% к статам, максимум +') + E.maxPlus + '.'],
       sections: [{ h: tr('Шанс и свитки'), rows: E.chance.map((c, i) => ['+' + (i + 1), Math.round(c * 1000) / 10 + '% · ' + E.scrolls[i] + ' ' + tr('свит.'), ico('scroll', '#c9a7ff'), c >= 0.85 ? 'g' : c < 0.2 ? 'y' : '']) },
         { h: tr('Цена в монетах'), rows: [1, 5, 10].map(n => [tr('До +') + n, gs.map(g => cost(g, n - 1).toLocaleString()).join(' / '), ico('coin', '#f2b84b')]), lines: [gs.join(' / ') + tr(' · цена растёт ×') + E.growth + tr(' за плюс')] }] });
-  } else if (tab === 'gender') {
-    infoSheet({ icon: ico('anvil', '#f2b84b'), title: tr('Смена пола'), lead: [tr('Предмет становится таким же, но для другого пола.'), tr('Заточка, краски, бонусы и характеристики остаются.'), tr('Меняется и внешний вид: модель для нового пола.'), tr('Юбка превращается в штаны того же грейда.'), tr('После смены предмет нельзя продать ') + F.gender.lockSec / 3600 + tr(' ч.')],
-      sections: [{ h: tr('Цена в монетах'), rows: act.filter(g => F.gender.cost[g]).map(g => [G(g), F.gender.cost[g].toLocaleString(), ico('coin', '#f2b84b'), 'y']) }] });
   } else if (tab === 'reforge') {
     infoSheet({ icon: ico('anvil', '#f2b84b'), title: tr('Перековка'), lead: [tr('Два предмета одного типа и грейда сгорают.'), tr('Взамен один предмет того же типа и грейда.'), tr('Характеристики выпадают заново.')],
       sections: [{ h: tr('Цена в монетах'), rows: act.filter(g => F.reforge.cost[g]).map(g => [G(g), F.reforge.cost[g].toLocaleString(), ico('coin', '#f2b84b'), 'y']) }] });
@@ -2538,7 +2527,7 @@ function marketNote(body, M) {
 }
 function arenaInfo() {
   const A = srv.arenaCfg || {}, rg = r => r ? r[0] + '–' + r[1] : '—';
-  infoSheet({ icon: '<img src="assets/ui/menu_arena.png" alt="">', title: tr('Арена'), lead: [tr('Бои с другими героями за рейтинг и кубки.'), tr('Показывается ') + A.opponents + tr(' соперников вашей силы.')],
+  infoSheet({ icon: '<img src="assets/ui/menu_duel.png" alt="">', title: tr('Арена'), lead: [tr('Бои с другими героями за рейтинг и кубки.'), tr('Показывается ') + A.opponents + tr(' соперников вашей силы.')],
     sections: [{ h: tr('Ваши данные'), rows: [[tr('БМ'), String(srv.player.power), ico('sword', '#ff8a6b')], [tr('Рейтинг'), String(srv.player.rating), ico('cup', '#f2b84b'), 'y'], [tr('Энергия за бой'), String(srv.energy.costs.arena), ico('bolt', '#ffd166')]] },
       { h: tr('За победу'), rows: [[tr('Монеты'), rg(A.winCoins), ico('coin', '#f2b84b'), 'g'], [tr('Жетоны арены'), rg(A.winTokens), ico('star', '#ffd166'), 'g']] },
       { h: tr('За поражение'), rows: [[tr('Монеты'), rg(A.loseCoins), ico('coin', '#f2b84b')], [tr('Жетоны арены'), rg(A.loseTokens), ico('star', '#ffd166')]] },
@@ -2941,15 +2930,17 @@ function showItem(it, fromSlot) {
   let btns = '';
   if (it.equipped) btns += ('<button class="primary" data-a="un">' + tr('Снять') + '</button>');
   else if (it.listingId) btns += ('<button disabled>' + tr('На рынке') + '</button>');
-  else if (classLocked(it)) btns += '<button disabled>' + (it.gender ? tr(it.gender === 'Female' ? tr('Только для женщин') : tr('Только для мужчин')) : tr('Не для вашего класса')) + '</button>';
+  else if (classLocked(it)) btns += '<button disabled>' + (it.gender && it.gender !== ((srv && srv.bodyType) || 'Male') ? (it.gender === 'Female' ? '♀ ' + tr('Для женщин') : '♂ ' + tr('Для мужчин')) : tr('Не для класса')) + '</button>';
   else { const us = usableSlots(it), SH = { mainhand: tr('В правую'), offhand: tr('В левую') }; for (const sl of us) btns += '<button class="primary" data-a="eq" data-s="' + sl + '">' + (us.length > 1 && SH[sl] ? SH[sl] : tr('Надеть')) + '</button>'; }
   const recol = it.colorable && !it.listingId ? ('<button data-a="rc">' + tr('Перекрасить') + '</button>') : '';
-  card.innerHTML = itemInfo(it) + '<div class="row">' + btns + recol + ('<button data-a="x">' + tr('Закрыть') + '</button></div>');
+  const gsw = !it.equipped && !it.listingId && it.gender ? '<button data-a="gs">' + tr('Сменить пол') + '</button>' : '', nb = [btns, recol, gsw].filter(Boolean).length + 1;
+  card.innerHTML = itemInfo(it) + '<div class="row' + (nb > 3 ? ' r4' : '') + '">' + btns + recol + gsw + ('<button data-a="x">' + tr('Закрыть') + '</button></div>');
   gradeVars(card, it.grade); itemIcon(card, it, fromSlot || it.equipped);
   card.onclick = async e => {
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
     if (a === 'x') { revertPreview(); $('invDetail').hidden = true; return; }
     if (a === 'rc') { showRecolor(it); return; }
+    if (a === 'gs') { genderDialog(it); return; }
     e.target.disabled = true;
     const r = a === 'un' ? await api('POST', '/api/unequip', { slot: it.equipped }) : await api('POST', '/api/equip', { itemId: it.id, slot: e.target.dataset.s });
     if (!r.ok) { itoast(r.message || tr('Не удалось')); e.target.disabled = false; return; }
@@ -2959,6 +2950,28 @@ function showItem(it, fromSlot) {
   $('invDetail').hidden = false;
 }
 
+// ---- смена пола предмета: платится камнем смены пола (магазин арены), предмет получает модель другого пола
+function genderDialog(it) {
+  const F = srv.forge.gender, to = it.gender === 'Female' ? 'Male' : 'Female', skirt = it.family === 'skirt', have = (srv.balances || {}).gender_stone || 0, can = have >= F.stone, mine = (srv.bodyType || 'Male');
+  const pv = { ...it, gender: to, ...(skirt ? { family: 'pants', rigSlot: null, slots: ['pants'] } : {}) };
+  const w = document.createElement('div'); w.className = 'gdlg';
+  w.innerHTML = '<div class="gcard gswd"><div class="gh"><b>' + tr('Смена пола') + '</b></div><div class="gb"><p class="nm" style="color:' + gcol(it.grade) + '">' + esc(it.name) + '</p>'
+    + '<div class="gswap"><span class="gs a"></span><b>' + (it.gender === 'Female' ? '♀' : '♂') + ' → ' + (to === 'Female' ? '♀' : '♂') + '</b><span class="gs b"></span></div>'
+    + (skirt ? '<p>' + tr('Юбка станет штанами') + '</p>' : '') + '<p>' + (to === mine ? tr('Подойдёт вашему герою') : tr('Не для вашего героя')) + '</p>'
+    + '<div class="gstone"><span>' + curI('gender_stone') + ' ' + tr('Камень смены пола') + '</span><b class="' + (can ? 'ok' : 'no') + '">' + have + ' / ' + F.stone + '</b><button type="button" class="gbuy">' + tr('Купить') + '</button></div>'
+    + '<p class="dim">' + tr('Продажа закроется на ') + F.lockSec / 3600 + tr(' ч') + '</p></div>'
+    + '<div class="gr"><button type="button" class="gc">' + tr('Отмена') + '</button><button type="button" class="go"' + (can ? '' : ' disabled') + '>' + tr('Сменить') + '</button></div></div>';
+  document.body.appendChild(w); const close = () => w.remove();
+  invIconUrl(it, it.slot, 96).then(u => { const h = w.querySelector('.gs.a'); if (u && h) h.style.backgroundImage = 'url(' + u + ')'; }); invIconUrl(pv, pv.slot, 96).then(u => { const h = w.querySelector('.gs.b'); if (u && h) h.style.backgroundImage = 'url(' + u + ')'; });
+  w.onclick = e => { if (e.target === w) close(); };
+  w.querySelector('.gc').onclick = close;
+  w.querySelector('.gbuy').onclick = () => { close(); $('invDetail').hidden = true; openSvc('shop'); SVC.tab = 'arena'; renderSvc(); };
+  w.querySelector('.go').onclick = async e => {
+    e.target.disabled = true; const r = await api('POST', '/api/forge/gender', { itemId: it.id });
+    if (!r.ok) { e.target.disabled = false; itoast(r.message || tr('Не удалось')); return; }
+    srv = r.data.me; srv.__t = Date.now(); close(); $('invDetail').hidden = true; renderInv(); renderHud(); itoast(tr('Пол изменён: ') + r.data.item.name);
+  };
+}
 // ---- перекраска предмета: цвета хранятся на самом предмете (сервер), цена зависит от грейда
 function manifestItemOf(it) {
   const sl = srv.hero && srv.hero.body && manifest && manifest.slots.find(x => it.slots.includes(x.id) && x.items.some(i => i.id === (srv.hero.items || {})[x.id]));
@@ -3910,7 +3923,7 @@ function openFights() {
   const old = document.querySelector('.fgw'); if (old) old.remove();
   const w = document.createElement('div'), my = srv.player.rating, lg = leagueOf(my); w.className = 'afkw fgw';
   w.innerHTML = '<div class="card"><h3><svg class="si msv" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.15em"><use href="#i-sword"/></svg> ' + tr('Бои') + '</h3><div class="tiles">'
-    + '<button class="tile arena" data-m="arena"><img class="timg" src="assets/ui/menu_arena.png" alt=""><b>' + tr('Арена') + '</b><small>' + lg.name + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + my + '</small><span class="go"><img class="ci" src="assets/ui/ic_energy.png" alt=""> ' + ((srv.energy && srv.energy.costs && srv.energy.costs.arena) || 25) + '</span></button>'
+    + '<button class="tile arena" data-m="arena"><img class="timg" src="assets/ui/menu_duel.png" alt=""><b>' + tr('Арена') + '</b><small>' + lg.name + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + my + '</small><span class="go"><img class="ci" src="assets/ui/ic_energy.png" alt=""> ' + ((srv.energy && srv.energy.costs && srv.energy.costs.arena) || 25) + '</span></button>'
     + '<button class="tile" data-m="clan" disabled><img class="timg" src="assets/ui/menu_clan.png" alt=""><b>' + tr('Клановая война') + '</b><small>' + tr('За территории') + '</small><span class="go">' + tr('Скоро') + '</span></button></div>'
     + '<button class="md hist" data-m="hist"><span class="mi"><svg class="si msv" viewBox="0 0 24 24"><use href="#i-scroll"/></svg></span><div><b>' + tr('История боёв') + '</b><small>' + tr('Записи боёв, можно пересмотреть') + '</small></div></button>'
     + '<div class="row" style="margin-top:8px"><button id="fgNo">' + tr('Закрыть') + '</button></div></div>';
@@ -3921,7 +3934,7 @@ function openFights() {
 function openArenaHub() {                                // the arena: Fight / Rating / Rating rewards
   const w = document.querySelector('.fgw') || document.createElement('div'); if (!w.parentNode) { w.className = 'afkw fgw'; document.body.appendChild(w); }
   const lg = leagueOf(srv.player.rating), cost = (srv.energy && srv.energy.costs && srv.energy.costs.arena) || 25;
-  w.innerHTML = '<div class="card"><h3><img class="ci big" src="assets/ui/menu_arena.png" alt=""> ' + tr('Арена') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px">' + lg.name + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + srv.player.rating + '</div><div class="tiles">'
+  w.innerHTML = '<div class="card"><h3><img class="ci big" src="assets/ui/menu_duel.png" alt=""> ' + tr('Арена') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px">' + lg.name + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + srv.player.rating + '</div><div class="tiles">'
     + '<button class="tile arena" data-m="fight"><img class="timg" src="assets/ui/menu_arena.png" alt=""><b>' + tr('Бой') + '</b><small>' + tr('Выбрать соперника') + '</small><span class="go"><img class="ci" src="assets/ui/ic_energy.png" alt=""> ' + cost + '</span></button>'
     + '<button class="tile" data-m="rank"><img class="timg" src="assets/ui/menu_rank.png" alt=""><b>' + tr('Рейтинг') + '</b><small>' + tr('Лучшие игроки по кубкам') + '</small></button></div>'
     + '<button class="md hist" data-m="rewards"><span class="mi">' + curI('gems') + '</span><div><b>' + tr('Награда по рейтингу') + '</b><small>' + tr('Места 1–3, 4–10, 11–50, 51–200') + '</small></div></button>'
@@ -3941,7 +3954,7 @@ async function openArena() {
   const r = await api('GET', '/api/arena/opponents'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
   const w = document.querySelector('.fgw') || document.createElement('div'); if (!w.parentNode) { w.className = 'afkw fgw'; document.body.appendChild(w); }
   const my = srv.player.power, cost = (srv.energy && srv.energy.arena) || 25;
-  w.innerHTML = '<div class="card"><h3>' + '<img class="ci big" src="assets/ui/menu_arena.png" alt=""> ' + tr('Арена') + '</h3><div class="sub tap" id="arSub" style="text-align:center;margin-bottom:6px">' + tr('Ваш БМ ') + my + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + srv.player.rating + ' · <img class="ci" src="assets/ui/ic_energy.png" alt="">' + cost + tr(' за бой') + ' ›</div>'
+  w.innerHTML = '<div class="card"><h3>' + '<img class="ci big" src="assets/ui/menu_duel.png" alt=""> ' + tr('Арена') + '</h3><div class="sub tap" id="arSub" style="text-align:center;margin-bottom:6px">' + tr('Ваш БМ ') + my + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + srv.player.rating + ' · <img class="ci" src="assets/ui/ic_energy.png" alt="">' + cost + tr(' за бой') + ' ›</div>'
     + r.data.map((o, i) => '<div class="op ' + (o.power > my * 1.15 ? 'hard' : o.power < my * .85 ? 'easy' : '') + '"><span class="av">' + esc(String(o.name).trim().charAt(0).toUpperCase()) + '</span><div class="m"><b>' + esc(o.name) + '</b><small>' + tr('Ур. ') + o.level + ' · ' + tr('БМ ') + o.power + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + o.rating + '</small></div><button class="primary" data-i="' + i + '">' + tr('В бой') + '</button></div>').join('')
     + '<div class="row" style="margin-top:8px"><button id="arBack">' + tr('Назад') + '</button><button id="arLog"><svg class="si msv sm" viewBox="0 0 24 24"><use href="#i-scroll"/></svg> ' + tr('Журнал') + '</button><button id="arRef">' + tr('Обновить') + '</button></div></div>';
   $('arSub').onclick = () => arenaInfo(); $('arBack').onclick = () => openArenaHub(); $('arRef').onclick = () => openArena(); $('arLog').onclick = () => openArenaLog();

@@ -191,6 +191,17 @@
    "currency": "tokens",
    "offers": [
     {
+     "id": "ar_gender_stone",
+     "name": "Камень смены пола",
+     "icon": "🔮",
+     "price": {
+      "tokens": 50
+     },
+     "give": {
+      "gender_stone": 1
+     }
+    },
+    {
      "id": "ar_potion",
      "name": "Зелье здоровья ×2",
      "icon": "🧪",

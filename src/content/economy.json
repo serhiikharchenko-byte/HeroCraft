@@ -5,7 +5,8 @@
   "tokens",
   "potion",
   "rage",
-  "ward"
+  "ward",
+  "gender_stone"
  ],
  "energy": {
   "max": 250,
