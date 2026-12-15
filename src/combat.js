@@ -91,6 +91,7 @@ function readToken(token, pid, now) {
   return opp;
 }
 async function opponents(tx, content, pid, now) {
+  await aw.tick(tx, content, now);
   const a = content.economy.arena, me = await loadCombatant(tx, content, pid), w = Math.max(10, Math.round(me.power * a.window));
   const real = await tx.q(`SELECT id, COALESCE(nick,name) AS name, level, rating, power FROM players WHERE hero_created AND id<>$1 AND id>0 AND power BETWEEN $2 AND $3 ORDER BY abs(rating - $4) LIMIT $5`,
     [pid, me.power - w, me.power + w, (await tx.q('SELECT rating FROM players WHERE id=$1', [pid]))[0].rating, a.opponents]);
@@ -103,6 +104,7 @@ async function opponents(tx, content, pid, now) {
   return list;
 }
 async function arena(tx, content, pid, token, now, revengeId) {
+  await aw.tick(tx, content, now);
   const { grant, rollRange } = require('./grants'), ach = require('./achievements');
   const a = content.economy.arena;
   let opp, rv = null;
@@ -128,13 +130,16 @@ async function arena(tx, content, pid, token, now, revengeId) {
   const expct = 1 / (1 + Math.pow(10, (oppRating - p.rating) / 400));
   let delta = win ? Math.max(1, Math.round(a.k * (1 - expct))) : -Math.max(1, Math.round(a.k * expct));
   if (isBot && win) delta = Math.max(1, Math.round(delta / 2));                                  // bots: half cups
+  const fm = rv ? { mul: 1 } : await aw.fightMul(tx, content, pid, opp, isBot, me.power, foe.power, now);        // BM of the opponent + repeat decay: farming one opponent pays less and less
+  if (win) delta = fm.mul > 0 ? Math.max(1, Math.round(delta * Math.min(1, fm.mul))) : 0;
   const newRating = Math.max(0, p.rating + delta); delta = newRating - p.rating;
   await tx.q('UPDATE players SET rating=$1 WHERE id=$2', [newRating, pid]);
-  if (!isBot) await tx.q('UPDATE players SET rating=GREATEST(0, rating-$1) WHERE id=$2', [delta, Number(opp)]);   // zero-sum: the defeated defender loses what the attacker won (and gains it when they hold)
+  await aw.noteFight(tx, pid, newRating, now);
+  if (!isBot) { await tx.q('UPDATE players SET rating=GREATEST(0, rating-$1) WHERE id=$2', [delta, Number(opp)]); await aw.noteCups(tx, Number(opp), Math.max(0, oppRating - delta), now); }   // zero-sum: the defeated defender loses what the attacker won (and gains it when they hold)
   if (!isBot) await tx.q('INSERT INTO arena_log (battle_id, attacker, defender, att_won, att_delta, ts) VALUES ($1,$2,$3,$4,$5,$6)', [id, pid, Number(opp), win, delta, now]);
   if (rv) await tx.q('UPDATE arena_log SET revenge_used=true WHERE battle_id=$1', [revengeId]);
   await saveBattle(tx, content, { id, kind: 'arena', pid, opponent: opp, seed, snap, winner: res.winner, rounds: res.rounds, log: res.log, ratingDelta: delta, token, ts: now });
-  const g = await grant(tx, content, pid, 'battle:' + id, { coins: rollRange(win ? a.winCoins : a.loseCoins), tokens: rollRange(win ? a.winTokens : a.loseTokens) }, now);
+  const g = await grant(tx, content, pid, 'battle:' + id, { coins: Math.round(rollRange(win ? a.winCoins : a.loseCoins) * Math.min(1, fm.mul)), tokens: Math.round(rollRange(win ? a.winTokens : a.loseTokens) * fm.mul) }, now);
   await tx.q('UPDATE battles SET rewards=$1 WHERE id=$2', [JSON.stringify(g.applied), id]);
   await ach.emit(tx, content, pid, 'battle', 1, now);
   if (win && !isBot) await ach.emit(tx, content, pid, 'arena_win', 1, now);
@@ -163,4 +168,5 @@ async function replay(tx, pid, id) {
   const b = publicBattle(r.id, r.kind, r.seed, { winner: r.winner, rounds: r.rounds, log: r.log }, r.snap); if (r.kind === 'dungeon') b.floor = Number(String(r.opponent).slice(8));
   return { battle: b, rewards: incoming ? null : r.rewards, ratingDelta: incoming ? -r.rating_delta : r.rating_delta, incoming, ts: Number(r.ts) };
 }
+const aw = require('./arenaweek');
 module.exports = { saveBattle, publicBattle, loadCombatant, refreshPower, pve, opponents, arena, arenaLog, history, replay };

@@ -111,37 +111,94 @@
   ],
   "startRating": 1000,
   "winTokens": [
-   3,
-   5
+   10,
+   14
   ],
   "loseTokens": [
-   1,
-   2
+   2,
+   4
   ],
-  "rankRewards": [
+  "bm": [
+   {
+    "max": 0.5,
+    "mul": 0.05
+   },
+   {
+    "max": 0.8,
+    "mul": 0.4
+   },
+   {
+    "max": 1.2,
+    "mul": 1
+   },
+   {
+    "max": 1.6,
+    "mul": 1.5
+   },
+   {
+    "max": 99,
+    "mul": 2
+   }
+  ],
+  "repeat": [
+   1,
+   0.5,
+   0.25,
+   0.1,
+   0
+  ],
+  "botMul": 0.5,
+  "weekMinFights": 20,
+  "weekRewards": [
    {
     "from": 1,
+    "to": 1,
+    "tokens": 2500
+   },
+   {
+    "from": 2,
+    "to": 2,
+    "tokens": 2000
+   },
+   {
+    "from": 3,
     "to": 3,
-    "gems": 300,
-    "coins": 20000
+    "tokens": 1700
    },
    {
     "from": 4,
+    "to": 5,
+    "tokens": 1400
+   },
+   {
+    "from": 6,
     "to": 10,
-    "gems": 150,
-    "coins": 10000
+    "tokens": 1100
    },
    {
     "from": 11,
+    "to": 20,
+    "tokens": 800
+   },
+   {
+    "from": 21,
+    "to": 30,
+    "tokens": 600
+   },
+   {
+    "from": 31,
     "to": 50,
-    "gems": 60,
-    "coins": 5000
+    "tokens": 400
    },
    {
     "from": 51,
-    "to": 200,
-    "gems": 20,
-    "coins": 2000
+    "to": 100,
+    "tokens": 250
+   },
+   {
+    "from": 101,
+    "to": null,
+    "tokens": 50
    }
   ]
  },

@@ -3955,7 +3955,7 @@ function openArenaHub() {                                // the arena: Fight / R
   w.innerHTML = '<div class="card"><h3><img class="ci big" src="assets/ui/menu_duel.png" alt=""> ' + tr('Арена') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px">' + lg.name + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + srv.player.rating + '</div><div class="tiles">'
     + '<button class="tile arena" data-m="fight"><img class="timg" src="assets/ui/menu_arena.png" alt=""><b>' + tr('Бой') + '</b><small>' + tr('Выбрать соперника') + '</small><span class="go"><img class="ci" src="assets/ui/ic_energy.png" alt=""> ' + cost + '</span></button>'
     + '<button class="tile" data-m="rank"><img class="timg" src="assets/ui/menu_rank.png" alt=""><b>' + tr('Рейтинг') + '</b><small>' + tr('Лучшие игроки по кубкам') + '</small></button></div>'
-    + '<button class="md hist" data-m="rewards"><span class="mi">' + curI('gems') + '</span><div><b>' + tr('Награда по рейтингу') + '</b><small>' + tr('Места 1–3, 4–10, 11–50, 51–200') + '</small></div></button>'
+    + '<button class="md hist" data-m="rewards"><span class="mi">' + curI('gems') + '</span><div><b>' + tr('Награда по рейтингу') + '</b><small>' + tr('Еженедельно в арена-монетах') + '</small></div></button>'
     + '<div class="row" style="margin-top:8px"><button id="ahBack">' + tr('Назад') + '</button></div></div>';
   $('ahBack').onclick = () => openFights();
   w.onclick = e => { const m = e.target.closest('.md,.tile'); if (!m || m.disabled) return; const k = m.dataset.m; if (k === 'fight') openArena(); else if (k === 'rank') { w.remove(); openRank(); } else if (k === 'rewards') openArenaRewards(); };
@@ -3963,9 +3963,12 @@ function openArenaHub() {                                // the arena: Fight / R
 async function openArenaRewards() {
   const r = await api('GET', '/api/arena/rewards'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
   const w = document.querySelector('.fgw') || document.createElement('div'); if (!w.parentNode) { w.className = 'afkw fgw'; document.body.appendChild(w); }
-  const rk = srv.player.rank;
-  w.innerHTML = '<div class="card"><h3>' + curI('gems') + ' ' + tr('Награда по рейтингу') + '</h3><div class="rwl">' + r.data.tiers.map((t, i) => '<div class="op"><span class="av">' + (i + 1) + '</span><div class="m"><b>' + (t.from === t.to ? t.from : t.from + '–' + t.to) + ' ' + tr('место') + '</b></div><span class="rwv">' + (t.coins ? curI('coins') + ' ' + t.coins : '') + ' ' + (t.gems ? curI('gems') + ' ' + t.gems : '') + '</span></div>').join('') + '</div>'
-    + '<div class="sub" style="text-align:center;margin-top:6px">' + tr('Выплата скоро') + '</div><div class="row" style="margin-top:8px"><button id="ahBack">' + tr('Назад') + '</button></div></div>';
+  const d = r.data, lt = d.last, left = Math.max(0, d.weekEnds - Date.now()), dl = Math.floor(left / 86400000), hl = Math.floor(left % 86400000 / 3600000);
+  w.innerHTML = '<div class="card"><h3>' + curI('tokens') + ' ' + tr('Награда по рейтингу') + '</h3>'
+    + '<div class="sub" style="text-align:center;margin-bottom:6px">' + tr('Боёв за неделю ') + Math.min(d.fights, d.minFights) + '/' + d.minFights + ' · ' + tr('до выплаты ') + dl + tr('д ') + hl + tr('ч') + '</div>'
+    + (lt ? '<div class="sub" style="text-align:center;margin-bottom:6px">' + tr('Прошлая неделя: ') + (lt.place ? lt.place + tr(' место · ') + curI('tokens') + ' +' + lt.paid : tr('меньше ') + d.minFights + tr(' боёв')) + '</div>' : '')
+    + '<div class="rwl">' + d.tiers.map((t, i) => '<div class="op"><span class="av">' + (i + 1) + '</span><div class="m"><b>' + (t.to == null ? t.from + '+' : t.from === t.to ? t.from : t.from + '–' + t.to) + ' ' + tr('место') + '</b></div><span class="rwv">' + curI('tokens') + ' ' + t.tokens + '</span></div>').join('') + '</div>'
+    + '<div class="sub" style="text-align:center;margin-top:6px;white-space:nowrap;font-size:11px">' + tr('Нужно ') + d.minFights + tr(' боёв за неделю. Кубки сбрасываются раз в месяц') + '</div><div class="row" style="margin-top:8px"><button id="ahBack">' + tr('Назад') + '</button></div></div>';
   $('ahBack').onclick = () => openArenaHub();
 }
 async function openArena() {

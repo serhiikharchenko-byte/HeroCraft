@@ -528,8 +528,10 @@ test('shop: coin / gem purchases, packs mint items, limits, not enough money, ar
   assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'nope' })).status, 404);
   await fund('gems', 100); const ep = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'pack_epic' }); assert.equal(ep.ok, true);
   assert.equal(ep.data.gained.items.length, 3); assert.ok(ep.data.gained.items.some(i => i.grade === 'C'));
-  assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_potion' })).error, 'insufficient_funds');          // tokens only from the arena
-  await fund('tokens', 20); assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_potion' })).ok, true);
+  assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_chest_c' })).error, 'insufficient_funds');          // tokens only from the arena
+  await fund('tokens', 1100); assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_chest_c' })).ok, true);
+  const rn = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_rune' }); assert.equal(rn.ok, true, JSON.stringify(rn)); assert.equal(rn.data.gained.runes.length, 1);
+  assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_rune' })).error, 'limit');
   const en0 = (await T.call(7001, 'GET', '/api/me')).data.energy.cur, en = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_energy' });
   assert.equal(en.ok, true, JSON.stringify(en)); assert.ok(en.data.me.energy.cur >= en0 + 29);
 });
@@ -1027,4 +1029,29 @@ test('item lock: a locked item cannot be reforged or salvaged until the lock is 
   assert.equal((await T.call(id, 'POST', '/api/forge/reforge', { itemIds: [a.id, b.id] })).error, 'item_locked');
   await T.call(id, 'POST', '/api/item/lock', { itemId: a.id, locked: false });
   assert.equal((await T.call(id, 'POST', '/api/forge/salvage', { itemIds: [a.id] })).ok, true);
+});
+
+test('arena weeks: BM scaling, repeat decay, weekly payout by place, monthly reset', async () => {
+  const aw = require('../src/arenaweek'), a = T.content.economy.arena;
+  assert.equal(aw.bmMul(a, 1000, 1000), 1); assert.ok(aw.bmMul(a, 1000, 1500) > 1); assert.ok(aw.bmMul(a, 1000, 600) < 1); assert.ok(aw.bmMul(a, 1000, 300) <= 0.05);
+  assert.equal(aw.payFor(a, 1), 2500); assert.equal(aw.payFor(a, 5), 1400); assert.equal(aw.payFor(a, 100), 250); assert.equal(aw.payFor(a, 500), 50);
+  await mkHero(7801); await mkHero(7802); await mkHero(7803);
+  const wk = aw.weekOf(Date.now()) - 7 * 86400000, q = (sql, p) => T.db.q(sql, p);
+  await q('DELETE FROM arena_settled'); await q('DELETE FROM arena_week');
+  await q('INSERT INTO arena_week (week, player_id, fights, cups, upd) VALUES ($1,7801,25,1100,5),($1,7802,25,1200,6),($1,7803,19,1900,7)', [wk]);
+  const b = id => T.call(id, 'GET', '/api/me').then(r => r.data.balances.tokens || 0);
+  const t1 = await b(7801), t2 = await b(7802), t3 = await b(7803);
+  const r = await T.call(7801, 'GET', '/api/arena/rewards'); assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(await b(7802) - t2, 2500); assert.equal(await b(7801) - t1, 2000); assert.equal(await b(7803) - t3, 0);      // 19 fights: nothing
+  assert.equal(r.data.last.place, 2); assert.equal(r.data.last.paid, 2000);
+  await T.call(7801, 'GET', '/api/arena/rewards'); assert.equal(await b(7801) - t1, 2000);                                  // once
+  await q('DELETE FROM arena_season'); await q("INSERT INTO arena_season (month, ts) VALUES ('2000-01', 1)"); await q('UPDATE players SET rating=1500 WHERE id=7803');
+  await T.call(7803, 'GET', '/api/arena/rewards'); assert.equal((await q('SELECT rating FROM players WHERE id=7803'))[0].rating, a.startRating);
+});
+
+test('arena: repeat fights against one opponent decay to zero within a week', async () => {
+  const aw = require('../src/arenaweek'); await mkHero(7811);
+  const m = []; for (let i = 0; i < 6; i++) m.push((await aw.fightMul(T.db, T.content, 7811, '7812', false, 1000, 1000, Date.now())).mul);
+  assert.deepEqual(m, [1, 0.5, 0.25, 0.1, 0, 0]);
+  assert.equal((await aw.fightMul(T.db, T.content, 7811, 'bot:5', true, 1000, 1000, Date.now())).mul, 0.5);
 });

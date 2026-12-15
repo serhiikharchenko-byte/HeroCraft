@@ -191,103 +191,68 @@
    "currency": "tokens",
    "offers": [
     {
+     "id": "ar_chest_c",
+     "name": "Сундук C",
+     "desc": "50% грейд C, 50% грейд D",
+     "icon": "🗡",
+     "price": {
+      "tokens": 500
+     },
+     "pack": {
+      "items": [
+       {
+        "grades": {
+         "C": 50,
+         "D": 50
+        }
+       }
+      ]
+     },
+     "limit": {
+      "per": "week",
+      "n": 2
+     }
+    },
+    {
      "id": "ar_gender_stone",
      "name": "Камень смены пола",
      "icon": "🔮",
      "price": {
-      "tokens": 50
+      "tokens": 100
      },
      "give": {
       "gender_stone": 1
-     }
-    },
-    {
-     "id": "ar_potion",
-     "name": "Зелье здоровья ×2",
-     "icon": "🧪",
-     "price": {
-      "tokens": 10
-     },
-     "give": {
-      "potion": 2
-     }
-    },
-    {
-     "id": "ar_rage",
-     "name": "Ярость",
-     "icon": "🔥",
-     "price": {
-      "tokens": 15
-     },
-     "give": {
-      "rage": 1
-     }
-    },
-    {
-     "id": "ar_ward",
-     "name": "Защита",
-     "icon": "🛡",
-     "price": {
-      "tokens": 15
-     },
-     "give": {
-      "ward": 1
-     }
-    },
-    {
-     "id": "ar_paint",
-     "name": "Краска",
-     "icon": "🎨",
-     "price": {
-      "tokens": 40
-     },
-     "give": {
-      "paint": 1
      },
      "limit": {
       "per": "week",
-      "n": 3
+      "n": 2
      }
     },
     {
-     "id": "ar_item",
-     "name": "Предмет D",
-     "desc": "гарантированно грейд D",
+     "id": "ar_pieces_b",
+     "name": "Осколки B ×25",
+     "desc": "25 деталей снаряжения грейда B",
      "icon": "⚔️",
      "price": {
-      "tokens": 60
+      "tokens": 3000
      },
-     "pack": {
-      "items": [
-       {
-        "grades": {
-         "D": 100
-        }
-       }
-      ]
+     "give": {
+      "piece_B": 25
      },
      "limit": {
       "per": "week",
-      "n": 3
+      "n": 1
      }
     },
     {
-     "id": "ar_item_c",
-     "name": "Предмет C",
-     "desc": "гарантированно грейд C",
-     "icon": "🗡",
+     "id": "ar_rune",
+     "name": "Случайная руна",
+     "desc": "руна со случайным эффектом",
+     "icon": "📜",
      "price": {
-      "tokens": 220
+      "tokens": 500
      },
-     "pack": {
-      "items": [
-       {
-        "grades": {
-         "C": 100
-        }
-       }
-      ]
-     },
+     "rune": true,
      "limit": {
       "per": "week",
       "n": 1

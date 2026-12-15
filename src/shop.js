@@ -48,6 +48,10 @@ async function buy(tx, content, pid, offerId, now) {
     const paid = !!(o.price && o.price.gems), bundle = { items: o.pack.items.map(it => ({ grade: weighted(paid ? it.grades : require('./grants').dropWeights(content, it.grades)), cls: p.cls, paid })) };      // gem packs keep their stated odds and a gentler roll skew; coin packs follow the hardcore rarity
     const g = await require('./grants').grant(tx, content, pid, 'shop:' + buyId, bundle, now); gained.items = g.applied.items;
   }
+  if (o.rune) {
+    const ids = Object.keys(content.perks), perk = ids[Math.floor(Math.random() * ids.length)];
+    const g = await require('./grants').grant(tx, content, pid, 'shop:' + buyId, { perks: [perk] }, now); gained.runes = (g.applied.runes || []).map(r => r.perkId);
+  }
   return { offer: o.id, gained, left: o.limit ? o.limit.n - (await used(tx, pid, o, now)) : null };
 }
 module.exports = { list, buy };
