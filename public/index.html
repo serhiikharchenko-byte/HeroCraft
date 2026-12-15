@@ -2059,7 +2059,7 @@ async function svcShop() {
   const o = ofs.find(x => x.id === SVC.sel); if (o) {
     const [cur, amt] = Object.entries(o.price)[0], have = srv.balances[cur] || 0, left = o.limit ? o.limit.left : null;
     const odds = o.pack ? o.pack.map(x => Object.entries(x).map(([g, p]) => (g === 'NG' ? tr('Обычн.') : g) + ' ' + p + '%').join(' · ')) : [], same = odds.length > 1 && odds.every(x => x === odds[0]);
-    const f = svcFoot('<h4>' + picI(o.icon) + ' ' + esc(o.name) + '</h4>' + (o.desc ? '<div class="row2"><span>' + esc(o.desc) + '</span></div>' : '') + (o.pack ? '<div class="row2"><span>' + (odds.length === 1 || same ? odds[0] : odds.map((x, i) => '#' + (i + 1) + ': ' + x).join('<br>')) + '</span></div>' : '')
+    const f = svcFoot('<h4>' + picI(o.icon) + ' ' + esc(o.name) + '</h4>' + (o.desc ? '<div class="row2"><span>' + esc(o.desc) + '</span></div>' : '') + (o.runeOdds ? '<div class="row2"><span>' + Object.entries(o.runeOdds).map(([g, p]) => g + ' ' + p + '%').join(' · ') + '</span></div>' : '') + (o.pack ? '<div class="row2"><span>' + (odds.length === 1 || same ? odds[0] : odds.map((x, i) => '#' + (i + 1) + ': ' + x).join('<br>')) + '</span></div>' : '')
       + (o.limit ? '<div class="row2"><span>' + tr('Лимит') + '</span><b>' + left + '/' + o.limit.n + (o.limit.per === 'day' ? tr(' в день') : tr(' в нед.')) + '</b></div>' : '') + '<button class="go"' + (have < amt || left === 0 ? ' disabled' : '') + '>' + tr('Купить') + ' · ' + CUR_IC[cur] + ' ' + amt + '</button>');
     f.querySelector('.go').onclick = () => { f.querySelector('.go').disabled = true; buy(o); };
   }

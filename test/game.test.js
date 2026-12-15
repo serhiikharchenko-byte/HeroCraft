@@ -530,7 +530,7 @@ test('shop: coin / gem purchases, packs mint items, limits, not enough money, ar
   assert.equal(ep.data.gained.items.length, 3); assert.ok(ep.data.gained.items.some(i => i.grade === 'C'));
   assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_chest_c' })).error, 'insufficient_funds');          // tokens only from the arena
   await fund('tokens', 1100); assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_chest_c' })).ok, true);
-  const rn = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_rune' }); assert.equal(rn.ok, true, JSON.stringify(rn)); assert.equal(rn.data.gained.runes.length, 1);
+  const rn = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_rune' }); assert.equal(rn.ok, true, JSON.stringify(rn)); assert.equal(rn.data.gained.runes.length, 1); const shp = (await T.call(7001, 'GET', '/api/shop')).data; assert.ok(JSON.stringify(shp).includes('runeOdds'));
   assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_rune' })).error, 'limit');
   const en0 = (await T.call(7001, 'GET', '/api/me')).data.energy.cur, en = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_energy' });
   assert.equal(en.ok, true, JSON.stringify(en)); assert.ok(en.data.me.energy.cur >= en0 + 29);

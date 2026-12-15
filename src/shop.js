@@ -21,7 +21,7 @@ async function list(tx, content, pid, now) {
       const n = await used(tx, pid, o, now);
       const d = events.discount(content, o.id, now), cur0 = Object.keys(o.price)[0];
       offers.push({ id: o.id, name: o.name, desc: o.desc || '', icon: o.icon || '📦', price: d ? { [cur0]: events.priced(o.price[cur0], d) } : o.price, sale: d ? { pct: d.pct, was: o.price[cur0], name: d.name } : null, give: o.give || null, energy: o.energy || 0,
-        pack: o.pack ? o.pack.items.map(it => oddsOf(content, it)) : null, limit: o.limit ? { per: o.limit.per, n: o.limit.n, left: Math.max(0, o.limit.n - n) } : null });
+        runeOdds: o.rune ? oddsOf(content, o.rune) : null, pack: o.pack ? o.pack.items.map(it => oddsOf(content, it)) : null, limit: o.limit ? { per: o.limit.per, n: o.limit.n, left: Math.max(0, o.limit.n - n) } : null });
     }
     out.push({ id: s.id, name: s.name, currency: s.currency || null, offers });
   }
@@ -49,7 +49,7 @@ async function buy(tx, content, pid, offerId, now) {
     const g = await require('./grants').grant(tx, content, pid, 'shop:' + buyId, bundle, now); gained.items = g.applied.items;
   }
   if (o.rune) {
-    const ids = Object.keys(content.perks), perk = ids[Math.floor(Math.random() * ids.length)];
+    const gr = weighted(o.rune.grades), ids = Object.keys(content.perks).filter(k => content.perks[k].grade === gr), perk = ids[Math.floor(Math.random() * ids.length)];
     const g = await require('./grants').grant(tx, content, pid, 'shop:' + buyId, { perks: [perk] }, now); gained.runes = (g.applied.runes || []).map(r => r.perkId);
   }
   return { offer: o.id, gained, left: o.limit ? o.limit.n - (await used(tx, pid, o, now)) : null };
