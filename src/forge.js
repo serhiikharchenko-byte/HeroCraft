@@ -18,6 +18,7 @@ async function lockMany(tx, pid, ids, { unequipped }) {
   const rows = []; for (const id of [...ids].sort()) {
     const it = await lockItem(tx, pid, id);
     if (unequipped && (await tx.q('SELECT 1 FROM equipped WHERE item_id=$1', [id])).length) throw new GameError('equipped', 'Снимите надетый предмет', 409);
+    if (it.fav) throw new GameError('item_locked', 'Предмет заблокирован: сначала снимите замок', 409);
     rows.push(it);
   }
   return rows;

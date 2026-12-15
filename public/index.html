@@ -197,6 +197,8 @@
   .gpr { display:flex; gap:8px; align-items:center; } .gsw { flex:none; width:34px; height:34px; border-radius:9px; border:2px solid #fff6; } .ghex { flex:1; min-width:0; padding:8px 10px; border-radius:10px; border:1px solid var(--hair); background:#ffffff12; color:var(--txt); font:600 15px var(--fnt); text-transform:uppercase; outline:none; }
   .gpre { display:grid; grid-template-columns:repeat(8,1fr); gap:6px; } .gpre button { aspect-ratio:1; border-radius:8px; border:2px solid #ffffff33; padding:0; }
   .gcard .go:disabled { filter:grayscale(.8) brightness(.65); box-shadow:none; }
+  .ihead { position:relative; } .lkb { position:absolute; left:-6px; top:-6px; width:30px; height:30px; padding:0; border-radius:50%; border:1px solid var(--hair); background:#0e1424ee; color:#8d96b8; display:grid; place-items:center; } .lkb svg { width:16px; height:16px; pointer-events:none; } .lkb.on { background:linear-gradient(#f7c660,#d98f1c); color:#2a1a00; border-color:#7a4a08; }
+  .it .lkc { position:absolute; left:4px; bottom:6px; width:18px; height:18px; border-radius:50%; background:#f2b84b; color:#2a1a00; display:grid; place-items:center; z-index:2; box-shadow:0 0 0 2px #151925; } .it .lkc svg { width:11px; height:11px; }
   #invDetail .row.r4 { display:grid; grid-template-columns:1fr 1fr; } .gswd .nm { text-align:center; font:700 15px var(--fnt); margin:0 0 4px; } .gswd .dim { color:var(--mut); font-size:12px; } .gswd p { white-space:nowrap; text-align:center; } .gstone { display:flex; align-items:center; gap:8px; justify-content:space-between; margin:8px 0; padding:8px 10px; border-radius:11px; background:#ffffff0d; white-space:nowrap; } .gstone b.ok { color:#8bd24a; } .gstone b.no { color:#ff8b8b; } .gstone .gbuy { height:30px; padding:0 12px; border:0; border-radius:9px; background:linear-gradient(#f7c660,#d98f1c); color:#2a1a00; font:800 12px var(--fnt); white-space:nowrap; }
   #invDetail .row, .civ .row { display:flex; gap:8px; margin-top:14px; } #invDetail .row button, .civ .row button { flex:1; }
   #invDetail .row button.primary, .civ .row button.primary { background:linear-gradient(var(--or1),var(--or2)); color:#fff; border-color:#7a2e08; text-shadow:0 1px 0 #7a2e08; }
@@ -2074,7 +2076,7 @@ function svcForge() {
     });
   } else if (SVC.tab === 'reforge') {
     note(tr('Два предмета сгорают — выходит один новый'), () => forgeInfo('reforge'));
-    const gk = it => it.family + '|' + it.grade, groups = {}; for (const it of freeItems()) (groups[gk(it)] = groups[gk(it)] || []).push(it);
+    const gk = it => it.family + '|' + it.grade, groups = {}; for (const it of freeItems().filter(i => !i.fav)) (groups[gk(it)] = groups[gk(it)] || []).push(it);
     const list = Object.values(groups).sort((a, b) => b.length - a.length || GRADE_ORDER.indexOf(a[0].grade) - GRADE_ORDER.indexOf(b[0].grade));
     if (!list.length) return empty(tr('Подходящих предметов нет'));
     for (const g of list) { const it = g[0]; grid.appendChild(svcTile(it, { cnt: '×' + g.length, dim: g.length < 2, sel: SVC.sel === gk(it), click: () => { SVC.sel = gk(it); renderSvc(); } })); } body.appendChild(grid);
@@ -2085,7 +2087,7 @@ function svcForge() {
     }
   } else if (SVC.tab === 'salv') {
     note(tr('Ненужное → монеты, краска и куски'), () => forgeInfo('salvage'));
-    const list = sorted(freeItems()); if (!list.length) return empty(tr('Подходящих предметов нет'));
+    const list = sorted(freeItems().filter(i => !i.fav)); if (!list.length) return empty(tr('Подходящих предметов нет'));
     const chips = document.createElement('div'); chips.className = 'chips';
     for (const g of srv.order.slice(0, -1).filter(g => list.some(i => i.grade === g))) { const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Все ') + (g === 'NG' ? tr('обычные') : g); b.onclick = () => { for (const i of list) if (i.grade === g) SVC.many.add(i.id); renderSvc(); }; chips.appendChild(b); }
     if (SVC.many.size) { const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('Сбросить'); b.onclick = () => { SVC.many = new Set(); renderSvc(); }; chips.appendChild(b); }
@@ -2887,6 +2889,7 @@ function renderInv() {
     const dots = it.colors ? '<span class="dots">' + [it.colors.c1, it.colors.c2, it.colors.c3].filter(Boolean).map(c => '<i style="background:' + c + '"></i>').join('') + '</span>' : '';
     d.title = it.name; d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '') + (it.paints ? '<span class="pn">🎨' + it.paints + '</span>' : '') + '<span class="pw' + (powerUp(it) ? ' up' : '') + '">' + it.power + '</span>';
     if (it.gender && it.gender !== ((srv && srv.bodyType) || 'Male')) d.insertAdjacentHTML('beforeend', '<span class="gbadge">' + (it.gender === 'Male' ? '♂' : '♀') + '</span>');
+    if (it.fav) d.insertAdjacentHTML('beforeend', '<span class="lkc">' + ico('lock') + '</span>');
     if ((it.serial || 0) > invSeen() && !it.equipped) d.insertAdjacentHTML('beforeend', '<span class="newb">NEW</span>');
     putIcon(d, it, null, 96);
     d.onclick = () => showItem(it, null); grid.appendChild(d);
@@ -2936,11 +2939,14 @@ function showItem(it, fromSlot) {
   const gsw = !it.equipped && !it.listingId && it.gender ? '<button data-a="gs">' + tr('Сменить пол') + '</button>' : '', nb = [btns, recol, gsw].filter(Boolean).length + 1;
   card.innerHTML = itemInfo(it) + '<div class="row' + (nb > 3 ? ' r4' : '') + '">' + btns + recol + gsw + ('<button data-a="x">' + tr('Закрыть') + '</button></div>');
   gradeVars(card, it.grade); itemIcon(card, it, fromSlot || it.equipped);
+  { const hd = card.querySelector('.ihead'), lk = document.createElement('button'); lk.type = 'button'; lk.className = 'lkb' + (it.fav ? ' on' : ''); lk.dataset.a = 'lk'; lk.setAttribute('aria-label', tr('Заблокировать')); lk.innerHTML = ico('lock'); if (hd) hd.appendChild(lk); }
   card.onclick = async e => {
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
     if (a === 'x') { revertPreview(); $('invDetail').hidden = true; return; }
     if (a === 'rc') { showRecolor(it); return; }
     if (a === 'gs') { genderDialog(it); return; }
+    if (a === 'lk') { const on = !it.fav, b = e.target.closest('.lkb'); b.disabled = true; const r = await api('POST', '/api/item/lock', { itemId: it.id, locked: on }); b.disabled = false; if (!r.ok) { itoast(r.message || tr('Не удалось')); return; }
+      it.fav = on; const si = srv.inventory.find(x => x.id === it.id); if (si) si.fav = on; b.classList.toggle('on', on); itoast(on ? tr('Заблокирован: не пойдёт в перековку и разбор') : tr('Блокировка снята')); renderInv(); return; }
     e.target.disabled = true;
     const r = a === 'un' ? await api('POST', '/api/unequip', { slot: it.equipped }) : await api('POST', '/api/equip', { itemId: it.id, slot: e.target.dataset.s });
     if (!r.ok) { itoast(r.message || tr('Не удалось')); e.target.disabled = false; return; }

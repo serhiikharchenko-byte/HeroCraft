@@ -1016,3 +1016,15 @@ test('blacksmith: change the gender of an item (same item, other body); a skirt 
   assert.equal((await T.call(9599, 'POST', '/api/forge/gender', { itemId: it.id })).ok, false);
   await mkHero(9512); const it2 = await mintFor(9512, 'armor_d'); assert.equal((await T.call(9512, 'POST', '/api/forge/gender', { itemId: it2.id })).ok, false, 'no stone, no swap');
 });
+
+test('item lock: a locked item cannot be reforged or salvaged until the lock is taken off', async () => {
+  const id = 9521; await mkHero(id); await givePaint(id, 'coins', 99999);
+  const a = await mintFor(id, 'armor_d'), b = await mintFor(id, 'armor_d');
+  assert.equal((await T.call(id, 'POST', '/api/item/lock', { itemId: a.id, locked: true })).ok, true);
+  assert.equal((await T.call(9599, 'POST', '/api/item/lock', { itemId: a.id, locked: true })).error, 'not_owner');
+  assert.equal((await T.call(id, 'GET', '/api/me')).data.inventory.find(i => i.id === a.id).fav, true);
+  assert.equal((await T.call(id, 'POST', '/api/forge/salvage', { itemIds: [a.id] })).error, 'item_locked');
+  assert.equal((await T.call(id, 'POST', '/api/forge/reforge', { itemIds: [a.id, b.id] })).error, 'item_locked');
+  await T.call(id, 'POST', '/api/item/lock', { itemId: a.id, locked: false });
+  assert.equal((await T.call(id, 'POST', '/api/forge/salvage', { itemIds: [a.id] })).ok, true);
+});

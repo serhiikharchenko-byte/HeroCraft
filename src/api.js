@@ -41,6 +41,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'POST /api/hero/reset': async (tx, c) => { if (process.env.ALLOW_RESET !== '1') throw new GameError('forbidden', 'Недоступно', 403); await hero.reset(tx, content, c.pid); return me.getMe(tx, content, c.pid, c.now); },
     'GET /api/inventory': (tx, c) => items.inventory(tx, content, c.pid),
     'POST /api/equip': async (tx, c) => { await players.lock(tx, c.pid); await items.equip(tx, content, c.pid, str(c.body.itemId, 'itemId'), str(c.body.slot, 'slot')); await combat.refreshPower(tx, content, c.pid); return me.getMe(tx, content, c.pid, c.now); },
+    'POST /api/item/lock': async (tx, c) => { const id = str(c.body.itemId, 'itemId'), on = c.body.locked === true; const u = await tx.q('UPDATE items SET fav=$3 WHERE id=$1 AND owner_id=$2 RETURNING id', [id, c.pid, on]); if (!u.length) throw new GameError('not_owner', 'Предмет не ваш', 403); return { ok: true, itemId: id, locked: on }; },
     'POST /api/item/recolor': async (tx, c) => { await players.lock(tx, c.pid); const colors = c.body.colors === null ? null : c.body.colors; if (colors !== null && (typeof colors !== 'object' || Array.isArray(colors))) throw new GameError('bad_color', 'Неверные цвета'); await items.recolor(tx, content, c.pid, str(c.body.itemId, 'itemId'), colors, c.now); return me.getMe(tx, content, c.pid, c.now); },
     'POST /api/paint/craft': async (tx, c) => {                       // N parts -> 1 paint
       await players.lock(tx, c.pid); const per = content.economy.paint.perPaint;
