@@ -537,7 +537,7 @@ test('shop: coin / gem purchases, packs mint items, limits, not enough money, ar
 });
 
 test('arena battles pay tokens', async () => {
-  await mkHero(7002); await T.db.q('UPDATE players SET energy=250, energy_at=$1 WHERE id=7002', [Date.now()]);
+  await mkHero(7002); await mkHero(7798); await T.db.q('UPDATE players SET energy=250, energy_at=$1 WHERE id=7002', [Date.now()]);
   const ops = await T.call(7002, 'GET', '/api/arena'); if (!ops.ok) return;
   const r = await T.call(7002, 'POST', '/api/battle/arena', { token: ops.data.opponents[0].token });
   assert.equal(r.ok, true, JSON.stringify(r)); assert.ok(r.data.rewards.tokens >= 1);
@@ -1051,7 +1051,6 @@ test('arena weeks: BM scaling, repeat decay, weekly payout by place, monthly res
 
 test('arena: repeat fights against one opponent decay to zero within a week', async () => {
   const aw = require('../src/arenaweek'); await mkHero(7811);
-  const m = []; for (let i = 0; i < 6; i++) m.push((await aw.fightMul(T.db, T.content, 7811, '7812', false, 1000, 1000, Date.now())).mul);
+  const m = []; for (let i = 0; i < 6; i++) m.push((await aw.fightMul(T.db, T.content, 7811, '7812', 1000, 1000, Date.now())).mul);
   assert.deepEqual(m, [1, 0.5, 0.25, 0.1, 0, 0]);
-  assert.equal((await aw.fightMul(T.db, T.content, 7811, 'bot:5', true, 1000, 1000, Date.now())).mul, 0.5);
 });

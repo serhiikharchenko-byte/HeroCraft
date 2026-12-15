@@ -7,12 +7,12 @@ const bmMul = (a, mine, theirs) => { const r = theirs / Math.max(1, mine); for (
 const payFor = (a, place) => { const t = a.weekRewards.find(x => place >= x.from && (x.to == null || place <= x.to)); return t ? t.tokens : 0; };
 
 // how much a fight earns: BM ratio x (decay for repeats against the same opponent this week) x bots
-async function fightMul(tx, content, pid, opp, isBot, myPower, oppPower, now) {
+async function fightMul(tx, content, pid, opp, myPower, oppPower, now) {
   const a = content.economy.arena, wk = weekOf(now);
   const n = (await tx.q('SELECT n FROM arena_pair WHERE week=$1 AND player_id=$2 AND opp=$3', [wk, pid, opp]))[0];
   const k = n ? n.n : 0, rep = a.repeat[Math.min(k, a.repeat.length - 1)];
   await tx.q('INSERT INTO arena_pair (week, player_id, opp, n) VALUES ($1,$2,$3,1) ON CONFLICT (week, player_id, opp) DO UPDATE SET n = arena_pair.n + 1', [wk, pid, opp]);
-  return { mul: bmMul(a, myPower, oppPower) * rep * (isBot ? a.botMul : 1), bm: bmMul(a, myPower, oppPower), repeat: rep };
+  return { mul: bmMul(a, myPower, oppPower) * rep, bm: bmMul(a, myPower, oppPower), repeat: rep };
 }
 async function noteFight(tx, pid, cups, now) {
   await tx.q('INSERT INTO arena_week (week, player_id, fights, cups, upd) VALUES ($1,$2,1,$3,$4) ON CONFLICT (week, player_id) DO UPDATE SET fights = arena_week.fights + 1, cups=$3, upd=$4', [weekOf(now), pid, cups, now]);

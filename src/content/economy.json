@@ -101,14 +101,6 @@
   "window": 0.35,
   "k": 24,
   "opponents": 5,
-  "winCoins": [
-   20,
-   40
-  ],
-  "loseCoins": [
-   5,
-   10
-  ],
   "startRating": 1000,
   "winTokens": [
    10,
@@ -147,7 +139,6 @@
    0.1,
    0
   ],
-  "botMul": 0.5,
   "weekMinFights": 20,
   "weekRewards": [
    {
