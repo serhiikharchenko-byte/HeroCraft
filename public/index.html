@@ -1080,6 +1080,17 @@
   body.home .bottomnav button .si { width:24px !important; height:24px !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; transform:none !important; color:#bfe2f2 !important; filter:drop-shadow(0 1px 0 #000a); }
   body.home .bottomnav button span { font-size:10px; letter-spacing:.04em; color:#dcecf4; text-shadow:0 1px 0 #000a; }
   body.home .bottomnav button.on .si { color:#2a1500 !important; filter:none; } body.home .bottomnav button.on span { color:#2a1500; text-shadow:0 1px 0 #ffeab0aa; }
+  /* the three small buttons as in the reference: compact framed squares (gold: Collect / Fight, dark: Sweep) */
+  body.home .afk-b { flex-direction:row !important; gap:6px !important; }
+  body.home .afk-b #btnCollect, body.home .afk-b #btnSweep, body.home .battlebtn { box-sizing:border-box !important; width:42px !important; min-width:0 !important; height:42px !important; padding:0 !important; border:5px solid transparent !important; border-radius:0 !important; background-origin:border-box !important; display:flex !important; flex-direction:column !important; align-items:center; justify-content:center; gap:1px; overflow:visible; }
+  body.home .afk-b #btnCollect, body.home .battlebtn { border-image:url(assets/ui/frame_bronze.png) 30 / 5px / 0 stretch !important; background:linear-gradient(180deg,#ffe49a 0%,#f2b23c 50%,#c9781a 100%) !important; box-shadow:0 2px 4px #000a, inset 0 0 0 1px #fff3 !important; }
+  body.home .afk-b #btnSweep { border-image:url(assets/ui/frame_gold.png) 30 / 5px / 0 stretch !important; background:linear-gradient(180deg,#1f4a60,#0b1c2a) !important; box-shadow:0 2px 4px #000a !important; color:#ffe9b0 !important; font:700 6.5px/1 var(--fnt) !important; letter-spacing:0 !important; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+  body.home .afk-b #btnSweep small { margin:0 !important; font-size:6.5px !important; }
+  body.home .battlebtn { width:52px !important; height:44px !important; right:14px !important; bottom:calc(77px + env(safe-area-inset-bottom)) !important; }
+  body.home .battlebtn span { display:flex; flex-direction:column; align-items:center; gap:0; font-size:8px !important; letter-spacing:0 !important; } body.home .battlebtn span b { font-size:8px; } body.home .battlebtn .si { width:16px; height:16px; }
+  body.home .battlebtn small { position:absolute; top:-6px; right:-6px; font-size:8px !important; padding:1px 3px; border-radius:6px; background:#0b1c2a !important; color:#ffe9b0 !important; border:1px solid #c9983f; }
+  body.home .goal { padding-right:74px !important; }
+  body.home .battlebtn { right:20px !important; } body.home .battlebtn small { top:-9px; right:-9px; z-index:3; }
 </style>
 </head>
 <body data-mode="boot">
