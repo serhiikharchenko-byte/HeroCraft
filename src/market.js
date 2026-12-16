@@ -71,14 +71,14 @@ async function search(tx, content, q, pid) {
   const sort = { price_asc: 'l.price ASC', price_desc: 'l.price DESC', new: 'l.id DESC', q_desc: 'l.price ASC' }[q.sort] || 'l.price ASC';
   const lim = Math.min(100, parseInt(q.limit || '50', 10) || 50), off = parseInt(q.offset || '0', 10) || 0;
   par.push(post ? 1000 : lim); par.push(post ? 0 : off);
-  const rows = await tx.q(`SELECT l.id AS listing_id, l.price, l.currency, l.seller_id, l.created_at, i.id, i.serial, i.template_id, i.gender, i.grade, i.stats, i.bonus, i.paints, i.plus
+  const rows = await tx.q(`SELECT l.id AS listing_id, l.price, l.currency, l.seller_id, l.created_at, i.id, i.serial, i.template_id, i.gender, i.grade, i.stats, i.bonus, i.colors, i.recolors, i.paints, i.plus, i.look
     FROM market_listings l JOIN items i ON i.id = l.item_id WHERE ${cond.join(' AND ')} ORDER BY ${sort} LIMIT $${par.length - 1} OFFSET $${par.length}`, par);
   let out = rows.map(r => ({ listingId: r.listing_id, price: r.price, currency: r.currency, fee: Math.floor(r.price * content.economy.market.feePct / 100), mine: r.seller_id === pid, createdAt: Number(r.created_at), item: items.publicItem(content, r) }));
   if (post) { if (minQ) out = out.filter(l => l.item.q >= minQ); if (byQ) out.sort((a, b) => b.item.q - a.item.q || a.price - b.price); out = out.slice(off, off + lim); }
   return out;
 }
 async function history(tx, content, pid, limit = 50) {
-  const rows = await tx.q(`SELECT t.*, i.template_id, i.grade, i.stats, i.serial FROM trades t JOIN items i ON i.id=t.item_id WHERE t.buyer_id=$1 OR t.seller_id=$1 ORDER BY t.id DESC LIMIT $2`, [pid, limit]);
+  const rows = await tx.q(`SELECT t.*, i.template_id, i.gender, i.grade, i.stats, i.bonus, i.colors, i.recolors, i.paints, i.plus, i.look, i.serial FROM trades t JOIN items i ON i.id=t.item_id WHERE t.buyer_id=$1 OR t.seller_id=$1 ORDER BY t.id DESC LIMIT $2`, [pid, limit]);
   return rows.map(r => ({ id: r.id, side: r.buyer_id === pid ? 'buy' : 'sell', price: r.price, fee: r.fee, item: items.publicItem(content, { ...r, id: r.item_id }), ts: Number(r.ts) }));
 }
 module.exports = { list, cancel, buy, search, history };

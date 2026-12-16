@@ -1079,3 +1079,14 @@ test('release announcement: once per new version, never on a restart, blocked ch
   const n = sent.length; assert.equal((await run('9.0.1')).skipped, 'same version'); assert.equal(sent.length, n);
   await run('9.0.2'); assert.equal(sent.filter(x => x[0] === 9602).length, 1, 'a blocked chat is not written to again');
 });
+
+test('market lots carry the same icon data as the inventory (look, colours, gender), also in the trade history', async () => {
+  await funded(2701, 0); await funded(2702, 1000);
+  const it = await mintFor(2701, 'sword_c');
+  await T.db.q(`UPDATE items SET look='Fantasy_03', colors='{"a":"#112233"}'::jsonb WHERE id=$1`, [it.id]);
+  const l = await T.call(2701, 'POST', '/api/market/list', { itemId: it.id, price: 400 }); assert.equal(l.ok, true, JSON.stringify(l));
+  const lot = (await T.call(2702, 'GET', '/api/market?mine=0&limit=100')).data.find(x => x.listingId === l.data.listingId);
+  assert.equal(lot.item.look, 'Fantasy_03'); assert.deepEqual(lot.item.colors, { a: '#112233' }); assert.ok(lot.item.slots.length && lot.item.family);
+  assert.equal((await T.call(2702, 'POST', '/api/market/buy', { listingId: l.data.listingId })).ok, true);
+  const h = (await T.call(2702, 'GET', '/api/market/history')).data.find(x => x.item.id === it.id); assert.equal(h.item.look, 'Fantasy_03');
+});
