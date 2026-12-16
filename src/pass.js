@@ -72,10 +72,11 @@ async function claimLevels(tx, content, pid, now, only) {
   if (!n && only) { const L = I.levels[only.lvl - 1]; if (L && only.track === 'premium' && L.reached && !I.premium) throw new GameError('need_sub', 'Нужна подписка', 402); throw new GameError('not_ready', 'Награда недоступна', 409); }
   return { claimed: n, paid, items, info: await info(tx, content, pid, now) };
 }
-async function buySub(tx, content, pid, now) {
+async function buySub(tx, content, pid, now, cur = 'gram') {
   const p = await players.lock(tx, pid), S = content.pass.sub; if (!p.hero_created) throw new GameError('no_hero', 'Сначала создайте героя', 409);
   const n = Number((await tx.q('SELECT COALESCE(MAX(n),0)::int AS n FROM sub_purchases WHERE player_id=$1', [pid]))[0].n) + 1;
-  await economy.debit(tx, pid, 'gram', S.priceGram, 'sub', 'sub', `${pid}:${n}`, now);
+  if (cur !== 'gram' && cur !== 'gems') throw new GameError('bad_currency', 'Неверная валюта', 400);
+  await economy.debit(tx, pid, cur, cur === 'gems' ? S.priceGems : S.priceGram, 'sub', 'sub', `${pid}:${n}`, now);
   await tx.q('INSERT INTO sub_purchases (player_id,n,ts) VALUES ($1,$2,$3)', [pid, n, now]);
   const until = Math.max(Number(p.premium_until), now) + S.days * DAY;
   await tx.q('UPDATE players SET premium_until=$1 WHERE id=$2', [until, pid]);

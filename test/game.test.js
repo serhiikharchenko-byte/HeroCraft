@@ -526,7 +526,7 @@ test('shop: coin / gem purchases, packs mint items, limits, not enough money, ar
   for (let i = 0; i < 2; i++) { const rr = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_paint' }); assert.equal(rr.ok, true, JSON.stringify(rr)); }
   const lim = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_paint' }); assert.equal(lim.error, 'limit');
   assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'nope' })).status, 404);
-  await fund('gems', 100); const ep = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'pack_epic' }); assert.equal(ep.ok, true);
+  await fund('gems', 1000); const ep = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'pack_epic' }); assert.equal(ep.ok, true);
   assert.equal(ep.data.gained.items.length, 3); assert.ok(ep.data.gained.items.some(i => i.grade === 'C'));
   assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_chest_c' })).error, 'insufficient_funds');          // tokens only from the arena
   await fund('tokens', 1100); assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_chest_c' })).ok, true);
@@ -629,7 +629,7 @@ test('Sweep: 2 free tries a day pay 2 h of AFK income at once, the 3rd-5th cost 
     assert.equal(r1.data.me.balances.coins, (me0.balances.coins || 0) + r1.data.amount);
     const r2 = await T.call(4020, 'POST', '/api/sweep'); assert.equal(r2.ok, true); assert.equal(r2.data.info.freeLeft, 0); assert.equal(r2.data.info.price, sw.gems[0]);
     assert.equal((await T.call(4020, 'POST', '/api/sweep')).error, 'insufficient_funds', 'the 3rd try costs gems');
-    await fund(1000); let gems = 1000;
+    await fund(5000); let gems = 5000;
     for (const price of sw.gems) { const r = await T.call(4020, 'POST', '/api/sweep'); assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(r.data.paid, price); gems -= price; assert.equal(r.data.me.balances.gems, gems); }
     assert.equal((await T.call(4020, 'POST', '/api/sweep')).error, 'limit', 'five a day, no more');
     clock.set(() => t0 + 86400000); const i1 = (await T.call(4020, 'GET', '/api/sweep')).data; assert.equal(i1.left, 5, 'a new day, new tries');
@@ -693,13 +693,13 @@ test('Timed events: sales discount shop prices only inside their window (charged
   const fund = n => T.db.tx(tx => economy.credit(tx, 4040, 'gems', n, 'test', 'fund', 'g' + Math.random(), 1)), offer = async () => (await T.call(4040, 'GET', '/api/shop')).data.sections.flatMap(s => s.offers).find(o => o.id === 'pack_rare');
   const R = T.content.economy.rate, R0 = { ...R }; R.burst = 1000;
   try {
-    await fund(100);
-    clock.set(() => tue); let o = await offer(); assert.equal(o.price.gems, 20); assert.equal(o.sale, null);
+    await fund(1000);
+    clock.set(() => tue); let o = await offer(); assert.equal(o.price.gems, 250); assert.equal(o.sale, null);
     assert.ok(!(await T.call(4040, 'GET', '/api/events')).data.events.some(e => e.kind === 'sale'));
-    clock.set(() => fri); o = await offer(); assert.equal(o.price.gems, 15); assert.equal(o.sale.was, 20); assert.equal(o.sale.pct, 25);
+    clock.set(() => fri); o = await offer(); assert.equal(o.price.gems, Math.round(250 * .75)); assert.equal(o.sale.was, 250); assert.equal(o.sale.pct, 25);
     const ev = (await T.call(4040, 'GET', '/api/events')).data.events; assert.ok(ev.some(e => e.kind === 'boss' && e.endsAt > fri)); const sale = ev.find(e => e.id === 'weekend_packs'); assert.ok(sale && sale.endsAt > fri);
     const b0 = (await T.call(4040, 'GET', '/api/me')).data.balances.gems, r = await T.call(4040, 'POST', '/api/shop/buy', { offer: 'pack_rare' }); assert.equal(r.ok, true, JSON.stringify(r));
-    assert.equal(r.data.me.balances.gems, b0 - 15, 'the discounted price is charged');
+    assert.equal(r.data.me.balances.gems, b0 - o.price.gems, 'the discounted price is charged');
   } finally { clock.set(() => Date.now()); Object.assign(R, R0); }
 });
 
@@ -1078,4 +1078,12 @@ test('release announcement: once per new version, never on a restart, blocked ch
   assert.equal((await T.db.q('SELECT bot_blocked FROM players WHERE id=9602'))[0].bot_blocked, true);
   const n = sent.length; assert.equal((await run('9.0.1')).skipped, 'same version'); assert.equal(sent.length, n);
   await run('9.0.2'); assert.equal(sent.filter(x => x[0] === 9602).length, 1, 'a blocked chat is not written to again');
+});
+
+test('Premium pass can be bought for 20 000 gems (1000 gems = 1 TON)', async () => {
+  const economy = require('../src/economy'); await mkHero(9620);
+  assert.equal(T.content.pass.sub.priceGems, 20000); assert.equal(T.content.shop.sections[0].offers.find(o => o.id === 'pack_epic').price.gems, 750);
+  assert.equal((await T.call(9620, 'POST', '/api/sub/buy', { currency: 'gems' })).status, 402);
+  await T.db.tx(tx => economy.credit(tx, 9620, 'gems', 20000, 'test', 'fund', 'g9620', 1));
+  const r = await T.call(9620, 'POST', '/api/sub/buy', { currency: 'gems' }); assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(r.data.me.player.premium, true); assert.equal(r.data.me.balances.gems || 0, 0);
 });

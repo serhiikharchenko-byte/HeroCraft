@@ -63,7 +63,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/pass': (tx, c) => require('./pass').info(tx, content, c.pid, c.now),
     'POST /api/pass/quest': async (tx, c) => { const r = await require('./pass').claimQuest(tx, content, c.pid, str(c.body.id, 'id'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/pass/claim': async (tx, c) => { const b = c.body || {}, r = await require('./pass').claimLevels(tx, content, c.pid, c.now, b.lvl ? { lvl: int(b.lvl, 'lvl'), track: b.track === 'premium' ? 'premium' : 'free' } : null); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
-    'POST /api/sub/buy': async (tx, c) => { const r = await require('./pass').buySub(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
+    'POST /api/sub/buy': async (tx, c) => { const r = await require('./pass').buySub(tx, content, c.pid, c.now, c.body && c.body.currency === 'gems' ? 'gems' : 'gram'); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/sub/drip': async (tx, c) => { const r = await require('./pass').claimDrip(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'GET /api/sweep': (tx, c) => sweep.info(tx, content, c.pid, c.now),
     'POST /api/sweep': async (tx, c) => { const r = await sweep.run(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },

@@ -200,7 +200,8 @@
   "days": 14,
   "instantGems": 0,
   "dripGems": 0,
-  "dripDays": 0
+  "dripDays": 0,
+  "priceGems": 20000
  },
  "seasonBase": 100
 }

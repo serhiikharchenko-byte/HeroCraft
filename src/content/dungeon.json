@@ -1337,8 +1337,8 @@
     "_doc": "Auto-clear of a tier that was cleared by hand once. Same energy as a run, `free` per UTC day (all tiers together), then one try per entry of `gems`. Pays coinMult / expMult of a full run and rolls only the boss item with itemMult of the normal chance: no runes, no potions, no chests, no achievements. The hero must beat every floor in a dry run (no potions): a weak hero cannot sweep.",
     "free": 2,
     "gems": [
-      40,
-      80
+      200,
+      400
     ],
     "coinMult": 0.75,
     "expMult": 0.75,
