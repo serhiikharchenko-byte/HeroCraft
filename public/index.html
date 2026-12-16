@@ -1046,6 +1046,15 @@
   body.home .goal { height:46px; bottom:calc(58px + env(safe-area-inset-bottom)); } body.home .battlebtn { height:34px; bottom:calc(64px + env(safe-area-inset-bottom)); }
   body.home .afk { height:52px; bottom:calc(110px + env(safe-area-inset-bottom)); padding:5px 8px 5px 12px; }
   body.home .afk .afk-t { font-size:13px; } body.home .goal .gm b { font-size:11.5px; } body.home .goal .gm small { font-size:9.5px; }
+  /* gold frames: Kenney 'Fantasy UI Borders' (CC0), recoloured; drawn over the plates so the layout does not move */
+  .who, .pill, body.home .afk, body.home .goal { background:linear-gradient(180deg,#1d2e4c 0%,#121c31 50%,#0a1120 100%) !important; box-shadow:inset 0 0 14px #3aa8ff26, 0 4px 10px #000a !important; }
+  .who, .pill { position:relative; }
+  .who::after, body.home .afk::after, body.home .goal::after { content:''; position:absolute; inset:0; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; pointer-events:none; z-index:2; }
+  .pill::after { content:''; position:absolute; inset:0; border:5px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 5px / 0 stretch; pointer-events:none; z-index:2; }
+  .bottomnav { background:linear-gradient(180deg,#27506a 0%,#163247 40%,#0a1a28 100%) !important; border-top:3px solid #c9983f !important; box-shadow:0 -3px 0 #5a3510, 0 -6px 14px #000a !important; }
+  .bottomnav::after { content:''; position:absolute; left:50%; top:-11px; width:14px; height:14px; margin-left:-7px; transform:rotate(45deg); background:linear-gradient(135deg,#bff0ff,#2f8fc4 60%,#14587f); border:2px solid #e8c067; box-shadow:0 0 10px #4fc3ff, 0 2px 4px #000a; z-index:9; pointer-events:none; }
+  .bottomnav button { border:0 !important; border-right:2px solid #0006 !important; border-left:1px solid #ffffff14 !important; }
+  .bottomnav button.on { background:linear-gradient(180deg,#e9a63a55,#4a2e0a88) !important; box-shadow:inset 0 0 14px #ffc85a55 !important; }
 </style>
 </head>
 <body data-mode="boot">

@@ -6,3 +6,4 @@ scene_castle.jpg, scene_forest.jpg, scene_dusk.jpg - night scenes composed from 
 
 cur_anvil.png - resized icon from Brosure 'Blacksmith's Forge' free sample (brosure.itch.io), free for commercial games
 home_winter.jpg - the hero screen backdrop (winter forest), supplied by the project owner (own / licensed artwork), resized
+frame_gold.png (assets/ui) - recoloured (gold gradient), enlarged and thickened 'panel-border-005' from Fantasy UI Borders by Kenney (kenney.nl), CC0 1.0
