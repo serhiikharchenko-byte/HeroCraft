@@ -24,7 +24,7 @@ async function announce(db) {
     const j = await r.json().catch(() => ({})); if (j.ok) return { ok: true };
     return { ok: false, blocked: j.error_code === 403 || (j.error_code === 400 && /chat not found/i.test(j.description || '')), retryAfter: j.parameters && j.parameters.retry_after };
   };
-  await require('./src/announce').run({ db, send, version: V.version, notes: V.notes, only: process.env.ANNOUNCE_ONLY || null });
+  await require('./src/announce').run({ db, send, version: V.version, only: process.env.ANNOUNCE_ONLY || null });
 }
 async function setupBot() {
   if (!BOT_TOKEN) return console.log('[bot] BOT_TOKEN is not set: Telegram login disabled.');
