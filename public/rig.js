@@ -332,7 +332,10 @@
       const fade = opts.fade === undefined ? fadeBetween(this.clip, name, this.defaultFade) : opts.fade;
       this.warp = !opts.once ? false : /^(Attack|Cast|Punch|Kick)/.test(name);       // strikes: slow wind-up, snap through the impact, slower recovery
       if (this._cur && fade > 0 && this.track) { this._from = this._cur.slice(); this._fromB = this._curB.slice(); this._fade = fade; this._blendT = 0; } else { this._fade = 0; }
-      this.track = t; this.clip = name; this.t = 0; this.once = !!opts.once; this.hold = !!opts.hold; this.speed = opts.speed || 1; this.onEnd = opts.onEnd || null; this.ended = false; this.pose(0);
+      const dp = this._gy0 === undefined ? undefined : this._gy0 + this._dropOf(name, t);
+      this.track = t; this.clip = name; this.t = 0; this.once = !!opts.once; this.hold = !!opts.hold; this.speed = opts.speed || 1; this.onEnd = opts.onEnd || null; this.ended = false;
+      if (dp !== undefined) { this._pvFrom = this.root.pivot.y; this._pvTo = dp; if (!(this._fade > 0)) this.root.pivot.y = dp; }      // the floor moves smoothly together with the pose cross-fade
+      this.pose(0);
       return true;
     }
     tick(dt) {
@@ -340,6 +343,7 @@
       this._spring(dt);
       if (this.autoBlink && this.emotes && this.emotes.Blink && Date.now() > (this._emoUntil || 0) && ((this._blinkT = (this._blinkT === undefined ? 1.5 : this._blinkT) - dt) < 0)) { this.emote('Blink', 110); this._blinkT = 2 + Math.random() * 3; }
       if (this._fade > 0) { this._blendT += dt; if (this._blendT >= this._fade) { this._fade = 0; this._from = this._fromB = null; } }
+      if (this._pvTo !== undefined) this.root.pivot.y = this._fade > 0 ? this._pvFrom + (this._pvTo - this._pvFrom) * Math.min(1, this._blendT / this._fade) : this._pvTo;
       this.t += dt * this.speed; const len = T.length || 0;
       if (T.frames <= 1 || len <= 0) { this.pose(0); return; }
       if (this.t >= len) {
@@ -446,7 +450,8 @@
       }
     }
     // put the feet at (0,0) and the hero horizontally centred (call after a first pose); returns height in rig pixels
-    ground() {
+    ground() { const b = this._bodyBounds(); this.root.pivot.set(b.x + b.width / 2, b.y + b.height); this._gy0 = b.y + b.height; this._gb = this._floorY(); this._drops = {}; this._pvTo = this._pvFrom = this.root.pivot.y; this.height = b.height; this.width = b.width; return b.height; }
+    _bodyBounds() {
       // the body (skin, trousers, boots) decides where the floor is: a weapon, shield, cape or skirt hanging below the feet must not lift the hero off the ground
       const M = this.A.meta, BODY = { bodyskin: 1, pants: 1, boots: 1 }; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const o of this.objs) {
@@ -454,8 +459,28 @@
         const lb = o.getLocalBounds(); if (!(lb.width > 0 && lb.height > 0)) continue; o.transform.updateLocalTransform(); const L = o.transform.localTransform;
         for (const [px, py] of [[lb.x, lb.y], [lb.x + lb.width, lb.y], [lb.x, lb.y + lb.height], [lb.x + lb.width, lb.y + lb.height]]) { const p = L.apply({ x: px, y: py }); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
       }
-      const b = x1 > x0 && y1 > y0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : this.root.getLocalBounds();
-      this.root.pivot.set(b.x + b.width / 2, b.y + b.height); this.height = b.height; this.width = b.width; return b.height;
+      return x1 > x0 && y1 > y0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : this.root.getLocalBounds();
+    }
+    // the lowest point of the body (skin, trousers, boots) in root-local px, from the real drawn bounds
+    _floorY() {
+      if (typeof this.root.updateTransform !== 'function' || !this.root.transform) return undefined;          // (no real renderer: unit tests)
+      const M = this.A.meta, BODY = { bodyskin: 1, pants: 1, boots: 1 }; let y = -Infinity;
+      const had = this.root.parent; if (!had) this.root.parent = RigHero._tmp || (RigHero._tmp = new PIXI.Container());
+      this.root.updateTransform();          // fresh transforms for the whole figure first (a changed pivot / pose), then read the bounds without a second update
+      for (const o of this.objs) { const rd = M.renderers[o.__rid]; if (!rd || !BODY[rd.slot] || !o.visible || !o.getBounds) continue; const bb = o.getBounds(); if (bb.height > 0) y = Math.max(y, bb.y + bb.height); }
+      const wt = this.root.transform.worldTransform, r = y > -Infinity && wt.d ? (y - wt.ty) / wt.d : undefined; if (!had) this.root.parent = null; return r;
+    }
+    // where the floor of a clip is: the Idle pose sets the pivot, but the other standing poses (wide / relaxed / narrow / straight) have the feet higher or lower and the figure hovers over its cell or sinks into it; their lowest point is put on the same floor (moving clips are left alone: their bounds are noisy)
+    _dropOf(name, t) {
+      this._drops = this._drops || {}; if (this._drops[name] !== undefined) return this._drops[name];
+      let d = 0; const len = t.length || 0;
+      if (this._gb !== undefined && t.frames > 1 && len > 0 && name !== 'Idle' && /^idle/i.test(name)) {
+        const keep = { t: this.t, tr: this.track, cl: this.clip, f: this._fade, w: this.warp, o: this.once }; this.track = t; this._fade = 0; this.warp = false; this.once = false; d = -1e9;
+        for (let i = 0; i < 8; i++) { this.pose(len * i / 8 * 0.999); const y = this._floorY(); if (y !== undefined) d = Math.max(d, y - this._gb); }
+        this.track = keep.tr; this.clip = keep.cl; this._fade = keep.f; this.warp = keep.w; this.once = keep.o; this.t = keep.t; if (keep.tr) this.pose(keep.t);
+        if (!isFinite(d) || d < -1e8) d = 0; d = Math.max(-90, Math.min(90, d));
+      }
+      return (this._drops[name] = d);
     }
     // face rectangle in root-local px (for the creator zoom), from the Head sprite
     faceRect() {

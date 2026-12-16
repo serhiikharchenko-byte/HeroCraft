@@ -3115,6 +3115,7 @@ let sceneK = 1, corridor = false, dgWorld = false, dgTotal = 0, dgPhase = 'run',
 const bsky = new PIXI.Graphics(), bfar = new PIXI.Graphics(), bfx = new PIXI.Container(); bfar.visible = false; const KFAR = 0.55;      // bfar = the tunnel walls: they scroll slower than the floor (parallax)
 bworld.addChild(bfar, bsky, bfx); app.stage.addChild(bworld);
 let fighters = [], battleToken = 0;
+window.__bf = () => ({ fighters, foes: dgFoes, newFighter, bodies });          // test hook: the battle figures
 let battleSpeed = +localStorage.getItem('hc_speed') || 1;      // 1 / 1.5 / 2: how fast fights play
 let timeK = 1;                                                   // temporary slow motion (finishing blow)
 const spd = () => battleSpeed * timeK;
@@ -3164,14 +3165,14 @@ class RigFighter {
     else if (main === 'one') { has(/^attack main hand/i).forEach(n => out.add(n)); if (off === 'one') has(/^attack off hand/i).forEach(n => out.add(n)); }
     else has(/^attack punch/i).forEach(n => out.add(n));
     if (!this.caster) { has(/^attack both hand/i).forEach(n => out.add(n)); has(/^attack kick/i).forEach(n => out.add(n)); }
-    has(/^idle/i).forEach(n => out.add(n));
+    has(/^idle( |$)(?!.*(swim|rifle))/i).forEach(n => out.add(n));          // never the swimming / rifle stances: a swimmer lies flat in the air
     if (off === 'shield' && this.blockName()) out.add(this.blockName());
     return [...out];
   }
   loadAnim(name) { return name ? this.rh.load(name) : Promise.resolve(false); }
   async stance() {                                   // a fresh resting pose between blows (relaxed / wide / narrow / straight), never the one it already stands in
     if (this.lock || this.hp <= 0 || this.dying || this.caster) return;
-    const o = this.A.meta.clips.map(c => c.name).filter(n => /^idle/i.test(n) && n !== this.cur); if (!o.length) return;
+    const o = this.A.meta.clips.map(c => c.name).filter(n => /^idle( |$)(?!.*(swim|rifle))/i.test(n) && n !== this.cur); if (!o.length) return;
     const n = o[Math.floor(Math.random() * o.length)]; await this.loadAnim(n); if (this.lock || this.hp <= 0 || this.dying) return; this.cur = n; this.play(n);
   }
   play(name, once, hold) { if (!name) return; this.rh.play(name, { once: !!once, hold: !!hold, onEnd: once && !hold ? () => this.play(this.idleName()) : null }); }
