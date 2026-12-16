@@ -42,8 +42,9 @@ async function onBotUpdate(u) {
   DB.q('UPDATE players SET bot_blocked=false WHERE id=$1 AND bot_blocked', [m.chat.id]).catch(() => { });
   const rm = /^\/start\s+ref_(\d{1,15})\b/.exec(m.text || ''), url = PUBLIC_URL + (rm ? (PUBLIC_URL.includes('?') ? '&' : '?') + 'ref=' + rm[1] : '');          // an invite link: the Play button carries the inviter's id
   const ru = /^(ru|uk|be)/i.test((m.from && m.from.language_code) || '');       // same rule as the client (public/i18n.js)
-  const text = ru ? 'Добро пожаловать в Hero Craft! Создай героя и отправляйся в бой.' : 'Welcome to Hero Craft! Create your hero and head into battle.';
-  await tg('sendMessage', { chat_id: m.chat.id, text, reply_markup: { inline_keyboard: [[{ text: ru ? '⚔️ Играть' : '⚔️ Play', web_app: { url } }]] } });
+  const CHANNEL = 'https://t.me/HeroCraftRPG';
+  const text = (ru ? 'Добро пожаловать в Hero Craft! Создай героя и отправляйся в бой.\n\nНовости и обновления: ' : 'Welcome to Hero Craft! Create your hero and head into battle.\n\nNews and updates: ') + CHANNEL;
+  await tg('sendMessage', { chat_id: m.chat.id, text, reply_markup: { inline_keyboard: [[{ text: ru ? '⚔️ Играть' : '⚔️ Play', web_app: { url } }], [{ text: ru ? '📢 Канал игры' : '📢 Game channel', url: CHANNEL }]] } });
 }
 
 (async () => {
