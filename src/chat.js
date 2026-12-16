@@ -117,6 +117,7 @@ async function post(tx, content, pid, body, now) {
     [pid, p.nick, p.level, text, now, room, scope, to, itemId, item ? JSON.stringify(item) : null, price, listingId, rep && rep.id, rep && rep.pid, rep && rep.nick, rep && rep.text, men.length ? JSON.stringify(men) : null]);
   if (room === 'dm') await tx.q(`DELETE FROM chat_messages WHERE channel='dm' AND ((player_id=$1 AND to_pid=$2) OR (player_id=$2 AND to_pid=$1)) AND id <= $3::bigint - $4::bigint`, [pid, to, Number(r[0].id), E.dm.keep]);
   else await tx.q('DELETE FROM chat_messages WHERE channel=$1 AND scope=$2 AND id <= $3::bigint - $4::bigint', [room, scope, Number(r[0].id), room === 'clan' ? E.clan.keep : CFG.keep]);
+  if (room !== 'dm') await require('./achievements').emit(tx, content, pid, 'chat', 1, now);
   return rowOut({ ...r[0], tg: p.tg_username, sale: listingId ? 'active' : null });
 }
 // messages are never deleted; the only thing an author can take back is an active trade offer (the lot leaves the market, the card stays and reads "withdrawn")

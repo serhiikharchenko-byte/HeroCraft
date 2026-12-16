@@ -135,6 +135,7 @@ async function arena(tx, content, pid, token, now, revengeId) {
   const g = await grant(tx, content, pid, 'battle:' + id, { tokens: Math.round(rollRange(win ? a.winTokens : a.loseTokens) * fm.mul) }, now);
   await tx.q('UPDATE battles SET rewards=$1 WHERE id=$2', [JSON.stringify(g.applied), id]);
   await ach.emit(tx, content, pid, 'battle', 1, now);
+  await ach.emit(tx, content, pid, 'arena', 1, now);
   if (win && !isBot) await ach.emit(tx, content, pid, 'arena_win', 1, now);
   await ach.emit(tx, content, pid, 'rating', newRating, now);
   return { battle: publicBattle(id, 'arena', seed, res, snap), rewards: g.applied, rating: newRating, ratingDelta: delta };

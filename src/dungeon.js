@@ -73,6 +73,7 @@ async function start(tx, content, pid, now, tierId) {
   await players.spendEnergy(tx, content, p, T.energy ?? content.dungeon.energy, now);
   const me = await combat.loadCombatant(tx, content, pid);
   await tx.q('INSERT INTO dungeon_runs (player_id,floor,hp,max_hp,started,tier) VALUES ($1,1,$2,$2,$3,$4)', [pid, me.stats.hp, now, T.id]);
+  await require('./achievements').emit(tx, content, pid, 'dungeon_enter', 1, now);
   return info(tx, content, pid, T.id, now);
 }
 async function payout(tx, content, pid, run, keep, now) {

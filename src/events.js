@@ -18,7 +18,7 @@ async function hub(tx, content, pid, now) {
     if (e.on) ev.push({ ...base, startsAt: e.endsAt - e.lenSec * 1000, endsAt: e.endsAt }); else up.push({ ...base, startsAt: e.startsAt, endsAt: e.startsAt + e.lenSec * 1000 });
   }
   const pass = await require('./pass').info(tx, content, pid, now);
-  ev.push({ id: 'pass', kind: 'pass', name: 'Сезон пропуска', startsAt: pass.season.start, endsAt: pass.season.endsAt, season: pass.season.no, points: pass.points, ready: pass.levels.filter(l => l.free.ready || l.premium.ready).length });
+  ev.push({ id: 'pass', kind: 'pass', name: 'Сезон пропуска', startsAt: pass.season.start, endsAt: pass.season.endsAt, season: pass.season.num || pass.season.no, points: pass.points, ready: pass.levels.filter(l => l.free.ready || l.premium.ready).length });
   ev.push({ id: 'quests', kind: 'quests', name: 'Ежедневные задания', startsAt: pass.resetAt - DAY, endsAt: pass.resetAt, ready: pass.quests.filter(q => q.ready).length, left: pass.quests.filter(q => !q.claimed).length });
   up.sort((a, b) => a.startsAt - b.startsAt);
   return { now, events: ev, upcoming: up };

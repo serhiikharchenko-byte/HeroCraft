@@ -1990,7 +1990,7 @@ const SVC_DEF = {
   about: { title: () => tr('О игре'), tabs: () => [['about', tr('О игре')]] },
   talents: { title: () => tr('Таланты'), tabs: () => Object.entries(srv.talents.tree.branches).map(([id, b]) => [id, b.name]) },
   ach: { title: () => tr('Достижения'), tabs: () => [['list', tr('Все')]] },
-  pass: { title: () => tr('Пропуск'), tabs: () => [['lv', tr('Награды')], ['q', tr('Задания')], ['sub', tr('Подписка')]] },
+  pass: { title: () => tr('Пропуск'), tabs: () => [['lv', tr('Награды')], ['q', tr('Задания')], ['sub', tr('Премиум')]] },
   shop: { title: () => tr('Магазин'), tabs: () => [['packs', tr('Донат')], ['regular', tr('Расходники')], ['arena', tr('Арена')], ['buy', tr('Рынок')]] },
   forge: { title: () => tr('Кузнец'), tabs: () => [['up', tr('Заточка')], ['reforge', tr('Перековка')], ['salv', tr('Разбор')], ['craft', tr('Крафт')]] },
 };
@@ -2204,7 +2204,9 @@ function achDot() { passDot(); }
 
 // ---- season pass: quests give points, every 500 points open a level; free column for everyone, premium column for subscribers
 const passRw = b => { const o = []; if (b.coins) o.push(curI('coins') + ' ' + b.coins); if (b.gems) o.push(curI('gems') + ' ' + b.gems); if (b.tokens) o.push(curI('tokens') + ' ' + b.tokens);
-  for (const id of ['potion', 'rage', 'ward']) if (b[id]) o.push(CONS[id].ic + ' ' + b[id]); if (b.exp) o.push(ico('star', '#ffd166') + ' ' + b.exp + ' XP');
+  for (const id of ['potion', 'rage', 'ward']) if (b[id]) o.push(CONS[id].ic + ' ' + b[id]);
+  for (const [id, f] of [['paint', 'pot_paint'], ['paintparts', 'pot_paintparts']]) if (b[id]) o.push('<img class="ci" src="assets/ui/' + f + '.png" alt=""> ' + b[id]); if (b.gender_stone) o.push(curI('gender_stone') + ' ' + b.gender_stone);
+  for (const g of ['D', 'C', 'B', 'A', 'S']) if (b['piece_' + g]) o.push('<img class="ci" src="assets/ui/cur_anvil.png" alt=""> <b style="color:' + gcol(g) + '">' + g + '</b> ' + b['piece_' + g]); if (b.exp) o.push(ico('star', '#ffd166') + ' ' + b.exp + ' XP');
   for (const it of b.items || []) o.push(ico('gift', gcol(it.grade)) + ' <b style="color:' + gcol(it.grade) + '">' + tr('Предмет') + ' ' + gname(it.grade) + '</b>'); return o; };
 const passTxt = p => [p.coins ? p.coins + ' ' + tr('монет') : '', p.gems ? p.gems + ' ' + tr('гемов') : '', p.exp ? p.exp + ' XP' : '', (p.items || []).length ? tr('предмет') + ' ×' + p.items.length : ''].filter(Boolean).join(' · ');
 async function passGot(r, title) {
@@ -2218,12 +2220,12 @@ async function svcPass() {
   srv.passBadge = r.data.badge; passDot(); ({ lv: passLevels, q: passQuests, sub: passSub })[SVC.tab](body, r.data);
 }
 function passLevels(body, I) {
-  const next = I.levels.find(l => !l.reached), maxed = !next, base = next ? (next.lvl - 1) * I.step : I.levels.length * I.step, pct = maxed ? 100 : Math.round(100 * (I.points - base) / I.step), ready = I.levels.filter(l => l.free.ready || l.premium.ready).length;
+  const next = I.levels.find(l => !l.reached), maxed = !next, base = next ? next.need - I.step : 0, pct = maxed ? 100 : Math.round(100 * (I.points - base) / I.step), ready = I.levels.filter(l => l.free.ready || l.premium.ready).length;
   const top = document.createElement('div'); top.className = 'pzTop';
-  top.innerHTML = '<div class="l1"><b>' + tr('Сезон ') + I.season.no + '</b><span>' + tr('осталось дн.: ') + I.season.daysLeft + '</span></div><div class="abar"><i style="width:' + pct + '%"></i></div><div class="l2"><small>' + ico('star', '#ffd166') + ' ' + I.points + (maxed ? '' : ' / ' + next.need) + (maxed ? ' · ' + tr('все уровни открыты') : '') + '</small><button type="button" class="pzBtn" ' + (ready ? '' : 'disabled') + '>' + tr('Забрать всё') + '</button></div>';
+  top.innerHTML = '<div class="l1"><b>' + tr('Сезон ') + (I.season.num || I.season.no) + '</b><span>' + tr('осталось дн.: ') + I.season.daysLeft + '</span></div><div class="abar"><i style="width:' + pct + '%"></i></div><div class="l2"><small>' + ico('star', '#ffd166') + ' ' + I.points + (maxed ? '' : ' / ' + next.need) + (maxed ? ' · ' + tr('все этапы открыты') : '') + '</small><button type="button" class="pzBtn" ' + (ready ? '' : 'disabled') + '>' + tr('Забрать всё') + '</button></div>';
   top.querySelector('.pzBtn').onclick = async () => { const c = await api('POST', '/api/pass/claim', {}); if (!c.ok) { svcToast(c.message || tr('Ошибка')); return; } await passGot(c.data, tr('Награды пропуска')); renderSvc(); };
   body.appendChild(top);
-  const hd = document.createElement('div'); hd.className = 'pzHead'; hd.innerHTML = '<span>' + tr('Ур.') + '</span><span>' + tr('Бесплатно') + '</span><span class="pm">' + (I.premium ? '' : ico('lock') + ' ') + tr('Подписка') + '</span>'; body.appendChild(hd);
+  const hd = document.createElement('div'); hd.className = 'pzHead'; hd.innerHTML = '<span>' + tr('Ур.') + '</span><span>' + tr('Бесплатно') + '</span><span class="pm">' + (I.premium ? '' : ico('lock') + ' ') + tr('Премиум') + '</span>'; body.appendChild(hd);
   for (const L of I.levels) {
     const row = document.createElement('div'); row.className = 'pzRow';
     row.innerHTML = '<div class="pzLv' + (L.reached ? ' on' : '') + '"><b>' + L.lvl + '</b><small>' + L.need + '</small></div>';
@@ -2232,8 +2234,8 @@ function passLevels(body, I) {
       d.innerHTML = passRw(c.bundle).map(x => '<div class="pb">' + x + '</div>').join('') + (c.claimed ? '<em class="ck">✓</em>' : (!c.ready && t === 'premium' && !I.premium) || (!c.ready && !L.reached) ? '<span class="lkI">' + ico('lock') + '</span>' : '');
       d.onclick = async () => {
         if (c.claimed) return;
-        if (!L.reached) { toast(tr('Нужно очков: ') + L.need); return; }
-        if (t === 'premium' && !I.premium) { toast(tr('Нужна подписка')); SVC.tab = 'sub'; renderSvc(); return; }
+        if (!L.reached) { toast(tr('Нужно опыта: ') + L.need); return; }
+        if (t === 'premium' && !I.premium) { toast(tr('Нужен Премиум-пропуск')); SVC.tab = 'sub'; renderSvc(); return; }
         const r = await api('POST', '/api/pass/claim', { lvl: L.lvl, track: t }); if (!r.ok) { svcToast(r.message || tr('Ошибка')); return; } await passGot(r.data); renderSvc();
       };
       row.appendChild(d);
@@ -2244,22 +2246,21 @@ function passLevels(body, I) {
 function passQuests(body, I) {
   const left = Math.max(0, Math.round((I.resetAt - Date.now()) / 1000)), n = document.createElement('div'); n.className = 'svcNote'; n.textContent = tr('Задания обновляются каждый день · через ') + fmtAway(left); body.appendChild(n);
   for (const q of I.quests) {
-    const d = document.createElement('div'); d.className = 'pzQ' + (q.claimed ? ' ok' : '');
-    d.innerHTML = '<div class="qh"><b>' + esc(tr(q.name)) + '</b><span>' + ico('star', '#ffd166') + ' +' + q.points + '</span></div><small>' + esc(tr(q.desc)) + '</small><div class="qf"><div class="abar"><i style="width:' + Math.round(100 * q.n / q.target) + '%"></i></div><em>' + q.n + ' / ' + q.target + '</em>' + (q.claimed ? '<em>' + tr('Готово') + ' ✓</em>' : q.ready ? '<button type="button" class="pzBtn">' + tr('Забрать') + '</button>' : '') + '</div>';
-    const b = d.querySelector('button'); if (b) b.onclick = async () => { const r = await api('POST', '/api/pass/quest', { id: q.id }); if (!r.ok) { svcToast(r.message || tr('Ошибка')); return; } svcSet(r.data.me); toast(tr('Очки пропуска: +') + r.data.points); renderSvc(); };
+    const d = document.createElement('div'); d.className = 'pzQ' + (q.claimed ? ' ok' : '') + (q.premium ? ' prem' : '');
+    d.innerHTML = '<div class="qh"><b>' + (q.locked ? ico('lock') + ' ' : q.premium ? ico('star', '#f2b84b') + ' ' : '') + esc(tr(q.name)) + '</b><span>' + ico('star', '#ffd166') + ' +' + q.points + ' XP</span></div><small>' + esc(tr(q.desc)) + '</small><div class="qf"><div class="abar"><i style="width:' + Math.round(100 * q.n / q.target) + '%"></i></div><em>' + q.n + ' / ' + q.target + '</em>' + (q.claimed ? '<em>' + tr('Готово') + ' ✓</em>' : q.ready ? '<button type="button" class="pzBtn">' + tr('Забрать') + '</button>' : q.locked ? '<button type="button" class="pzBtn" data-lk="1">' + tr('Премиум') + '</button>' : '') + '</div>';
+    const b = d.querySelector('button'); if (b && b.dataset.lk) { b.onclick = () => { SVC.tab = 'sub'; renderSvc(); }; body.appendChild(d); continue; } if (b) b.onclick = async () => { const r = await api('POST', '/api/pass/quest', { id: q.id }); if (!r.ok) { svcToast(r.message || tr('Ошибка')); return; } svcSet(r.data.me); toast(tr('Опыт пропуска: +') + r.data.points); renderSvc(); };
     body.appendChild(d);
   }
-  const a = I.allBonus, e = document.createElement('div'); e.className = 'pzQ' + (a.claimed ? ' ok' : ''); e.innerHTML = '<div class="qh"><b>' + tr('Все задания дня') + '</b><span>' + ico('star', '#ffd166') + ' +' + a.points + '</span></div><small>' + tr('Бонус выдаётся вместе с последним заданием') + '</small><div class="qf"><div class="abar"><i style="width:' + Math.round(100 * I.quests.filter(q => q.claimed).length / I.quests.length) + '%"></i></div><em>' + I.quests.filter(q => q.claimed).length + ' / ' + I.quests.length + '</em>' + (a.claimed ? '<em>' + tr('Готово') + ' ✓</em>' : '') + '</div>'; body.appendChild(e);
+  const a = I.allBonus; if (!a) return;
+  const e = document.createElement('div'); e.className = 'pzQ' + (a.claimed ? ' ok' : ''); e.innerHTML = '<div class="qh"><b>' + tr('Все задания дня') + '</b><span>' + ico('star', '#ffd166') + ' +' + a.points + '</span></div><small>' + tr('Бонус выдаётся вместе с последним заданием') + '</small><div class="qf"><div class="abar"><i style="width:' + Math.round(100 * I.quests.filter(q => q.claimed).length / I.quests.length) + '%"></i></div><em>' + I.quests.filter(q => q.claimed).length + ' / ' + I.quests.length + '</em>' + (a.claimed ? '<em>' + tr('Готово') + ' ✓</em>' : '') + '</div>'; body.appendChild(e);
 }
 function passSub(body, I) {
-  const S = I.sub, tot = S.instantGems + S.dripGems * S.dripDays, c = document.createElement('div'); c.className = 'pzSub';
+  const S = I.sub, c = document.createElement('div'); c.className = 'pzSub';
   const row = (ic, a, b) => '<div class="r"><span>' + ic + ' ' + a + '</span><b>' + b + '</b></div>';
-  c.innerHTML = '<h4>' + tr('Подписка') + (S.active ? ' · ' + tr('активна') : '') + '</h4>'
+  c.innerHTML = '<h4>' + tr('Премиум-пропуск') + (S.active ? ' · ' + tr('активен') : '') + '</h4>'
     + row(ico('gram'), tr('Цена'), S.priceGram + ' GRAM / ' + S.days + ' ' + tr('дн.'))
-    + row(curI('gems'), tr('Сразу'), '+' + S.instantGems)
-    + row(curI('gems'), tr('Каждый день, ') + S.dripDays + ' ' + tr('дн.'), '+' + S.dripGems)
-    + row(curI('gems'), tr('Итого гемов'), tot)
-    + row(ico('lock'), tr('Колонка подписки в пропуске'), S.active ? tr('открыта') : tr('откроется'))
+    + row(ico('lock'), tr('Премиум-награды этапов'), S.active ? tr('открыты') : tr('откроются'))
+    + row(ico('star', '#ffd166'), tr('Премиум-задания'), '+' + I.quests.filter(q => q.premium).reduce((t, q) => t + q.points, 0) + ' XP/' + tr('день'))
     + row(ico('best', '#ffd98a'), tr('Хранилище AFK'), '×' + srv.collect.premiumMult)
     + row(ico('rune', '#c9a7ff'), tr('Ячейка рун'), '+1')
     + (S.active ? row(ico('replay'), tr('Действует до'), new Date(S.until).toLocaleDateString()) : '')
@@ -2269,8 +2270,8 @@ function passSub(body, I) {
   const buy = document.createElement('button'); buy.type = 'button'; buy.className = 'pzBuy'; buy.innerHTML = ico('gram') + ' ' + (S.active ? tr('Продлить') : tr('Купить')) + ' · ' + S.priceGram + ' GRAM';
   buy.onclick = async () => {
     if ((srv.balances.gram || 0) < S.priceGram) { gameAlert(tr('Не хватает GRAM'), [tr('Нужно: ') + S.priceGram + ' GRAM', tr('Подключение кошелька TON готовится.')], '💠'); return; }
-    if (!await gameDialog({ icon: '💠', title: tr('Оформить подписку?'), lines: [S.priceGram + ' GRAM · ' + S.days + ' ' + tr('дн.'), tr('Сразу +') + S.instantGems + ' ' + tr('гемов, потом по ') + S.dripGems + tr(' в день')], ok: tr('Купить'), cancel: tr('Отмена') })) return;
-    const r = await api('POST', '/api/sub/buy'); if (!r.ok) { svcToast(r.message || tr('Ошибка')); return; } svcSet(r.data.me); toast(tr('Подписка активна! +') + r.data.gems + ' ' + tr('гемов')); renderSvc();
+    if (!await gameDialog({ icon: '💠', title: tr('Купить Премиум-пропуск?'), lines: [S.priceGram + ' GRAM · ' + S.days + ' ' + tr('дн.'), tr('Откроются премиум-задания и награды')], ok: tr('Купить'), cancel: tr('Отмена') })) return;
+    const r = await api('POST', '/api/sub/buy'); if (!r.ok) { svcToast(r.message || tr('Ошибка')); return; } svcSet(r.data.me); toast(tr('Премиум-пропуск активен!')); renderSvc();
   };
   body.appendChild(buy);
   const n = document.createElement('div'); n.className = 'svcNote'; n.style.marginTop = '8px'; n.textContent = tr('Продление добавляет дни к текущей подписке.'); body.appendChild(n);

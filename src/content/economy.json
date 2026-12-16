@@ -6,7 +6,14 @@
   "potion",
   "rage",
   "ward",
-  "gender_stone"
+  "gender_stone",
+  "paint",
+  "paintparts",
+  "piece_D",
+  "piece_C",
+  "piece_B",
+  "piece_A",
+  "piece_S"
  ],
  "energy": {
   "max": 250,

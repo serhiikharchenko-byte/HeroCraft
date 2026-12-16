@@ -904,32 +904,29 @@ test('Pass: daily quests give points once, levels pay free / premium rewards onc
   const R = T.content.economy.rate, R0 = { ...R }; R.burst = 1000; await mkHero(9500); const pass = require('../src/pass'), economy = require('../src/economy'), P = T.content.pass, t0 = Date.now();
   try {
     const i0 = (await T.call(9500, 'GET', '/api/pass')).data; assert.equal(i0.levels.length, P.levels.length); assert.equal(i0.quests.length, P.quests.length); assert.equal(i0.premium, false); assert.equal(i0.points, 0);
-    for (let k = 0; k < 7; k++) await T.db.tx(tx => pass.track(tx, T.content, 9500, 'battle', 1, t0));
-    const q = (await T.call(9500, 'GET', '/api/pass')).data.quests.find(x => x.id === 'battle'); assert.equal(q.n, q.target, 'progress is capped at the target'); assert.equal(q.ready, true);
-    assert.equal((await T.call(9500, 'POST', '/api/pass/quest', { id: 'arena' })).status, 409, 'not done yet');
-    const c1 = await T.call(9500, 'POST', '/api/pass/quest', { id: 'battle' }); assert.equal(c1.ok, true); assert.equal(c1.data.info.points, q.points);
-    assert.equal((await T.call(9500, 'POST', '/api/pass/quest', { id: 'battle' })).status, 409, 'a quest pays once');
+    for (let k = 0; k < 7; k++) await T.db.tx(tx => pass.track(tx, T.content, 9500, 'arena', 1, t0));
+    const q = (await T.call(9500, 'GET', '/api/pass')).data.quests.find(x => x.id === 'arena'); assert.equal(q.n, q.target, 'progress is capped at the target'); assert.equal(q.ready, true);
+    assert.equal((await T.call(9500, 'POST', '/api/pass/quest', { id: 'chat' })).status, 409, 'not done yet');
+    const c1 = await T.call(9500, 'POST', '/api/pass/quest', { id: 'arena' }); assert.equal(c1.ok, true); assert.equal(c1.data.info.points, q.points);
+    assert.equal((await T.call(9500, 'POST', '/api/pass/quest', { id: 'arena' })).status, 409, 'a quest pays once');
     // finish every quest of the day: the all-done bonus arrives exactly once
-    for (const x of P.quests) { for (let k = 0; k < (x.event[0] === 'dungeon_floor' ? x.target : 1); k++) await T.db.tx(tx => pass.track(tx, T.content, 9500, x.event[0], x.event[0] === 'dungeon_floor' ? 5 : x.target, t0)); if (x.id !== 'battle') assert.equal((await T.call(9500, 'POST', '/api/pass/quest', { id: x.id })).ok, true, x.id); }
-    const sum = P.quests.reduce((t, x) => t + x.points, 0) + P.allBonus, i1 = (await T.call(9500, 'GET', '/api/pass')).data; assert.equal(i1.points, sum); assert.equal(i1.allBonus.claimed, true);
-    assert.equal((await T.call(9500, 'POST', '/api/pass/claim', { lvl: 1, track: 'free' })).status, sum >= P.step ? 200 : 409);
-    await T.db.q('UPDATE pass_points SET points=$1 WHERE player_id=9500', [P.step * 2 + 10]);
+    for (const x of P.quests) { await T.db.tx(tx => pass.track(tx, T.content, 9500, x.event[0], x.target, t0)); if (x.premium) { assert.equal((await T.call(9500, 'POST', '/api/pass/quest', { id: x.id })).status, 402, 'premium quest needs premium'); continue; } if (x.id !== 'arena') assert.equal((await T.call(9500, 'POST', '/api/pass/quest', { id: x.id })).ok, true, x.id); }
+    const sum = P.quests.filter(x => !x.premium).reduce((t, x) => t + x.points, 0), i1 = (await T.call(9500, 'GET', '/api/pass')).data; assert.equal(i1.points, sum); assert.equal(i1.allBonus, null);
+    assert.equal((await T.call(9500, 'POST', '/api/pass/claim', { lvl: 1, track: 'free' })).status, 200, 'stage 1 needs 0 XP');
+    await T.db.q('UPDATE pass_points SET points=$1 WHERE player_id=9500', [P.step + 10]);
     const b0 = (await T.call(9500, 'GET', '/api/me')).data.balances, r1 = await T.call(9500, 'POST', '/api/pass/claim', { lvl: 2, track: 'free' }); assert.equal(r1.ok, true, JSON.stringify(r1));
     assert.equal((await T.call(9500, 'POST', '/api/pass/claim', { lvl: 2, track: 'free' })).status, 409, 'a level pays once');
-    assert.equal((await T.call(9500, 'POST', '/api/pass/claim', { lvl: 3, track: 'free' })).status, 409, 'level 3 needs more points');
+    assert.equal((await T.call(9500, 'POST', '/api/pass/claim', { lvl: 3, track: 'free' })).status, 409, 'stage 3 needs 1000 XP');
     assert.equal((await T.call(9500, 'POST', '/api/pass/claim', { lvl: 1, track: 'premium' })).status, 402, 'the premium column needs the subscription');
     // subscription
     assert.equal((await T.call(9500, 'POST', '/api/sub/buy')).status, 402, 'no GRAM, no subscription');
     await T.db.tx(tx => economy.credit(tx, 9500, 'gram', P.sub.priceGram * 2, 'test', 'test', 'g', t0));
     const g0 = (await T.call(9500, 'GET', '/api/me')).data.balances.gems || 0, s1 = await T.call(9500, 'POST', '/api/sub/buy'); assert.equal(s1.ok, true, JSON.stringify(s1));
-    assert.equal(s1.data.me.player.premium, true); assert.equal(s1.data.me.balances.gems, g0 + P.sub.instantGems); assert.equal(s1.data.me.balances.gram, P.sub.priceGram, 'GRAM was paid');
+    assert.equal(s1.data.me.player.premium, true); assert.equal(s1.data.me.balances.gems || 0, g0 + P.sub.instantGems); assert.equal(s1.data.me.balances.gram, P.sub.priceGram, 'GRAM was paid');
     const gl = s1.data.me.balances.gems, pr = await T.call(9500, 'POST', '/api/pass/claim', { lvl: 1, track: 'premium' }); assert.equal(pr.ok, true, JSON.stringify(pr));
-    assert.equal((await T.call(9500, 'POST', '/api/sub/drip')).status, 409, 'the first drip comes the next day');
-    clock.set(() => t0 + 2 * 86400000 + 1000);
-    const d = await T.call(9500, 'POST', '/api/sub/drip'); assert.equal(d.ok, true, JSON.stringify(d)); assert.equal(d.data.gems, 2 * P.sub.dripGems);
-    assert.equal((await T.call(9500, 'POST', '/api/sub/drip')).status, 409, 'the drip pays once');
+    assert.equal((await T.call(9500, 'POST', '/api/sub/drip')).status, 409, 'no drip any more');
+    assert.equal((await T.call(9500, 'POST', '/api/pass/quest', { id: 'stage' })).status, 200, 'premium quest after the purchase');
     const u1 = s1.data.until; clock.set(() => t0 + 5000); const s2 = await T.call(9500, 'POST', '/api/sub/buy'); assert.equal(s2.ok, true); assert.equal(s2.data.until, u1 + P.sub.days * 86400000, 'a renewal stacks');
-    assert.equal(gl > 0, true);
   } finally { clock.set(() => Date.now()); Object.assign(R, R0); }
 });
 
@@ -1053,4 +1050,19 @@ test('arena: repeat fights against one opponent decay to zero within a week', as
   const aw = require('../src/arenaweek'); await mkHero(7811);
   const m = []; for (let i = 0; i < 6; i++) m.push((await aw.fightMul(T.db, T.content, 7811, '7812', 1000, 1000, Date.now())).mul);
   assert.deepEqual(m, [1, 0.5, 0.25, 0.1, 0, 0]);
+});
+
+test('Pass: 11 stages open every 500 XP, every reward (items, pieces, paint, gender stone) is paid once', async () => {
+  const P = T.content.pass, economy = require('../src/economy'); await mkHero(9510);
+  assert.equal(P.levels.length, 11); assert.equal(P.seasonDays, 14); assert.equal(P.sub.priceGram, 20);
+  const I = (await T.call(9510, 'GET', '/api/pass')).data; assert.deepEqual(I.levels.map(l => l.need), [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000]);
+  assert.equal(I.quests.filter(q => q.premium).reduce((t, q) => t + q.points, 0), 220); assert.equal(I.quests.filter(q => !q.premium).reduce((t, q) => t + q.points, 0), 430);
+  await T.db.tx(tx => economy.credit(tx, 9510, 'gram', 20, 'test', 'test', 'g9510', 1)); assert.equal((await T.call(9510, 'POST', '/api/sub/buy')).ok, true);
+  await T.db.q('INSERT INTO pass_points (player_id, season, points) VALUES (9510, $1, 5000) ON CONFLICT (player_id, season) DO UPDATE SET points=5000', [I.season.no]);
+  const inv0 = (await T.call(9510, 'GET', '/api/me')).data.inventory.length;
+  const r = await T.call(9510, 'POST', '/api/pass/claim', {}); assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(r.data.claimed, 22);
+  const m = (await T.call(9510, 'GET', '/api/me')).data; assert.equal(m.inventory.length, inv0 + 4);
+  assert.equal(m.balances.coins >= 5000 + 5000 + 10000 + 20000, true); assert.equal(m.balances.paintparts, 100); assert.equal(m.balances.paint, 2); assert.equal(m.balances.piece_B, 20); assert.equal(m.balances.piece_C, 100);
+  assert.equal(m.balances.gender_stone, 1); assert.equal(m.balances.gems >= 600, true); assert.equal(m.balances.potion >= 13, true);
+  assert.equal((await T.call(9510, 'POST', '/api/pass/claim', {})).data.claimed, 0, 'nothing is paid twice');
 });

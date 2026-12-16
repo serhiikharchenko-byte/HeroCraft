@@ -109,6 +109,7 @@ async function boost(tx, content, pid, now) {        // one purchase = +stepPct 
   const price = boostPrice(content, n);
   await economy.debit(tx, pid, 'gems', price, 'wb_boost', 'wb', `${T.event}:${pid}:${n + 1}`, now);
   await tx.q('UPDATE wb_entries SET b_attack=b_attack+1, b_defense=b_defense+1, b_hp=b_hp+1 WHERE event=$1 AND player_id=$2', [T.event, pid]);
+  await require('./achievements').emit(tx, content, pid, 'wb_boost', 1, now);
   return { paid: price, info: await info(tx, content, pid, now) };
 }
 async function fight(tx, content, pid, now) {
