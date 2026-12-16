@@ -1091,6 +1091,10 @@
   body.home .battlebtn small { position:absolute; top:-6px; right:-6px; font-size:8px !important; padding:1px 3px; border-radius:6px; background:#0b1c2a !important; color:#ffe9b0 !important; border:1px solid #c9983f; }
   body.home .goal { padding-right:74px !important; }
   body.home .battlebtn { right:20px !important; } body.home .battlebtn small { top:-9px; right:-9px; z-index:3; }
+  /* notification dots sit on the corner of a menu button, outside the frame, never clipped */
+  body.home .sidemenu .smTog, body.home .sidemenu .smList button { overflow:visible !important; }
+  body.home .sidemenu .smList { padding:7px 7px 2px 0 !important; margin-top:-7px !important; }
+  body.home .sidemenu .hasDot::after, body.home .sidemenu .smTog::after { top:-5px !important; right:-5px !important; width:10px !important; height:10px !important; border-radius:50% !important; background:#ff4d4d !important; border:1.5px solid #0b1c2a; box-shadow:0 0 6px #ff4d4d !important; z-index:5; }
 </style>
 </head>
 <body data-mode="boot">
