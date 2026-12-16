@@ -520,14 +520,14 @@ test('shop: coin / gem purchases, packs mint items, limits, not enough money, ar
   assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_potion' })).error, 'insufficient_funds');
   await fund('coins', 40000);
   const inv0 = (await T.call(7001, 'GET', '/api/me')).data;
-  const p1 = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'pack_common' }); assert.equal(p1.ok, true, JSON.stringify(p1));
-  assert.equal(p1.data.gained.items.length, 1); assert.equal(p1.data.me.inventory.length, inv0.inventory.length + 1); assert.equal(p1.data.me.balances.coins, inv0.balances.coins - 400);
+  const p1 = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_chest_d' }); assert.equal(p1.ok, true, JSON.stringify(p1));
+  assert.equal(p1.data.gained.items.length, 1); assert.equal(p1.data.me.inventory.length, inv0.inventory.length + 1); assert.equal(p1.data.me.balances.coins, inv0.balances.coins - 5000);
   const s1 = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'pack_supply' }); assert.equal(s1.data.me.balances.potion, (inv0.balances.potion || 0) + 3);
   for (let i = 0; i < 2; i++) { const rr = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_paint' }); assert.equal(rr.ok, true, JSON.stringify(rr)); }
   const lim = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_paint' }); assert.equal(lim.error, 'limit');
   assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'nope' })).status, 404);
-  await fund('gems', 100); const ep = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'pack_epic' }); assert.equal(ep.ok, true);
-  assert.equal(ep.data.gained.items.length, 3); assert.ok(ep.data.gained.items.some(i => i.grade === 'C'));
+  await fund('gems', 2000); const ep = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'chest_c_gems' }); assert.equal(ep.ok, true);
+  assert.equal(ep.data.gained.items.length, 1); assert.ok(['D', 'C'].includes(ep.data.gained.items[0].grade));
   assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_chest_c' })).error, 'insufficient_funds');          // tokens only from the arena
   await fund('tokens', 1100); assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_chest_c' })).ok, true);
   const rn = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'ar_rune' }); assert.equal(rn.ok, true, JSON.stringify(rn)); assert.equal(rn.data.gained.runes.length, 1); const shp = (await T.call(7001, 'GET', '/api/shop')).data; assert.ok(JSON.stringify(shp).includes('runeOdds'));
@@ -690,16 +690,16 @@ test('World boss: 2 a day, one attempt, unlimited +20% boosts before it, ranking
 
 test('Timed events: sales discount shop prices only inside their window (charged price = shown price); /api/events lists the boss and active sales', async () => {
   await mkHero(4040); const economy = require('../src/economy'), DAY = 86400000, fri = (691200 + 604800 * 2000) * 1000 + 12 * 3600e3, tue = fri + 4 * DAY;
-  const fund = n => T.db.tx(tx => economy.credit(tx, 4040, 'gems', n, 'test', 'fund', 'g' + Math.random(), 1)), offer = async () => (await T.call(4040, 'GET', '/api/shop')).data.sections.flatMap(s => s.offers).find(o => o.id === 'pack_rare');
+  const fund = n => T.db.tx(tx => economy.credit(tx, 4040, 'gems', n, 'test', 'fund', 'g' + Math.random(), 1)), offer = async () => (await T.call(4040, 'GET', '/api/shop')).data.sections.flatMap(s => s.offers).find(o => o.id === 'chest_c_gems');
   const R = T.content.economy.rate, R0 = { ...R }; R.burst = 1000;
   try {
-    await fund(100);
-    clock.set(() => tue); let o = await offer(); assert.equal(o.price.gems, 20); assert.equal(o.sale, null);
+    await fund(2000);
+    clock.set(() => tue); let o = await offer(); assert.equal(o.price.gems, 2000); assert.equal(o.sale, null);
     assert.ok(!(await T.call(4040, 'GET', '/api/events')).data.events.some(e => e.kind === 'sale'));
-    clock.set(() => fri); o = await offer(); assert.equal(o.price.gems, 15); assert.equal(o.sale.was, 20); assert.equal(o.sale.pct, 25);
+    clock.set(() => fri); o = await offer(); assert.equal(o.price.gems, 1500); assert.equal(o.sale.was, 2000); assert.equal(o.sale.pct, 25);
     const ev = (await T.call(4040, 'GET', '/api/events')).data.events; assert.ok(ev.some(e => e.kind === 'boss' && e.endsAt > fri)); const sale = ev.find(e => e.id === 'weekend_packs'); assert.ok(sale && sale.endsAt > fri);
-    const b0 = (await T.call(4040, 'GET', '/api/me')).data.balances.gems, r = await T.call(4040, 'POST', '/api/shop/buy', { offer: 'pack_rare' }); assert.equal(r.ok, true, JSON.stringify(r));
-    assert.equal(r.data.me.balances.gems, b0 - 15, 'the discounted price is charged');
+    const b0 = (await T.call(4040, 'GET', '/api/me')).data.balances.gems, r = await T.call(4040, 'POST', '/api/shop/buy', { offer: 'chest_c_gems' }); assert.equal(r.ok, true, JSON.stringify(r));
+    assert.equal(r.data.me.balances.gems, b0 - 1500, 'the discounted price is charged');
   } finally { clock.set(() => Date.now()); Object.assign(R, R0); }
 });
 

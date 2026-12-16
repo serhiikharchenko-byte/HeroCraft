@@ -1,7 +1,7 @@
 {
  "_doc": "Timed events shown under the home menu. The world boss is built in (see worldboss.json). `sales`: a shop discount of `pct` % on `offers` (a list of shop offer ids, or 'all') during a repeating window: it is active while ((now - offsetSec) mod periodSec) < lenSec, UTC. 1970-01-01 was a Thursday, so offsetSec 345600 (4 days) = Monday 00:00; 'Friday-Sunday' = start 4 days after that.",
  "sales": [
-  { "id": "weekend_packs", "name": "Скидка на паки", "icon": "🎁", "pct": 25, "offers": ["pack_rare", "pack_epic"], "periodSec": 604800, "offsetSec": 691200, "lenSec": 259200 },
+  { "id": "weekend_packs", "name": "Скидка на донат", "icon": "🎁", "pct": 25, "offers": ["chest_c_gems", "energy_200"], "periodSec": 604800, "offsetSec": 691200, "lenSec": 259200 },
   { "id": "daily_supply", "name": "Припасы -30%", "icon": "🧰", "pct": 30, "offers": ["pack_supply"], "periodSec": 86400, "offsetSec": 64800, "lenSec": 14400 }
  ]
 }

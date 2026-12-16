@@ -2048,7 +2048,7 @@ async function svcShop() {
   if (!SVC.shop) { const r = await api('GET', '/api/shop'); if (!r.ok) { body.innerHTML = '<div class="svcEmpty">' + esc(r.message || tr('Ошибка')) + '</div>'; return; } SVC.shop = r.data; }
   const sec = SVC.shop.sections.find(s => s.id === SVC.tab); if (!sec) return; body.innerHTML = '';
   const note = document.createElement('div'); note.className = 'svcNote';
-  note.textContent = sec.id === 'arena' ? tr('Жетоны — за каждый бой арены') : sec.id === 'packs' ? tr('Шансы грейдов указаны на паках') : sec.id === 'regular' ? tr('Товары за монеты · лимиты обновляются') : tr('Магазин клана скоро');
+  note.textContent = sec.id === 'arena' ? tr('Жетоны — за каждый бой арены') : sec.id === 'packs' ? tr('Gem, сундуки и энергия') : sec.id === 'regular' ? tr('Товары за монеты · лимиты обновляются') : tr('Магазин клана скоро');
   body.appendChild(note);
   if (!sec.offers.length) { const e = document.createElement('div'); e.className = 'svcEmpty'; e.textContent = tr('Скоро'); body.appendChild(e); return; }
   if (sec.id === 'packs') {                                                  // the daily Gem of the bundle and the stored energy cans
