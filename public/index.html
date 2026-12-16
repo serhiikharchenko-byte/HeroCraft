@@ -2258,7 +2258,7 @@ function passSub(body, I) {
   const S = I.sub, c = document.createElement('div'); c.className = 'pzSub';
   const row = (ic, a, b) => '<div class="r"><span>' + ic + ' ' + a + '</span><b>' + b + '</b></div>';
   c.innerHTML = '<h4>' + tr('Премиум-пропуск') + (S.active ? ' · ' + tr('активен') : '') + '</h4>'
-    + row(ico('gram'), tr('Цена'), S.priceGram + ' GRAM / ' + S.days + ' ' + tr('дн.')) + (S.priceGems ? row(curI('gems'), tr('Или за гемы'), S.priceGems) : '')
+    + row(ico('gram'), tr('Цена'), S.priceGram + ' GRAM / ' + S.days + ' ' + tr('дн.'))
     + row(ico('lock'), tr('Премиум-награды этапов'), S.active ? tr('открыты') : tr('откроются'))
     + row(ico('star', '#ffd166'), tr('Премиум-задания'), '+' + I.quests.filter(q => q.premium).reduce((t, q) => t + q.points, 0) + ' XP/' + tr('день'))
     + row(ico('best', '#ffd98a'), tr('Хранилище AFK'), '×' + srv.collect.premiumMult)
@@ -2267,17 +2267,13 @@ function passSub(body, I) {
     + (S.drip.total ? row(curI('gems'), tr('Выплачено'), S.drip.claimed + ' / ' + S.drip.total + ' ' + tr('дн.')) : '');
   body.appendChild(c);
   if (S.drip.ready) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pzBtn'; b.style.cssText = 'width:100%;margin:0 0 8px;padding:12px'; b.innerHTML = tr('Забрать ежедневные: ') + '+' + S.drip.gems; b.onclick = async () => { const r = await api('POST', '/api/sub/drip'); if (!r.ok) { svcToast(r.message || tr('Ошибка')); return; } svcSet(r.data.me); toast(tr('Получено гемов: ') + r.data.gems); renderSvc(); }; body.appendChild(b); }
-  const mkBuy = cur => {
-    const gm = cur === 'gems', price = gm ? S.priceGems : S.priceGram, buy = document.createElement('button'); buy.type = 'button'; buy.className = 'pzBuy'; if (gm) buy.style.marginTop = '8px';
-    buy.innerHTML = (gm ? curI('gems') : ico('gram')) + ' ' + (S.active ? tr('Продлить') : tr('Купить')) + ' · ' + price + (gm ? ' ' + tr('гемов') : ' GRAM');
-    buy.onclick = async () => {
-      if ((srv.balances[cur] || 0) < price) { gameAlert(gm ? tr('Не хватает гемов') : tr('Не хватает GRAM'), [tr('Нужно: ') + price + (gm ? ' ' + tr('гемов') : ' GRAM'), gm ? '' : tr('Подключение кошелька TON готовится.')].filter(Boolean), '💠'); return; }
-      if (!await gameDialog({ icon: '💠', title: tr('Купить Премиум-пропуск?'), lines: [price + (gm ? ' ' + tr('гемов') : ' GRAM') + ' · ' + S.days + ' ' + tr('дн.'), tr('Откроются премиум-задания и награды')], ok: tr('Купить'), cancel: tr('Отмена') })) return;
-      const r = await api('POST', '/api/sub/buy', { currency: cur }); if (!r.ok) { svcToast(r.message || tr('Ошибка')); return; } svcSet(r.data.me); toast(tr('Премиум-пропуск активен!')); renderSvc();
-    };
-    return buy;
+  const buy = document.createElement('button'); buy.type = 'button'; buy.className = 'pzBuy'; buy.innerHTML = ico('gram') + ' ' + (S.active ? tr('Продлить') : tr('Купить')) + ' · ' + S.priceGram + ' GRAM';
+  buy.onclick = async () => {
+    if ((srv.balances.gram || 0) < S.priceGram) { gameAlert(tr('Не хватает GRAM'), [tr('Нужно: ') + S.priceGram + ' GRAM', tr('Подключение кошелька TON готовится.')], '💠'); return; }
+    if (!await gameDialog({ icon: '💠', title: tr('Купить Премиум-пропуск?'), lines: [S.priceGram + ' GRAM · ' + S.days + ' ' + tr('дн.'), tr('Откроются премиум-задания и награды')], ok: tr('Купить'), cancel: tr('Отмена') })) return;
+    const r = await api('POST', '/api/sub/buy'); if (!r.ok) { svcToast(r.message || tr('Ошибка')); return; } svcSet(r.data.me); toast(tr('Премиум-пропуск активен!')); renderSvc();
   };
-  const buy = mkBuy('gram'); body.appendChild(buy); if (S.priceGems) body.appendChild(mkBuy('gems'));
+  body.appendChild(buy);
   const n = document.createElement('div'); n.className = 'svcNote'; n.style.marginTop = '8px'; n.textContent = tr('Продление добавляет дни к текущей подписке.'); body.appendChild(n);
 }
 
