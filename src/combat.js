@@ -93,7 +93,12 @@ function readToken(token, pid, now) {
 async function opponents(tx, content, pid, now) {
   await aw.tick(tx, content, now);
   const a = content.economy.arena, myRating = (await tx.q('SELECT rating FROM players WHERE id=$1', [pid]))[0].rating;
-  const real = await tx.q(`SELECT id, COALESCE(nick,name) AS name, level, rating, power FROM players WHERE hero_created AND id<>$1 AND id>0 ORDER BY abs(rating - $2), id LIMIT $3`, [pid, myRating, a.opponents]);   // real heroes only: the closest by rating
+  const wk = aw.weekOf(now), dead = a.repeat.length - 1;                                          // opponents already fought `dead` times this week pay nothing: skip them
+  const pool = await tx.q(`SELECT p.id, COALESCE(p.nick,p.name) AS name, p.level, p.rating, p.power FROM players p LEFT JOIN arena_pair ap ON ap.week=$4 AND ap.player_id=$1 AND ap.opp=p.id::text
+    WHERE p.hero_created AND p.id<>$1 AND p.id>0 AND COALESCE(ap.n,0) < $5 ORDER BY abs(p.rating - $2), p.id LIMIT $3`, [pid, myRating, a.opponents * 4, wk, dead]);   // closest by rating, from a wider pool so "refresh" changes the list
+  const real = pool.slice(0, Math.max(1, a.opponents - 2)), rest = pool.slice(real.length);       // the nearest stay, the rest is drawn at random
+  while (real.length < a.opponents && rest.length) real.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
+  real.sort((x, y) => Math.abs(x.rating - myRating) - Math.abs(y.rating - myRating) || x.id - y.id);
   return real.map(r => ({ token: signToken(pid, r.id, now + 600000), name: r.name, level: r.level, power: r.power, rating: r.rating, bot: false }));
 }
 async function arena(tx, content, pid, token, now, revengeId) {

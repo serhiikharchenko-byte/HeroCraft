@@ -1131,3 +1131,13 @@ test('arena: a weak opponent who is higher in the rating still pays in full; a w
   assert.ok(aw.effMul(a, { bm: 1.5, repeat: 1 }, 1000, 900) === 1.5); assert.equal(aw.effMul(a, weak, 991, 1000) * 0 + aw.effMul(a, { bm: 1, repeat: 0 }, 1, 2), 0, 'repeat decay still zeroes');
   assert.ok(a.winCups >= 10, 'a win is worth a base number of cups');
 });
+
+test('arena: opponents already fought to the farming limit this week drop out of the list', async () => {
+  await mkHero(3111); await mkHero(3112); await mkHero(3113);
+  const wk = require('../src/arenaweek').weekOf(Date.now()), dead = T.content.economy.arena.repeat.length - 1;
+  await T.db.q('INSERT INTO arena_pair (week, player_id, opp, n) VALUES ($1,3111,$2,$3)', [wk, '3112', dead]);
+  const l = (await T.call(3111, 'GET', '/api/arena/opponents')).data;
+  assert.ok(l.length >= 1);
+  const ids = l.map(o => Buffer.from(o.token.split('.')[0], 'base64url').toString().split('|')[1]);
+  assert.ok(!ids.includes('3112'), 'exhausted opponent is skipped')
+});
