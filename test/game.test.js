@@ -179,7 +179,7 @@ test('arena: opponents are server-issued, tokens are single-use and tamper-proof
   const oid = Number(Buffer.from(real.token.split('.')[0], 'base64url').toString().split('|')[1]), rt = async () => Number((await T.db.q('SELECT rating FROM players WHERE id=$1', [oid]))[0].rating), before = await rt();
   const r = await T.call(3001, 'POST', '/api/battle/arena', { token: real.token }); assert.equal(r.ok, true, JSON.stringify(r));
   assert.ok(r.data.ratingDelta !== 0);
-  assert.ok(await rt() >= before, 'a defeated defender never loses cups');
+  assert.equal(await rt(), before, 'the defender\'s cups never change');
   const again = await T.call(3001, 'POST', '/api/battle/arena', { token: real.token }); assert.equal(again.error, 'used');
   const lb = (await T.call(3001, 'GET', '/api/leaderboard')).data; assert.ok(lb.length >= 2);
 });
