@@ -1105,6 +1105,10 @@
   body.home .afk-b #btnCollect b, body.home .afk-b #btnSweep b, body.home .afk-b #btnSweep small, body.home .battlebtn span b { font-size:7px !important; }
   body.home .battlebtn small { top:-7px !important; right:-7px !important; }
   body.home .goal { padding-right:70px !important; }
+  /* avatar block and currency pills: frame drawn by the element's own border-image (pseudo-element frame was not shown on iOS) */
+  body.home .topbar .who::after, body.home .cur .pill::after { display:none !important; }
+  body.home .topbar .who { box-sizing:border-box !important; border:8px solid transparent !important; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch !important; padding:0 !important; background-origin:border-box !important; background-clip:border-box !important; }
+  body.home .cur .pill { box-sizing:border-box !important; border:4px solid transparent !important; border-image:url(assets/ui/frame_gold.png) 30 / 4px / 0 stretch !important; padding:0 3px !important; background-origin:border-box !important; background-clip:border-box !important; }
 </style>
 </head>
 <body data-mode="boot">
