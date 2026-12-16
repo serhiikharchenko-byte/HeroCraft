@@ -3139,8 +3139,8 @@ class RigFighter {
   idleName() { return this.clip(/^idle$/i) || this.clip(/^idle/i) || this.clip(/^default$/i) || this.A.meta.clips[0].name; }
   hitName() { return this.clip(/^hit$/i); }
   deathName() { return this.clip(/^(die|death)/i); }
-  walkName() { return this.clip(/^run$/i) || this.clip(/^walk$/i); }
-  backName() { return this.clip(/^run back$/i) || this.clip(/^walk back$/i); }
+  walkName() { return this.clip(/^walk$/i) || this.clip(/^run$/i); }          // the Run clip is a flying dive pose: feet leave the floor. Fights use Walk (feet on the ground) wherever the rig has it
+  backName() { return this.clip(/^walk back$/i) || this.clip(/^run back$/i); }
   blockName() { return this.clip(/^shield block/i); }
   kindOf(slot) { const it = this.A.item(slot, (this.hero.items || {})[slot]); const c = it && it.weaponCategory; return c === 'TwoHanded' ? 'two' : c === 'OneHanded' ? 'one' : c === 'Shield' ? 'shield' : null; }
   loadout() { return { main: this.kindOf('mainhand'), off: this.kindOf('offhand') }; }
@@ -3603,7 +3603,7 @@ async function strikeInner(a, d, ev) {
   if (!caster && !inRange) { let nd = 0; const sgn = goal - dxS > 0 ? 1 : -1; dustFx(a.baseX + a.dx, a.groundY, sgn, stroll ? 1 : 3, 1);
     // each approach is different: a straight dash, a curved flank (depth wobble), or a wary stop halfway and then a quick lunge
     const roll = Math.random(), style = dist < gap * 0.7 ? 'dash' : roll < .4 ? 'arc' : roll < .65 ? 'wary' : 'dash';
-    const arcAmp = (Math.random() < .5 ? -1 : 1) * (6 + Math.random() * 10) * sceneK, ys = a.root.y;
+    const arcAmp = 0, ys = a.root.y;                    // no vertical wobble on the approach: the fighter never leaves the ground
     const seg = async (from, to, ms, curve, arc) => { await tween(ms, p => { a.dx = from + (to - from) * curve(p); a.root.x = a.baseX + a.dx; a.root.y = ys + (arc ? arcAmp * Math.sin(p * Math.PI) : 0); if (p * 5 > nd + 1) { nd++; Sfx.step(); dustFx(a.baseX + a.dx, a.groundY, sgn, 1, .8); } }); };
     const full = stroll ? Math.max(380, Math.min(640, dist * 3.2)) : Math.max(260, Math.min(520, dist * 1.6)), ease2 = p => p * p * (3 - 2 * p);
     if (style === 'wary') {
@@ -4620,7 +4620,7 @@ async function foeShoot(f, hb, gb) {                    // the shooter aims and 
   await sleep(500); homeStance(f.h, gb.rig, f.def.kind === 'rifle' ? /^idle holding rifle$/i : /^idle( |$)(?!.*(swim|rifle))/i); homeStance(rigView, hb.rig);
 }
 async function heroStrike(f, hb, gb) {                  // the hero runs up to the shooter, hits, and walks back
-  const a = homeAttack(hb.rig, srv && srv.hero && srv.hero.items) || duelClip(hb.rig, /^attack/i), run = duelClip(hb.rig, /^run$/i) || duelClip(hb.rig, /^walk$/i), back = duelClip(hb.rig, /^walk back$/i) || duelClip(hb.rig, /^run back$/i) || run,
+  const a = homeAttack(hb.rig, srv && srv.hero && srv.hero.items) || duelClip(hb.rig, /^attack/i), run = duelClip(hb.rig, /^walk$/i) || duelClip(hb.rig, /^run$/i), back = duelClip(hb.rig, /^walk back$/i) || duelClip(hb.rig, /^run back$/i) || run,
     idle = duelClip(hb.rig, /^idle$/i), hit = duelClip(gb.rig, /^hit$/i); if (!a) return;
   await rigView.load(a); if (run) await rigView.load(run); if (back) await rigView.load(back); if (hit) await f.h.load(hit); if (!homeOn()) return;
   const U = heroUnit(), route = grid && heroRoute(HERO_CELL, f.def.cell); if (!route) return;
