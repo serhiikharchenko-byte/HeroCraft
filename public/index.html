@@ -1112,6 +1112,12 @@
   /* bottom nav tabs: flat fill right up to a thin gold edge (no banded frame image) */
   body.home .bottomnav button { border:1.5px solid #d9ab55 !important; border-image:none !important; border-radius:5px !important; background-origin:padding-box !important; background-clip:border-box !important; box-shadow:0 1px 3px #000a, inset 0 1px 0 #7fa6c455 !important; }
   body.home .bottomnav button.on { border-color:#ffe08a !important; box-shadow:0 1px 3px #000a, inset 0 1px 0 #fff3b8 !important; }
+  /* all framed blocks: flat fill with a thin gold edge (the frame image showed banding) */
+  body.home .afk::after, body.home .goal::after, body.home .topbar .who::after, body.home .cur .pill::after { display:none !important; }
+  body.home .afk, body.home .goal { box-sizing:border-box !important; border:2px solid #d9ab55 !important; border-radius:8px !important; box-shadow:0 2px 6px #000a, inset 0 1px 0 #7fa6c444 !important; }
+  body.home .topbar .who { border:2px solid #d9ab55 !important; border-image:none !important; border-radius:8px !important; padding:6px !important; box-shadow:0 2px 6px #000a, inset 0 1px 0 #7fa6c444 !important; }
+  body.home .cur .pill { border:1.5px solid #d9ab55 !important; border-image:none !important; border-radius:6px !important; padding:0 7px !important; box-shadow:0 1px 3px #000a, inset 0 1px 0 #7fa6c444 !important; }
+  body.home .sidemenu .smTog, body.home .sidemenu .smList button, #evRow .evChip { border:1.5px solid #d9ab55 !important; border-image:none !important; border-radius:6px !important; background-origin:padding-box !important; background-clip:border-box !important; box-shadow:0 1px 3px #000a, inset 0 1px 0 #7fa6c455 !important; }
 </style>
 </head>
 <body data-mode="boot">

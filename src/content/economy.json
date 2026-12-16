@@ -18,7 +18,7 @@
  ],
  "energy": {
   "max": 250,
-  "regenSec": 20,
+  "regenSec": 72,
   "start": 100,
   "pve": 10,
   "arena": 25
