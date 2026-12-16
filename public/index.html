@@ -803,7 +803,7 @@
   /* ===== character creator, cartoon skin (matches the pick screen) ===== */
   body[data-mode=create] #panel { background:#6b4d3b !important; border-top:5px solid #3b2112 !important; border-radius:22px 22px 0 0; box-shadow:0 -4px 0 #a8693a inset; padding:14px 14px 16px !important; color:#fff; }
   body.battle.arena #stage { background:url(assets/bg/forest.png) center bottom / auto 130% no-repeat, #1fbf9f; }
-  body.home:not(.inv) #stage { background:url(assets/bg/forest.png) center bottom / auto 130% no-repeat, #1fbf9f; }          /* home: the same flat forest, enlarged so the horizon sits above the heroes' feet */
+  body.home:not(.inv) #stage { background:url(assets/bg/home_winter.jpg) center bottom / cover no-repeat, #9fc3d8; }          /* home: the same flat forest, enlarged so the horizon sits above the heroes' feet */
   body[data-mode=create] #stage { box-shadow:inset 0 -6px 0 #2a170c55; background:url(assets/bg/forest.png) center bottom / cover no-repeat, #1fbf9f; }
   body[data-mode=create] #secCreator h3 { position:relative; display:block; width:fit-content; margin:-2px auto 12px; padding:8px 30px; border-radius:11px; border:3px solid #3b2112; background:linear-gradient(#a8693a, #8a5028 55%, #7a4421); box-shadow:0 4px 0 #2a170c, inset 0 2px 0 #d49a63aa; font:800 17px var(--fnt); letter-spacing:.04em; text-transform:uppercase; color:#fff; -webkit-text-stroke:4px #2a170c; paint-order:stroke fill; text-shadow:none; }
   body[data-mode=create] #panel .tabs { gap:8px; margin:8px 0 12px; }
@@ -3314,8 +3314,9 @@ const BF_HERO = 1.25 * depthK(FIELD.MID / 2) * FIELD.hero * FIELD.size, ARENA_C 
 const fieldGeo = (w, gy, n) => ({ cw: w * FIELD.cw, ry: w * FIELD.ry, x0: w * FIELD.x0, y0: gy + w * FIELD.ry * FIELD.MID, gy, n });      // gy: y of the middle row; n: number of columns of a long board (the dungeon)
 const fieldXY = (g, c, r) => ({ x: g.x0 + (c + (r & 1 ? 0.5 : 0)) * g.cw, y: g.y0 - g.ry * r });
 const FIELD_LOOK = { fill: { none: [0xffffff, .1], foe: [0xff5b4d, .12], hot: [0xffd34d, .3], cur: [0x4be0d0, .42], tgt: [0xff5b4d, .38] }, line: { none: [0xffffff, .55], foe: [0xffffff, .55], hot: [0xffe28a, .85], cur: [0xb9fff6, .95], tgt: [0xff8a7d, .9] } };
-function fieldBoard(g, pool, parent, geo, cells) {          // cells: [{ x, y, st: 'foe' | 'hot' | 'cur' | 'tgt' | undefined, num }]; fills first, then every outline on top (no cell paints over its neighbour's edge), then the step numbers
-  const hw = geo.cw * 0.5, hh = geo.ry / 0.75 * 0.5, L = FIELD_LOOK, hex = (x, y) => g.moveTo(x, y - hh).lineTo(x + hw, y - hh / 2).lineTo(x + hw, y + hh / 2).lineTo(x, y + hh).lineTo(x - hw, y + hh / 2).lineTo(x - hw, y - hh / 2).closePath();
+const SNOW_LOOK = { fill: { ...FIELD_LOOK.fill, none: [0x1d3550, .12], foe: [0xff5b4d, .16] }, line: { ...FIELD_LOOK.line, none: [0x24435f, .6], foe: [0x7a2a24, .6] } };          // the home board on the snow: dark outlines instead of white ones
+function fieldBoard(g, pool, parent, geo, cells, look) {          // cells: [{ x, y, st: 'foe' | 'hot' | 'cur' | 'tgt' | undefined, num }]; fills first, then every outline on top (no cell paints over its neighbour's edge), then the step numbers
+  const hw = geo.cw * 0.5, hh = geo.ry / 0.75 * 0.5, L = look || FIELD_LOOK, hex = (x, y) => g.moveTo(x, y - hh).lineTo(x + hw, y - hh / 2).lineTo(x + hw, y + hh / 2).lineTo(x, y + hh).lineTo(x - hw, y + hh / 2).lineTo(x - hw, y - hh / 2).closePath();
   for (const q of cells) { const f = L.fill[q.st || 'none']; g.lineStyle(0).beginFill(f[0], f[1]); hex(q.x, q.y); g.endFill(); }
   for (const hl of [false, true]) for (const q of cells) if ((!!q.st && q.st !== 'foe') === hl) { const l = L.line[q.st || 'none']; g.lineStyle(2, l[0], l[1]); hex(q.x, q.y); }
   let n = 0; for (const q of cells) if (q.num) { let t = pool[n]; if (!t || t.destroyed) { t = pool[n] = new PIXI.Text('', { fontFamily: 'Russo One, sans-serif', fontSize: 15, fill: 0xffe28a, stroke: 0x0b3d36, strokeThickness: 3, align: 'center' }); t.anchor.set(0.5); t.zIndex = -1e6 + 1; }
@@ -4504,7 +4505,7 @@ function drawGrid() {
     const p = cellPos(c, r), kk = key([c, r]), st = key(gridHi.foe) === kk ? 'tgt' : key(gridHi.cur) === kk ? 'cur' : path.has(kk) ? 'hot' : foeK.has(kk) ? 'foe' : undefined;
     cells.push({ x: p.x, y: p.y, st, num: path.get(kk) });
   }
-  fieldBoard(g, gridT, character, grid, cells);
+  fieldBoard(g, gridT, character, grid, cells, SNOW_LOOK);
 }
 function placeFoe(f) {
   if (!grid || f.h.destroyed) return; const heroU = grid.heroU, cp = cellPos(f.def.cell[0], f.def.cell[1]), dep = depthK(f.def.cell[1] / 2), gh = heroU * f.def.ratio * dep * FIELD.size, s = gh / f.h.height, fy = cp.y; f.x = cp.x;      // every figure stands in the centre of a hex cell; the rows further up the screen are smaller

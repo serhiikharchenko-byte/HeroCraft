@@ -5,3 +5,4 @@ tex_slate.jpg, tex_stone.jpg - darkened, resized crops of seamless textures from
 scene_castle.jpg, scene_forest.jpg, scene_dusk.jpg - night scenes composed from layers of "Background Elements Redux" (Kenney, CC0 1.0) - hills, mountains, castle, trees, clouds, moon - recoloured; stars and glow drawn by us
 
 cur_anvil.png - resized icon from Brosure 'Blacksmith's Forge' free sample (brosure.itch.io), free for commercial games
+home_winter.jpg - the hero screen backdrop (winter forest), supplied by the project owner (own / licensed artwork), resized
