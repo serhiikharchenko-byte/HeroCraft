@@ -1067,6 +1067,8 @@
   button.primary:not(.x), .battlebtn, body.home .afk-b #btnCollect, .bt-bottom button.primary, #btResult button.primary, #invDetail .row button.primary, .civ .row button.primary, body.home .afk-b #btnSweep, #btResult .row button:not(.primary), .bt-bottom button:not(.primary) { border-radius:6px !important; }
   body.home .sidemenu .hasDot::after, body.home .sidemenu .smTog::after { top:-2px !important; right:-2px !important; width:8px !important; height:8px !important; }
   body.home .sidemenu .smList button em, body.home .sidemenu .smTog em { font-size:6px !important; letter-spacing:-.3px; white-space:nowrap; overflow:visible; }
+  body.home .sidemenu .smTog, body.home .sidemenu .smList button, #evRow .evChip, .who, .pill, body.home .afk, body.home .goal { background-origin:border-box !important; background-clip:border-box !important; }          /* the plate fills the whole box, also under the frame (no gradient seams at the edges) */
+  body.home .sidemenu .smTog, body.home .sidemenu .smList button, #evRow .evChip { box-shadow:0 3px 6px #000a !important; }          /* no inner glow: it showed as a lighter band inside the frame */
 </style>
 </head>
 <body data-mode="boot">
