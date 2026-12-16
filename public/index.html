@@ -1095,6 +1095,16 @@
   body.home .sidemenu .smTog, body.home .sidemenu .smList button { overflow:visible !important; }
   body.home .sidemenu .smList { padding:7px 7px 2px 0 !important; margin-top:-7px !important; }
   body.home .sidemenu .hasDot::after, body.home .sidemenu .smTog::after { top:-5px !important; right:-5px !important; width:10px !important; height:10px !important; border-radius:50% !important; background:#ff4d4d !important; border:1.5px solid #0b1c2a; box-shadow:0 0 6px #ff4d4d !important; z-index:5; }
+  /* compact action buttons: flat gold/navy fill with a thin gold edge, small like the reference */
+  body.home .afk-b #btnCollect, body.home .afk-b #btnSweep, body.home .battlebtn { border:1.5px solid #e8c36a !important; border-image:none !important; border-radius:6px !important; background-origin:padding-box !important; background-clip:border-box !important; box-shadow:0 1px 3px #000a, inset 0 1px 0 #fff7c8 !important; }
+  body.home .afk-b #btnCollect, body.home .battlebtn { background:linear-gradient(180deg,#ffe49a 0%,#f2b23c 55%,#d38a22 100%) !important; }
+  body.home .afk-b #btnSweep { background:linear-gradient(180deg,#27436e 0%,#122038 100%) !important; box-shadow:0 1px 3px #000a, inset 0 1px 0 #6f8fbf66 !important; }
+  body.home .afk-b #btnCollect, body.home .afk-b #btnSweep { width:36px !important; height:36px !important; }
+  body.home .battlebtn { width:46px !important; height:36px !important; right:16px !important; bottom:calc(81px + env(safe-area-inset-bottom)) !important; }
+  body.home .afk-b #btnCollect svg, body.home .afk-b #btnSweep svg, body.home .battlebtn .si { width:13px !important; height:13px !important; }
+  body.home .afk-b #btnCollect b, body.home .afk-b #btnSweep b, body.home .afk-b #btnSweep small, body.home .battlebtn span b { font-size:7px !important; }
+  body.home .battlebtn small { top:-7px !important; right:-7px !important; }
+  body.home .goal { padding-right:70px !important; }
 </style>
 </head>
 <body data-mode="boot">
