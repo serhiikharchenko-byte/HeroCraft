@@ -1132,6 +1132,13 @@
   body.home .afk, body.home .goal, body.home .topbar .who, body.home .cur .pill, body.home .sidemenu .smTog, body.home .sidemenu .smList button, #evRow .evChip, body.home .bottomnav button, body.home .afk-b #btnCollect, body.home .afk-b #btnSweep, body.home .battlebtn { box-shadow:0 2px 5px #000a !important; }
   body.home .bottomnav button.on { box-shadow:0 2px 5px #000a, 0 0 10px #ffc85a66 !important; }
   body.home .afk-b #btnSweep { width:40px !important; } body.home .afk-b #btnSweep, body.home .afk-b #btnSweep b, body.home .afk-b #btnSweep small { font-size:6px !important; letter-spacing:-.2px !important; }
+  /* fill reaches the frame everywhere (shorthand on .on tab reset the origin); fight button smaller, badge inside */
+  body.home .bottomnav button, body.home .bottomnav button.on { background-origin:border-box !important; background-clip:border-box !important; background-repeat:no-repeat !important; background-size:100% 100% !important; }
+  body.home .afk-b #btnCollect, body.home .afk-b #btnSweep, body.home .battlebtn, body.home .afk, body.home .goal, body.home .topbar .who, body.home .cur .pill, body.home .sidemenu .smTog, body.home .sidemenu .smList button, #evRow .evChip { background-origin:border-box !important; background-repeat:no-repeat !important; background-size:100% 100% !important; }
+  body.home .battlebtn { width:42px !important; height:32px !important; right:18px !important; bottom:calc(83px + env(safe-area-inset-bottom)) !important; }
+  body.home .battlebtn small { top:1px !important; right:2px !important; padding:0 2px !important; font-size:6.5px !important; border:0 !important; background:none !important; color:#3a2400 !important; }
+  body.home .battlebtn span { margin-top:5px !important; }
+  body.home .battlebtn .si { width:12px !important; height:12px !important; } body.home .battlebtn span b { font-size:6.5px !important; }
 </style>
 </head>
 <body data-mode="boot">
