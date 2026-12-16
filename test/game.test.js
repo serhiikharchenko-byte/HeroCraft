@@ -1077,6 +1077,8 @@ test('release announcement: once per new version, never on a restart, blocked ch
   const m = sent.find(x => x[0] === 9601)[1]; assert.ok(m.includes('Были внесены корректировки') && m.includes('v9.0.1'), m); assert.ok(!m.includes('•'), 'no change list');
   assert.equal((await T.db.q('SELECT bot_blocked FROM players WHERE id=9602'))[0].bot_blocked, true);
   const n = sent.length; assert.equal((await run('9.0.1')).skipped, 'same version'); assert.equal(sent.length, n);
+  await ann.run({ db: T.db, send, version: '9.0.3', areas: ['Арена', 'Чат'], rateMs: 0, log() { } });
+  assert.ok(sent[sent.length - 1][1].includes('Корректировки: Арена, Чат'), 'names the areas, nothing more');
   await run('9.0.2'); assert.equal(sent.filter(x => x[0] === 9602).length, 1, 'a blocked chat is not written to again');
 });
 
