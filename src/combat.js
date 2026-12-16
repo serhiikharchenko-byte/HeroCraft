@@ -138,7 +138,7 @@ async function arena(tx, content, pid, token, now, revengeId) {
   const newRating = Math.max(0, p.rating + delta); delta = newRating - p.rating;
   await tx.q('UPDATE players SET rating=$1 WHERE id=$2', [newRating, pid]);
   await aw.noteFight(tx, pid, newRating, now);
-  if (!isBot) { await tx.q('UPDATE players SET rating=GREATEST(0, rating-$1) WHERE id=$2', [delta, Number(opp)]); await aw.noteCups(tx, Number(opp), Math.max(0, oppRating - delta), now); }   // zero-sum: the defeated defender loses what the attacker won (and gains it when they hold)
+  if (!isBot && delta < 0) { await tx.q('UPDATE players SET rating=rating-$1 WHERE id=$2', [delta, Number(opp)]); await aw.noteCups(tx, Number(opp), oppRating - delta, now); }   // a defeated defender loses nothing; one who holds against the attacker gains the cups the attacker lost
   if (!isBot) await tx.q('INSERT INTO arena_log (battle_id, attacker, defender, att_won, att_delta, ts) VALUES ($1,$2,$3,$4,$5,$6)', [id, pid, Number(opp), win, delta, now]);
   if (rv) await tx.q('UPDATE arena_log SET revenge_used=true WHERE battle_id=$1', [revengeId]);
   await saveBattle(tx, content, { id, kind: 'arena', pid, opponent: opp, seed, snap, winner: res.winner, rounds: res.rounds, log: res.log, ratingDelta: delta, token, ts: now });
