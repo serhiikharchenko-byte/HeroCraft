@@ -1141,3 +1141,9 @@ test('arena: opponents already fought to the farming limit this week drop out of
   const ids = l.map(o => Buffer.from(o.token.split('.')[0], 'base64url').toString().split('|')[1]);
   assert.ok(!ids.includes('3112'), 'exhausted opponent is skipped')
 });
+
+test('arena: each opponent shows what a fight pays (mul)', async () => {
+  await mkHero(3121); await mkHero(3122);
+  const l = (await T.call(3121, 'GET', '/api/arena/opponents')).data;
+  assert.ok(l.length && l.every(o => typeof o.mul === 'number' && o.mul >= 0 && o.mul <= 1));
+});

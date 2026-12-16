@@ -94,12 +94,16 @@ async function opponents(tx, content, pid, now) {
   await aw.tick(tx, content, now);
   const a = content.economy.arena, myRating = (await tx.q('SELECT rating FROM players WHERE id=$1', [pid]))[0].rating;
   const wk = aw.weekOf(now), dead = a.repeat.length - 1;                                          // opponents already fought `dead` times this week pay nothing: skip them
-  const pool = await tx.q(`SELECT p.id, COALESCE(p.nick,p.name) AS name, p.level, p.rating, p.power FROM players p LEFT JOIN arena_pair ap ON ap.week=$4 AND ap.player_id=$1 AND ap.opp=p.id::text
+  const pool = await tx.q(`SELECT p.id, COALESCE(p.nick,p.name) AS name, p.level, p.rating, p.power, COALESCE(ap.n,0) AS n FROM players p LEFT JOIN arena_pair ap ON ap.week=$4 AND ap.player_id=$1 AND ap.opp=p.id::text
     WHERE p.hero_created AND p.id<>$1 AND p.id>0 AND COALESCE(ap.n,0) < $5 ORDER BY abs(p.rating - $2), p.id LIMIT $3`, [pid, myRating, a.opponents * 4, wk, dead]);   // closest by rating, from a wider pool so "refresh" changes the list
   const real = pool.slice(0, Math.max(1, a.opponents - 2)), rest = pool.slice(real.length);       // the nearest stay, the rest is drawn at random
   while (real.length < a.opponents && rest.length) real.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
   real.sort((x, y) => Math.abs(x.rating - myRating) - Math.abs(y.rating - myRating) || x.id - y.id);
-  return real.map(r => ({ token: signToken(pid, r.id, now + 600000), name: r.name, level: r.level, power: r.power, rating: r.rating, bot: false }));
+  const myPower = (await tx.q('SELECT power FROM players WHERE id=$1', [pid]))[0].power;
+  return real.map(r => {                                                                            // `mul`: what a fight with him pays now (same rule as the real fight)
+    const fm = { bm: aw.bmMul(a, myPower, r.power), repeat: a.repeat[Math.min(r.n, a.repeat.length - 1)] };
+    return { token: signToken(pid, r.id, now + 600000), name: r.name, level: r.level, power: r.power, rating: r.rating, bot: false, mul: Math.round(Math.min(1, aw.effMul(a, fm, myRating, r.rating)) * 100) / 100 };
+  });
 }
 async function arena(tx, content, pid, token, now, revengeId) {
   await aw.tick(tx, content, now);
