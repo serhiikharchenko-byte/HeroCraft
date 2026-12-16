@@ -1060,6 +1060,13 @@
   button.primary:not(.x):active:not(:disabled), .battlebtn:active { filter:brightness(.92); box-shadow:inset 0 2px 0 #fff6cc, 0 1px 0 #5a3010 !important; }
   .sidemenu .smTog, .sidemenu .smList button, #evRow .evChip, body.home .afk-b #btnSweep, #btResult .row button:not(.primary), .bt-bottom button:not(.primary) { background:linear-gradient(180deg,#27436e 0%,#122038 100%) !important; border:1px solid #c9983f !important; color:#ffe9b0 !important; box-shadow:inset 0 1px 0 #ffffff26, inset 0 0 10px #3aa8ff22, 0 2px 4px #000a !important; }
   .sidemenu .smTog em, .sidemenu .smList button em { color:#ffe9b0; }
+  /* reference proportions: square framed menu buttons (36px), a 28px framed events chip, squarer buttons */
+  body.home .sidemenu .smTog, body.home .sidemenu .smList button { position:relative; width:36px !important; height:36px !important; min-height:0 !important; padding:0 !important; box-sizing:border-box !important; border:5px solid transparent !important; border-image:url(assets/ui/frame_gold.png) 30 / 5px / 0 stretch !important; border-radius:0 !important; background:linear-gradient(180deg,#1f3d56,#0c1d2c) !important; box-shadow:inset 0 0 10px #3aa8ff22, 0 3px 6px #000a !important; }
+    body.home .sidemenu .smTog em { font-size:8px; letter-spacing:0; } body.home .sidemenu .smList { gap:4px; }
+  #evRow .evChip { height:28px !important; box-sizing:border-box !important; border:5px solid transparent !important; border-image:url(assets/ui/frame_gold.png) 30 / 5px / 0 stretch !important; border-radius:0 !important; padding:0 8px 0 4px !important; gap:6px; background:linear-gradient(180deg,#1f3d56,#0c1d2c) !important; font-size:12px; }
+  button.primary:not(.x), .battlebtn, body.home .afk-b #btnCollect, .bt-bottom button.primary, #btResult button.primary, #invDetail .row button.primary, .civ .row button.primary, body.home .afk-b #btnSweep, #btResult .row button:not(.primary), .bt-bottom button:not(.primary) { border-radius:6px !important; }
+  body.home .sidemenu .hasDot::after, body.home .sidemenu .smTog::after { top:-2px !important; right:-2px !important; width:8px !important; height:8px !important; }
+  body.home .sidemenu .smList button em, body.home .sidemenu .smTog em { font-size:6px !important; letter-spacing:-.3px; white-space:nowrap; overflow:visible; }
 </style>
 </head>
 <body data-mode="boot">
