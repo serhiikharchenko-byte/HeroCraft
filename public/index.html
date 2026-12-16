@@ -802,8 +802,8 @@
   .sidemenu button { position:relative; } .sidemenu button .bdg { position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e0493a; color:#fff; font:800 10px/16px var(--fnt); text-align:center; box-shadow:0 1px 0 #0006; }
   /* ===== character creator, cartoon skin (matches the pick screen) ===== */
   body[data-mode=create] #panel { background:#6b4d3b !important; border-top:5px solid #3b2112 !important; border-radius:22px 22px 0 0; box-shadow:0 -4px 0 #a8693a inset; padding:14px 14px 16px !important; color:#fff; }
-  body.battle.arena #stage { background:url(assets/bg/home_winter.jpg) center bottom / cover no-repeat, #9fc3d8; }
-  body.home:not(.inv) #stage { background:url(assets/bg/home_winter.jpg) center bottom / cover no-repeat, #9fc3d8; }          /* home: the same flat forest, enlarged so the horizon sits above the heroes' feet */
+  body.battle.arena #stage { background:url(assets/bg/home_winter.jpg) center bottom / auto 108% no-repeat, #9fc3d8; }
+  body.home:not(.inv) #stage { background:url(assets/bg/home_winter.jpg) center bottom / auto 108% no-repeat, #9fc3d8; }          /* home: the same flat forest, enlarged so the horizon sits above the heroes' feet */
   body[data-mode=create] #stage { box-shadow:inset 0 -6px 0 #2a170c55; background:url(assets/bg/forest.png) center bottom / cover no-repeat, #1fbf9f; }
   body[data-mode=create] #secCreator h3 { position:relative; display:block; width:fit-content; margin:-2px auto 12px; padding:8px 30px; border-radius:11px; border:3px solid #3b2112; background:linear-gradient(#a8693a, #8a5028 55%, #7a4421); box-shadow:0 4px 0 #2a170c, inset 0 2px 0 #d49a63aa; font:800 17px var(--fnt); letter-spacing:.04em; text-transform:uppercase; color:#fff; -webkit-text-stroke:4px #2a170c; paint-order:stroke fill; text-shadow:none; }
   body[data-mode=create] #panel .tabs { gap:8px; margin:8px 0 12px; }
@@ -1041,6 +1041,11 @@
   body.home .bottomnav button:active .si { transform:translateY(1px) scale(.96); }
   body.home .bottomnav .dot { position:absolute !important; top:0; right:calc(50% - 29px); min-width:17px; height:17px; padding:0 4px; box-sizing:border-box; display:grid; place-items:center; border-radius:9px; background:radial-gradient(circle at 35% 30%,#ff8a8a,#c4262b 70%); border:1.5px solid #ffd98a; color:#fff; font:800 10px/1 var(--fnt); box-shadow:0 2px 4px #000a; }
   body.home .bottomnav .dot.hot, #bottomNav .dot.hot { background:radial-gradient(circle at 35% 30%,#ffe38a,#d98f1c 70%); color:#2a1a00; border-color:#fff2c2; }
+  /* compact bottom plates (as in the reference): thinner nav, smaller plates and type */
+  body.home .bottomnav button { height:52px; min-height:0; } body.home .bottomnav button .si, body.home .bottomnav button img { transform:scale(.9); }
+  body.home .goal { height:46px; bottom:calc(58px + env(safe-area-inset-bottom)); } body.home .battlebtn { height:34px; bottom:calc(64px + env(safe-area-inset-bottom)); }
+  body.home .afk { height:52px; bottom:calc(110px + env(safe-area-inset-bottom)); padding:5px 8px 5px 12px; }
+  body.home .afk .afk-t { font-size:13px; } body.home .goal .gm b { font-size:11.5px; } body.home .goal .gm small { font-size:9.5px; }
 </style>
 </head>
 <body data-mode="boot">
