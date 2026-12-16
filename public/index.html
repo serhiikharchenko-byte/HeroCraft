@@ -1069,6 +1069,17 @@
   body.home .sidemenu .smList button em, body.home .sidemenu .smTog em { font-size:6px !important; letter-spacing:-.3px; white-space:nowrap; overflow:visible; }
   body.home .sidemenu .smTog, body.home .sidemenu .smList button, #evRow .evChip, .who, .pill, body.home .afk, body.home .goal { background-origin:border-box !important; background-clip:border-box !important; }          /* the plate fills the whole box, also under the frame (no gradient seams at the edges) */
   body.home .sidemenu .smTog, body.home .sidemenu .smList button, #evRow .evChip { box-shadow:0 3px 6px #000a !important; }          /* no inner glow: it showed as a lighter band inside the frame */
+  /* bottom stack as in the reference: framed tabs, 14-18px gaps between the plates */
+  body.home .bottomnav { display:grid !important; grid-template-columns:repeat(4,1fr); gap:4px; padding:3px 6px calc(6px + env(safe-area-inset-bottom)) !important; height:auto !important; }
+  body.home .bottomnav button { box-sizing:border-box !important; height:50px !important; min-height:0 !important; border:5px solid transparent !important; border-image:url(assets/ui/frame_gold.png) 30 / 5px / 0 stretch !important; border-radius:0 !important; background:linear-gradient(180deg,#1f4a60 0%,#0b1c2a 100%) !important; background-origin:border-box !important; box-shadow:0 2px 4px #000a !important; }
+  body.home .bottomnav button.on { background:linear-gradient(180deg,#ffe08a 0%,#e0a030 50%,#9a5c14 100%) !important; box-shadow:0 2px 4px #000a, 0 0 10px #ffc85a66 !important; color:#2a1500 !important; }
+  body.home .bottomnav button.on::before { display:none !important; }
+  body.home .goal { height:52px !important; bottom:calc(73px + env(safe-area-inset-bottom)) !important; }
+  body.home .battlebtn { height:40px !important; bottom:calc(79px + env(safe-area-inset-bottom)) !important; }
+  body.home .afk { height:56px !important; bottom:calc(143px + env(safe-area-inset-bottom)) !important; }
+  body.home .bottomnav button .si { width:24px !important; height:24px !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; transform:none !important; color:#bfe2f2 !important; filter:drop-shadow(0 1px 0 #000a); }
+  body.home .bottomnav button span { font-size:10px; letter-spacing:.04em; color:#dcecf4; text-shadow:0 1px 0 #000a; }
+  body.home .bottomnav button.on .si { color:#2a1500 !important; filter:none; } body.home .bottomnav button.on span { color:#2a1500; text-shadow:0 1px 0 #ffeab0aa; }
 </style>
 </head>
 <body data-mode="boot">
