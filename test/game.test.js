@@ -1066,3 +1066,16 @@ test('Pass: 11 stages open every 500 XP, every reward (items, pieces, paint, gen
   assert.equal(m.balances.gender_stone, 1); assert.equal(m.balances.gems >= 600, true); assert.equal(m.balances.potion >= 13, true);
   assert.equal((await T.call(9510, 'POST', '/api/pass/claim', {})).data.claimed, 0, 'nothing is paid twice');
 });
+
+test('release announcement: once per new version, never on a restart, blocked chats are skipped and remembered', async () => {
+  const ann = require('../src/announce'); await mkHero(9601); await mkHero(9602);
+  await T.db.q("DELETE FROM app_meta WHERE key='announced'");
+  const sent = [], send = async (id, text) => { sent.push([id, text]); return id === 9602 ? { ok: false, blocked: true } : { ok: true }; }, run = v => ann.run({ db: T.db, send, version: v, notes: ['правка'], rateMs: 0, log() { } });
+  assert.equal((await run('9.0.0')).skipped, 'first start'); assert.equal(sent.length, 0, 'first start records only');
+  assert.equal((await run('9.0.0')).skipped, 'same version');
+  const st = await run('9.0.1'); assert.ok(st.sent >= 1); assert.equal(st.blocked, 1);
+  const m = sent.find(x => x[0] === 9601)[1]; assert.ok(m.includes('Были внесены корректировки') && m.includes('v9.0.1') && m.includes('• правка'), m);
+  assert.equal((await T.db.q('SELECT bot_blocked FROM players WHERE id=9602'))[0].bot_blocked, true);
+  const n = sent.length; assert.equal((await run('9.0.1')).skipped, 'same version'); assert.equal(sent.length, n);
+  await run('9.0.2'); assert.equal(sent.filter(x => x[0] === 9602).length, 1, 'a blocked chat is not written to again');
+});

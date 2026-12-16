@@ -34,7 +34,7 @@ async function getMe(tx, content, pid, now) {
     tbs: (({ SKILLS, RULES }) => ({ skills: SKILLS, rules: RULES }))(require('./tbs')), classes: content.classes, grades: content.grades, order: content.order,
     collect: collectInfo(content, p, await afk.beaten(tx, pid), now),
     arenaCfg: content.economy.arena, powerW: content.economy.power, sweepPrices: content.economy.sweep.gems, clanCost: content.economy.clan.createCost, levelMax: content.economy.level.max, paint: content.economy.paint, consumables: content.dungeon.consumables, forge: content.forge, marketCfg: { feePct: content.economy.market.feePct, priceBand: content.economy.market.priceBand, maxActive: content.economy.market.maxActive, minAgeSec: content.economy.market.minAccountAgeSec, relistSec: content.economy.market.relistCooldownSec, washLimit: content.economy.market.washLimit24h, currency: content.economy.market.currency },
-    contentVersion: content.version, canReset: process.env.ALLOW_RESET === '1', support: process.env.SUPPORT_URL || '',
+    contentVersion: content.version, appVersion: require('./version').label, canReset: process.env.ALLOW_RESET === '1', support: process.env.SUPPORT_URL || '',
   };
 }
 function collectInfo(content, p, bosses, now) {

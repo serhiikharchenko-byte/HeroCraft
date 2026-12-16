@@ -2137,7 +2137,7 @@ const CREDITS = [
 ];
 function svcAbout() {
   const body = $('svcBody'); body.innerHTML = '';
-  const h = document.createElement('div'); h.className = 'abHead'; h.innerHTML = '<b>Hero Craft</b><small>' + tr('Версия контента ') + esc(srv.contentVersion || '') + '</small>'; body.appendChild(h);
+  const h = document.createElement('div'); h.className = 'abHead'; h.innerHTML = '<b>Hero Craft</b><small>' + tr('Версия ') + esc(srv.appVersion || '') + ' · ' + tr('контент ') + esc(srv.contentVersion || '') + '</small>'; body.appendChild(h);
   const t = document.createElement('div'); t.className = 'pf-sec'; t.textContent = tr('Благодарности'); body.appendChild(t);
   for (const [name, by, url, what] of CREDITS) {
     const r = document.createElement('div'); r.className = 'abRow'; r.innerHTML = '<b>' + esc(name) + '</b><span>' + esc(by) + '</span><small>' + esc(what) + '</small>'; r.onclick = () => { try { (window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink) ? Telegram.WebApp.openLink(url) : window.open(url, '_blank', 'noopener'); } catch (e) { } }; body.appendChild(r);
