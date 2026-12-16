@@ -802,7 +802,7 @@
   .sidemenu button { position:relative; } .sidemenu button .bdg { position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e0493a; color:#fff; font:800 10px/16px var(--fnt); text-align:center; box-shadow:0 1px 0 #0006; }
   /* ===== character creator, cartoon skin (matches the pick screen) ===== */
   body[data-mode=create] #panel { background:#6b4d3b !important; border-top:5px solid #3b2112 !important; border-radius:22px 22px 0 0; box-shadow:0 -4px 0 #a8693a inset; padding:14px 14px 16px !important; color:#fff; }
-  body.battle.arena #stage { background:url(assets/bg/forest.png) center bottom / auto 130% no-repeat, #1fbf9f; }
+  body.battle.arena #stage { background:url(assets/bg/home_winter.jpg) center bottom / cover no-repeat, #9fc3d8; }
   body.home:not(.inv) #stage { background:url(assets/bg/home_winter.jpg) center bottom / cover no-repeat, #9fc3d8; }          /* home: the same flat forest, enlarged so the horizon sits above the heroes' feet */
   body[data-mode=create] #stage { box-shadow:inset 0 -6px 0 #2a170c55; background:url(assets/bg/forest.png) center bottom / cover no-repeat, #1fbf9f; }
   body[data-mode=create] #secCreator h3 { position:relative; display:block; width:fit-content; margin:-2px auto 12px; padding:8px 30px; border-radius:11px; border:3px solid #3b2112; background:linear-gradient(#a8693a, #8a5028 55%, #7a4421); box-shadow:0 4px 0 #2a170c, inset 0 2px 0 #d49a63aa; font:800 17px var(--fnt); letter-spacing:.04em; text-transform:uppercase; color:#fff; -webkit-text-stroke:4px #2a170c; paint-order:stroke fill; text-shadow:none; }
@@ -3336,7 +3336,7 @@ function drawArena() {
   const geo = arenaGeo, cw = geo.cw, path = new Map(arenaHi.path.map((c, i) => [c, i + 1])), cells = [];
   let c0 = 0, c1 = FIELD.C - 1; if (geo.n) { const half = app.screen.width / (2 * Math.max(.3, cam.z)) + cw * 2; c0 = Math.max(0, Math.floor((cam.x - half) / cw)); c1 = Math.min(geo.n - 1, Math.ceil((cam.x + half) / cw)); }          // the long dungeon board: only the cells in view
   for (let r = 0; r < FIELD.R; r++) for (let c = c0; c <= c1; c++) { const mid = r === FIELD.MID, p = fieldXY(geo, c, r); cells.push({ x: p.x, y: p.y, st: mid && arenaHi.foe === c ? 'tgt' : mid && arenaHi.cur === c ? 'cur' : mid && path.has(c) ? 'hot' : undefined, num: mid && path.get(c) }); }
-  fieldBoard(g, arenaT, bworld, geo, cells);
+  fieldBoard(g, arenaT, bworld, geo, cells, corridor || dgWorld ? undefined : SNOW_LOOK);          // the arena stands on the snow: dark outlines; the dungeon corridors keep their own look
 }
 const tileShadow = f => fieldShadow(f.shadow, arenaGeo.cw, arenaGeo.ry);          // see fieldShadow
 function layoutBattle() {
