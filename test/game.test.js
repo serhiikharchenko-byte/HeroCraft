@@ -1122,3 +1122,12 @@ test('Shops: gem offers for TON, gem bundle drip, energy, cans, gold shop change
   await T.db.q('UPDATE players SET energy=10, energy_at=$1 WHERE id=9632', [Date.now()]); const u = await T.call(9632, 'POST', '/api/energy/can'); assert.equal(u.ok, true, JSON.stringify(u)); assert.equal(u.data.me.balances.energy_can, 9); assert.ok(u.data.me.energy.cur >= 39);
   const ch = await T.call(9632, 'POST', '/api/shop/buy', { offer: 'chest_c_gems' }); assert.equal(ch.ok, true); assert.ok(['D', 'C'].includes(ch.data.gained.items[0].grade));
 });
+
+test('arena: a weak opponent who is higher in the rating still pays in full; a weak LOWER one is cut', async () => {
+  const aw = require('../src/arenaweek'), a = T.content.arena || T.content.economy.arena, weak = { bm: aw.bmMul(a, 630, 160), repeat: 1 };
+  assert.ok(weak.bm < 0.1);
+  assert.equal(aw.effMul(a, weak, 991, 1000), 1, 'higher in the rating: full reward'); assert.equal(aw.effMul(a, weak, 991, 991), 1);
+  assert.ok(aw.effMul(a, weak, 991, 900) < 0.1, 'lower in the rating and weak: farming is cut');
+  assert.ok(aw.effMul(a, { bm: 1.5, repeat: 1 }, 1000, 900) === 1.5); assert.equal(aw.effMul(a, weak, 991, 1000) * 0 + aw.effMul(a, { bm: 1, repeat: 0 }, 1, 2), 0, 'repeat decay still zeroes');
+  assert.ok(a.winCups >= 10, 'a win is worth a base number of cups');
+});

@@ -2571,7 +2571,7 @@ function arenaInfo() {
   const A = srv.arenaCfg || {}, rg = r => r ? r[0] + '–' + r[1] : '—';
   infoSheet({ icon: '<img src="assets/ui/menu_duel.png" alt="">', title: tr('Арена'), lead: [tr('Бои с другими героями за рейтинг и кубки.'), tr('Показывается ') + A.opponents + tr(' ближайших соперников по рейтингу.')],
     sections: [{ h: tr('Ваши данные'), rows: [[tr('БМ'), String(srv.player.power), ico('sword', '#ff8a6b')], [tr('Рейтинг'), String(srv.player.rating), ico('cup', '#f2b84b'), 'y'], [tr('Энергия за бой'), String(srv.energy.costs.arena), ico('bolt', '#ffd166')]] },
-      { h: tr('За победу'), rows: [[tr('Жетоны арены'), rg(A.winTokens), ico('star', '#ffd166'), 'g']] },
+      { h: tr('За победу'), rows: [[tr('Кубки, минимум'), String(A.winCups || 1), ico('cup', '#f2b84b'), 'g'], [tr('Жетоны арены'), rg(A.winTokens), ico('star', '#ffd166'), 'g']] },
       { h: tr('За поражение'), rows: [[tr('Жетоны арены'), rg(A.loseTokens), ico('star', '#ffd166')]] },
       { h: tr('Правила'), rows: [[tr('Рейтинг меняется на'), '±' + A.k + ' ' + tr('макс.'), ico('cup')], [tr('Подбор'), tr('по рейтингу'), ico('target', '#ff9f43')], [tr('Реванш доступен'), Math.round((A.revengeSec || 0) / 3600) + tr(' ч'), ico('replay')]] }] });
 }

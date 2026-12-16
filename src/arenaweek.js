@@ -14,6 +14,8 @@ async function fightMul(tx, content, pid, opp, myPower, oppPower, now) {
   await tx.q('INSERT INTO arena_pair (week, player_id, opp, n) VALUES ($1,$2,$3,1) ON CONFLICT (week, player_id, opp) DO UPDATE SET n = arena_pair.n + 1', [wk, pid, opp]);
   return { mul: bmMul(a, myPower, oppPower) * rep, bm: bmMul(a, myPower, oppPower), repeat: rep };
 }
+// the BM of the opponent only cuts a reward when he is ALSO below you in the rating (farming weaklings). A higher-rated opponent always pays in full, however weak his BM is.
+const effMul = (a, fm, myRating, oppRating) => (oppRating >= myRating ? Math.max(1, fm.bm) : fm.bm) * fm.repeat;
 async function noteFight(tx, pid, cups, now) {
   await tx.q('INSERT INTO arena_week (week, player_id, fights, cups, upd) VALUES ($1,$2,1,$3,$4) ON CONFLICT (week, player_id) DO UPDATE SET fights = arena_week.fights + 1, cups=$3, upd=$4', [weekOf(now), pid, cups, now]);
 }
@@ -48,4 +50,4 @@ async function info(tx, content, pid, now) {
   return { tiers: a.weekRewards, minFights: a.weekMinFights, fights: cur ? cur.fights : 0, weekEnds: wk + 7 * DAY,
     last: prev ? { fights: prev.fights, place: prev.place, paid: prev.paid, settled } : null };
 }
-module.exports = { weekOf, monthOf, bmMul, payFor, fightMul, noteFight, noteCups, tick, info };
+module.exports = { effMul, weekOf, monthOf, bmMul, payFor, fightMul, noteFight, noteCups, tick, info };

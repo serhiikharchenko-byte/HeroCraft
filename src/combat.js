@@ -124,7 +124,8 @@ async function arena(tx, content, pid, token, now, revengeId) {
   let delta = win ? Math.max(1, Math.round(a.k * (1 - expct))) : -Math.max(1, Math.round(a.k * expct));
   if (isBot && win) delta = Math.max(1, Math.round(delta / 2));                                  // bots: half cups
   const fm = rv ? { mul: 1 } : await aw.fightMul(tx, content, pid, opp, me.power, foe.power, now);        // BM of the opponent + repeat decay: farming one opponent pays less and less
-  if (win) delta = fm.mul > 0 ? Math.max(1, Math.round(delta * Math.min(1, fm.mul))) : 0;
+  const mul = rv ? 1 : aw.effMul(a, fm, p.rating, oppRating);
+  if (win) delta = mul > 0 ? Math.max(1, Math.round(Math.max(delta, a.winCups || 0) * Math.min(1, mul))) : 0;          // a win is worth at least `winCups` cups (before the farming cuts)
   const newRating = Math.max(0, p.rating + delta); delta = newRating - p.rating;
   await tx.q('UPDATE players SET rating=$1 WHERE id=$2', [newRating, pid]);
   await aw.noteFight(tx, pid, newRating, now);
@@ -132,7 +133,7 @@ async function arena(tx, content, pid, token, now, revengeId) {
   if (!isBot) await tx.q('INSERT INTO arena_log (battle_id, attacker, defender, att_won, att_delta, ts) VALUES ($1,$2,$3,$4,$5,$6)', [id, pid, Number(opp), win, delta, now]);
   if (rv) await tx.q('UPDATE arena_log SET revenge_used=true WHERE battle_id=$1', [revengeId]);
   await saveBattle(tx, content, { id, kind: 'arena', pid, opponent: opp, seed, snap, winner: res.winner, rounds: res.rounds, log: res.log, ratingDelta: delta, token, ts: now });
-  const g = await grant(tx, content, pid, 'battle:' + id, { tokens: Math.round(rollRange(win ? a.winTokens : a.loseTokens) * fm.mul) }, now);
+  const g = await grant(tx, content, pid, 'battle:' + id, { tokens: Math.round(rollRange(win ? a.winTokens : a.loseTokens) * mul) }, now);
   await tx.q('UPDATE battles SET rewards=$1 WHERE id=$2', [JSON.stringify(g.applied), id]);
   await ach.emit(tx, content, pid, 'battle', 1, now);
   await ach.emit(tx, content, pid, 'arena', 1, now);
