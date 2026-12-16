@@ -1,6 +1,5 @@
 {
  "_doc": "World boss: a UTC-aligned event every cycleSec (2 a day). The boss is present for fightSec, then the results are final. One attempt per event (a duel with a boss that cannot be killed; rage grows). Before the attempt each gem purchase adds +stepPct % attack/defense/HP (additive, unlimited, price gems[n] then x gemsGrowth). Ranking by damage. Rewards: participation, one ready `lucky.grade` item drawn among the top `lucky.top`, and exactly `fragments.total` fragments of `fragments.grade` split over the rank groups (random inside a group, higher groups get more per player).",
- "cycleSec": 43200,
  "attempts": 1,
  "maxSec": 120,
  "rageEverySec": 5,
@@ -178,8 +177,19 @@
      "to": 100,
      "pool": 100
     }
+   ],
+   "extra": [
+    {
+     "grade": "B",
+     "total": 20
+    }
    ]
   }
  },
- "fightSec": 1800
+ "fightSec": 1800,
+ "startsUtc": [
+  25200,
+  50400
+ ],
+ "eventBase": 1000000
 }

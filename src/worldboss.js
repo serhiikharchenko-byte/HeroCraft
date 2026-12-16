@@ -11,10 +11,12 @@ const { power } = require('./stats');
 const { grant } = require('./grants');
 
 const cfg = c => c.worldboss;
-const eventOf = (c, now) => Math.floor(now / (cfg(c).cycleSec * 1000));
+// the boss comes at fixed UTC times of the day (cfg.startsUtc, seconds): 07:00 and 14:00 UTC = 10:00 and 17:00 MSK. An event number = base + day * (appearances per day) + slot.
+const DAYMS = 86400000, slotsOf = c => cfg(c).startsUtc, startOf = (c, ev) => { const s = slotsOf(c), n = s.length, k = ev - cfg(c).eventBase, day = Math.floor(k / n); return day * DAYMS + s[k - day * n] * 1000; };
+const eventOf = (c, now) => { const s = slotsOf(c), n = s.length, day = Math.floor(now / DAYMS), sod = (now - day * DAYMS) / 1000; let i = -1; for (let k = 0; k < n; k++) if (s[k] <= sod) i = k; return cfg(c).eventBase + day * n + i; };
 function timing(c, now) {
-  const w = cfg(c), ms = w.cycleSec * 1000, ev = eventOf(c, now), start = ev * ms, fightEnd = start + w.fightSec * 1000;
-  return { event: ev, start, fightEnd, end: start + ms, phase: now < fightEnd ? 'fight' : 'idle' };        // the boss is present for fightSec after each cycle start, then the results are final
+  const w = cfg(c), ev = eventOf(c, now), start = startOf(c, ev), fightEnd = start + w.fightSec * 1000;
+  return { event: ev, start, fightEnd, end: startOf(c, ev + 1), phase: now < fightEnd ? 'fight' : 'idle' };        // the boss is present for fightSec after each start, then the results are final
 }
 const bossOf = (c, ev) => cfg(c).bosses[ev % cfg(c).bosses.length];
 const BCOL = { attack: 'b_attack', defense: 'b_defense', hp: 'b_hp' };
@@ -60,8 +62,8 @@ async function info(tx, content, pid, now) {
     .map((r, i) => ({ rank: i + 1, id: Number(r.id), name: r.name, level: r.level, dmg: Number(r.dmg) }));
   const tot = (await tx.q('SELECT COUNT(*)::int AS n, COALESCE(SUM(dmg),0) AS d FROM wb_entries WHERE event=$1 AND dmg>0', [T.event]))[0];
   const ended = endedBefore(content, T), unclaimed = await pending(tx, content, pid, ended), lastEv = ended - 1; await finalize(tx, content, lastEv);
-  const fin = (await tx.q('SELECT * FROM wb_results WHERE event=$1', [lastEv]))[0], lastTop = (await tx.q('SELECT x.player_id AS id, x.rank, x.frags, x.lucky, COALESCE(p.nick,p.name) AS name, p.level, e.dmg FROM wb_payouts x JOIN players p ON p.id=x.player_id JOIN wb_entries e ON e.event=x.event AND e.player_id=x.player_id WHERE x.event=$1 ORDER BY x.rank', [lastEv])).map(r => ({ rank: r.rank, id: Number(r.id), name: r.name, level: r.level, dmg: Number(r.dmg), frags: r.frags, lucky: !!r.lucky }));
-  return { event: T.event, phase: T.phase, now, fightEnd: T.fightEnd, nextStart: T.end, end: T.fightEnd, last: fin ? { event: lastEv, players: lastTop.length, top: lastTop, luckyId: fin.lucky === null ? null : Number(fin.lucky) } : null, boss: { id: b.id, name: b.name, scale: b.scale, appearance: b.appearance, lines: b.lines || null },
+  const fin = (await tx.q('SELECT * FROM wb_results WHERE event=$1', [lastEv]))[0], lastTop = (await tx.q('SELECT x.player_id AS id, x.rank, x.frags, x.frags_b, x.lucky, COALESCE(p.nick,p.name) AS name, p.level, e.dmg FROM wb_payouts x JOIN players p ON p.id=x.player_id JOIN wb_entries e ON e.event=x.event AND e.player_id=x.player_id WHERE x.event=$1 ORDER BY x.rank', [lastEv])).map(r => ({ rank: r.rank, id: Number(r.id), name: r.name, level: r.level, dmg: Number(r.dmg), frags: r.frags, fragsB: r.frags_b, lucky: !!r.lucky }));
+  return { event: T.event, phase: T.phase, now, fightEnd: T.fightEnd, nextStart: T.end, schedule: { startsUtc: w.startsUtc, mskOffsetH: 3 }, end: T.fightEnd, last: fin ? { event: lastEv, players: lastTop.length, top: lastTop, luckyId: fin.lucky === null ? null : Number(fin.lucky) } : null, boss: { id: b.id, name: b.name, scale: b.scale, appearance: b.appearance, lines: b.lines || null },
     boost: { stepPct: w.boost.stepPct, n: e.b_attack, price: boostPrice(content, e.b_attack), gems: w.boost.gems, growth: w.boost.gemsGrowth, can: T.phase === 'fight' && e.tries < w.attempts }, attempts: w.attempts, tries: e.tries, dmg: Number(e.dmg), best: Number(e.best), rank: await rankOf(tx, T.event, e),
     top, players: Number(tot.n), total: Number(tot.d), rageEverySec: w.rageEverySec, rageStep: w.rageStep, maxSec: w.maxSec, fightSec: w.fightSec, rewards: w.rewards, unclaimed };
 }
@@ -71,23 +73,27 @@ async function finalize(tx, content, ev) {
   const R = cfg(content).rewards, F = R.fragments, last = F.groups[F.groups.length - 1].to;
   const ins = await tx.q('INSERT INTO wb_results (event, ts) VALUES ($1,$2) ON CONFLICT DO NOTHING RETURNING event', [ev, Date.now()]); if (!ins.length) return;
   const rows = await tx.q('SELECT player_id FROM wb_entries WHERE event=$1 AND dmg>0 ORDER BY dmg DESC, player_id ASC LIMIT $2', [ev, last]);
-  const frags = new Array(rows.length).fill(0), size = g => g.to - g.from + 1, present = g => Math.max(0, Math.min(g.to, rows.length) - g.from + 1);
-  // fewer players than slots -> proportionally fewer fragments (50 players = half of the total); each group's share follows its filled slots
-  const total = Math.round(F.total * Math.min(rows.length, last) / last), basis = F.groups.map(g => g.pool * present(g) / size(g)), bsum = basis.reduce((a, b) => a + b, 0) || 1;
-  const rawG = basis.map(x => x * total / bsum), pools = rawG.map(Math.floor); { let rest = total - pools.reduce((a, b) => a + b, 0); const o = rawG.map((x, i) => [x - pools[i], i]).sort((a, b) => b[0] - a[0]); for (let k = 0; k < rest; k++) pools[o[k % o.length][1]]++; }
-  F.groups.forEach((g, gi) => {
-    const lo = g.from - 1, n = present(g), pool = pools[gi]; if (n <= 0 || pool <= 0) return;
-    const w = Array.from({ length: n }, () => .85 + .3 * crypto.randomInt(0, 1e6) / 1e6), sum = w.reduce((a, b) => a + b, 0), raw = w.map(x => pool * x / sum), base = raw.map(Math.floor);
-    const left = pool - base.reduce((a, b) => a + b, 0), ord = raw.map((x, i) => [x - base[i], i]).sort((a, b) => b[0] - a[0]); for (let k = 0; k < left; k++) base[ord[k][1]]++;
-    for (let i = 0; i < n; i++) frags[lo + i] = base[i];
-  });
+  const alloc = full => {                                   // one kind of fragments: `full` pieces for a full top 100, the same group proportions for every kind
+    const frags = new Array(rows.length).fill(0), size = g => g.to - g.from + 1, present = g => Math.max(0, Math.min(g.to, rows.length) - g.from + 1);
+    // fewer players than slots -> proportionally fewer fragments (50 players = half of the total); each group's share follows its filled slots
+    const total = Math.round(full * Math.min(rows.length, last) / last), basis = F.groups.map(g => g.pool * present(g) / size(g)), bsum = basis.reduce((a, b) => a + b, 0) || 1;
+    const rawG = basis.map(x => x * total / bsum), pools = rawG.map(Math.floor); { let rest = total - pools.reduce((a, b) => a + b, 0); const o = rawG.map((x, i) => [x - pools[i], i]).sort((a, b) => b[0] - a[0]); for (let k = 0; k < rest; k++) pools[o[k][1]]++; }
+    F.groups.forEach((g, gi) => {
+      const lo = g.from - 1, n = present(g), pool = pools[gi]; if (n <= 0 || pool <= 0) return;
+      const w = Array.from({ length: n }, () => .85 + .3 * crypto.randomInt(0, 1e6) / 1e6), sum = w.reduce((a, b) => a + b, 0), raw = w.map(x => pool * x / sum), base = raw.map(Math.floor);
+      const left = pool - base.reduce((a, b) => a + b, 0), ord = raw.map((x, i) => [x - base[i], i]).sort((a, b) => b[0] - a[0]); for (let k = 0; k < left; k++) base[ord[k][1]]++;
+      for (let i = 0; i < n; i++) frags[lo + i] = base[i];
+    });
+    return frags;
+  };
+  const frags = alloc(F.total), fragsB = alloc(((F.extra || []).find(x => x.grade === 'B') || { total: 0 }).total);
   const pool = rows.slice(0, R.lucky.top), luckyId = pool.length ? pool[crypto.randomInt(0, pool.length)].player_id : null;
-  for (let i = 0; i < rows.length; i++) await tx.q('INSERT INTO wb_payouts (event, player_id, rank, frags, lucky) VALUES ($1,$2,$3,$4,$5)', [ev, rows[i].player_id, i + 1, frags[i], String(rows[i].player_id) === String(luckyId)]);
+  for (let i = 0; i < rows.length; i++) await tx.q('INSERT INTO wb_payouts (event, player_id, rank, frags, frags_b, lucky) VALUES ($1,$2,$3,$4,$5,$6)', [ev, rows[i].player_id, i + 1, frags[i], fragsB[i], String(rows[i].player_id) === String(luckyId)]);
   await tx.q('UPDATE wb_results SET lucky=$2 WHERE event=$1', [ev, luckyId]);
 }
 function rewardOf(c, pay) {
   const R = cfg(c).rewards, out = { ...R.participation };
-  if (pay) { if (pay.frags > 0) out.fragments = pay.frags; if (pay.lucky) out.item = R.lucky.grade; }
+  if (pay) { if (pay.frags > 0) out.fragments = pay.frags; if (pay.frags_b > 0) out.fragmentsB = pay.frags_b; if (pay.lucky) out.item = R.lucky.grade; }
   return out;
 }
 async function pending(tx, content, pid, ended) {
@@ -129,10 +135,11 @@ async function claim(tx, content, pid, now) {
   const T = timing(content, now), list = await pending(tx, content, pid, endedBefore(content, T)), got = [];
   await players.lock(tx, pid);
   for (const x of list) {
-    const { fragments, item, ...bundle } = x.reward, R = cfg(content).rewards;
+    const { fragments, fragmentsB, item, ...bundle } = x.reward, R = cfg(content).rewards;
     if (item) bundle.items = [{ grade: item, cls: (await players.lock(tx, pid)).cls }];
     const g = await grant(tx, content, pid, `wb:${x.event}:${pid}`, bundle, now);
     if (fragments > 0 && g.applied) { await economy.credit(tx, pid, 'piece_' + R.fragments.grade, fragments, 'wb_fragments', 'wb', `wbf:${x.event}:${pid}`, now); g.applied.fragments = fragments; }
+    if (fragmentsB > 0 && g.applied) { await economy.credit(tx, pid, 'piece_B', fragmentsB, 'wb_fragments_b', 'wb', `wbfb:${x.event}:${pid}`, now); g.applied.fragmentsB = fragmentsB; }
     await tx.q('UPDATE wb_entries SET claimed=true WHERE event=$1 AND player_id=$2', [x.event, pid]);
     got.push({ event: x.event, rank: x.rank, dmg: x.dmg, reward: x.reward, applied: g.applied });
   }

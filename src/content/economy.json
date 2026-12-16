@@ -13,7 +13,8 @@
   "piece_C",
   "piece_B",
   "piece_A",
-  "piece_S"
+  "piece_S",
+  "energy_can"
  ],
  "energy": {
   "max": 250,

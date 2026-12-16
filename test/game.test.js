@@ -518,7 +518,7 @@ test('shop: coin / gem purchases, packs mint items, limits, not enough money, ar
   const sh = await T.call(7001, 'GET', '/api/shop'); assert.equal(sh.ok, true, JSON.stringify(sh));
   assert.deepEqual(sh.data.sections.map(s => s.id), ['packs', 'regular', 'arena', 'clan']); assert.equal(sh.data.sections[3].offers.length, 0);
   assert.equal((await T.call(7001, 'POST', '/api/shop/buy', { offer: 'rg_potion' })).error, 'insufficient_funds');
-  await fund('coins', 20000);
+  await fund('coins', 40000);
   const inv0 = (await T.call(7001, 'GET', '/api/me')).data;
   const p1 = await T.call(7001, 'POST', '/api/shop/buy', { offer: 'pack_common' }); assert.equal(p1.ok, true, JSON.stringify(p1));
   assert.equal(p1.data.gained.items.length, 1); assert.equal(p1.data.me.inventory.length, inv0.inventory.length + 1); assert.equal(p1.data.me.balances.coins, inv0.balances.coins - 400);
@@ -640,10 +640,10 @@ test('Sweep: 2 free tries a day pay 2 h of AFK income at once, the 3rd-5th cost 
 test('World boss: 2 a day, one attempt, unlimited +20% boosts before it, ranking, exact 500 fragments, one lucky top-10 C item, claimed once', async () => {
   const R = T.content.economy.rate, R0 = { ...R }; R.burst = 1000;          // the HTTP rate limiter is not what is tested here
   const ids = Array.from({ length: 105 }, (_, i) => 4100 + i); await mkHero(4030); await mkHero(4031); const economy = require('../src/economy'), W = T.content.worldboss, wb = require('../src/worldboss');
-  const cyc = W.cycleSec * 1000, t0 = (Math.floor(Date.now() / cyc) + 1000) * cyc, inFight = t0 + 1000, idle = t0 + W.fightSec * 1000 + 1000;
+  const DAYMS = 86400000, t0 = (Math.floor(Date.now() / DAYMS) + 1000) * DAYMS + W.startsUtc[1] * 1000, inFight = t0 + 1000, idle = t0 + W.fightSec * 1000 + 1000, cyc = 3 * 3600e3;
   const fund = (id, n) => T.db.tx(tx => economy.credit(tx, id, 'gems', n, 'test', 'fund', 'g' + Math.random(), 1));
   try {
-    assert.equal(86400 / W.cycleSec, 2); assert.equal(W.fightSec, 1800); assert.equal(W.attempts, 1);
+    assert.deepEqual(W.startsUtc, [7 * 3600, 14 * 3600], '10:00 and 17:00 MSK'); assert.equal(W.fightSec, 1800); assert.equal(W.attempts, 1);
     clock.set(() => idle - cyc);
     assert.equal((await T.call(4030, 'POST', '/api/worldboss/fight')).error, 'not_fight');
     assert.equal((await T.call(4030, 'GET', '/api/worldboss')).data.phase, 'idle');
@@ -668,7 +668,7 @@ test('World boss: 2 a day, one attempt, unlimited +20% boosts before it, ranking
     clock.set(() => idle);
     await T.db.tx(tx => wb.finalize(tx, T.content, ev));
     const pay = await T.db.q('SELECT * FROM wb_payouts WHERE event=$1 ORDER BY rank', [ev]); assert.equal(pay.length, 100, 'top 100 paid');
-    assert.equal(pay.reduce((s, x) => s + x.frags, 0), 500, 'exactly 500 fragments'); assert.ok(pay.every(x => x.frags >= 1), 'everybody in the top 100 gets some');
+    assert.equal(pay.reduce((s, x) => s + x.frags, 0), 500, 'exactly 500 fragments'); assert.equal(pay.reduce((s, x) => s + x.frags_b, 0), 20, 'exactly 20 B fragments'); const bAvg = (a, z) => pay.filter(x => x.rank >= a && x.rank <= z).reduce((t, x) => t + x.frags_b, 0); assert.deepEqual([bAvg(1, 10), bAvg(11, 30), bAvg(31, 60), bAvg(61, 100)], [4, 6, 6, 4], 'B follows the C proportions'); assert.ok(pay.every(x => x.frags >= 1), 'everybody in the top 100 gets some');
     const avg = (a, z) => pay.filter(x => x.rank >= a && x.rank <= z).reduce((s, x) => s + x.frags, 0) / (z - a + 1);
     assert.ok(avg(1, 10) > avg(11, 30) && avg(11, 30) > avg(31, 60) && avg(31, 60) > avg(61, 100), 'higher group gets more per player');
     assert.equal(pay.filter(x => x.lucky).length, 1); assert.ok(pay.find(x => x.lucky).rank <= 10, 'lucky one is in the top 10');
@@ -1089,4 +1089,36 @@ test('market lots carry the same icon data as the inventory (look, colours, gend
   assert.equal(lot.item.look, 'Fantasy_03'); assert.deepEqual(lot.item.colors, { a: '#112233' }); assert.ok(lot.item.slots.length && lot.item.family);
   assert.equal((await T.call(2702, 'POST', '/api/market/buy', { listingId: l.data.listingId })).ok, true);
   const h = (await T.call(2702, 'GET', '/api/market/history')).data.find(x => x.item.id === it.id); assert.equal(h.item.look, 'Fantasy_03');
+});
+
+test('World boss comes at 10:00 and 17:00 MSK (07:00 / 14:00 UTC)', async () => {
+  const wb = require('../src/worldboss'), D = 86400000, d0 = (Math.floor(Date.now() / D) + 3000) * D, at = (h, m = 0) => d0 + (h * 60 + m) * 60000;
+  const t = (h, m) => wb.timing(T.content, at(h, m));
+  assert.equal(t(7, 0).phase, 'fight'); assert.equal(t(7, 0).start, at(7)); assert.equal(t(7, 29).phase, 'fight'); assert.equal(t(7, 31).phase, 'idle'); assert.equal(t(7, 31).end, at(14));
+  assert.equal(t(14, 5).start, at(14)); assert.equal(t(14, 5).end, d0 + D + 7 * 3600e3); assert.equal(t(3, 0).start, at(14) - D, 'before 10:00 MSK the last boss was yesterday 17:00 MSK');
+  assert.equal(t(14, 5).event, t(7, 5).event + 1); assert.equal(t(2, 0).event, t(7, 5).event - 1);
+  await mkHero(9630); const w = (await T.call(9630, 'GET', '/api/worldboss')).data; assert.deepEqual(w.schedule, { startsUtc: [25200, 50400], mskOffsetH: 3 });
+});
+
+test('Craft: B chest gives C 60% / B 40%', async () => {
+  const C = T.content.forge.craft; assert.deepEqual(C.chests.B, { C: 60, B: 40 }); assert.ok(C.open.includes('B'));
+  await mkHero(9631); const economy = require('../src/economy'); await T.db.tx(tx => economy.credit(tx, 9631, 'piece_B', C.need * 3, 'test', 'fund', 'pb9631', 1));
+  const seen = new Set(); for (let i = 0; i < 3; i++) { const r = await T.call(9631, 'POST', '/api/forge/craft', { grade: 'B' }); assert.equal(r.ok, true, JSON.stringify(r)); assert.ok(['C', 'B'].includes(r.data.grade)); seen.add(r.data.chest); }
+  assert.deepEqual([...seen], ['B']); assert.equal((await T.call(9631, 'POST', '/api/forge/craft', { grade: 'B' })).error, 'insufficient_funds');
+});
+
+test('Shops: gem offers for TON, gem bundle drip, energy, cans, gold shop changes', async () => {
+  const economy = require('../src/economy'), shop = T.content.shop, all = shop.sections.flatMap(s => s.offers), by = id => all.find(o => o.id === id);
+  assert.equal(by('gem_1000').price.gram, 1); assert.equal(by('gem_1000').give.gems, 1000); assert.equal(by('gem_bundle').price.gram, 2); assert.deepEqual(by('gem_bundle').drip, { gems: 200, days: 7 });
+  assert.equal(by('chest_c_gems').price.gems, 2000); assert.deepEqual(by('chest_c_gems').pack.items[0].grades, { D: 50, C: 50 }); assert.equal(by('energy_200').price.gems, 300); assert.equal(by('energy_cans').price.gems, 300);
+  assert.equal(by('rg_chest_d').price.coins, 5000); assert.equal(by('rg_paint').price.coins, 10000); assert.deepEqual(by('rg_paint').limit, { per: 'week', n: 2 }); assert.equal(by('rg_parts'), undefined);
+  assert.equal(by('rg_potion').price.coins, 200); assert.equal(by('rg_energy').price.coins, 300); assert.equal(by('rg_scroll').price.coins, 900);
+  await mkHero(9632); const f = n => cur => T.db.tx(tx => economy.credit(tx, 9632, cur, n, 'test', 'fund', cur + Math.random(), 1)); await f(5)('gram'); await f(10000)('gems'); await T.db.q('UPDATE players SET energy=0, energy_at=$1 WHERE id=9632', [Date.now()]);
+  const g1 = await T.call(9632, 'POST', '/api/shop/buy', { offer: 'gem_1000' }); assert.equal(g1.ok, true, JSON.stringify(g1)); assert.equal(g1.data.me.balances.gems, 11000); assert.equal(g1.data.me.balances.gram, 4);
+  const b = await T.call(9632, 'POST', '/api/shop/buy', { offer: 'gem_bundle' }); assert.equal(b.ok, true); assert.equal(b.data.me.balances.gems, 12000); assert.equal((await T.call(9632, 'POST', '/api/shop/drip')).status, 409, 'the first 200 comes tomorrow');
+  const d = (await T.call(9632, 'GET', '/api/shop')).data.drip; assert.equal(d.total, 7); assert.equal(d.ready, 0);
+  const e = await T.call(9632, 'POST', '/api/shop/buy', { offer: 'energy_200' }); assert.equal(e.ok, true); assert.ok(e.data.me.energy.cur >= 199); assert.equal(e.data.me.balances.gems, 11700);
+  const c = await T.call(9632, 'POST', '/api/shop/buy', { offer: 'energy_cans' }); assert.equal(c.ok, true); assert.equal(c.data.me.balances.energy_can, 10);
+  await T.db.q('UPDATE players SET energy=10, energy_at=$1 WHERE id=9632', [Date.now()]); const u = await T.call(9632, 'POST', '/api/energy/can'); assert.equal(u.ok, true, JSON.stringify(u)); assert.equal(u.data.me.balances.energy_can, 9); assert.ok(u.data.me.energy.cur >= 39);
+  const ch = await T.call(9632, 'POST', '/api/shop/buy', { offer: 'chest_c_gems' }); assert.equal(ch.ok, true); assert.ok(['D', 'C'].includes(ch.data.gained.items[0].grade));
 });

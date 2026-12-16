@@ -68,7 +68,7 @@ async function salvage(tx, content, pid, ids, now) {
 }
 async function craft(tx, content, pid, grade, now) {                  // N pieces of a grade -> a chest of that grade: one item, usually of a lower grade
   const C = content.forge.craft, odds = C.chests[grade], pl = await players.lock(tx, pid);
-  if (!odds || !content.order.includes(grade)) throw new GameError('bad_grade', 'Для этого грейда нет сундука', 400);
+  if (!odds || !(C.open || content.order).includes(grade)) throw new GameError('bad_grade', 'Для этого грейда нет сундука', 400);
   const key = pid + ':' + now + ':' + crypto.randomUUID().slice(0, 8);
   await economy.debit(tx, pid, 'piece_' + grade, C.need, 'craft_chest', 'chest', key, now);
   let x = Math.random() * Object.values(odds).reduce((a, b) => a + b, 0), got = grade;

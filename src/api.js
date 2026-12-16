@@ -78,6 +78,8 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'POST /api/battle/pve': (tx, c) => combat.pve(tx, content, c.pid, str(c.body.bossId, 'bossId'), c.now),
     'GET /api/dungeon': (tx, c) => dungeon.info(tx, content, c.pid, c.query && c.query.tier, c.now),
     'GET /api/shop': (tx, c) => shop.list(tx, content, c.pid, c.now),
+    'POST /api/shop/drip': async (tx, c) => { const r = await shop.claimDrip(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
+    'POST /api/energy/can': async (tx, c) => { const r = await shop.useCan(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/shop/buy': async (tx, c) => { const r = await shop.buy(tx, content, c.pid, str(c.body.offer, 'offer'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/talent/learn': async (tx, c) => { await talents.learn(tx, content, c.pid, str(c.body.node, 'node')); return me.getMe(tx, content, c.pid, c.now); },
     'POST /api/talent/reset': async (tx, c) => { const r = await talents.reset(tx, content, c.pid, c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },

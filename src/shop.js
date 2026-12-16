@@ -25,7 +25,26 @@ async function list(tx, content, pid, now) {
     }
     out.push({ id: s.id, name: s.name, currency: s.currency || null, offers });
   }
-  return { sections: out };
+  return { sections: out, drip: await dripInfo(tx, pid, now) };
+}
+async function dripInfo(tx, pid, now) {
+  const rows = await tx.q('SELECT n, ts, gems, days FROM gem_drips WHERE player_id=$1 ORDER BY n', [pid]), done = new Set((await tx.q('SELECT key FROM reward_grants WHERE player_id=$1 AND key LIKE $2', [pid, `gemdrip:${pid}:%`])).map(r => r.key));
+  let total = 0, claimed = 0, ready = 0, gems = 0;
+  for (const b of rows) for (let i = 1; i <= b.days; i++) { total++; if (done.has(`gemdrip:${pid}:${b.n}:${i}`)) claimed++; else if (now >= Number(b.ts) + i * DAY) { ready++; gems += b.gems; } }
+  return { total, claimed, ready, gems };
+}
+async function claimDrip(tx, content, pid, now) {                       // the daily Gem of the bundle: every elapsed day once
+  await players.lock(tx, pid); let gems = 0;
+  for (const b of await tx.q('SELECT n, ts, gems, days FROM gem_drips WHERE player_id=$1 ORDER BY n', [pid]))
+    for (let i = 1; i <= b.days; i++) if (now >= Number(b.ts) + i * DAY) { const g = await require('./grants').grant(tx, content, pid, `gemdrip:${pid}:${b.n}:${i}`, { gems: b.gems }, now); if (!g.duplicate) gems += b.gems; }
+  if (!gems) throw new GameError('not_ready', 'Пока нечего забирать', 409);
+  return { gems, drip: await dripInfo(tx, pid, now) };
+}
+async function useCan(tx, content, pid, now) {                          // one stored 30-energy can
+  const p = await players.lock(tx, pid), n = content.shop.energyCan || 30;
+  if (players.energyNow(content, p, now) >= content.economy.energy.max) throw new GameError('energy_full', 'Энергия уже полная', 409);
+  await economy.debit(tx, pid, 'energy_can', 1, 'energy_can', 'can', pid + ':' + now + ':' + require('crypto').randomUUID().slice(0, 6), now);
+  await addEnergy(tx, content, pid, n, now); return { energy: n };
 }
 async function addEnergy(tx, content, pid, n, now) {
   const p = await players.lock(tx, pid), e = content.economy.energy, cur = players.energyNow(content, p, now);
@@ -44,6 +63,7 @@ async function buy(tx, content, pid, offerId, now) {
   const gained = { items: [], give: {}, energy: 0 };
   if (o.give) for (const [k, v] of Object.entries(o.give)) { await economy.credit(tx, pid, k, v, 'shop_give', 'buy', buyId + ':' + k, now); gained.give[k] = v; }
   if (o.energy) { await addEnergy(tx, content, pid, o.energy, now); gained.energy = o.energy; }
+  if (o.drip) { const n = Number((await tx.q('SELECT COALESCE(MAX(n),0)::int AS n FROM gem_drips WHERE player_id=$1', [pid]))[0].n) + 1; await tx.q('INSERT INTO gem_drips (player_id,n,ts,gems,days) VALUES ($1,$2,$3,$4,$5)', [pid, n, now, o.drip.gems, o.drip.days]); gained.drip = o.drip; }
   if (o.pack) {
     const paid = !!(o.price && o.price.gems), bundle = { items: o.pack.items.map(it => ({ grade: weighted(paid ? it.grades : require('./grants').dropWeights(content, it.grades)), cls: p.cls, paid })) };      // gem packs keep their stated odds and a gentler roll skew; coin packs follow the hardcore rarity
     const g = await require('./grants').grant(tx, content, pid, 'shop:' + buyId, bundle, now); gained.items = g.applied.items;
@@ -54,4 +74,4 @@ async function buy(tx, content, pid, offerId, now) {
   }
   return { offer: o.id, gained, left: o.limit ? o.limit.n - (await used(tx, pid, o, now)) : null };
 }
-module.exports = { list, buy };
+module.exports = { list, buy, claimDrip, useCan };
