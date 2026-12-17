@@ -132,8 +132,8 @@ async function fight(tx, content, pid, now) {
   out.info = await info(tx, content, pid, now); return out;
 }
 async function claim(tx, content, pid, now) {
-  const T = timing(content, now), list = await pending(tx, content, pid, endedBefore(content, T)), got = [];
-  await players.lock(tx, pid);
+  const T = timing(content, now); await players.lock(tx, pid);           // lock first: two taps at once must not both see the reward as unclaimed
+  const list = await pending(tx, content, pid, endedBefore(content, T)), got = [];
   for (const x of list) {
     const { fragments, fragmentsB, item, ...bundle } = x.reward, R = cfg(content).rewards;
     if (item) bundle.items = [{ grade: item, cls: (await players.lock(tx, pid)).cls }];
