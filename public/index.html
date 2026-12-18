@@ -1327,6 +1327,7 @@
   /* the hero screen's toast must sit above the item card and its dim layer (it was drawn under them, so recolour results and errors were invisible) */
   body.inv #inv > #invToast { z-index:60 !important; top:96px !important; }
   #invDetail button.dim { opacity:.55; filter:saturate(.6); }
+  body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge, body .it:has(.dots) .gbadge, body #invGrid .it:has(.dots) .gbadge { right:1px !important; }
 </style>
 </head>
 <body data-mode="boot">
