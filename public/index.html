@@ -1311,6 +1311,7 @@
   /* bottom row of a cell (paint, sex mark, power) shares one box: same bottom edge, same height, text centred in it */
   body .inv-grid .it .pw, body .inv-grid .it .cnt, body .it .pn, body .inv-grid .it .pn, body .it .gbadge, body #invGrid .it .gbadge { bottom:3px !important; top:auto !important; height:10px !important; display:flex !important; align-items:center !important; line-height:1 !important; padding-top:0 !important; padding-bottom:0 !important; box-sizing:border-box !important; }
   body .eq .gbadge { bottom:3px !important; top:auto !important; height:10px !important; display:flex !important; align-items:center !important; line-height:1 !important; }
+  .it .pn { gap:2px; } .it .pn .dr { display:block; width:4px; height:4px; border-radius:50% 50% 50% 0; transform:rotate(-45deg) translate(0,-.5px); background:#7dd3fc; border:1px solid #fff9; flex:none; }
 </style>
 </head>
 <body data-mode="boot">
@@ -3429,7 +3430,7 @@ function renderInv() {
   for (const [i, it] of list.entries()) {
     const d = document.createElement('div'); d.className = 'it' + (it.equipped ? ' on' : '') + (classLocked(it) ? ' cl' : '') + (['B', 'A', 'S'].includes(it.grade) ? ' hi' : ''); d.style.setProperty('--i', Math.min(i, 19)); gradeVars(d, it.grade);
     const dots = it.colors ? '<span class="dots">' + [it.colors.c1, it.colors.c2, it.colors.c3].filter(Boolean).map(c => '<i style="background:' + c + '"></i>').join('') + '</span>' : '';
-    d.title = it.name; d.innerHTML = gradeHtml(it) + sexHtml(it) + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '') + (it.paints ? '<span class="pn">🎨' + it.paints + '</span>' : '') + '<span class="pw' + (powerUp(it) ? ' up' : '') + '">' + it.power + '</span>';
+    d.title = it.name; d.innerHTML = gradeHtml(it) + sexHtml(it) + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '') + (it.paints ? '<span class="pn"><i class="dr"></i>' + it.paints + '</span>' : '') + '<span class="pw' + (powerUp(it) ? ' up' : '') + '">' + it.power + '</span>';
     // (the sex mark is drawn with the rarity badge above)
     if (it.fav) d.insertAdjacentHTML('beforeend', '<span class="lkc">' + ico('lock') + '</span>');
     if ((it.serial || 0) > invSeen() && !it.equipped) d.insertAdjacentHTML('beforeend', '<span class="newb">NEW</span>');
