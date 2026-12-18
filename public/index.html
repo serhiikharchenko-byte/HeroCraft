@@ -1302,6 +1302,9 @@
   body .eq .gr, body .it .gr, body .inv-grid .it .gr, body .it .mk { display:grid !important; place-items:center !important; box-sizing:border-box !important; font-size:5.5px !important; line-height:1 !important; width:2em !important; height:2em !important; min-width:0 !important; padding:.12em 0 0 !important; letter-spacing:0 !important; border-radius:.4em !important; }
   body .eq .pl, body .it .newb { display:inline-grid !important; place-items:center !important; box-sizing:border-box !important; font-size:5.5px !important; line-height:1 !important; height:2em !important; width:auto !important; min-width:0 !important; padding:.12em .6em 0 !important; letter-spacing:0 !important; white-space:nowrap !important; border-radius:.4em !important; }
   body .it .newb { font-size:5px !important; }
+  /* every mark on slots and bag cells uses one font size */
+  body .eq .gr, body .it .gr, body .inv-grid .it .gr, body .it .mk, body .eq .pl, body .it .newb, body .inv-grid .it .pw, body .inv-grid .it .cnt, body .it .pn, body .inv-grid .it .pn, body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge { font-size:5.5px !important; }
+  body .inv-grid .it .pw.up::before { font-size:4px !important; margin-right:1.5px !important; }
 </style>
 </head>
 <body data-mode="boot">
