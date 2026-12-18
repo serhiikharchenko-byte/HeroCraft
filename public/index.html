@@ -1321,6 +1321,9 @@
   body .it .dots i, body .inv-grid .it .dots i { width:4px !important; height:4px !important; border-radius:50% 50% 50% 0 !important; transform:rotate(-45deg) translate(-.5px,.5px) !important; border:1px solid #fffc !important; box-sizing:content-box !important; box-shadow:0 1px 2px #000a; }
   body .it .dots ~ .pn { display:none !important; }
   body .it:has(.dots) .gbadge, body #invGrid .it:has(.dots) .gbadge { left:calc(50% + 3px) !important; } body .inv-grid .it:has(.dots) .pw.up::before { content:none !important; }
+  /* sex mark: right edge, vertical centre (slots and cells) */
+  body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge, body .it:has(.dots) .gbadge, body #invGrid .it:has(.dots) .gbadge { left:auto !important; right:3px !important; top:50% !important; bottom:auto !important; transform:translateY(-50%) !important; height:10px !important; }
+  body .inv-grid .it:has(.dots) .pw.up::before { content:'▲' !important; }
 </style>
 </head>
 <body data-mode="boot">
