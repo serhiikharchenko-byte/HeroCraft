@@ -1317,9 +1317,10 @@
   body .it .lkc svg, body .inv-grid .it .lkc svg { width:6px !important; height:6px !important; }
   body .it .lkc, body .inv-grid .it .lkc { left:16px !important; transform:none !important; } body .it:not(:has(.gr)) .lkc, body .inv-grid .it:not(:has(.gr)) .lkc { left:3px !important; }
   /* paint colours on a cell: neat drops (same shape as on the slots), one row with sex mark and power */
-  body .it .dots, body .inv-grid .it .dots { left:3px !important; bottom:3px !important; height:10px !important; align-items:center !important; gap:2px !important; }
+  body .it .dots, body .inv-grid .it .dots { left:3px !important; bottom:3px !important; height:10px !important; align-items:center !important; gap:1px !important; }
   body .it .dots i, body .inv-grid .it .dots i { width:4px !important; height:4px !important; border-radius:50% 50% 50% 0 !important; transform:rotate(-45deg) translate(-.5px,.5px) !important; border:1px solid #fffc !important; box-sizing:content-box !important; box-shadow:0 1px 2px #000a; }
   body .it .dots ~ .pn { display:none !important; }
+  body .it:has(.dots) .gbadge, body #invGrid .it:has(.dots) .gbadge { left:calc(50% + 3px) !important; } body .inv-grid .it:has(.dots) .pw.up::before { content:none !important; }
 </style>
 </head>
 <body data-mode="boot">
