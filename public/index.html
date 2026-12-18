@@ -2664,8 +2664,8 @@ function cwHexSvg(d, mineId) {
   return '<svg class="cwm" xmlns="http://www.w3.org/2000/svg">' + t + '<g id="cwView">' + cells + '<g pointer-events="none">' + edges + '</g>' + objs + '</g></svg>';
 }
 const cwSprites = new Map();
-async function cwHeroes(box, d) {                                   // our defenders stand on the cells they guard (the rivals' are hidden by the rules)
-  const defs = ((d.me && d.me.groups) || []).filter(g => g.role === 'def'); if (!defs.length) return;
+async function cwHeroes(box, d) {                                   // our groups stand on their cells: defenders on the ones they guard, attackers on the ones they storm (red mark); the rivals' are hidden by the rules
+  const defs = (d.me && d.me.groups) || []; if (!defs.length) return;
   const view = box.querySelector('#cwView'), W = d.w, layer = document.createElementNS('http://www.w3.org/2000/svg', 'g'); layer.setAttribute('pointer-events', 'none'); view.appendChild(layer);
   for (const g of defs) {
     const [x, y] = cwXY(g.idx % W, Math.floor(g.idx / W)), n = g.players.length;
@@ -2674,7 +2674,7 @@ async function cwHeroes(box, d) {                                   // our defen
       if (!url || !box.isConnected) continue;
       const hh = n > 1 ? 50 : 60, ww = hh * 130 / 165, dx = n > 1 ? (k ? 13 : -13) : 0, im = document.createElementNS('http://www.w3.org/2000/svg', 'image');
       im.setAttribute('href', url); im.setAttribute('x', x + dx - ww / 2); im.setAttribute('y', y + 16 - hh); im.setAttribute('width', ww); im.setAttribute('height', hh);
-      const sh = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse'); sh.setAttribute('cx', x + dx); sh.setAttribute('cy', y + 16); sh.setAttribute('rx', 12); sh.setAttribute('ry', 5); sh.setAttribute('fill', '#0007');
+      const sh = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse'); sh.setAttribute('cx', x + dx); sh.setAttribute('cy', y + 16); sh.setAttribute('rx', 12); sh.setAttribute('ry', 5); sh.setAttribute('fill', g.role === 'att' ? '#ff4a3a99' : '#0007'); if (g.role === 'att') { sh.setAttribute('stroke', '#ff8a6b'); sh.setAttribute('stroke-width', 1.5); }
       layer.appendChild(sh); layer.appendChild(im);
     }
   }

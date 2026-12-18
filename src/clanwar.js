@@ -118,7 +118,7 @@ async function info(tx, content, pid, now) {
   if (mc) {
     const gs = await tx.q('SELECT * FROM cw_group WHERE season=$1 AND day=$2 AND clan_id=$3', [S.id, today, mc.clan_id]), nk = await nicks(tx, gs.flatMap(g => [g.p1, g.p2]).filter(x => x != null).map(Number));
     const mine = gs.find(g => Number(g.p1) === pid || Number(g.p2) === pid);
-    const apps = {}; for (const g of gs) if (g.role === 'def') for (const x of [g.p1, g.p2]) if (x != null && !apps[Number(x)]) apps[Number(x)] = (await require('./combat').loadCombatant(tx, content, Number(x))).appearance;      // defenders stand on their cell on the map
+    const apps = {}; for (const g of gs) for (const x of [g.p1, g.p2]) if (x != null && !apps[Number(x)]) apps[Number(x)] = (await require('./combat').loadCombatant(tx, content, Number(x))).appearance;      // our groups (defence and attack) stand on their cell on the map
     out.me = { clan: look(mc.clan_id, mc.tag), busy: mine ? { idx: mine.idx, role: mine.role } : null, groups: gs.map(g => ({ idx: g.idx, role: g.role, players: [g.p1, g.p2].filter(x => x != null).map(x => ({ pid: Number(x), nick: (nk[Number(x)] || {}).nick, power: Number((nk[Number(x)] || {}).power || 0), app: apps[Number(x)] || undefined })), own: Number(g.p1) === pid || Number(g.p2) === pid })),
       bonuses: await modsOf(tx, content, pid) };
     const free = await tx.q(`SELECT m.player_id, COALESCE(p.nick,p.name) AS nick, p.power FROM clan_members m JOIN players p ON p.id=m.player_id WHERE m.clan_id=$1 AND m.player_id<>$2 AND NOT EXISTS (SELECT 1 FROM cw_group g WHERE g.season=$3 AND g.day=$4 AND (g.p1=m.player_id OR g.p2=m.player_id)) ORDER BY p.power DESC`, [mc.clan_id, pid, S.id, today]);
