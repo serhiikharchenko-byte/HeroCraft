@@ -27,7 +27,7 @@ async function info(tx, content, pid, now) {
   const events = []; for (const ev of content.coop.events) {
     const a = await attempts(tx, pid, ev, now), open = (await tx.q(`SELECT g.id, g.leader, (SELECT count(*)::int FROM coop_member m WHERE m.group_id=g.id) AS n FROM coop_group g WHERE g.event=$1 AND g.status='open' ORDER BY g.created DESC LIMIT 20`, [ev.id])).filter(x => x.n < ev.size), nk = await nickOf(tx, open.map(x => Number(x.leader)));
     const best = ev.survival ? Number(((await tx.q('SELECT best FROM coop_best WHERE player_id=$1 AND event=$2', [pid, ev.id]))[0] || {}).best || 0) : undefined;
-    events.push({ best, survival: !!ev.survival, id: ev.id, name: ev.name, sub: ev.sub, size: ev.size, minLevel: ev.minLevel, perDay: ev.perDay, left: a.left, wait: a.wait, stages: ev.stages, rules: ev.rules, locked: p.level < ev.minLevel,
+    events.push({ best, survival: !!ev.survival, id: ev.id, name: ev.name, sub: ev.sub, size: ev.size, minLevel: ev.minLevel, perDay: ev.perDay, left: a.left, wait: a.wait, stages: ev.stages, loot: ev.loot ? ev.loot.map(l => ({ id: l.id, name: l.name, n: l.n, chance: l.chance })) : null, rules: ev.rules, locked: p.level < ev.minLevel,
       open: open.map(x => ({ id: x.id, leader: (nk[Number(x.leader)] || {}).nick, level: (nk[Number(x.leader)] || {}).level, n: x.n })) });
   }
   const invites = (await tx.q(`SELECT i.group_id, i.ts, g.event, g.leader, (SELECT count(*)::int FROM coop_member m WHERE m.group_id=g.id) AS n FROM coop_invite i JOIN coop_group g ON g.id=i.group_id AND g.status='open' WHERE i.player_id=$1 ORDER BY i.ts DESC LIMIT 10`, [pid]));
