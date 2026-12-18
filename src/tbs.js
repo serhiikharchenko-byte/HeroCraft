@@ -23,7 +23,7 @@
 const RULES = {
   cols: 8, rows: 5, roundLen: 100, maxRounds: 40, stallRounds: 8, startFrac: 0.5, speedCapRatio: 3,
   critMult: 1.5, variance: 0.1, dodgeCap: 60, resistCap: 80,
-  flankBonus: 0.15, pincerBonus: 0.08, pincerMax: 3, pointBlank: 0.75, aoeFalloff: 0.7, magicPierce: 0.5, pierceCap: 0.9,
+  flankBonus: 0.15, pincerBonus: 0.08, pincerMax: 3, pointBlank: 0.75, aoeFalloff: 0.7, magicPierce: 0.5, pierceCap: 0.9, minHit: 0.25,
   guardCut: 0.4, guardAdvance: 0.2, guardBlock: 15, zoc: 1, potionPct: 0.4, counterDef: 0.25, steadyTurns: 2,
 };
 
@@ -143,7 +143,8 @@ class Battle {
     }
     if (att.range > 1 && d === 1) { mul *= R.pointBlank; mods.push('в упор −' + Math.round((1 - R.pointBlank) * 100) + '%'); }
     const pierce = Math.min(R.pierceCap, att.pierce + (sk.pierce || 0) + (magic ? R.magicPierce : 0)), cm = R.critMult + att.critdmg / 100;
-    let dmg = Math.max(1, Math.round(att.attack * mul * (o.v === undefined ? 1 : o.v) - def.defense * (1 - pierce) * 0.5));
+    const raw = att.attack * mul * (o.v === undefined ? 1 : o.v);
+    let dmg = Math.max(1, Math.round(Math.max(raw - def.defense * (1 - pierce) * 0.5, raw * (R.minHit || 0))));       // armour never cuts a blow below minHit of its raw power
     if (o.crit) dmg = Math.round(dmg * cm);
     if (this.has(def, 'guard')) { dmg = Math.max(1, Math.round(dmg * (1 - R.guardCut))); mods.push('защита −' + Math.round(R.guardCut * 100) + '%'); }
     if (o.blocked && def.block) dmg = Math.max(1, Math.round(dmg * def.block.mul));

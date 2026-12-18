@@ -36,7 +36,7 @@ function simulateClassic(content, a, b, seed, heals, extra, focus) {          //
       const cm = cfg.critMult + ((f[i].critdmg || 0) + (S.critdmg || 0)) / 100;
       const parts = []; let crit = false, dmg = 0;
       for (let k = 0; k < n; k++) {                                                      // dual wield: n lighter blows, each rolls its own damage and crit; defense is subtracted from every blow
-        let d1 = Math.max(1, Math.round(f[i].attack * mul * (0.9 + 0.2 * rng()) - def));
+        const raw = f[i].attack * mul * (0.9 + 0.2 * rng()); let d1 = Math.max(1, Math.round(Math.max(raw - def, raw * (cfg.minHit || 0))));
         const c1 = rng() * 100 < f[i].crit; if (c1) { d1 = Math.round(d1 * cm); crit = true; }
         parts.push(d1); dmg += d1;
       }
