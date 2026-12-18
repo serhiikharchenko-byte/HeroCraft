@@ -92,18 +92,17 @@ function readToken(token, pid, now) {
 }
 async function opponents(tx, content, pid, now) {
   await aw.tick(tx, content, now);
-  const a = content.economy.arena, myRating = (await tx.q('SELECT rating FROM players WHERE id=$1', [pid]))[0].rating;
-  const wk = aw.weekOf(now), dead = a.repeat.length - 1;                                          // opponents already fought `dead` times this week pay nothing: skip them
-  const pool = await tx.q(`SELECT p.id, COALESCE(p.nick,p.name) AS name, p.level, p.rating, p.power, COALESCE(ap.n,0) AS n FROM players p LEFT JOIN arena_pair ap ON ap.week=$4 AND ap.player_id=$1 AND ap.opp=p.id::text
-    WHERE p.hero_created AND p.id<>$1 AND p.id>0 AND COALESCE(ap.n,0) < $5 ORDER BY abs(p.rating - $2), p.id LIMIT $3`, [pid, myRating, a.opponents * 4, wk, dead]);   // closest by rating, from a wider pool so "refresh" changes the list
-  const real = pool.slice(0, Math.max(1, a.opponents - 2)), rest = pool.slice(real.length);       // the nearest stay, the rest is drawn at random
-  while (real.length < a.opponents && rest.length) real.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
-  real.sort((x, y) => Math.abs(x.rating - myRating) - Math.abs(y.rating - myRating) || x.id - y.id);
-  const myPower = (await tx.q('SELECT power FROM players WHERE id=$1', [pid]))[0].power;
-  return real.map(r => {                                                                            // `mul`: what a fight with him pays now (same rule as the real fight)
-    const fm = { bm: aw.bmMul(a, myPower, r.power), repeat: a.repeat[Math.min(r.n, a.repeat.length - 1)] };
-    return { token: signToken(pid, r.id, now + 600000), name: r.name, level: r.level, power: r.power, rating: r.rating, bot: false, mul: Math.round(Math.min(1, aw.effMul(a, fm, myRating, r.rating)) * 100) / 100 };
-  });
+  const a = content.economy.arena, me = (await tx.q('SELECT rating, power FROM players WHERE id=$1', [pid]))[0], half = Math.floor(a.pool / 2);
+  const cols = 'p.id, COALESCE(p.nick,p.name) AS name, p.level, p.rating, p.power', base = 'FROM players p WHERE p.hero_created AND p.id<>$1 AND p.id>0';
+  const up = await tx.q(`SELECT ${cols} ${base} AND p.rating >= $2 ORDER BY p.rating ASC, p.id LIMIT $3`, [pid, me.rating, a.pool]);          // the nearest above ...
+  const down = await tx.q(`SELECT ${cols} ${base} AND p.rating < $2 ORDER BY p.rating DESC, p.id LIMIT $3`, [pid, me.rating, a.pool]);        // ... and below
+  const pick = up.slice(0, half), low = down.slice(0, half);                                      // 5 + 5; when one side is short the other fills the pool up to 10
+  for (const r of up.slice(half)) if (pick.length + low.length < a.pool) pick.push(r);
+  for (const r of down.slice(half)) if (pick.length + low.length < a.pool) low.push(r);
+  const pool = pick.concat(low), out = [];
+  while (out.length < a.opponents && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);       // 3 of the 10 at random
+  out.sort((x, y) => Math.abs(x.rating - me.rating) - Math.abs(y.rating - me.rating) || x.id - y.id);
+  return out.map(r => ({ token: signToken(pid, r.id, now + 600000), name: r.name, level: r.level, power: r.power, rating: r.rating, bot: false, ...aw.duelReward(a, me.power, r.power, me.rating, r.rating) }));
 }
 async function arena(tx, content, pid, token, now, revengeId) {
   await aw.tick(tx, content, now);
@@ -129,12 +128,8 @@ async function arena(tx, content, pid, token, now, revengeId) {
     foe = await loadCombatant(tx, content, oid); oppRating = o.rating;
   }
   const seed = newSeed(), res = simulate(content, me, foe, seed), id = crypto.randomUUID(), snap = [snapOf(me), snapOf(foe)], win = res.winner === 0;
-  const expct = 1 / (1 + Math.pow(10, (oppRating - p.rating) / 400));
-  let delta = win ? Math.max(1, Math.round(a.k * (1 - expct))) : -Math.max(1, Math.round(a.k * expct));
-  if (isBot && win) delta = Math.max(1, Math.round(delta / 2));                                  // bots: half cups
-  const fm = rv ? { mul: 1 } : await aw.fightMul(tx, content, pid, opp, me.power, foe.power, now);        // BM of the opponent + repeat decay: farming one opponent pays less and less
-  const mul = rv ? 1 : aw.effMul(a, fm, p.rating, oppRating);
-  if (win) delta = mul > 0 ? Math.max(1, Math.round(Math.max(delta, a.winCups || 0) * Math.min(1, mul))) : 0;          // a win is worth at least `winCups` cups (before the farming cuts)
+  const rw = aw.duelReward(a, me.power, foe.power, p.rating, oppRating), rr = win ? rw.win : rw.lose;
+  let delta = win ? rr.cups : -rr.cups;
   const newRating = Math.max(0, p.rating + delta); delta = newRating - p.rating;
   await tx.q('UPDATE players SET rating=$1 WHERE id=$2', [newRating, pid]);
   await aw.noteFight(tx, pid, newRating, now);
@@ -142,7 +137,7 @@ async function arena(tx, content, pid, token, now, revengeId) {
   if (!isBot) await tx.q('INSERT INTO arena_log (battle_id, attacker, defender, att_won, att_delta, ts) VALUES ($1,$2,$3,$4,$5,$6)', [id, pid, Number(opp), win, delta, now]);
   if (rv) await tx.q('UPDATE arena_log SET revenge_used=true WHERE battle_id=$1', [revengeId]);
   await saveBattle(tx, content, { id, kind: 'arena', pid, opponent: opp, seed, snap, winner: res.winner, rounds: res.rounds, log: res.log, ratingDelta: delta, token, ts: now });
-  const g = await grant(tx, content, pid, 'battle:' + id, { tokens: Math.round(rollRange(win ? a.winTokens : a.loseTokens) * mul) }, now);
+  const g = await grant(tx, content, pid, 'battle:' + id, { tokens: rr.coins }, now);
   await tx.q('UPDATE battles SET rewards=$1 WHERE id=$2', [JSON.stringify(g.applied), id]);
   await ach.emit(tx, content, pid, 'battle', 1, now);
   await ach.emit(tx, content, pid, 'arena', 1, now);

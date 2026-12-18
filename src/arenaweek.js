@@ -3,19 +3,20 @@ const economy = require('./economy');
 const DAY = 86400000;
 const weekOf = now => Math.floor((now / DAY + 4) / 7) * 7 * DAY - 4 * DAY;                      // Monday 00:00 UTC (same as the shop's weekly limits)
 const monthOf = now => new Date(now).toISOString().slice(0, 7);
-const bmMul = (a, mine, theirs) => { const r = theirs / Math.max(1, mine); for (const t of a.bm) if (r < t.max) return t.mul; return a.bm[a.bm.length - 1].mul; };
 const payFor = (a, place) => { const t = a.weekRewards.find(x => place >= x.from && (x.to == null || place <= x.to)); return t ? t.tokens : 0; };
 
-// how much a fight earns: BM ratio x (decay for repeats against the same opponent this week) x bots
-async function fightMul(tx, content, pid, opp, myPower, oppPower, now) {
-  const a = content.economy.arena, wk = weekOf(now);
-  const n = (await tx.q('SELECT n FROM arena_pair WHERE week=$1 AND player_id=$2 AND opp=$3', [wk, pid, opp]))[0];
-  const k = n ? n.n : 0, rep = a.repeat[Math.min(k, a.repeat.length - 1)];
-  await tx.q('INSERT INTO arena_pair (week, player_id, opp, n) VALUES ($1,$2,$3,1) ON CONFLICT (week, player_id, opp) DO UPDATE SET n = arena_pair.n + 1', [wk, pid, opp]);
-  return { mul: bmMul(a, myPower, oppPower) * rep, bm: bmMul(a, myPower, oppPower), repeat: rep };
+// duel rewards (the arena spec): the base comes from the power ratio of the opponent to us (5 bands), then a small correction from his rating position
+// (cups AND coins), then clamping. A win never pays less than the minimum, a defeat always costs 4..8 cups and pays 5 coins.
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const band = (d, ratio) => { const b = d.powerBands; return ratio <= b[0] ? 0 : ratio <= b[1] ? 1 : ratio < b[2] ? 2 : ratio < b[3] ? 3 : 4; };
+const ratingBand = (d, mine, theirs) => { const x = theirs - mine, f = Math.abs(x) > d.ratingFar ? 2 : Math.abs(x) > d.ratingNear ? 1 : 0; return x < 0 ? 2 - f : 2 + f; };    // 0 far below .. 2 equal .. 4 far above
+function duelReward(a, myPower, oppPower, myRating, oppRating) {
+  const d = a.duel, pb = band(d, oppPower / Math.max(1, myPower)), rb = ratingBand(d, myRating, oppRating), W = d.win, L = d.lose;
+  return {
+    win: { cups: clamp(W.cups[pb] + W.ratingAdj[rb], W.minCups, W.maxCups), coins: clamp(W.coins[pb] + W.ratingAdj[rb], W.minCoins, W.maxCoins) },
+    lose: { cups: clamp(L.cups[pb] + L.ratingAdj[rb], L.min, L.max), coins: L.coins }
+  };
 }
-// the BM of the opponent only cuts a reward when he is ALSO below you in the rating (farming weaklings). A higher-rated opponent always pays in full, however weak his BM is.
-const effMul = (a, fm, myRating, oppRating) => (oppRating >= myRating ? Math.max(1, fm.bm) : fm.bm) * fm.repeat;
 async function noteFight(tx, pid, cups, now) {
   await tx.q('INSERT INTO arena_week (week, player_id, fights, cups, upd) VALUES ($1,$2,1,$3,$4) ON CONFLICT (week, player_id) DO UPDATE SET fights = arena_week.fights + 1, cups=$3, upd=$4', [weekOf(now), pid, cups, now]);
 }
@@ -50,4 +51,4 @@ async function info(tx, content, pid, now) {
   return { tiers: a.weekRewards, minFights: a.weekMinFights, fights: cur ? cur.fights : 0, weekEnds: wk + 7 * DAY,
     last: prev ? { fights: prev.fights, place: prev.place, paid: prev.paid, settled } : null };
 }
-module.exports = { effMul, weekOf, monthOf, bmMul, payFor, fightMul, noteFight, noteCups, tick, info };
+module.exports = { duelReward, weekOf, monthOf, payFor, noteFight, noteCups, tick, info };

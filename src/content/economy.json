@@ -106,47 +106,8 @@
  },
  "arena": {
   "revengeSec": 86400,
-  "window": 0.35,
-  "k": 24,
-  "opponents": 5,
+  "opponents": 3,
   "startRating": 1000,
-  "winTokens": [
-   10,
-   14
-  ],
-  "loseTokens": [
-   2,
-   4
-  ],
-  "bm": [
-   {
-    "max": 0.5,
-    "mul": 0.05
-   },
-   {
-    "max": 0.8,
-    "mul": 0.4
-   },
-   {
-    "max": 1.2,
-    "mul": 1
-   },
-   {
-    "max": 1.6,
-    "mul": 1.5
-   },
-   {
-    "max": 99,
-    "mul": 2
-   }
-  ],
-  "repeat": [
-   1,
-   0.5,
-   0.25,
-   0.1,
-   0
-  ],
   "weekMinFights": 20,
   "weekRewards": [
    {
@@ -200,7 +161,63 @@
     "tokens": 50
    }
   ],
-  "winCups": 12
+  "pool": 10,
+  "duel": {
+   "powerBands": [
+    0.7,
+    0.85,
+    1.15,
+    1.3
+   ],
+   "ratingNear": 15,
+   "ratingFar": 50,
+   "win": {
+    "cups": [
+     8,
+     9,
+     11,
+     13,
+     15
+    ],
+    "coins": [
+     10,
+     11,
+     12,
+     14,
+     15
+    ],
+    "minCups": 8,
+    "maxCups": 15,
+    "minCoins": 10,
+    "maxCoins": 15,
+    "ratingAdj": [
+     -2,
+     -1,
+     0,
+     1,
+     2
+    ]
+   },
+   "lose": {
+    "cups": [
+     8,
+     7,
+     6,
+     5,
+     4
+    ],
+    "coins": 5,
+    "min": 4,
+    "max": 8,
+    "ratingAdj": [
+     2,
+     1,
+     0,
+     -1,
+     -2
+    ]
+   }
+  }
  },
  "premium": {
   "perkSlots": 1

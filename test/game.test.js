@@ -172,7 +172,7 @@ test('market: wash-trading between the same two accounts is limited', async () =
 test('arena: opponents are server-issued, tokens are single-use and tamper-proof, rating moves', async () => {
   await mkHero(3001); await mkHero(3002);
   await T.db.q('UPDATE players SET energy=200, energy_at=$1 WHERE id IN (3001,3002)', [Date.now()]);
-  const list = (await T.call(3001, 'GET', '/api/arena/opponents')).data; assert.equal(list.length, 5);
+  const list = (await T.call(3001, 'GET', '/api/arena/opponents')).data; assert.equal(list.length, 3);
   const real = list.find(o => !o.bot) || list[0];
   const bad = await T.call(3001, 'POST', '/api/battle/arena', { token: real.token.slice(0, -2) + 'xx' }); assert.equal(bad.error, 'bad_token');
   const stolen = await T.call(3002, 'POST', '/api/battle/arena', { token: real.token }); assert.equal(stolen.error, 'bad_token');
@@ -1028,9 +1028,8 @@ test('item lock: a locked item cannot be reforged or salvaged until the lock is 
   assert.equal((await T.call(id, 'POST', '/api/forge/salvage', { itemIds: [a.id] })).ok, true);
 });
 
-test('arena weeks: BM scaling, repeat decay, weekly payout by place, monthly reset', async () => {
+test('arena weeks: weekly payout by place, monthly reset', async () => {
   const aw = require('../src/arenaweek'), a = T.content.economy.arena;
-  assert.equal(aw.bmMul(a, 1000, 1000), 1); assert.ok(aw.bmMul(a, 1000, 1500) > 1); assert.ok(aw.bmMul(a, 1000, 600) < 1); assert.ok(aw.bmMul(a, 1000, 300) <= 0.05);
   assert.equal(aw.payFor(a, 1), 2500); assert.equal(aw.payFor(a, 5), 1400); assert.equal(aw.payFor(a, 100), 250); assert.equal(aw.payFor(a, 500), 50);
   await mkHero(7801); await mkHero(7802); await mkHero(7803);
   const wk = aw.weekOf(Date.now()) - 7 * 86400000, q = (sql, p) => T.db.q(sql, p);
@@ -1046,11 +1045,6 @@ test('arena weeks: BM scaling, repeat decay, weekly payout by place, monthly res
   await T.call(7803, 'GET', '/api/arena/rewards'); assert.equal((await q('SELECT rating FROM players WHERE id=7803'))[0].rating, a.startRating);
 });
 
-test('arena: repeat fights against one opponent decay to zero within a week', async () => {
-  const aw = require('../src/arenaweek'); await mkHero(7811);
-  const m = []; for (let i = 0; i < 6; i++) m.push((await aw.fightMul(T.db, T.content, 7811, '7812', 1000, 1000, Date.now())).mul);
-  assert.deepEqual(m, [1, 0.5, 0.25, 0.1, 0, 0]);
-});
 
 test('Pass: 11 stages open every 500 XP, every reward (items, pieces, paint, gender stone) is paid once', async () => {
   const P = T.content.pass, economy = require('../src/economy'); await mkHero(9510);
@@ -1119,33 +1113,33 @@ test('Shops: gem offers for TON, gem bundle drip, energy, cans, gold shop change
   const g1 = await T.call(9632, 'POST', '/api/shop/buy', { offer: 'gem_1000' }); assert.equal(g1.ok, true, JSON.stringify(g1)); assert.equal(g1.data.me.balances.gems, 11000); assert.equal(g1.data.me.balances.gram, 4);
   const b = await T.call(9632, 'POST', '/api/shop/buy', { offer: 'gem_bundle' }); assert.equal(b.ok, true); assert.equal(b.data.me.balances.gems, 12000); assert.equal((await T.call(9632, 'POST', '/api/shop/drip')).status, 409, 'the first 200 comes tomorrow');
   const d = (await T.call(9632, 'GET', '/api/shop')).data.drip; assert.equal(d.total, 7); assert.equal(d.ready, 0);
-  const e = await T.call(9632, 'POST', '/api/shop/buy', { offer: 'energy_200' }); assert.equal(e.ok, true); assert.ok(e.data.me.energy.cur >= 199); assert.equal(e.data.me.balances.gems, 11700);
+  const e = await T.call(9632, 'POST', '/api/shop/buy', { offer: 'energy_200' }); assert.equal(e.ok, true); assert.ok(e.data.me.energy.cur >= 199); const EV = require('../src/events'), epr = EV.priced(300, EV.discount(T.content, 'energy_200', Date.now())); assert.equal(e.data.me.balances.gems, 12000 - epr);
   const c = await T.call(9632, 'POST', '/api/shop/buy', { offer: 'energy_cans' }); assert.equal(c.ok, true); assert.equal(c.data.me.balances.energy_can, 10);
   await T.db.q('UPDATE players SET energy=10, energy_at=$1 WHERE id=9632', [Date.now()]); const u = await T.call(9632, 'POST', '/api/energy/can'); assert.equal(u.ok, true, JSON.stringify(u)); assert.equal(u.data.me.balances.energy_can, 9); assert.ok(u.data.me.energy.cur >= 39);
   const ch = await T.call(9632, 'POST', '/api/shop/buy', { offer: 'chest_c_gems' }); assert.equal(ch.ok, true); assert.ok(['D', 'C'].includes(ch.data.gained.items[0].grade));
 });
 
-test('arena: a weak opponent who is higher in the rating still pays in full; a weak LOWER one is cut', async () => {
-  const aw = require('../src/arenaweek'), a = T.content.arena || T.content.economy.arena, weak = { bm: aw.bmMul(a, 630, 160), repeat: 1 };
-  assert.ok(weak.bm < 0.1);
-  assert.equal(aw.effMul(a, weak, 991, 1000), 1, 'higher in the rating: full reward'); assert.equal(aw.effMul(a, weak, 991, 991), 1);
-  assert.ok(aw.effMul(a, weak, 991, 900) < 0.1, 'lower in the rating and weak: farming is cut');
-  assert.ok(aw.effMul(a, { bm: 1.5, repeat: 1 }, 1000, 900) === 1.5); assert.equal(aw.effMul(a, weak, 991, 1000) * 0 + aw.effMul(a, { bm: 1, repeat: 0 }, 1, 2), 0, 'repeat decay still zeroes');
-  assert.ok(a.winCups >= 10, 'a win is worth a base number of cups');
+
+
+
+test('arena duel rewards follow the spec: power bands, rating correction, clamps, 5 coins for a defeat', async () => {
+  const aw = require('../src/arenaweek'), a = T.content.economy.arena, R = (mp, op, mr, or) => aw.duelReward(a, mp, op, mr, or);
+  assert.deepEqual(R(1000, 600, 1000, 1000), { win: { cups: 8, coins: 10 }, lose: { cups: 8, coins: 5 } });       // 30%+ weaker, same rating
+  assert.deepEqual(R(1000, 800, 1000, 1000).win, { cups: 9, coins: 11 }); assert.deepEqual(R(1000, 1000, 1000, 1000), { win: { cups: 11, coins: 12 }, lose: { cups: 6, coins: 5 } });
+  assert.deepEqual(R(1000, 1200, 1000, 1000).win, { cups: 13, coins: 14 }); assert.deepEqual(R(1000, 1400, 1000, 1000), { win: { cups: 15, coins: 15 }, lose: { cups: 4, coins: 5 } });
+  assert.deepEqual(R(1000, 1000, 1000, 1100).win, { cups: 13, coins: 14 }, 'far higher rating +2'); assert.deepEqual(R(1000, 1000, 1000, 1030).win, { cups: 12, coins: 13 }, 'slightly higher +1');
+  assert.deepEqual(R(1000, 1000, 1000, 900), { win: { cups: 9, coins: 10 }, lose: { cups: 8, coins: 5 } }, 'far lower: -2 (coins clamp to 10), defeat costs +2');
+  assert.deepEqual(R(1000, 1400, 1000, 1100).win, { cups: 15, coins: 15 }, 'clamped at the maximum'); assert.equal(R(1000, 600, 1000, 900).win.cups, 8, 'clamped at the minimum');
+  assert.equal(R(1000, 1400, 1000, 1100).lose.cups, 4); assert.equal(R(1000, 600, 1000, 900).lose.cups, 8);
 });
 
-test('arena: opponents already fought to the farming limit this week drop out of the list', async () => {
-  await mkHero(3111); await mkHero(3112); await mkHero(3113);
-  const wk = require('../src/arenaweek').weekOf(Date.now()), dead = T.content.economy.arena.repeat.length - 1;
-  await T.db.q('INSERT INTO arena_pair (week, player_id, opp, n) VALUES ($1,3111,$2,$3)', [wk, '3112', dead]);
-  const l = (await T.call(3111, 'GET', '/api/arena/opponents')).data;
-  assert.ok(l.length >= 1);
-  const ids = l.map(o => Buffer.from(o.token.split('.')[0], 'base64url').toString().split('|')[1]);
-  assert.ok(!ids.includes('3112'), 'exhausted opponent is skipped')
-});
-
-test('arena: each opponent shows what a fight pays (mul)', async () => {
-  await mkHero(3121); await mkHero(3122);
-  const l = (await T.call(3121, 'GET', '/api/arena/opponents')).data;
-  assert.ok(l.length && l.every(o => typeof o.mul === 'number' && o.mul >= 0 && o.mul <= 1));
+test('arena: three opponents drawn from the ten nearest (5 above, 5 below), each shows win/lose rewards', async () => {
+  for (let i = 0; i < 14; i++) await mkHero(3200 + i);
+  for (let i = 0; i < 14; i++) await T.db.q('UPDATE players SET rating=$1 WHERE id=$2', [1000 + (i - 7) * 10, 3200 + i]);
+  const me = 3207, ids = new Set();
+  for (let k = 0; k < 8; k++) { const rs = await T.call(me, 'GET', '/api/arena/opponents'); assert.equal(rs.ok, true, JSON.stringify(rs)); const l = rs.data; assert.equal(l.length, 3); for (const o of l) { assert.ok(o.win.cups >= 8 && o.win.cups <= 15 && o.lose.cups >= 4 && o.lose.cups <= 8 && o.lose.coins === 5); ids.add(Number(Buffer.from(o.token.split('.')[0], 'base64url').toString().split('|')[1])); } }
+  const R = Number((await T.db.q('SELECT rating FROM players WHERE id=$1', [me]))[0].rating), q = sql => T.db.q(sql, [me, R]).then(r => r.map(x => Number(x.id)));
+  const near = (await q('SELECT id FROM players WHERE hero_created AND id<>$1 AND id>0 AND rating>=$2 ORDER BY rating ASC, id LIMIT 5')).concat(await q('SELECT id FROM players WHERE hero_created AND id<>$1 AND id>0 AND rating<$2 ORDER BY rating DESC, id LIMIT 5'));
+  for (const id of ids) assert.ok(near.includes(id), 'only the ten nearest ' + id);
+  assert.ok(ids.size > 3, 'the offer changes between refreshes');
 });
