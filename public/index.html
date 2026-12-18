@@ -1206,6 +1206,8 @@
   body:is(.dg, .hist, .chat, .profile, .svc) #home { display:block !important; }
   body:is(.dg, .hist, .chat, .profile, .svc) #home > :not(.topbar):not(.bottomnav):not(#toast) { display:none !important; }
   body:is(.dg, .hist, .chat, .profile, .svc) :is(#dg, #hist, #chat, #profile, #svc) { inset:calc(var(--ovTop,0px) + 6px) 6px calc(var(--ovBot,0px) + 6px) 6px !important; padding-top:8px !important; padding-bottom:8px !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; background-origin:border-box !important; background-clip:border-box !important; background-repeat:no-repeat, repeat, no-repeat !important; }
+  #chat { --cfs:12.5px; } .cm .t { font-size:var(--cfs) !important; } .cm .h .cn { font-size:calc(var(--cfs) - .5px) !important; } .cm .ctm, .cm .t .ctm { font-size:calc(var(--cfs) - 3px) !important; } .cm .cq { font-size:calc(var(--cfs) - 1.5px); }
+  #chatFs { display:inline-flex; gap:4px; margin-left:auto; margin-right:6px; flex:none; } #chatFs button { min-width:32px; height:28px; padding:0 6px; border-radius:8px; border:1px solid #f2b84b66; background:#ffffff10; color:#ffd98a; font:800 12px var(--fnt); white-space:nowrap; } #chatFs button:disabled { opacity:.35; }
 </style>
 </head>
 <body data-mode="boot">
@@ -1306,7 +1308,7 @@
       <div id="invToast"></div>
     </div>
     <div id="dg"><div class="top"><button id="dgClose">←</button><b>Подземелье</b><span id="dgBest"></span></div><div id="dgBody"></div></div>
-    <div id="chat"><div class="top"><button id="chatClose" type="button">←</button><b id="chatTitle">Чат</b><span id="chatOn"></span></div><div id="chatTabs"><button type="button" data-t="global">Общий</button><button type="button" data-t="trade">Торг</button><button type="button" data-t="clan">Клан</button><button type="button" data-t="dm">Личные</button></div><div id="chatList"></div>
+    <div id="chat"><div class="top"><button id="chatClose" type="button">←</button><b id="chatTitle">Чат</b><span id="chatFs"><button type="button" data-d="-1" aria-label="A-">A−</button><button type="button" data-d="1" aria-label="A+">A+</button></span><span id="chatOn"></span></div><div id="chatTabs"><button type="button" data-t="global">Общий</button><button type="button" data-t="trade">Торг</button><button type="button" data-t="clan">Клан</button><button type="button" data-t="dm">Личные</button></div><div id="chatList"></div>
       <div id="chatRep" hidden></div><div id="chatSug" hidden></div><button id="chatJump" type="button" hidden></button>
       <form id="chatForm" autocomplete="off"><button id="chatItem" type="button" aria-label="Item">📦</button><input id="chatIn" maxlength="200" placeholder="Написать в чат…" enterkeyhint="send"><button id="chatSend" type="submit" aria-label="Send">➤</button></form><div id="chatErr"></div></div>
     <div id="profile"><div class="top"><button id="pfClose" type="button">←</button><b id="pfTitle"></b></div><div id="pfBody"></div></div>
@@ -2795,6 +2797,11 @@ function openChat() {
   if (battleOn || document.body.classList.contains('battle')) return;
   document.body.classList.add('chat'); setChatBadge(0); chatSwitch(chatTab, chatTab === 'dm' ? chatPeer : null);
 }
+// chat text size: a few steps, remembered on this phone; the default is a small one
+{ const SZ = [10.5, 11.5, 12.5, 13.5, 14.5, 16]; let k = 2; try { const v = parseInt(localStorage.getItem('hc_chat_fs'), 10); if (v >= 0 && v < SZ.length) k = v; } catch (e) { }
+  const put = () => { $('chat').style.setProperty('--cfs', SZ[k] + 'px'); const b = $('chatFs').querySelectorAll('button'); b[0].disabled = k === 0; b[1].disabled = k === SZ.length - 1; };
+  $('chatFs').onclick = e => { const b = e.target.closest('button'); if (!b) return; k = Math.max(0, Math.min(SZ.length - 1, k + +b.dataset.d)); try { localStorage.setItem('hc_chat_fs', String(k)); } catch (x) { } put(); };
+  put(); }
 $('chatClose').onclick = () => { if (chatTab === 'dm' && chatPeer) { chatSwitch('dm'); return; } document.body.classList.remove('chat'); clearInterval(chatTimer); chatGen++; };
 $('chatTabs').onclick = e => { const t = e.target.closest('button'); if (t) chatSwitch(t.dataset.t); };
 $('chatTitle').onclick = () => { if (chatTab === 'clan' && chatClan) chatClanInfo(); };
