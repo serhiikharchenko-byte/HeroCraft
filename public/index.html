@@ -1154,6 +1154,7 @@
   .cwhex svg.cwm { width:100%; height:100%; display:block; }
   .cwhex .zb { position:absolute; right:6px; display:flex; flex-direction:column; gap:5px; top:6px; }
   .cwhex .zb button { width:34px; height:34px; padding:0; font:800 18px/1 var(--fnt); border-radius:8px; }
+  .cwpl { float:right; padding:0 9px; height:22px; font:800 11px/1 var(--fnt); border-radius:6px; }
   .cwgrid { display:grid; gap:2px; }
   .cwc { position:relative; aspect-ratio:1; min-width:0; padding:0; border:1.5px solid; border-radius:4px; overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .cwc.mine { box-shadow:0 0 0 1.5px #ffe08a inset; }
@@ -2633,10 +2634,10 @@ async function openClanWar() {
   w.innerHTML = '<div class="card"><h3>' + tr('Война за территорию') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px;white-space:nowrap">' + tr('День ') + d.season.day + ' / ' + d.season.days + ' · ' + tr('до конца ') + dh + tr(' д') + (d.me && d.me.busy ? ' · ' + tr('вы заняты') : '') + '</div>'
     + '<div class="cwhex" id="cwHex">' + mapHtml + '<div class="zb"><button type="button" data-z="1">+</button><button type="button" data-z="-1">−</button><button type="button" data-z="0">◎</button></div></div>'
     + '<h4 style="margin:10px 0 4px;color:#ffd98a">' + tr('Рейтинг кланов') + '</h4>' + (d.ranking.length ? d.ranking.slice(0, 5).map(x => '<div class="cwrk"><b>' + x.place + '.</b> <span class="cwtag" style="background:' + cwCol(x.hue, 30) + '">' + esc(x.tag) + '</span> ' + esc(x.name) + ' <em>' + x.cells + '</em></div>').join('') : '<div class="empty">' + tr('Пока никто не захватил клетки') + '</div>')
-    + (d.log && d.log.length ? '<h4 style="margin:10px 0 4px;color:#ffd98a">' + tr('Последние бои вашего клана') + '</h4>' + d.log.map(l => '<div class="cwrk"><b style="color:' + (l.mine ? '#7fe08a' : '#ff9a9a') + '">' + (l.mine ? tr('Победа') : tr('Поражение')) + '</b> ' + tr('клетка ') + (l.cell + 1) + ' · ' + (l.held ? tr('защита ') + '[' + esc(l.def) + ']' : '[' + esc(l.att || '') + '] ' + tr('взяли')) + '</div>').join('') : '')
+    + (d.log && d.log.length ? '<h4 style="margin:10px 0 4px;color:#ffd98a">' + tr('Последние бои вашего клана') + '</h4>' + d.log.map(l => '<div class="cwrk"><b style="color:' + (l.mine ? '#7fe08a' : '#ff9a9a') + '">' + (l.mine ? tr('Победа') : tr('Поражение')) + '</b> ' + tr('клетка ') + (l.cell + 1) + ' · ' + (l.held ? tr('защита ') + '[' + esc(l.def) + ']' : '[' + esc(l.att || '') + '] ' + tr('взяли')) + (l.battle ? ' <button type="button" class="cwpl" data-b="' + l.battle + '">▶</button>' : '') + '</div>').join('') : '')
     + '<div class="row" style="margin-top:8px"><button id="cwRules">' + tr('Правила') + '</button><button id="cwBack" class="primary">' + tr('Назад') + '</button></div></div>';
   $('cwBack').onclick = () => w.remove(); $('cwRules').onclick = () => cwRules();
-  cwHexInit($('cwHex'), d); cwHeroes($('cwHex'), d); w.onclick = e => { if (e.target === w) w.remove(); };
+  cwHexInit($('cwHex'), d); cwHeroes($('cwHex'), d); w.onclick = e => { const pb = e.target.closest('.cwpl'); if (pb) { cwWatch(pb.dataset.b); return; } if (e.target === w) w.remove(); };
 }
 // ---- hex map: pointy-top hexes (odd rows shifted right), pan / zoom by drag, tap opens the cell ----
 const CWH = { TW: 70, TH: 62 };
@@ -2697,6 +2698,8 @@ function cwHexInit(box, d) {
   box.onwheel = e => { e.preventDefault(); const r = box.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); };
   box.querySelector('.zb').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = +b.dataset.z; if (k) zoom(k > 0 ? 1.25 : .8); else { z = Math.min(1, box.clientWidth / mapW * 1.6); centre(); } };
 }
+let cwBack = false;
+function cwWatch(id) { const m = document.querySelector('.cwmap'); if (m) m.remove(); cwBack = true; replayBattle(id); }
 const cwMods = m => Object.entries(m || {}).map(([k, v]) => (v.mul ? '+' + Math.round(v.mul * 1000) / 10 + '%' : '+' + v.add) + ' ' + (STAT_RU[k] || k)).join(', ');
 
 function cwRules() {
@@ -2726,7 +2729,7 @@ async function openCwCell(i) {
     for (const [g, role] of [[a, 'att'], [df, 'def']]) if (g.assigned && g.players.some(p => p.pid === srv.player.id)) acts.push({ t: role === 'att' ? tr('Отменить атаку') : tr('Отменить защиту'), danger: true, fn: async () => { const x = await api('POST', '/api/clanwar/group/cancel', { cell: i, role }); toast(x.ok ? tr('Отменено') : (x.message || tr('Не удалось'))); openClanWar(); } });
   }
   const hl = Math.max(0, Math.floor((c.resolveAt - Date.now()) / 60000)), tl = Math.floor(hl / 60) + tr(' ч ') + (hl % 60) + tr(' мин');
-  if (c.lastFight) sec.push({ h: tr('Последний бой'), rows: [[c.lastFight.held ? tr('Защитники удержали') : tr('Клетка захвачена'), '[' + c.lastFight.winner + ']', ico('sword', '#ff8a6b'), c.lastFight.held ? '' : 'y']] });
+  if (c.lastFight) sec.push({ h: tr('Последний бой'), rows: [[c.lastFight.held ? tr('Защитники удержали') : tr('Клетка захвачена'), '[' + c.lastFight.winner + ']', ico('sword', '#ff8a6b'), c.lastFight.held ? '' : 'y', c.lastFight.battle ? () => cwWatch(c.lastFight.battle) : null]] }); 
   infoSheet({ icon: ico(c.kind === 'castle' ? 'shield' : 'target', '#f2b84b'), title: tr('Клетка ') + (i + 1), lead: [tr('Бой решится в 00:00 UTC, через ') + tl], sections: sec, acts });
 }
 function cwPick(i, role) {
@@ -4597,7 +4600,7 @@ async function replayBattle(id) {
 }
 function leaveBattle() { dgFightBusy = false; $('dgSlots').hidden = true; dgWorld = false; corridor = false; sceneK = 1; $('dgBanner').hidden = true; battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btInv').onclick = () => { leaveBattle(); openInv(); };
-const backFromBattle = () => { const was = replayId; leaveBattle(); if (arMode) { arMode = false; openArena(); } else if (wbMode) { wbMode = false; $('btAgain').disabled = false; openWorldBoss(); } else if (dgMode) { dgMode = false; openDungeon('tier'); } else if (was) { replayId = null; openHist(); } };
+const backFromBattle = () => { const was = replayId; leaveBattle(); if (arMode) { arMode = false; openArena(); } else if (wbMode) { wbMode = false; $('btAgain').disabled = false; openWorldBoss(); } else if (dgMode) { dgMode = false; openDungeon('tier'); } else if (was) { replayId = null; if (cwBack) { cwBack = false; openClanWar(); } else openHist(); } };
 $('btFlee').onclick = backFromBattle; $('btHome').onclick = backFromBattle;
 $('btAgain').onclick = () => arMode ? (leaveBattle(), arMode = false, openArena()) : wbMode ? wbFight() : dgMode ? dgAgain() : replayId ? replayBattle(replayId) : enterBattle();
 $('btSpeed').textContent = '×' + battleSpeed;

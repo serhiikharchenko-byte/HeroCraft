@@ -1169,6 +1169,11 @@ test('clan war: map layout, attack rules, one action a day, daily resolution, bo
     assert.equal((await T.call(8953, 'POST', '/api/clanwar/group', { cell, role: 'att' })).ok, true); assert.equal((await T.call(8951, 'POST', '/api/clanwar/group', { cell, role: 'def' })).ok, true);
     assert.equal((await T.call(8951, 'POST', '/api/clanwar/group', { cell, role: 'def', partner: 8952 })).error, 'busy');
     clock.set(() => t0 + 2 * DAY + 1000); const m3 = (await T.call(8951, 'GET', '/api/clanwar')).data; assert.ok([A, B].includes(m3.cells[cell].owner.id)); assert.equal((await T.db.q('SELECT count(*)::int AS n FROM cw_log'))[0].n, 2);
+    const lg = (await T.db.q('SELECT battle FROM cw_log WHERE battle IS NOT NULL'))[0]; assert.ok(lg, 'the clan fight is recorded for replay');
+    for (const who of [8951, 8953]) { const rp = await T.call(who, 'GET', '/api/battle?id=' + lg.battle); assert.equal(rp.ok, true); assert.equal(rp.data.battle.fighters.length, 2); assert.equal(rp.data.battle.kind, 'clanwar'); }
+    assert.equal((await T.call(8952, 'GET', '/api/battle?id=' + lg.battle)).ok, true, 'a clanmate may watch'); assert.equal((await T.call(8951, 'GET', '/api/clanwar')).data.log.some(l => l.battle === lg.battle), true);
+    assert.equal((await T.call(7001, 'GET', '/api/battle?id=' + lg.battle)).ok, false, 'a stranger may not');
+    assert.equal((await T.call(8951, 'GET', '/api/history/battles')).data.some(h => h.kind === 'clanwar'), false);
     // bonus cells give their bonus to every member of the owner clan, and it goes away with the cell
     const bc = m3.cells.find(c => c.kind === 'bonus'), before = (await T.call(8952, 'GET', '/api/me')).data.player.power;
     await T.db.q('UPDATE cw_cell SET owner=$1 WHERE season=$2 AND idx=$3', [A, m3.season.id, bc.i]); const mods = await T.db.tx(tx => cw.modsOf(tx, T.content, 8952)); assert.ok(Object.keys(mods).length >= 1, 'the clan has a bonus');

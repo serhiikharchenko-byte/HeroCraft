@@ -1,0 +1,3 @@
+ALTER TABLE cw_log ADD COLUMN IF NOT EXISTS battle uuid;
+ALTER TABLE cw_log ADD COLUMN IF NOT EXISTS clan_a bigint;
+ALTER TABLE cw_log ADD COLUMN IF NOT EXISTS clan_b bigint;

@@ -41,15 +41,19 @@ async function resolveCell(tx, content, S, day, idx, groups, now) {
     gs.push({ ...g, clan: Number(g.clan_id), power: rows.reduce((t, r) => t + Number(r.power || 0), 0) });
   }
   gs.sort((a, b) => b.power - a.power || a.clan - b.clan);
-  const [A, B] = gs; let winner;
+  const [A, B] = gs; let winner, battleId = null;
   if (!B) winner = A;
   else {
     const combat = require('./combat'), { simulate } = require('./battle'), mk = async g => {
       const ids = [g.p1, g.p2].filter(x => x != null), cs = []; for (const id of ids) cs.push(await combat.loadCombatant(tx, content, Number(id)));
       const c = { ...cs[0] }; if (cs.length > 1) { const s = { ...cs[0].stats }; for (const k of Object.keys(s)) s[k] = ['hp', 'attack', 'defense'].includes(k) ? s[k] + cs[1].stats[k] : Math.round((s[k] + cs[1].stats[k]) / 2 * 10) / 10; c.stats = s; }
+      const tag = ((await tx.q('SELECT tag FROM clans WHERE id=$1', [g.clan_id]))[0] || {}).tag; c.name = (tag ? '[' + tag + '] ' : '') + cs.map(x => x.name).join(' + '); c.level = Math.max(...cs.map(x => x.level)); c.power = g.power;
       return c; };
-    const seed = (crypto.randomInt(1, 2 ** 31 - 1)), r = simulate(content, await mk(A), await mk(B), seed);
+    const seed = (crypto.randomInt(1, 2 ** 31 - 1)), fa = await mk(A), fb = await mk(B), r = simulate(content, fa, fb, seed);
     winner = r.winner === 0 ? A : B;
+    battleId = crypto.randomUUID();                                      // the fight is kept so that both clans can watch it again
+    const snap = [fa, fb].map(c => ({ id: c.id, name: c.name, lines: null, level: c.level, stageNo: null, cls: c.cls, stats: c.stats, power: c.power, appearance: c.appearance }));
+    await combat.saveBattle(tx, content, { id: battleId, kind: 'clanwar', pid: Number(A.p1), opponent: 'cw:' + idx, seed, snap, winner: r.winner, rounds: r.rounds, log: r.log, ts: now });
   }
   const att0 = A.role === 'att' ? A : B || A, held = winner.role === 'def' || Number(cell.owner) === winner.clan;
   if (!held) {
@@ -58,7 +62,7 @@ async function resolveCell(tx, content, S, day, idx, groups, now) {
       await tx.q('INSERT INTO clan_treasury (clan_id, gems) VALUES ($1,$2) ON CONFLICT (clan_id) DO UPDATE SET gems = clan_treasury.gems + $2', [winner.clan, cfg(content).castleReward.gems]);
     }
   }
-  await tx.q('INSERT INTO cw_log (season, day, idx, att, def, winner, held, powers) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [S.id, day, idx, att.map(g => Number(g.clan_id))[0], cell.owner, winner.clan, held, JSON.stringify(gs.map(g => ({ clan: g.clan, role: g.role, power: g.power })))]);
+  await tx.q('INSERT INTO cw_log (season, day, idx, att, def, winner, held, powers, battle, clan_a, clan_b) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [S.id, day, idx, att.map(g => Number(g.clan_id))[0], cell.owner, winner.clan, held, JSON.stringify(gs.map(g => ({ clan: g.clan, role: g.role, power: g.power }))), battleId, A.clan, B ? B.clan : null]);
 }
 async function resolveDays(tx, content, S, upto, now) {              // resolve every finished day of the season up to `upto` (inclusive)
   for (let d = Number(S.done_day) + 1; d <= upto; d++) {
@@ -121,9 +125,9 @@ async function info(tx, content, pid, now) {
     out.me.partners = free.map(x => ({ pid: Number(x.player_id), nick: x.nick, power: Number(x.power) }));
   }
   if (mc) {
-    const lg = await tx.q(`SELECT l.day, l.idx, l.held, l.powers, l.att, l.def, l.winner, ca.tag AS att_tag, cd.tag AS def_tag, cw.tag AS win_tag FROM cw_log l LEFT JOIN clans ca ON ca.id=l.att LEFT JOIN clans cd ON cd.id=l.def LEFT JOIN clans cw ON cw.id=l.winner
-      WHERE l.season=$1 AND (l.att=$2 OR l.def=$2 OR l.winner=$2) ORDER BY l.id DESC LIMIT 10`, [S.id, mc.clan_id]);
-    out.log = lg.map(l => ({ day: Number(l.day), cell: l.idx, held: l.held, att: l.att_tag, def: l.def_tag, winner: l.win_tag, mine: Number(l.winner) === Number(mc.clan_id), powers: l.powers }));
+    const lg = await tx.q(`SELECT l.day, l.idx, l.held, l.powers, l.battle, l.att, l.def, l.winner, ca.tag AS att_tag, cd.tag AS def_tag, cw.tag AS win_tag FROM cw_log l LEFT JOIN clans ca ON ca.id=l.att LEFT JOIN clans cd ON cd.id=l.def LEFT JOIN clans cw ON cw.id=l.winner
+      WHERE l.season=$1 AND (l.att=$2 OR l.def=$2 OR l.winner=$2 OR l.clan_a=$2 OR l.clan_b=$2) ORDER BY l.id DESC LIMIT 10`, [S.id, mc.clan_id]);
+    out.log = lg.map(l => ({ day: Number(l.day), cell: l.idx, held: l.held, att: l.att_tag, def: l.def_tag, winner: l.win_tag, mine: Number(l.winner) === Number(mc.clan_id), powers: l.powers, battle: l.battle || null }));
   }
   const last = await tx.q('SELECT r.place, r.cells, r.paid, r.clan_id, c.tag FROM cw_result r LEFT JOIN clans c ON c.id=r.clan_id WHERE r.season=(SELECT max(id) FROM cw_season WHERE settled) ORDER BY r.place LIMIT 3');
   out.last = last.map(r => ({ place: r.place, cells: r.cells, paid: Number(r.paid), tag: r.tag }));
@@ -163,8 +167,9 @@ async function cellInfo(tx, content, pid, idx, now) {
   const S = await tick(tx, content, now), W = cfg(content), today = dayOf(now); idx = Number(idx);
   const c = (await tx.q('SELECT c.*, cl.tag, cl.name FROM cw_cell c LEFT JOIN clans cl ON cl.id=c.owner WHERE c.season=$1 AND c.idx=$2', [S.id, idx]))[0]; if (!c) throw new GameError('bad_cell', 'Нет такой клетки', 400);
   const b = c.bonus ? W.bonusPool.find(x => x.id === c.bonus) : null, mc = await myClan(tx, pid), out = { i: idx, kind: c.kind, bonus: b ? { id: b.id, name: b.name, mods: b.mods } : null, owner: c.owner ? { ...look(c.owner, c.tag), name: c.name } : null, since: c.since ? Number(c.since) : null, castleReward: c.kind === 'castle' ? W.castleReward : null };
-  const ll = (await tx.q('SELECT l.day, l.held, l.powers, ca.tag AS att_tag, cw.tag AS win_tag FROM cw_log l LEFT JOIN clans ca ON ca.id=l.att LEFT JOIN clans cw ON cw.id=l.winner WHERE l.season=$1 AND l.idx=$2 ORDER BY l.id DESC LIMIT 1', [S.id, idx]))[0];
+  const ll = (await tx.q('SELECT l.day, l.held, l.powers, l.battle, l.clan_a, l.clan_b, ca.tag AS att_tag, cw.tag AS win_tag FROM cw_log l LEFT JOIN clans ca ON ca.id=l.att LEFT JOIN clans cw ON cw.id=l.winner WHERE l.season=$1 AND l.idx=$2 ORDER BY l.id DESC LIMIT 1', [S.id, idx]))[0];
   if (ll) out.lastFight = { day: Number(ll.day), held: ll.held, att: ll.att_tag, winner: ll.win_tag };
+  if (ll && ll.battle && mc && [ll.clan_a, ll.clan_b].some(x => x != null && Number(x) === Number(mc.clan_id))) out.lastFight.battle = ll.battle;
   out.resolveAt = (today + 1) * DAY;
   if (mc && c.kind !== 'camp') {
     const gs = await tx.q('SELECT * FROM cw_group WHERE season=$1 AND day=$2 AND idx=$3 AND clan_id=$4', [S.id, today, idx, mc.clan_id]), nk = await nicks(tx, gs.flatMap(g => [g.p1, g.p2]).filter(x => x != null).map(Number));
@@ -202,4 +207,6 @@ async function buySeat(tx, content, pid) {
   if (Number(t.gems) < price) throw new GameError('treasury', 'В казне не хватает Gem', 402);
   await tx.q('UPDATE clan_treasury SET gems = gems - $2, extra_seats = extra_seats + 1 WHERE clan_id=$1', [mc.clan_id, price]);
 }
-module.exports = { tick, info, cellInfo, setGroup, cancelGroup, modsOf, layout, neighbours, campCells, treasury, donate, buySeat, maxMembers, dayOf, look };
+const canWatch = async (tx, pid, battleId) => (await tx.q('SELECT 1 FROM cw_log l JOIN clan_members m ON m.player_id=$1 AND (m.clan_id=l.clan_a OR m.clan_id=l.clan_b) WHERE l.battle=$2', [pid, battleId])).length > 0;
+const sideOf = async (tx, pid, battleId) => { const r = (await tx.q('SELECT l.clan_b, m.clan_id FROM cw_log l JOIN clan_members m ON m.player_id=$1 WHERE l.battle=$2', [pid, battleId]))[0]; return !!r && r.clan_b != null && Number(r.clan_b) === Number(r.clan_id); };
+module.exports = { canWatch, sideOf, tick, info, cellInfo, setGroup, cancelGroup, modsOf, layout, neighbours, campCells, treasury, donate, buySeat, maxMembers, dayOf, look };
