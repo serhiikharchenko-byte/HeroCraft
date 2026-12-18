@@ -1324,6 +1324,9 @@
   /* sex mark: right edge, vertical centre (slots and cells) */
   body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge, body .it:has(.dots) .gbadge, body #invGrid .it:has(.dots) .gbadge { left:auto !important; right:3px !important; top:50% !important; bottom:auto !important; transform:translateY(-50%) !important; height:10px !important; }
   body .inv-grid .it:has(.dots) .pw.up::before { content:'▲' !important; }
+  /* the hero screen's toast must sit above the item card and its dim layer (it was drawn under them, so recolour results and errors were invisible) */
+  body.inv #inv > #invToast { z-index:60 !important; top:96px !important; }
+  #invDetail button.dim { opacity:.55; filter:saturate(.6); }
 </style>
 </head>
 <body data-mode="boot">
@@ -3562,7 +3565,7 @@ function showRecolor(it) {
   card.innerHTML = '<div class="ihead"><div class="ibig"></div><div class="itx"><h3 style="color:' + gcol(it.grade) + '">' + esc(it.name) + '</h3><div class="chips"><span class="chip">' + tr('Перекраска') + '</span><span class="chip">' + tr('Краски ') + it.paints + '/' + PN.maxPaints + '</span></div></div></div>'
     + '<div class="sub">' + tr('Покраска — краска · сброс — жетоны') + '</div><div class="sub">' + (it.paints < PN.maxPaints ? tr('Следующая краска: +') + PN.bonusPct[it.paints + 1] + '% ' + tr('к характеристикам') : tr('Максимум, бонус +') + PN.bonusPct[PN.maxPaints] + '%') + '</div>'
     + '<div class="rcRows">' + cols.slice(0, n).map((c, k) => '<button type="button" class="rcRow' + (k || painted ? '' : ' on') + '" data-k="' + k + '"><i style="background:' + c + '"></i><span>' + names[k] + '</span><em>' + c + '</em></button>').join('') + '</div><div class="rcPick"></div>'
-    + (painted ? '<div class="sub warn">' + tr('Чтобы сменить цвет, сначала сбросьте прежний') + (noTok ? ' · ' + tr('не хватает жетонов') : '') + '</div><div class="row"><button class="primary" data-a="rs"' + (noTok ? ' disabled' : '') + '>' + tr('Сбросить · ') + PN.resetTokens + ' ' + curI('tokens') + '</button><button data-a="bk">' + tr('Назад') + '</button></div>' : '<div class="row"><button class="primary" data-a="ok"' + (noPaint ? ' disabled' : '') + '>' + tr('Применить') + '</button><button data-a="bk">' + tr('Назад') + '</button></div>');
+    + (painted ? '<div class="sub warn">' + tr('Чтобы сменить цвет, сначала сбросьте прежний') + (noTok ? ' · ' + tr('не хватает жетонов') : '') + '</div><div class="row"><button class="primary" data-a="rs"' + (noTok ? ' class="primary dim"' : '') + '>' + tr('Сбросить · ') + PN.resetTokens + ' ' + curI('tokens') + '</button><button data-a="bk">' + tr('Назад') + '</button></div>' : '<div class="row"><button class="primary" data-a="ok"' + (noPaint ? ' class="primary dim"' : '') + '>' + tr('Применить') + '</button><button data-a="bk">' + tr('Назад') + '</button></div>');
   invIconUrl(it, it.equipped, 128).then(u => { if (!u) return; const b = card.querySelector('.ibig'); if (!b) return; const im = new Image(); im.src = u; b.appendChild(im); });
   const read = () => { const o = {}; cols.slice(0, n).forEach((c, k) => { o['c' + (k + 1)] = c; }); return o; };
   let iconBusy = false, iconAgain = false;
@@ -3577,6 +3580,8 @@ function showRecolor(it) {
     const row = e.target.closest('.rcRow'); if (row && !painted) { sel = +row.dataset.k; card.querySelectorAll('.rcRow').forEach(x => x.classList.toggle('on', x === row)); pk.set(cols[sel]); return; }
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
     if (a === 'bk') { revertPreview(); showItem(it, null); return; }
+    if (a === 'ok' && noPaint) { itoast(tr('Не хватает краски')); return; }
+    if (a === 'rs' && noTok) { itoast(tr('Не хватает жетонов')); return; }
     e.target.disabled = true;
     const r = await api('POST', '/api/item/recolor', { itemId: it.id, colors: a === 'rs' ? null : read() });
     if (!r.ok) { itoast(r.message || tr('Не удалось')); e.target.disabled = false; return; }
