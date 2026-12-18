@@ -49,7 +49,7 @@ async function saveBattle(tx, content, row) {
   await tx.q(`INSERT INTO battles (id,kind,player_id,opponent,seed,snap,winner,rounds,log,rating_delta,token,content_ver,ts) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
     [row.id, row.kind, row.pid, String(row.opponent), row.seed, JSON.stringify(row.snap), row.winner, row.rounds, JSON.stringify(row.log), row.ratingDelta || 0, row.token || null, content.version, row.ts]);
 }
-const publicBattle = (id, kind, seed, res, snap) => ({ id, kind, seed, winner: res.winner, rounds: res.rounds, log: res.log, fighters: snap.map(s => ({ name: s.name, level: s.level, stageNo: s.stageNo || null, power: s.power, hp: s.stats.hp, maxHp: s.maxHp || s.stats.hp, stats: s.stats, cls: s.cls || null, lines: s.lines || null, appearance: s.appearance })) });
+const publicBattle = (id, kind, seed, res, snap) => ({ id, kind, seed, winner: res.winner, rounds: res.rounds, log: res.log, fighters: snap.map(s => ({ name: s.name, level: s.level, stageNo: s.stageNo || null, power: s.power, hp: s.stats.hp, maxHp: s.maxHp || s.stats.hp, stats: s.stats, cls: s.cls || null, lines: s.lines || null, appearance: s.appearance, ...(s.ally ? { ally: true } : {}) })) });
 
 // ---------------------------------------------------------------- PvE
 async function pve(tx, content, pid, bossId, now) {
@@ -146,7 +146,7 @@ async function arena(tx, content, pid, token, now, revengeId) {
   return { battle: publicBattle(id, 'arena', seed, res, snap), rewards: g.applied, rating: newRating, ratingDelta: delta };
 }
 async function history(tx, pid, limit = 30) {
-  return (await tx.q(`SELECT id, kind, opponent, winner, rounds, rating_delta, rewards, snap, ts FROM battles WHERE player_id=$1 AND kind<>'clanwar' ORDER BY ts DESC LIMIT $2`, [pid, limit]))
+  return (await tx.q(`SELECT id, kind, opponent, winner, rounds, rating_delta, rewards, snap, ts FROM battles WHERE player_id=$1 AND kind NOT IN ('clanwar','coop') ORDER BY ts DESC LIMIT $2`, [pid, limit]))
     .map(r => ({ id: r.id, kind: r.kind, win: r.winner === 0, rounds: r.rounds, ratingDelta: r.rating_delta, rewards: r.rewards, opponent: r.snap[1].name, ts: Number(r.ts) }));
 }
 // the arena journal: our attacks and the attacks on us (with the free-revenge flag)
@@ -163,6 +163,7 @@ async function replay(tx, pid, id) {
   if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) throw new GameError('bad_id', 'Неверный номер боя');
   let r = (await tx.q('SELECT * FROM battles WHERE id=$1 AND player_id=$2', [id, pid]))[0], incoming = false;
   if (!r && (await tx.q('SELECT 1 FROM arena_log WHERE battle_id=$1 AND defender=$2', [id, pid])).length) { r = (await tx.q('SELECT * FROM battles WHERE id=$1', [id]))[0]; incoming = true; }
+  if (!r && (await tx.q('SELECT 1 FROM coop_battle WHERE battle_id=$1 AND player_id=$2', [id, pid])).length) r = (await tx.q('SELECT * FROM battles WHERE id=$1', [id]))[0];
   const cw = require('./clanwar'); if (!r) { const x = (await tx.q('SELECT * FROM battles WHERE id=$1 AND kind=$2', [id, 'clanwar']))[0]; if (x && await cw.canWatch(tx, pid, id)) { r = x; incoming = await cw.sideOf(tx, pid, id); } }
   if (!r) throw new GameError('no_battle', 'Бой не найден', 404);
   const b = publicBattle(r.id, r.kind, r.seed, { winner: r.winner, rounds: r.rounds, log: r.log }, r.snap); if (r.kind === 'dungeon') b.floor = Number(String(r.opponent).slice(8));

@@ -1194,7 +1194,7 @@ test('group events: lobby (create / join / leave / disband), only the leader sta
   const economy = require('../src/economy'), ids = [8961, 8962, 8963, 8964, 8965], cls = ['guardian', 'berserker', 'duelist', 'guardian', 'berserker'];
   for (let i = 0; i < ids.length; i++) { await mkHero(ids[i], cls[i]); await T.db.q('UPDATE players SET level=12 WHERE id=$1', [ids[i]]); }
   const low = 8966; await mkHero(low); assert.equal((await T.call(low, 'POST', '/api/coop/create', { event: 'coop' })).error, 'level', 'level 10+ only');
-  const I = (await T.call(ids[0], 'GET', '/api/coop')).data; assert.deepEqual(I.events.map(e => e.id), ['exp', 'coop', 'elite']); assert.equal(I.events[0].size, 5); assert.equal(I.mine, null);
+  const I = (await T.call(ids[0], 'GET', '/api/coop')).data; assert.deepEqual(I.events.map(e => e.id), ['exp', 'coop', 'elite', 'fear']); assert.equal(I.events[0].size, 5); assert.equal(I.mine, null);
   assert.equal((await T.call(ids[0], 'POST', '/api/coop/create', { event: 'coop' })).ok, true); assert.equal((await T.call(ids[0], 'POST', '/api/coop/create', { event: 'coop' })).error, 'in_group');
   let g = (await T.call(ids[0], 'GET', '/api/coop')).data; assert.equal(g.mine.isLeader, true); assert.equal(g.mine.members.length, 2); assert.equal(g.mine.members[1], null); assert.equal(g.events[1].open.length, 1);
   assert.equal((await T.call(ids[0], 'POST', '/api/coop/start')).error, 'not_full', 'waits for the partner');
@@ -1209,5 +1209,16 @@ test('group events: lobby (create / join / leave / disband), only the leader sta
   assert.ok((await T.call(ids[1], 'GET', '/api/me')).data.balances.coins > before.coins, 'the partner was paid');
   assert.equal((await T.call(ids[1], 'GET', '/api/coop')).data.mine.status, 'done', 'the partner sees the report'); await T.call(ids[1], 'POST', '/api/coop/leave'); await T.call(ids[0], 'POST', '/api/coop/leave');
   assert.equal((await T.call(ids[0], 'POST', '/api/coop/create', { event: 'coop' })).error, 'no_attempts', 'one run a day');
-  const e = (await T.call(ids[0], 'POST', '/api/coop/create', { event: 'elite' })); assert.equal(e.ok, true);
+  const e = (await T.call(ids[0], 'POST', '/api/coop/create', { event: 'elite' })); assert.equal(e.ok, true); await T.call(ids[0], 'POST', '/api/coop/leave');
+  // every stage is a saved battle with the whole team on the left; members may watch it again, strangers may not
+  const st1 = res.report[0], rp = await T.call(ids[1], 'GET', '/api/battle?id=' + st1.battle); assert.equal(rp.ok, true); assert.equal(rp.data.battle.kind, 'coop'); assert.equal(rp.data.battle.fighters.filter(f => f.ally).length, 2); assert.ok(rp.data.battle.fighters.length >= 4);
+  assert.equal((await T.call(low, 'GET', '/api/battle?id=' + st1.battle)).ok, false); assert.equal((await T.call(ids[0], 'GET', '/api/history/battles')).data.some(h => h.kind === 'coop'), false);
+  // Fear: solo waves with carried health, the best result is kept
+  const f = await T.call(ids[2], 'POST', '/api/coop/solo', { event: 'fear' }); assert.equal(f.ok, true, JSON.stringify(f)); const fr = f.data.mine.result; assert.equal(fr.survival, true); assert.ok(fr.cleared >= 0 && fr.best >= fr.cleared);
+  assert.equal(f.data.events.find(x => x.id === 'fear').best, fr.best); assert.ok(fr.report.length >= 1);
+  // Snowmen: closed outside the window, one attempt inside it, the score and the ranking
+  const S = T.content.coop.snow, per = S.periodSec * 1000, t1 = Math.floor(Date.now() / per) * per;
+  clock.set(() => t1 + S.lenSec * 1000 + 60000); try { assert.equal((await T.call(ids[3], 'POST', '/api/coop/snow')).error, 'closed'); clock.set(() => t1 + 60000);
+    const sn = await T.call(ids[3], 'POST', '/api/coop/snow'); assert.equal(sn.ok, true, JSON.stringify(sn)); assert.ok(sn.data.kills >= 0 && sn.data.kills <= S.max); assert.equal(sn.data.info.kills, sn.data.kills); assert.equal((await T.call(ids[3], 'POST', '/api/coop/snow')).error, 'done');
+    assert.equal(sn.data.info.top[0].pid, ids[3]); } finally { clock.set(() => Date.now()); }
 });

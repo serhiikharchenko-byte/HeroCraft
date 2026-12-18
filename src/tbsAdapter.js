@@ -21,9 +21,10 @@ function unitOf(content, c, team, cell, i) {
   return u;
 }
 
-function simulate(content, a, b, seed, heals, extra, focus) {
+const ALLY_CELLS = [[1, 2], [1, 1], [1, 3], [0, 0], [0, 4], [0, 2], [2, 0], [2, 4]];
+function simulate(content, a, b, seed, heals, extra, focus, K = 1) {             // K: how many leading fighters stand on the left (group events); the rest are the enemies
   const cfg = content.economy.battle, C = [a, b, ...(extra || [])], N = C.length;
-  const units = C.map((c, i) => unitOf(content, c, i === 0 ? 0 : 1, HERO_CELL, i)), fr = FRONT.slice(), bk = BACK.slice();
+  const units = C.map((c, i) => unitOf(content, c, i < K ? 0 : 1, i < K ? (ALLY_CELLS[i] || HERO_CELL) : HERO_CELL, i)), fr = FRONT.slice(), bk = BACK.slice();
   for (const u of units) if (u.team === 1) u.cell = (isBack(u) ? (bk.length ? bk : fr) : (fr.length ? fr : bk)).shift();
   const eng = tbs.create({ units, rules: { roundLen: 10000 / (units.reduce((x, u) => x + u.speed, 0) / N), maxRounds: cfg.maxRounds, speedCapRatio: cfg.speedCap || 2, critMult: cfg.critMult } }, seed);
   const hp = C.map(c => c.stats.hp), out = [], hq = (heals || []).slice().sort((x, y) => x - y), pct = (content.dungeon && content.dungeon.consumables && content.dungeon.consumables.items.potion.healPct) || 0.4;

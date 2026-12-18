@@ -1162,6 +1162,7 @@
   .cpw .rl { display:flex; gap:8px; align-items:flex-start; margin:6px 0; font:500 12.5px/1.35 var(--fnt); color:#b9c2d6; } .cpw .rl i { flex:none; width:18px; height:18px; border-radius:50%; background:#1f6b5a; color:#fff; font:800 11px/18px var(--fnt); font-style:normal; text-align:center; }
   .cpw .ogl { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; margin:6px 0; border-radius:10px; background:#ffffff0c; font:700 13px var(--fnt); white-space:nowrap; } .cpw .ogl button { padding:6px 12px; flex:none; width:auto; }
   .cpw .rep { font:600 12px var(--fnt); white-space:nowrap; display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid #ffffff10; } .cpw .rep .w { color:#7fe08a; } .cpw .rep .l { color:#ff9a9a; }
+  .cpw .cwpl { float:none; margin-left:6px; width:auto; flex:none; } .cpw .rep span { display:flex; align-items:center; }
   .cpw h4 { margin:12px 0 4px; color:#ffd98a; } .cpw .bt { width:100%; margin-top:8px; } .cpw .bt[disabled] { opacity:.55; }
   .cwpl { float:right; padding:0 9px; height:22px; font:800 11px/1 var(--fnt); border-radius:6px; }
   .cwgrid { display:grid; gap:2px; }
@@ -3623,7 +3624,7 @@ function layoutBattle() {
   arenaGeo = arenaOn() ? fieldGeo(w, groundY) : null;
   fighters.forEach((f, i) => {
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U);
-    f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1); if (f.helper) f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) - (f.nh - (i - 2)) * w * (arenaGeo ? 0.17 : 0.2); if (arenaGeo) f.homeX = f.baseX = arenaX(i === 0 ? 1 : f.vk === undefined ? (f.helper ? ARENA_C - 2 - (f.nh - (i - 2)) : ARENA_C - 2) : ARENA_C - 1 - f.nf + f.vk);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
+    f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1); if (f.coop) f.homeX = f.baseX = arenaGeo ? arenaX(f.coopCol) : w * f.coopFx; else if (f.helper) f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) - (f.nh - (i - 2)) * w * (arenaGeo ? 0.17 : 0.2); if (arenaGeo) f.homeX = f.baseX = arenaX(i === 0 ? 1 : f.vk === undefined ? (f.helper ? ARENA_C - 2 - (f.nh - (i - 2)) : ARENA_C - 2) : ARENA_C - 1 - f.nf + f.vk);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
     f.groundY = groundY;
     f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, groundY);
     if (arenaGeo) tileShadow(f); else f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, groundY + 2);
@@ -3640,7 +3641,7 @@ app.ticker.add(() => {
   fighters.forEach((f, i) => {
     if (!f.rh || !(f.homeX > 0) || f.lock || f.hp <= 0 || f.dying) return;
     f.driftK = Math.min(1, (f.driftK || 0) + dt * 1.6);
-    const toward = i === 0 ? 1 : -1, amp = arenaGeo ? 0 : app.screen.width * 0.022;
+    const toward = f.mirror ? -1 : 1, amp = arenaGeo ? 0 : app.screen.width * 0.022;
     f.baseX = f.homeX + (f.off0 || 0) * (1 - f.driftK) + toward * amp * f.driftK * Math.sin(T * 1.7 + i * 2.1); f.root.x = f.baseX + f.dx; f.shadow.x = f.root.x;
   });
 });
@@ -3655,7 +3656,7 @@ function drawFoeBars() {
   for (let i = tbs ? 0 : 1; i < fighters.length; i++) {
     const f = fighters[i]; if (!f || !(f.hp > 0) || f.dying) continue;
     const w = 54, h = 7, x = f.baseX + f.dx - w / 2, y = (f.headTop > 0 ? f.headTop : f.groundY - app.screen.height * 0.34) - 16, k = Math.max(0, Math.min(1, f.hp / (f.maxHp || 1)));
-    g.beginFill(0x05070d, .8).lineStyle(i === btCur ? 2.5 : 1.5, i === btCur ? 0xffd98a : 0xffffff, i === btCur ? 1 : .5).drawRoundedRect(x - 1, y - 1, w + 2, h + 2, 3).endFill().lineStyle(0).beginFill(i === 0 ? 0x4cd47a : i === 1 ? 0xff5b4d : 0xffb347).drawRoundedRect(x, y, w * k, h, 2).endFill();
+    g.beginFill(0x05070d, .8).lineStyle(i === btCur ? 2.5 : 1.5, i === btCur ? 0xffd98a : 0xffffff, i === btCur ? 1 : .5).drawRoundedRect(x - 1, y - 1, w + 2, h + 2, 3).endFill().lineStyle(0).beginFill((f.coop ? !f.mirror : i === 0) ? 0x4cd47a : (f.coop || i === 1) ? 0xff5b4d : 0xffb347).drawRoundedRect(x, y, w * k, h, 2).endFill();
     if (tbs) {
       let t = barTxt[i]; if (!t || t.destroyed) { t = barTxt[i] = new PIXI.Text('', { fontFamily: 'Inter, system-ui, sans-serif', fontWeight: '800', fontSize: 10, fill: 0xffffff, stroke: 0x05070d, strokeThickness: 3 }); t.anchor.set(0.5, 1); }
       if (t.parent !== bfx) bfx.addChild(t); t.visible = true; const tx = Math.ceil(f.hp) + ' / ' + (f.maxHp || 1); if (t.text !== tx) t.text = tx; t.position.set(x + w / 2, y - 2);
@@ -3665,10 +3666,11 @@ function drawFoeBars() {
     }
   }
 }
+let coopK = 0;                                           // group fight: how many fighters stand on the left (0 = an ordinary duel)
 function setHp(i) {
-  if (i > 1) return; const f = fighters[i]; $('btHp' + (i + 1)).style.width = Math.max(0, f.hp / f.maxHp * 100) + '%';
-  $('btHpT' + (i + 1)).textContent = Math.max(0, Math.ceil(f.hp)) + ' / ' + f.maxHp;
-  $('btPow' + (i + 1)).textContent = f.power;
+  const k = coopK || 1; if (i !== 0 && i !== k) return; const f = fighters[i], s = i === 0 ? 1 : 2; if (!f) return; $('btHp' + s).style.width = Math.max(0, f.hp / f.maxHp * 100) + '%';
+  $('btHpT' + s).textContent = Math.max(0, Math.ceil(f.hp)) + ' / ' + f.maxHp;
+  $('btPow' + s).textContent = f.power;
 }
 function starPoly(r1, r2, n, rot) { const pts = []; for (let i = 0; i < n * 2; i++) { const r = i % 2 ? r2 : r1, a = rot + Math.PI * i / n; pts.push(Math.cos(a) * r, Math.sin(a) * r); } return pts; }
 function floatText(f, txt, crit, heal) {                 // синяя «звезда» с уроном; при критическом ударе — оранжевая со словом КРИТ!
@@ -3905,7 +3907,7 @@ async function strikeInner(a, d, ev) {
         if (doneI[j] || p < im.t) return; doneI[j] = true; d.root.x = d.baseX + d.dx;
         const part = partOf(im.k), last = im.last, land = () => {
           if (miss) return last ? dodge(d, dir) : null;
-          if (last) { if (ev) fighters.forEach((f, k) => { if (ev.hp[k] !== undefined) f.hp = ev.hp[k]; }); else d.hp -= dmg; setHp(0); setHp(1); drawFoeBars(); if (ev && ev.heal) floatText(a, '+' + ev.heal, false, true); }
+          if (last) { if (ev) fighters.forEach((f, k) => { if (ev.hp[k] !== undefined) f.hp = ev.hp[k]; }); else d.hp -= dmg; setHp(0); setHp(coopK || 1); drawFoeBars(); if (ev && ev.heal) floatText(a, '+' + ev.heal, false, true); }
           if (ev && ev.blocked && last) floatText(d, '🛡 ' + tr('Блок'), false, false); if (ev && ev.counter && last) floatText(a, '↩ ' + tr('Контрудар'), false, false);
           return reactHit(a, d, dir, { dmg: part, crit: crit && last, kill: killing && last, part: combo && !last, last, kind });
         };
@@ -4042,10 +4044,10 @@ function renderOrder(B, i) {                          // the next actors in the 
   const seq = []; let tk = -1; for (let k = Math.min(i, B.log.length - 1); k >= 0; k--) if (B.log[k].t === 'turn') { tk = k; break; }
   if (tk >= 0) seq.push(...B.log[tk].order); else for (let k = i; k < B.log.length && seq.length < 9; k++) if (B.log[k].t === 'hit' || B.log[k].t === 'miss') seq.push(B.log[k].a);
   if (!seq.length) { box.hidden = true; return; }
-  box.hidden = false; box.innerHTML = '<b>' + tr('Ход') + '</b>' + seq.map((a, n) => { const q = B.fighters[a] || {}, cl = (a === 0 ? 'me' : a >= 2 ? 'hp' : '') + (n === 0 ? ' cur' : ''); return '<i class="' + cl + '" title="' + esc(q.name || '') + '">' + esc(String(q.name || '?').trim().charAt(0).toUpperCase()) + '</i>'; }).join('');
+  box.hidden = false; box.innerHTML = '<b>' + tr('Ход') + '</b>' + seq.map((a, n) => { const q = B.fighters[a] || {}, cl = (coopK ? (q.ally ? 'me' : 'hp') : a === 0 ? 'me' : a >= 2 ? 'hp' : '') + (n === 0 ? ' cur' : ''); return '<i class="' + cl + '" title="' + esc(q.name || '') + '">' + esc(String(q.name || '?').trim().charAt(0).toUpperCase()) + '</i>'; }).join('');
 }
 async function playLog(B, token) {
-  const foe = fighters[1]; let low = false;
+  const foe = fighters[coopK || 1]; let low = false;
   if (foe && foe.lines) { bark(foe, 'intro'); await sleep(900); }
   liveB = B; liveI = 0; btLogB = B; btLogI = 0; btLogRender(); btCur = -1; let lastHit = null; for (const f of fighters) if (f) f.st = {};
   while (liveI < B.log.length) {
@@ -4060,7 +4062,7 @@ async function playLog(B, token) {
     if (same) await sideHit(ev); else await strike(fighters[ev.a], fighters[ev.d !== undefined ? ev.d : 1 - ev.a], ev);
     lastHit = ev.t === 'hit' && !ev.counter ? ev : null;
     if (ev.t === 'hit' && ev.hp[ev.d] <= 0) { const g = fighters[ev.d]; if (g) g.st = {}; }
-    if (foe && ev.t === 'hit' && fighters[ev.a] !== foe) { const left = ev.hp[1], mx = foe.maxHp || B.fighters[1].maxHp || 1; if (left > 0 && !low && left / mx < 0.3) { low = true; bark(foe, 'low'); } else if (left > 0 && Math.random() < 0.3) bark(foe, 'hit'); }
+    if (foe && ev.t === 'hit' && fighters[ev.a] !== foe) { const left = ev.hp[coopK || 1], mx = foe.maxHp || B.fighters[coopK || 1].maxHp || 1; if (left > 0 && !low && left / mx < 0.3) { low = true; bark(foe, 'low'); } else if (left > 0 && Math.random() < 0.3) bark(foe, 'hit'); }
     for (const f of fighters) if (f && f.stance && Math.random() < .6) f.stance();          // shift the stance while waiting
     await sleep(B.wb ? 60 + Math.random() * 90 : 260 + Math.random() * 260);                              // people do not strike on a metronome
     liveI++;
@@ -4071,24 +4073,33 @@ async function playLog(B, token) {
   return token === battleToken;
 }
 async function showBattle(B) {
-  const token = ++battleToken; camReset(); timeK = B.wb ? 2.5 : 1; dgWorld = false; corridor = B.kind === 'dungeon'; sceneK = corridor ? 0.74 : 1; corridorTheme = themeOfFloor(B.floor || 1); corridorThemeAt = () => corridorTheme; dgDestroy();
+  const token = ++battleToken; coopK = 0; camReset(); timeK = B.wb ? 2.5 : 1; dgWorld = false; corridor = B.kind === 'dungeon'; sceneK = corridor ? 0.74 : 1; corridorTheme = themeOfFloor(B.floor || 1); corridorThemeAt = () => corridorTheme; dgDestroy();
   closeScreens(); document.body.classList.add('battle'); battleOn = true; homeBg.visible = false; world.visible = false; bworld.visible = true;
   $('btLog').hidden = true; $('btResult').hidden = true; $('btLoading').hidden = false; $('btAtk').disabled = true; $('btAtk').textContent = tr('Идёт бой…');
   for (const f of fighters) { f.destroyBake(); f.root.destroy({ children: true }); }
   fighters = []; bworld.removeChildren(); bworld.addChild(bfar, bsky, bfx); layoutBattle();
-  const all = B.fighters.map((q, i) => { const f = newFighter(q.appearance, i > 0, q.name); f.info = q; f.hp = q.hp; f.maxHp = q.maxHp || f.hp; f.power = q.power; f.lines = i === 1 ? q.lines || null : null; return f; });
-  const me = all[0], foe = all[1]; btInfo = [me.info, foe.info]; const nh = all.length - 2; all.forEach((f, i) => { if (i >= 2) { f.helper = true; f.rank = i - 2; } else f.rank = i === 1 ? nh : 0; f.nh = nh; });
-  { const st = ((B.log || []).find(e => e.t === 'form') || {}).units || [], col = i => { const u = st.find(x => x.id === i); return u ? u.cell[0] : (i === 1 ? 99 : 50 - i); };          // formation: the engine put melee and beasts in front, shooters and mages behind; the stage shows the same order
-    all.map((f, i) => [f, i]).filter(x => x[1] > 0).sort((x, y) => col(x[1]) - col(y[1]) || x[1] - y[1]).forEach(([f], k, arr) => { f.vk = k; f.nf = arr.length; }); }
+  const K = B.fighters.filter(q => q.ally).length; coopK = K > 1 ? K : 0; const FI = coopK || 1;
+  const all = B.fighters.map((q, i) => { const f = newFighter(q.appearance, coopK ? !q.ally : i > 0, q.name); f.info = q; f.hp = q.hp; f.maxHp = q.maxHp || f.hp; f.power = q.power; f.lines = i === FI ? q.lines || null : null; return f; });
+  const me = all[0], foe = all[FI]; btInfo = [me.info, foe.info]; const nh = all.length - 2;
+  const stU = ((B.log || []).find(e => e.t === 'form') || {}).units || [], col = i => { const u = stU.find(x => x.id === i); return u ? u.cell[0] : (i >= FI ? 99 : 50 - i); };          // formation: the engine put melee and beasts in front, shooters and mages behind; the stage shows the same order
+  if (coopK) {                                          // group fight: the team on the left, the wave on the right, the front ranks nearest the middle
+    const side = (ids, front) => ids.sort((x, y) => front * (col(y) - col(x)) || x - y);
+    const al = side(all.map((_, i) => i).filter(i => i < coopK), 1), fo = side(all.map((_, i) => i).filter(i => i >= coopK), -1);
+    al.forEach((i, k) => { const f = all[i]; f.coop = true; f.coopCol = 3 - 0.65 * k; f.coopFx = 0.40 - 0.075 * k; });
+    fo.forEach((i, k) => { const f = all[i]; f.coop = true; f.coopCol = 4 + 0.65 * k; f.coopFx = 0.60 + 0.075 * k; });
+  } else {
+    all.forEach((f, i) => { if (i >= 2) { f.helper = true; f.rank = i - 2; } else f.rank = i === 1 ? nh : 0; f.nh = nh; });
+    all.map((f, i) => [f, i]).filter(x => x[1] > 0).sort((x, y) => col(x[1]) - col(y[1]) || x[1] - y[1]).forEach(([f], k, arr) => { f.vk = k; f.nf = arr.length; });
+  }
   await Promise.all(all.map(f => f.init()));
   if (token !== battleToken) return null;
   fighters = all; bworld.removeChildren(); bworld.addChild(bfar, bsky, ...all.flatMap(f => [f.shadow]), ...all.map(f => f.root), bfx);
   $('btAv1').textContent = me.name.trim().charAt(0).toUpperCase(); $('btAv2').textContent = foe.name.trim().charAt(0).toUpperCase();
   $('btName1').textContent = me.name; $('btName2').textContent = foe.name;
-  setHp(0); setHp(1); layoutBattle();
+  setHp(0); setHp(FI); layoutBattle();
   $('btLoading').hidden = true;
   if (!(await playLog(B, token))) return null;
-  const win = B.winner === 0; for (const f of (win ? fighters.slice(1) : [fighters[0]])) await dieAnim(f);
+  const win = B.winner === 0; for (const f of (coopK ? fighters.filter(x => win === !!x.mirror) : win ? fighters.slice(1) : [fighters[0]])) await dieAnim(f);
   (win ? Sfx.win : Sfx.lose).call(Sfx); const w = fighters[win ? 0 : 1]; if (w && w.rh) w.rh.emote('Talk', 1400);
   return win;
 }
@@ -4207,7 +4218,7 @@ function evHubTick() {
     if (c.dataset.up) { em.textContent = tr('через ') + evLeft(s - t); bar.style.width = '0%'; } else { em.textContent = tr('осталось ') + evLeft(e - t); bar.style.width = Math.max(0, Math.min(100, 100 * (t - s) / Math.max(1, e - s))) + '%'; } });
 }
 const evClose = () => { if (evHub) evHub.remove(); evHub = null; };
-let coopData = null, coopPoll = null;
+let coopData = null, coopPoll = null, coopBack = null;
 const COOP_IC = { exp: ['star', '#b79bff'], coop: ['user', '#7ee0c0'], elite: ['sword', '#ffc86b'], fear: ['shield', '#9aa8ff'], snow: ['gift', '#9fdcff'] };
 function coopCard({ id, name, sub, st, cls, cta, fn, dim }) {
   const d = document.createElement('div'); d.className = 'evc evg' + (dim ? ' dim' : ''); const ic = COOP_IC[id] || ['bolt', '#ffd98a'];
@@ -4220,8 +4231,30 @@ function coopCards(D) {
     out.push(coopCard({ id: e.id, name: e.name, sub: e.sub, st, cls: mine || (!off && e.wait <= 0) ? 'ok' : 'no', cta: tr('Открыть'), fn: () => openCoop(e.id), dim: off && !mine }));
   }
   out.push(coopCard({ id: 'lair', name: D.lair.name, sub: D.lair.sub, st: tr('Всегда'), cls: 'ok', cta: tr('К боссам'), fn: () => { toast(tr('Босс выбирается на главном экране — кнопка «В бой»')); } }));
-  for (const e of D.soon) out.push(coopCard({ id: e.id, name: e.name, sub: e.sub, st: tr('Скоро'), cls: 'no', dim: true }));
+  const N = D.snow, left = Math.max(0, Math.ceil((N.nextAt - Date.now()) / 60000));
+  out.push(coopCard({ id: 'snow', name: N.name, sub: N.sub, st: N.on ? (N.kills == null ? tr('Идёт') : tr('Сыграно')) : tr('Через ') + (left >= 60 ? Math.floor(left / 60) + tr(' ч ') + (left % 60) + tr(' мин') : left + tr(' мин')), cls: N.on && N.kills == null ? 'ok' : 'no', cta: tr('Открыть'), fn: () => openSnow(), dim: !N.on }));
   return out;
+}
+async function openSnow() {
+  const r = await api('GET', '/api/coop'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } coopData = r.data; coopClose();
+  const w = document.createElement('div'); w.className = 'profw hsh cpw'; document.body.appendChild(w); let res = null;
+  const paint = () => {
+    const N = coopData.snow, left = Math.max(0, Math.ceil(((N.on ? N.endsAt : N.nextAt) - Date.now()) / 60000)), lt = left >= 60 ? Math.floor(left / 60) + tr(' ч ') + (left % 60) + tr(' мин') : left + tr(' мин');
+    let h = '<div class="card"><div class="hd"><span class="ib">' + ico('gift', '#9fdcff') + '</span><b>' + esc(tr(N.name)) + '</b><button class="x" type="button" data-a="close" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="bd">'
+      + '<div class="sub" style="text-align:center;margin:4px 0 0">' + esc(tr(N.sub)) + '</div><div class="cpa"><b>' + (N.kills == null ? '—' : N.kills + ' / ' + N.max) + '</b><small>' + (N.on ? tr('Окно закончится через ') : tr('Следующее окно через ')) + lt + '</small></div>';
+    if (res) h += '<div class="rep"><span>' + curI('coins') + ' ' + tr('Монеты') + '</span><b>+' + res.rewards.coins.toLocaleString() + '</b></div><div class="rep"><span>' + tr('Опыт') + '</span><b>+' + res.rewards.exp.toLocaleString() + '</b></div>';
+    if (N.paid) h += '<div class="rep"><span>' + curI('gems') + ' ' + tr('Приз за место') + '</span><b>+' + N.paid + '</b></div>';
+    h += '<button class="primary bt" type="button" data-a="play"' + (N.on && N.kills == null ? '' : ' disabled') + '>' + (N.kills != null ? tr('Попытка использована') : N.on ? tr('Начать') : tr('Окно закрыто')) + '</button>'
+      + '<h4>' + tr('Лучшие в этом окне') + '</h4>' + (N.top.length ? N.top.map(t => '<div class="rep"><span>' + t.place + '. ' + esc(t.nick || '') + (t.pid === srv.player.id ? ' · ' + tr('вы') : '') + '</span><b>' + t.kills + '</b></div>').join('') : '<div class="sub" style="text-align:center;margin:6px 0">' + tr('Пока никого') + '</div>')
+      + '<h4>' + tr('Призы') + '</h4>' + N.prizes.map(p => '<div class="rep"><span>' + (p.from === p.to ? p.from + tr(' место') : p.from + '–' + p.to + tr(' места')) + '</span><b>' + curI('gems') + ' ' + p.gems + '</b></div>').join('')
+      + '<h4>' + tr('Как это работает') + '</h4>' + N.rules.map((t, i) => '<div class="rl"><i>' + (i + 1) + '</i><span>' + esc(tr(t)) + '</span></div>').join('') + '</div></div>';
+    const sc = (w.querySelector('.card') || {}).scrollTop || 0; w.innerHTML = h; const cd = w.querySelector('.card'); if (cd) cd.scrollTop = sc;
+  };
+  paint(); w.onclick = async e => {
+    if (e.target === w) { coopClose(); return; } const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return; if (b.dataset.a === 'close') { coopClose(); return; }
+    b.disabled = true; const x = await api('POST', '/api/coop/snow'); if (!x.ok) { toast(x.message || tr('Не удалось')); const y = await api('GET', '/api/coop'); if (y.ok) { coopData = y.data; paint(); } return; }
+    res = x.data; coopData.snow = x.data.info; await srvRefresh(); renderHud(); paint();
+  };
 }
 function coopClose() { clearInterval(coopPoll); coopPoll = null; document.querySelectorAll('.cpw').forEach(x => x.remove()); }
 async function openCoop(id) {
@@ -4229,11 +4262,11 @@ async function openCoop(id) {
   const w = document.createElement('div'); w.className = 'profw hsh cpw'; w.dataset.ev = id; document.body.appendChild(w); coopPaint(w, id);
   w.onclick = async e => {
     if (e.target === w) { coopClose(); return; } const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a; b.disabled = true;
-    if (a === 'close') { coopClose(); return; } if (a === 'back') { await api('POST', '/api/coop/leave'); coopClose(); return; }
+    if (a === 'close') { coopClose(); return; } if (a === 'watch') { coopBack = id; coopClose(); replayBattle(b.dataset.b); return; } if (a === 'back') { await api('POST', '/api/coop/leave'); coopClose(); return; }
     let x;
-    if (a === 'create') x = await api('POST', '/api/coop/create', { event: id }); else if (a === 'join') x = await api('POST', '/api/coop/join', { group: b.dataset.g }); else if (a === 'start') x = await api('POST', '/api/coop/start'); else if (a === 'leave') x = await api('POST', '/api/coop/leave');
+    if (a === 'create') x = await api('POST', '/api/coop/create', { event: id }); else if (a === 'join') x = await api('POST', '/api/coop/join', { group: b.dataset.g }); else if (a === 'start') x = await api('POST', '/api/coop/start'); else if (a === 'solo') x = await api('POST', '/api/coop/solo', { event: id }); else if (a === 'leave') x = await api('POST', '/api/coop/leave');
     if (!x || !x.ok) { toast((x && x.message) || tr('Не удалось')); b.disabled = false; const y = await api('GET', '/api/coop'); if (y.ok) { coopData = y.data; coopPaint(w, id); } return; }
-    coopData = x.data; if (a === 'start') { await srvRefresh(); renderHud(); } coopPaint(w, id);
+    coopData = x.data; if (a === 'start' || a === 'solo') { await srvRefresh(); renderHud(); } coopPaint(w, id);
   };
   coopPoll = setInterval(async () => { if (!w.isConnected) { coopClose(); return; } const y = await api('GET', '/api/coop'); if (y.ok) { coopData = y.data; coopPaint(w, id); } }, 4000);
 }
@@ -4243,26 +4276,28 @@ function coopPaint(w, id) {
   if (D.mine && !g) h += '<div class="sub" style="text-align:center;margin:8px 0;color:#ffd98a">' + tr('Вы уже в другой группе') + '</div>';
   if (g && g.status === 'done') {
     const R = g.result, me = R.rewards[srv.player.id] || {};
-    h += '<div class="cpa" style="background:' + (R.win ? '#123a2c' : '#3a1c1c') + '"><b>' + (R.win ? tr('Победа!') : tr('Поражение')) + '</b><small>' + tr('Пройдено этапов: ') + R.cleared + ' / ' + R.stages + '</small></div>'
+    h += '<div class="cpa" style="background:' + (R.survival || R.win ? '#123a2c' : '#3a1c1c') + '"><b>' + (R.survival ? tr('Волн: ') + R.cleared : R.win ? tr('Победа!') : tr('Поражение')) + '</b><small>' + (R.survival ? tr('Рекорд: ') + R.best : tr('Пройдено этапов: ') + R.cleared + ' / ' + R.stages) + '</small></div>'
       + '<h4>' + tr('Ваша награда') + '</h4><div class="rep"><span>' + curI('coins') + ' ' + tr('Монеты') + '</span><b>+' + (me.coins || 0).toLocaleString() + '</b></div><div class="rep"><span>' + tr('Опыт') + '</span><b>+' + (me.exp || 0).toLocaleString() + '</b></div>'
       + (me.gems ? '<div class="rep"><span>' + curI('gems') + ' Gem</span><b>+' + me.gems + '</b></div>' : '') + (me.items && me.items.length ? '<div class="rep"><span>' + tr('Предмет') + '</span><b>' + me.items.length + '</b></div>' : '')
-      + '<h4>' + tr('Участники') + '</h4>' + R.members.map(m => '<div class="rep"><span>' + esc(m.nick || '') + (m.pid === srv.player.id ? ' · ' + tr('вы') : '') + '</span><b>' + tr('урон ') + m.dealt.toLocaleString() + '</b></div>').join('')
-      + '<h4>' + tr('Ход прохождения') + '</h4>' + R.report.map(s => '<div class="rep"><span>' + tr('Этап ') + s.n + ' · ' + s.enemies + tr(' монстр.') + '</span><b class="' + (s.win ? 'w' : 'l') + '">' + (s.win ? tr('пройден') : tr('провал')) + '</b></div>').join('')
+      + (R.members.length > 1 ? '<h4>' + tr('Участники') + '</h4>' + R.members.map(m => '<div class="rep"><span>' + esc(m.nick || '') + (m.pid === srv.player.id ? ' · ' + tr('вы') : '') + '</span><b>' + tr('урон ') + m.dealt.toLocaleString() + '</b></div>').join('') : '')
+      + '<h4>' + tr('Ход прохождения') + '</h4>' + R.report.map(s => '<div class="rep"><span>' + (R.survival ? tr('Волна ') : tr('Этап ')) + s.n + ' · ' + s.enemies + tr(' монстр.') + '</span><span><b class="' + (s.win ? 'w' : 'l') + '">' + (s.win ? tr('пройден') : tr('провал')) + '</b>' + (s.battle ? ' <button type="button" class="cwpl" data-a="watch" data-b="' + s.battle + '">▶</button>' : '') + '</span></div>').join('')
       + '<button class="primary bt" type="button" data-a="back">' + tr('Закрыть') + '</button>';
   } else {
     const st = g ? tr('Вы в группе') : e.locked ? tr('Ур. ') + e.minLevel + '+' : e.left <= 0 ? tr('Попыток нет') : tr('Можно начать');
     h += '<div class="sub" style="text-align:center;margin:4px 0 0">' + esc(tr(e.sub)) + ' · ' + esc(st) + '</div><div class="cpa"><b>' + e.left + ' / ' + e.perDay + '</b><small>' + tr('Попыток на сегодня') + (e.wait > 0 ? ' · ' + tr('перезарядка ') + Math.ceil(e.wait / 60000) + tr(' мин') : '') + '</small></div>';
-    if (g) {
+    if (e.size === 1 && !g) {
+      h += (e.best != null ? '<div class="sub" style="text-align:center;margin:4px 0">' + tr('Рекорд: ') + e.best + tr(' волн') + '</div>' : '') + '<button class="primary bt" type="button" data-a="solo"' + (e.locked || e.left <= 0 || e.wait > 0 || D.mine ? ' disabled' : '') + '>' + tr('Начать') + '</button>';
+    } else if (g) {
       h += g.members.map((m, i) => '<div class="slot">' + (m ? '<b>' + esc(m.nick || '') + '</b><span>' + (m.me ? tr('вы') : m.leader ? tr('лидер') : tr('Ур. ') + m.level) + '</span>' : '<em>' + tr('место свободно') + '</em>') + '</div>').join('');
       const full = g.members.every(Boolean);
       h += g.isLeader ? '<button class="primary bt" type="button" data-a="start"' + (full ? '' : ' disabled') + '>' + (full ? tr('Начать') : tr('Ждём участника…')) + '</button><button class="bt" type="button" data-a="leave">' + tr('Расформировать группу') + '</button>'
         : '<button class="bt" type="button" disabled>' + tr('Ждём начала от лидера…') + '</button><button class="bt" type="button" data-a="leave">' + tr('Выйти из группы') + '</button>';
-    } else if (!D.mine) {
+    } else if (!D.mine && e.size > 1) {
       h += '<button class="primary bt" type="button" data-a="create"' + (e.locked || e.left <= 0 || e.wait > 0 ? ' disabled' : '') + '>' + tr('Создать группу') + '</button><h4>' + tr('Открытые группы') + '</h4>'
         + (e.open.length ? e.open.map(o => '<div class="ogl"><span>' + esc(o.leader || '') + ' · ' + tr('Ур. ') + (o.level || '?') + ' · ' + o.n + '/' + e.size + '</span><button type="button" data-a="join" data-g="' + o.id + '"' + (e.locked || e.left <= 0 || e.wait > 0 ? ' disabled' : '') + '>' + tr('Вступить') + '</button></div>').join('') : '<div class="sub" style="text-align:center;margin:6px 0">' + tr('Открытых групп пока нет') + '</div>');
     }
     h += '<div class="grid4"><div><small>' + tr('Уровень') + '</small><b>' + e.minLevel + '+</b></div><div><small>' + tr('Игроки') + '</small><b>' + e.size + '</b></div><div><small>' + tr('Этапов') + '</small><b>' + e.stages + '</b></div><div><small>' + tr('Попытки') + '</small><b>' + e.left + ' / ' + e.perDay + '</b></div></div>'
-      + '<h4>' + tr('Как это работает') + '</h4>' + [tr('Создайте группу или войдите в чужую — начать забег может только лидер.'), tr('Бой начинается, когда заполнены все места.'), tr('Попытка тратится при старте, награду получает каждый участник.')].concat((e.rules || []).map(tr)).map((t, i) => '<div class="rl"><i>' + (i + 1) + '</i><span>' + esc(t) + '</span></div>').join('');
+      + '<h4>' + tr('Как это работает') + '</h4>' + (e.size === 1 ? [tr('Попытка тратится при старте.')] : [tr('Создайте группу или войдите в чужую — начать забег может только лидер.'), tr('Бой начинается, когда заполнены все места.'), tr('Попытка тратится при старте, награду получает каждый участник.')]).concat((e.rules || []).map(tr)).map((t, i) => '<div class="rl"><i>' + (i + 1) + '</i><span>' + esc(t) + '</span></div>').join('');
   }
   const sc = (w.querySelector('.card') || {}).scrollTop || 0; w.innerHTML = h + '</div></div>'; const cd = w.querySelector('.card'); if (cd) cd.scrollTop = sc;
 }
@@ -4667,9 +4702,9 @@ async function replayBattle(id) {
   $('btResText').innerHTML = ('<div>' + tr('Запись боя · ')) + fmtTs(r.data.ts) + '</div>'; $('btInv').hidden = true; $('btAgain').textContent = tr('▶ Ещё раз');
   $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
 }
-function leaveBattle() { dgFightBusy = false; $('dgSlots').hidden = true; dgWorld = false; corridor = false; sceneK = 1; $('dgBanner').hidden = true; battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
+function leaveBattle() { coopK = 0; dgFightBusy = false; $('dgSlots').hidden = true; dgWorld = false; corridor = false; sceneK = 1; $('dgBanner').hidden = true; battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btInv').onclick = () => { leaveBattle(); openInv(); };
-const backFromBattle = () => { const was = replayId; leaveBattle(); if (arMode) { arMode = false; openArena(); } else if (wbMode) { wbMode = false; $('btAgain').disabled = false; openWorldBoss(); } else if (dgMode) { dgMode = false; openDungeon('tier'); } else if (was) { replayId = null; if (cwBack) { cwBack = false; openClanWar(); } else openHist(); } };
+const backFromBattle = () => { const was = replayId; leaveBattle(); if (arMode) { arMode = false; openArena(); } else if (wbMode) { wbMode = false; $('btAgain').disabled = false; openWorldBoss(); } else if (dgMode) { dgMode = false; openDungeon('tier'); } else if (was) { replayId = null; if (cwBack) { cwBack = false; openClanWar(); } else if (coopBack) { const e = coopBack; coopBack = null; openCoop(e); } else openHist(); } };
 $('btFlee').onclick = backFromBattle; $('btHome').onclick = backFromBattle;
 $('btAgain').onclick = () => arMode ? (leaveBattle(), arMode = false, openArena()) : wbMode ? wbFight() : dgMode ? dgAgain() : replayId ? replayBattle(replayId) : enterBattle();
 $('btSpeed').textContent = '×' + battleSpeed;
