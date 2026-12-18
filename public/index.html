@@ -1165,6 +1165,7 @@
   .cpw .cwpl { float:none; margin-left:6px; width:auto; flex:none; } .cpw .rep span { display:flex; align-items:center; }
   .tiles .tile[data-m=group] { grid-column:1 / -1; }
   .cpw .inv { font:700 12px var(--fnt); font-style:normal; color:#7fe08a; }
+  .cpw .rep.sm { font-size:11px; color:#9aa4b8; border-bottom:0; white-space:nowrap; overflow:hidden; padding-top:0; }
   .cpw h4 { margin:12px 0 4px; color:#ffd98a; } .cpw .bt { width:100%; margin-top:8px; } .cpw .bt[disabled] { opacity:.55; }
   .cwpl { float:right; padding:0 9px; height:22px; font:800 11px/1 var(--fnt); border-radius:6px; }
   .cwgrid { display:grid; gap:2px; }
@@ -2974,11 +2975,11 @@ $('bottomNav').onclick = e => {
 
 // ------------------------------------------------------------------ экран персонажа: экипировка + инвентарь (данные только с сервера)
 const EQ_L = [['helmet', tr('Шлем'), '⛑️'], ['armor', tr('Броня'), '🥋'], ['gloves', tr('Перчатки'), '🧤'], ['pants', tr('Штаны'), '👖'], ['boots', tr('Сапоги'), '🥾'], ['belt', tr('Пояс'), '', true]];
-const EQ_R = [['mainhand', tr('Правая рука'), '🗡️'], ['offhand', tr('Левая рука'), '🛡️'], ['cape', tr('Плащ'), '🧣'], ['skindetails', tr('Тату'), '🌀'], ['amulet', tr('Амулет'), '📿', true], ['relic', tr('Реликвия'), '', true]];
-const EQ_IL = [['ring1', tr('Кольцо'), '', true]], EQ_IR = [['ring2', tr('Кольцо'), '', true]];
+const EQ_R = [['mainhand', tr('Правая рука'), '🗡️'], ['offhand', tr('Левая рука'), '🛡️'], ['cape', tr('Плащ'), '🧣'], ['skindetails', tr('Тату'), '🌀'], ['amulet', tr('Ожерелье'), ''], ['relic', tr('Реликвия'), '', true]];
+const EQ_IL = [['ring1', tr('Кольцо'), '']], EQ_IR = [['ring2', tr('Кольцо'), '']];
 const ico = (n, c) => '<svg class="si" viewBox="0 0 24 24"' + (c ? ' style="color:' + c + '"' : '') + '><use href="#i-' + n + '"/></svg>';
-const SLOT_SVG = { helmet: 'helmet', armor: 'armor', gloves: 'gloves', pants: 'pants', boots: 'boots', mainhand: 'sword', offhand: 'shield', cape: 'cape', skindetails: 'rune', amulet: 'amulet' };
-const FAM_IC = { sword: '⚔️', dagger: '🗡️', greatsword: '🗡️', waraxe: '🪓', warhammer: '🔨', shield: '🛡️', helmet: '⛑️', armor: '🥋', pants: '👖', boots: '🥾', gloves: '🧤', tattoo: '🌀', cape: '🧣', scar: '🩹', dirt: '🎨' };
+const SLOT_SVG = { helmet: 'helmet', armor: 'armor', gloves: 'gloves', pants: 'pants', boots: 'boots', mainhand: 'sword', offhand: 'shield', cape: 'cape', skindetails: 'rune', amulet: 'amulet', ring1: 'rune', ring2: 'rune' };
+const FAM_IC = { sword: '⚔️', dagger: '🗡️', greatsword: '🗡️', waraxe: '🪓', warhammer: '🔨', shield: '🛡️', helmet: '⛑️', armor: '🥋', pants: '👖', boots: '🥾', gloves: '🧤', tattoo: '🌀', cape: '🧣', scar: '🩹', dirt: '🎨', ring: ico('rune', '#ffd98a'), necklace: ico('amulet', '#ffd98a') };
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STAT_RU = { attack: tr('Атака'), defense: tr('Защита'), hp: tr('Здоровье'), speed: tr('Скорость'), crit: tr('Крит'), dodge: tr('Уклонение'), vamp: tr('Вампиризм'), critdmg: tr('Крит. урон') };
 const GRADE_ORDER = ['S', 'A', 'B', 'C', 'D', 'NG'];
@@ -3170,7 +3171,7 @@ function renderInv() {
   $('btnBest').onclick = async () => {
     const sc = i => { const s = i.eff || i.stats; return (s.attack || 0) + (s.defense || 0) + (s.speed || 0) + (s.crit || 0) + (s.dodge || 0) + (s.hp || 0) / 10; };
     const used = new Set(), plan = [];
-    for (const [slot, , , locked] of [...EQ_L, ...EQ_R]) {
+    for (const [slot, , , locked] of [...EQ_L, ...EQ_R, ...EQ_IL, ...EQ_IR]) {
       if (locked) continue;
       const cand = srv.inventory.filter(i => i.slots.includes(slot) && !used.has(i.id) && !i.listingId).sort((a, b) => sc(b) - sc(a) || GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade))[0], cur = invOf(slot);
       if (!cand) { if (cur) used.add(cur.id); continue; }
@@ -3213,8 +3214,8 @@ function renderInv() {
   }
   { const used = list.length + stacks.length, cells = Math.max(18, Math.ceil(used / 6) * 6); if (used) for (let k = used; k < cells; k++) { const v = document.createElement('div'); v.className = 'it void'; grid.appendChild(v); } }
 }
-const SLOT_RU2 = { mainhand: tr('Правая рука'), offhand: tr('Левая рука'), helmet: tr('Шлем'), armor: tr('Броня'), gloves: tr('Перчатки'), pants: tr('Штаны'), boots: tr('Обувь'), skindetails: tr('Тату'), cape: tr('Плащ') };
-const SLOT_RU = { mainhand: tr('в правую руку'), offhand: tr('в левую руку'), helmet: tr('на голову'), armor: tr('на тело'), gloves: tr('на руки'), pants: tr('на ноги'), boots: tr('на ступни'), skindetails: tr('на тело'), cape: tr('на спину') };
+const SLOT_RU2 = { mainhand: tr('Правая рука'), offhand: tr('Левая рука'), helmet: tr('Шлем'), armor: tr('Броня'), gloves: tr('Перчатки'), pants: tr('Штаны'), boots: tr('Обувь'), skindetails: tr('Тату'), cape: tr('Плащ'), ring1: tr('Кольцо'), ring2: tr('Кольцо'), amulet: tr('Ожерелье') };
+const SLOT_RU = { mainhand: tr('в правую руку'), offhand: tr('в левую руку'), helmet: tr('на голову'), armor: tr('на тело'), gloves: tr('на руки'), pants: tr('на ноги'), boots: tr('на ступни'), skindetails: tr('на тело'), cape: tr('на спину'), ring1: tr('на палец'), ring2: tr('на палец'), amulet: tr('на шею') };
 const ROLL_C = { attack: '#ff8a6b', defense: '#6bb6ff', hp: '#ff6b81', speed: '#ffd166', crit: '#ff9f43', dodge: '#7ee0c3', vamp: '#ff6b81', critdmg: '#c9a4ff' };
 const Q_COL = ['#8d93a8', '#dfe3f0', '#6fdc8c', '#b48cff', '#ffd34d'];
 const qChip = it => it && it.q !== undefined ? '<div class="st"><span>' + tr('Качество') + '</span><b style="color:' + Q_COL[it.qt || 0] + '">' + it.q + '% · ' + tr(it.qn) + '</b></div>' : '';
@@ -4226,7 +4227,7 @@ function evHubTick() {
 }
 const evClose = () => { if (evHub) evHub.remove(); evHub = null; };
 let coopData = null, coopPoll = null, coopBack = null;
-const COOP_IC = { exp: ['star', '#b79bff'], coop: ['user', '#7ee0c0'], elite: ['sword', '#ffc86b'], fear: ['shield', '#9aa8ff'], snow: ['gift', '#9fdcff'] };
+const COOP_IC = { jeweler_d: ['gem', '#8fd0ff'], jeweler_c: ['gem', '#ffd166'], exp: ['star', '#b79bff'], coop: ['user', '#7ee0c0'], elite: ['sword', '#ffc86b'], fear: ['shield', '#9aa8ff'], snow: ['gift', '#9fdcff'] };
 function coopCard({ id, name, sub, st, cls, cta, fn, dim }) {
   const d = document.createElement('div'); d.className = 'evc evg' + (dim ? ' dim' : ''); const ic = COOP_IC[id] || ['bolt', '#ffd98a'];
   d.innerHTML = '<div class="ei">' + ico(ic[0], ic[1]) + '</div><div class="et"><b>' + esc(tr(name)) + '</b>' + (st ? '<span class="st ' + (cls || '') + '">' + esc(st) + '</span>' : '') + '</div><div class="ed">' + esc(tr(sub)) + '</div>' + (cta ? '<button type="button" class="eb">' + esc(cta) + '</button>' : '');
@@ -4303,6 +4304,7 @@ function coopPaint(w, id) {
     h += '<div class="cpa" style="background:' + (R.survival || R.win ? '#123a2c' : '#3a1c1c') + '"><b>' + (R.survival ? tr('Волн: ') + R.cleared : R.win ? tr('Победа!') : tr('Поражение')) + '</b><small>' + (R.survival ? tr('Рекорд: ') + R.best : tr('Пройдено этапов: ') + R.cleared + ' / ' + R.stages) + '</small></div>'
       + '<h4>' + tr('Ваша награда') + '</h4><div class="rep"><span>' + curI('coins') + ' ' + tr('Монеты') + '</span><b>+' + (me.coins || 0).toLocaleString() + '</b></div><div class="rep"><span>' + tr('Опыт') + '</span><b>+' + (me.exp || 0).toLocaleString() + '</b></div>'
       + (me.gems ? '<div class="rep"><span>' + curI('gems') + ' Gem</span><b>+' + me.gems + '</b></div>' : '') + (me.items && me.items.length ? '<div class="rep"><span>' + tr('Предмет') + '</span><b>' + me.items.length + '</b></div>' : '')
+      + (R.loot ? '<h4>' + tr('Добыча босса') + '</h4>' + R.loot.map(l => '<div class="rep"><span>' + esc(l.name) + (l.n > 1 ? ' ×' + l.n : '') + '</span><b class="' + (l.dropped ? 'w' : 'l') + '">' + (l.dropped ? tr('выпало') : tr('не выпало')) + '</b></div>' + (l.dropped ? '<div class="rep sm">' + R.members.map(m => esc(m.nick || '') + ' ' + (l.wins[m.pid] || 0)).join(' · ') + '</div>' : '')).join('') + '<h4>' + tr('Вам досталось') + '</h4>' + ((me.loot || []).length ? me.loot.map(l => '<div class="rep"><span>' + esc(l.name) + '</span><b>×' + l.n + '</b></div>').join('') : '<div class="sub" style="margin:4px 0">' + tr('В этот раз ничего') + '</div>') : '')
       + (R.members.length > 1 ? '<h4>' + tr('Участники') + '</h4>' + R.members.map(m => '<div class="rep"><span>' + esc(m.nick || '') + (m.pid === srv.player.id ? ' · ' + tr('вы') : '') + '</span><b>' + tr('урон ') + m.dealt.toLocaleString() + '</b></div>').join('') : '')
       + '<h4>' + tr('Ход прохождения') + '</h4>' + R.report.map(s => '<div class="rep"><span>' + (R.survival ? tr('Волна ') : tr('Этап ')) + s.n + ' · ' + s.enemies + tr(' монстр.') + '</span><span><b class="' + (s.win ? 'w' : 'l') + '">' + (s.win ? tr('пройден') : tr('провал')) + '</b>' + (s.battle ? ' <button type="button" class="cwpl" data-a="watch" data-b="' + s.battle + '">▶</button>' : '') + '</span></div>').join('')
       + '<button class="primary bt" type="button" data-a="back">' + tr('Закрыть') + '</button>';

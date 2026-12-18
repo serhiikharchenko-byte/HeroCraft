@@ -522,6 +522,51 @@
           "Skirt_00"
         ]
       }
+    },
+    {
+      "id": "ring",
+      "name": "Кольцо",
+      "slots": [
+        "ring1",
+        "ring2"
+      ],
+      "noDrop": true,
+      "stats": {
+        "attack": [
+          1,
+          2
+        ],
+        "crit": [
+          1,
+          1
+        ]
+      },
+      "visual": {
+        "Male": [],
+        "Female": []
+      }
+    },
+    {
+      "id": "necklace",
+      "name": "Ожерелье",
+      "slots": [
+        "amulet"
+      ],
+      "noDrop": true,
+      "stats": {
+        "hp": [
+          4,
+          8
+        ],
+        "defense": [
+          1,
+          1
+        ]
+      },
+      "visual": {
+        "Male": [],
+        "Female": []
+      }
     }
   ]
 }

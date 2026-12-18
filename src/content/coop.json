@@ -138,6 +138,160 @@
     "Чем больше волн выдержите, тем больше награда.",
     "Ваш рекорд сохраняется."
    ]
+  },
+  {
+   "id": "jeweler_d",
+   "name": "Ювелир D",
+   "sub": "Эпический босс · группа из 3",
+   "size": 3,
+   "minLevel": 10,
+   "perDay": 1,
+   "cooldownMin": 0,
+   "stages": 1,
+   "boss": {
+    "name": "Ювелир"
+   },
+   "count": {
+    "base": 1,
+    "perStage": 0,
+    "max": 1
+   },
+   "foe": {
+    "hp": 5.2,
+    "attack": 1.8,
+    "defense": 0.4,
+    "growth": 0
+   },
+   "reward": {
+    "coins": 3.0,
+    "exp": 2.0
+   },
+   "loot": [
+    {
+     "id": "piece_D",
+     "cur": "piece_D",
+     "n": 100,
+     "chance": 1,
+     "name": "Куски D"
+    },
+    {
+     "id": "piece_C",
+     "cur": "piece_C",
+     "n": 20,
+     "chance": 1,
+     "name": "Куски C"
+    },
+    {
+     "id": "gender_stone",
+     "cur": "gender_stone",
+     "n": 1,
+     "chance": 0.5,
+     "name": "Камень смены пола"
+    },
+    {
+     "id": "paint",
+     "cur": "paint",
+     "n": 1,
+     "chance": 0.5,
+     "name": "Краска"
+    },
+    {
+     "id": "ring",
+     "tpl": "ring_d",
+     "n": 1,
+     "chance": 0.5,
+     "name": "Кольцо D"
+    },
+    {
+     "id": "necklace",
+     "tpl": "necklace_d",
+     "n": 1,
+     "chance": 0.5,
+     "name": "Ожерелье D"
+    }
+   ],
+   "rules": [
+    "Эпический босс: один бой на всю группу.",
+    "Добыча делится случайно: каждый предмет и каждый кусок разыгрывается отдельно между всеми участниками.",
+    "Шанс каждого предмета считается отдельно."
+   ]
+  },
+  {
+   "id": "jeweler_c",
+   "name": "Ювелир C",
+   "sub": "Эпический босс · группа из 3",
+   "size": 3,
+   "minLevel": 15,
+   "perDay": 1,
+   "cooldownMin": 0,
+   "stages": 1,
+   "boss": {
+    "name": "Ювелир"
+   },
+   "count": {
+    "base": 1,
+    "perStage": 0,
+    "max": 1
+   },
+   "foe": {
+    "hp": 6,
+    "attack": 2.0,
+    "defense": 0.45,
+    "growth": 0
+   },
+   "reward": {
+    "coins": 4.5,
+    "exp": 3.0
+   },
+   "loot": [
+    {
+     "id": "piece_C",
+     "cur": "piece_C",
+     "n": 50,
+     "chance": 1,
+     "name": "Куски C"
+    },
+    {
+     "id": "piece_B",
+     "cur": "piece_B",
+     "n": 10,
+     "chance": 0.5,
+     "name": "Куски B"
+    },
+    {
+     "id": "paint",
+     "cur": "paint",
+     "n": 1,
+     "chance": 0.5,
+     "name": "Краска"
+    },
+    {
+     "id": "gender_stone",
+     "cur": "gender_stone",
+     "n": 1,
+     "chance": 0.5,
+     "name": "Камень смены пола"
+    },
+    {
+     "id": "ring",
+     "tpl": "ring_c",
+     "n": 1,
+     "chance": 0.25,
+     "name": "Кольцо C"
+    },
+    {
+     "id": "necklace",
+     "tpl": "necklace_c",
+     "n": 1,
+     "chance": 0.25,
+     "name": "Ожерелье C"
+    }
+   ],
+   "rules": [
+    "Эпический босс: один бой на всю группу.",
+    "Добыча делится случайно: каждый предмет и каждый кусок разыгрывается отдельно между всеми участниками.",
+    "Шанс каждого предмета считается отдельно."
+   ]
   }
  ],
  "soon": [],

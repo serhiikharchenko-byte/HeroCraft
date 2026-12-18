@@ -85,7 +85,7 @@ function wave(content, ev, team, stage, rng) {                             // th
   const d = content.dungeon, c = ev.count, F = ev.foe, n = Math.min(c.max, Math.round(c.base + c.perStage * (stage - 1))), g = 1 + F.growth * (stage - 1), out = [];
   const avg = k => team.reduce((t, x) => t + (k === 'hp' ? (x.maxHp || x.stats.hp) : (x.stats[k] || 0)), 0) / team.length;
   for (let k = 0; k < n; k++) {
-    const e = d.enemies[Math.floor(rng() * d.enemies.length)], st = {}, m = key => (e.mods || {})[key] || 1;
+    const e = ev.boss ? { ...d.boss, name: ev.boss.name, mods: {} } : d.enemies[Math.floor(rng() * d.enemies.length)], st = {}, m = key => (e.mods || {})[key] || 1;
     st.hp = Math.max(1, Math.round(avg('hp') * F.hp * g * m('hp'))); st.attack = Math.max(1, Math.round(avg('attack') * F.attack * g * m('attack'))); st.defense = Math.max(0, Math.round(avg('defense') * F.defense * m('defense')));
     st.speed = Math.max(1, Math.round(avg('speed') * m('speed'))); st.crit = Math.round(Math.max(3, Math.min(30, avg('crit') * 0.8))); st.dodge = Math.round(Math.min(25, avg('dodge') * 0.5)); st.vamp = 0; st.critdmg = 0;
     out.push({ id: 'coop:' + stage + ':' + k, name: e.name, level: Math.round(team.reduce((t, x) => t + x.level, 0) / team.length), stats: st, power: power(content, st), cls: null, appearance: { v: 2, ...e.appearance, colors: e.appearance.colors || {} } });
@@ -98,6 +98,18 @@ function fightStage(content, team, foes, seed) {                           // th
   return { win: r.winner === 0, rounds: r.rounds, dealt, hp: r.hp.slice(0, team.length), alive: team.map((_, i) => r.hp[i] > 0), log: r.log, C };
 }
 const snapOf = C => C.map(c => ({ id: c.id, name: c.name, lines: null, level: c.level, stageNo: null, cls: c.cls || null, stats: c.stats, maxHp: c.maxHp || c.stats.hp, power: c.power, appearance: c.appearance, ...(c.ally ? { ally: true } : {}) }));
+
+// ---- epic boss loot: every entry rolls its own chance (independent); what dropped is then raffled one piece at a time among ALL members of the group, each with the same chance ----------------------
+function dropLoot(ev, ids) {
+  const per = Object.fromEntries(ids.map(id => [id, { cur: {}, tpl: [], list: {} }])), lines = [], pick = () => ids[crypto.randomInt(0, ids.length)];
+  for (const e of ev.loot) {
+    const dropped = e.chance >= 1 || crypto.randomInt(0, 1000000) < Math.round(e.chance * 1000000), wins = Object.fromEntries(ids.map(id => [id, 0]));
+    if (dropped) for (let k = 0; k < e.n; k++) wins[pick()]++;                       // one raffle per unit: 100 pieces = 100 independent draws
+    for (const id of ids) if (wins[id] > 0) { const P = per[id]; if (e.cur) P.cur[e.cur] = (P.cur[e.cur] || 0) + wins[id]; else for (let i = 0; i < wins[id]; i++) P.tpl.push(e.tpl); P.list[e.id] = { id: e.id, name: e.name, n: wins[id] }; }
+    lines.push({ id: e.id, name: e.name, n: e.n, chance: e.chance, dropped, wins });
+  }
+  return { lines, per };
+}
 async function start(tx, content, pid, now) {
   const m = (await tx.q('SELECT * FROM coop_member WHERE player_id=$1', [pid]))[0]; if (!m) throw new GameError('no_group', 'Вы не в группе', 409);
   const g = (await tx.q('SELECT * FROM coop_group WHERE id=$1 FOR UPDATE', [m.group_id]))[0]; if (!g || g.status !== 'open') throw new GameError('no_group', 'Группа не найдена', 404);
@@ -121,12 +133,12 @@ async function start(tx, content, pid, now) {
   const full = !ev.survival && cleared === ev.stages, lvlK = Math.pow(rr.coinsGrowth, avg - 1), expK = Math.pow(rr.expGrowth, avg - 1), per = (rr.coins[0] + rr.coins[1]) / 2;
   const bundle = { coins: Math.round(cleared * per * lvlK * ev.reward.coins), exp: Math.round(cleared * rr.exp * expK * ev.reward.exp) }, items = [];
   if (full && ev.clearBonus) { const b = ev.clearBonus; bundle.coins += Math.round(per * lvlK * b.coins * ev.stages / 2); bundle.exp += Math.round(rr.exp * expK * b.exp * ev.stages / 2); if (b.gems) bundle.gems = b.gems; if (b.item && Math.random() < b.item.chance) items.push({ grade: b.item.grade }); }
-  const rewards = {}; for (const id of ids) {
-    const gr = await grants.grant(tx, content, id, 'coop:' + g.id + ':' + id, { ...bundle, items }, now);
-    rewards[id] = { coins: bundle.coins, exp: bundle.exp, gems: bundle.gems || 0, items: gr.applied ? gr.applied.items.map(it => ({ name: it.name || (it.templateId || '') , grade: it.grade })) : [] };
+  const loot = ev.loot && cleared === ev.stages ? dropLoot(ev, ids) : null, rewards = {}; for (const id of ids) {
+    const L = loot ? loot.per[id] : null, gr = await grants.grant(tx, content, id, 'coop:' + g.id + ':' + id, { ...bundle, ...(L ? L.cur : {}), items: [...items, ...(L ? L.tpl.map(t => ({ templateId: t })) : [])] }, now);
+    rewards[id] = { coins: bundle.coins, exp: bundle.exp, gems: bundle.gems || 0, items: gr.applied ? gr.applied.items.map(it => ({ name: it.name || (it.templateId || ''), grade: it.grade })) : [], loot: L ? Object.values(L.list) : [] };
   }
   let best = null; if (ev.survival) { best = (await tx.q('INSERT INTO coop_best (player_id, event, best) VALUES ($1,$2,$3) ON CONFLICT (player_id, event) DO UPDATE SET best = GREATEST(coop_best.best, $3) RETURNING best', [pid, ev.id, cleared]))[0].best; }
-  const nk = await nickOf(tx, ids), result = { survival: !!ev.survival, best, win: full, cleared, stages: ev.stages, report: stages, rewards, members: ids.map((id, i) => ({ pid: id, nick: (nk[id] || {}).nick, level: (nk[id] || {}).level, dealt: total[i] })), at: now };
+  const nk = await nickOf(tx, ids), result = { survival: !!ev.survival, best, win: full, cleared, stages: ev.stages, report: stages, rewards, loot: loot ? loot.lines : null, members: ids.map((id, i) => ({ pid: id, nick: (nk[id] || {}).nick, level: (nk[id] || {}).level, dealt: total[i] })), at: now };
   await tx.q('DELETE FROM coop_invite WHERE group_id=$1', [g.id]); await tx.q("UPDATE coop_group SET status='done', result=$2 WHERE id=$1", [g.id, JSON.stringify(result)]);
   return result;
 }
@@ -159,4 +171,4 @@ async function snowPlay(tx, content, pid, now) {
   return { kills, rewards: bundle };
 }
 async function solo(tx, content, pid, body, now) { await create(tx, content, pid, body, now); return start(tx, content, pid, now); }
-module.exports = { invite, decline, snowInfo, snowPlay, solo, info, create, join, leave, start, wave, fightStage, attempts };
+module.exports = { dropLoot, invite, decline, snowInfo, snowPlay, solo, info, create, join, leave, start, wave, fightStage, attempts };

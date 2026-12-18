@@ -1194,7 +1194,7 @@ test('group events: lobby (create / join / leave / disband), only the leader sta
   const economy = require('../src/economy'), ids = [8961, 8962, 8963, 8964, 8965], cls = ['guardian', 'berserker', 'duelist', 'guardian', 'berserker'];
   for (let i = 0; i < ids.length; i++) { await mkHero(ids[i], cls[i]); await T.db.q('UPDATE players SET level=12 WHERE id=$1', [ids[i]]); }
   const low = 8966; await mkHero(low); assert.equal((await T.call(low, 'POST', '/api/coop/create', { event: 'coop' })).error, 'level', 'level 10+ only');
-  const I = (await T.call(ids[0], 'GET', '/api/coop')).data; assert.deepEqual(I.events.map(e => e.id), ['exp', 'coop', 'elite', 'fear']); assert.equal(I.events[0].size, 5); assert.equal(I.mine, null);
+  const I = (await T.call(ids[0], 'GET', '/api/coop')).data; assert.deepEqual(I.events.map(e => e.id), ['exp', 'coop', 'elite', 'fear', 'jeweler_d', 'jeweler_c']); assert.equal(I.events[0].size, 5); assert.equal(I.mine, null);
   assert.equal((await T.call(ids[0], 'POST', '/api/coop/create', { event: 'coop' })).ok, true); assert.equal((await T.call(ids[0], 'POST', '/api/coop/create', { event: 'coop' })).error, 'in_group');
   let g = (await T.call(ids[0], 'GET', '/api/coop')).data; assert.equal(g.mine.isLeader, true); assert.equal(g.mine.members.length, 2); assert.equal(g.mine.members[1], null); assert.equal(g.events[1].open.length, 1);
   assert.equal((await T.call(ids[0], 'POST', '/api/coop/start')).error, 'not_full', 'waits for the partner');
@@ -1239,4 +1239,26 @@ test('group events: the leader invites friends and clanmates, the invited see th
   const dec = await T.call(C, 'POST', '/api/coop/decline', { group: gi.invites[0].group }); assert.equal(dec.data.invites.length, 0, 'declined');
   const acc = await T.call(F, 'POST', '/api/coop/join', { group: gi.invites[0].group }); assert.equal(acc.ok, true); assert.equal(acc.data.invites.length, 0, 'the call is used up');
   await T.call(F, 'POST', '/api/coop/leave'); await T.call(L, 'POST', '/api/coop/leave'); assert.equal((await T.db.q('SELECT count(*)::int AS n FROM coop_invite'))[0].n, 0, 'disbanding clears the calls');
+});
+
+test('epic boss Jeweler: independent chances per entry, every unit raffled separately among all members, rings and necklaces are real gear', async () => {
+  const cp = require('../src/coop'), D = T.content.coop.events.find(e => e.id === 'jeweler_d'), C = T.content.coop.events.find(e => e.id === 'jeweler_c'), ids = [11, 22, 33];
+  assert.deepEqual(D.loot.map(l => [l.id, l.n, l.chance]), [['piece_D', 100, 1], ['piece_C', 20, 1], ['gender_stone', 1, .5], ['paint', 1, .5], ['ring', 1, .5], ['necklace', 1, .5]]);
+  assert.deepEqual(C.loot.map(l => [l.id, l.n, l.chance]), [['piece_C', 50, 1], ['piece_B', 10, .5], ['paint', 1, .5], ['gender_stone', 1, .5], ['ring', 1, .25], ['necklace', 1, .25]]);
+  const N = 4000, hit = {}, got = { 11: 0, 22: 0, 33: 0 }; let drawsOk = true;
+  for (let i = 0; i < N; i++) {
+    const r = cp.dropLoot(D, ids); for (const l of r.lines) { if (l.dropped) hit[l.id] = (hit[l.id] || 0) + 1; const sum = ids.reduce((t, id) => t + l.wins[id], 0); if (l.dropped ? sum !== l.n : sum !== 0) drawsOk = false; }
+    for (const id of ids) got[id] += r.lines[0].wins[id];
+  }
+  assert.ok(drawsOk, 'the whole drop is distributed, nothing is lost');
+  assert.equal(hit.piece_D, N); assert.equal(hit.piece_C, N);                                           // 100% entries always drop
+  for (const k of ['gender_stone', 'paint', 'ring', 'necklace']) assert.ok(Math.abs(hit[k] / N - 0.5) < 0.04, k + ' ~50%: ' + hit[k] / N);
+  for (const id of ids) assert.ok(Math.abs(got[id] / (N * 100) - 1 / 3) < 0.02, 'equal shares of the 100 pieces: ' + got[id] / (N * 100));
+  let ringC = 0; for (let i = 0; i < N; i++) if (cp.dropLoot(C, ids).lines.find(l => l.id === 'ring').dropped) ringC++; assert.ok(Math.abs(ringC / N - 0.25) < 0.035, 'C ring ~25%');
+  // a ring and a necklace: not craftable from common pieces, but a normal tradeable item that is worn and counts
+  for (const t of ['ring_d', 'ring_c', 'necklace_d', 'necklace_c']) assert.ok(T.content.templates[t] && T.content.templates[t].noDrop, t + ' exists and never drops from random sources');
+  await mkHero(8981); const economy = require('../src/economy'); const g = await T.db.tx(tx => require('../src/grants').grant(tx, T.content, 8981, 'jt1', { items: [{ templateId: 'ring_d' }, { templateId: 'necklace_d' }, { templateId: 'ring_c' }] }, 1));
+  const inv = (await T.call(8981, 'GET', '/api/me')).data, ring = inv.inventory.filter(i => i.family === 'ring'), neck = inv.inventory.find(i => i.family === 'necklace'); assert.equal(ring.length, 2); assert.ok(neck);
+  const p0 = inv.player.power; assert.equal((await T.call(8981, 'POST', '/api/equip', { itemId: ring[0].id, slot: 'ring1' })).ok, true); assert.equal((await T.call(8981, 'POST', '/api/equip', { itemId: ring[1].id, slot: 'ring2' })).ok, true); assert.equal((await T.call(8981, 'POST', '/api/equip', { itemId: neck.id, slot: 'amulet' })).ok, true);
+  assert.equal((await T.call(8981, 'POST', '/api/equip', { itemId: neck.id, slot: 'ring1' })).ok, false, 'a necklace does not fit a finger'); assert.ok((await T.call(8981, 'GET', '/api/me')).data.player.power > p0, 'jewellery adds power');
 });
