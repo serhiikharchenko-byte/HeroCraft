@@ -30,7 +30,10 @@ async function info(tx, content, pid, now) {
     events.push({ best, survival: !!ev.survival, id: ev.id, name: ev.name, sub: ev.sub, size: ev.size, minLevel: ev.minLevel, perDay: ev.perDay, left: a.left, wait: a.wait, stages: ev.stages, rules: ev.rules, locked: p.level < ev.minLevel,
       open: open.map(x => ({ id: x.id, leader: (nk[Number(x.leader)] || {}).nick, level: (nk[Number(x.leader)] || {}).level, n: x.n })) });
   }
-  return { now, events, soon: content.coop.soon, snow: await snowInfo(tx, content, pid, now), lair: content.coop.lair, mine: mine ? await groupView(tx, content, mine, pid) : null };
+  const invites = (await tx.q(`SELECT i.group_id, i.ts, g.event, g.leader, (SELECT count(*)::int FROM coop_member m WHERE m.group_id=g.id) AS n FROM coop_invite i JOIN coop_group g ON g.id=i.group_id AND g.status='open' WHERE i.player_id=$1 ORDER BY i.ts DESC LIMIT 10`, [pid]));
+  const inv = await nickOf(tx, invites.map(x => Number(x.leader)));
+  let candidates = null; if (mine && mine.status === 'open' && Number(mine.leader) === pid) candidates = await candidatesOf(tx, content, pid, mine);
+  return { now, invites: invites.filter(x => { const e = content.coop.events.find(y => y.id === x.event); return e && x.n < e.size; }).map(x => ({ group: x.group_id, event: x.event, name: evOf(content, x.event).name, from: (inv[Number(x.leader)] || {}).nick, n: x.n, size: evOf(content, x.event).size })), candidates, events, soon: content.coop.soon, snow: await snowInfo(tx, content, pid, now), lair: content.coop.lair, mine: mine ? await groupView(tx, content, mine, pid) : null };
 }
 
 async function create(tx, content, pid, body, now) {
@@ -49,11 +52,30 @@ async function join(tx, content, pid, body, now) {
   const a = await attempts(tx, pid, ev, now); if (a.left <= 0) throw new GameError('no_attempts', 'Попытки на сегодня закончились', 409); if (a.wait > 0) throw new GameError('cooldown', 'Подождите перед следующим заходом', 409);
   const used = (await members(tx, g.id)).map(m => m.slot), slot = Array.from({ length: ev.size }, (_, i) => i).find(i => !used.includes(i)); if (slot === undefined) throw new GameError('full', 'Группа уже заполнена', 409);
   await tx.q('INSERT INTO coop_member (player_id, group_id, slot, joined) VALUES ($1,$2,$3,$4)', [pid, g.id, slot, now]);
+  await tx.q('DELETE FROM coop_invite WHERE player_id=$1', [pid]);
 }
+// ---- invitations: the leader of an open group may call friends (invited through his link / who invited him) and clanmates ----------------------------------------------------
+async function candidatesOf(tx, content, pid, g) {
+  const ev = evOf(content, g.event);
+  const rows = await tx.q(`SELECT p.id, COALESCE(p.nick,p.name) AS nick, p.level, 'clan' AS src FROM clan_members a JOIN clan_members b ON b.clan_id=a.clan_id JOIN players p ON p.id=b.player_id WHERE a.player_id=$1 AND p.id<>$1
+    UNION SELECT p.id, COALESCE(p.nick,p.name), p.level, 'friend' FROM players p WHERE p.hero_created AND (p.referrer=$1 OR p.id=(SELECT referrer FROM players WHERE id=$1))`, [pid]);
+  const seen = new Set(), out = [], busy = new Set((await tx.q('SELECT player_id FROM coop_member')).map(r => Number(r.player_id))), invited = new Set((await tx.q('SELECT player_id FROM coop_invite WHERE group_id=$1', [g.id])).map(r => Number(r.player_id)));
+  for (const r of rows) { const id = Number(r.id); if (seen.has(id) || id === pid) continue; seen.add(id); if (r.level < ev.minLevel || busy.has(id)) continue; out.push({ pid: id, nick: r.nick, level: r.level, src: r.src, invited: invited.has(id) }); }
+  return out.sort((a, b) => (a.src === b.src ? 0 : a.src === 'clan' ? -1 : 1) || b.level - a.level).slice(0, 40);
+}
+async function invite(tx, content, pid, body, now) {
+  const m = (await tx.q('SELECT * FROM coop_member WHERE player_id=$1', [pid]))[0], g = m && (await tx.q('SELECT * FROM coop_group WHERE id=$1 FOR UPDATE', [m.group_id]))[0];
+  if (!g || g.status !== 'open' || Number(g.leader) !== pid) throw new GameError('not_leader', 'Звать в группу может её лидер', 403);
+  const to = Number(body && body.to); if (!Number.isInteger(to)) throw new GameError('bad_player', 'Неверный игрок', 400);
+  if (!(await candidatesOf(tx, content, pid, g)).some(c => c.pid === to)) throw new GameError('not_allowed', 'Позвать можно друзей и соклановцев нужного уровня, которые свободны', 409);
+  await tx.q('INSERT INTO coop_invite (group_id, player_id, from_pid, ts) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING', [g.id, to, pid, now]);
+}
+async function decline(tx, content, pid, body) { await tx.q('DELETE FROM coop_invite WHERE player_id=$1 AND group_id=$2', [pid, String((body && body.group) || '')]); }
+
 async function leave(tx, content, pid) {                                   // a member steps out; the leader disbands the open group; after a finished run it just closes the report
   const m = (await tx.q('SELECT * FROM coop_member WHERE player_id=$1', [pid]))[0]; if (!m) return;
   const g = (await tx.q('SELECT * FROM coop_group WHERE id=$1 FOR UPDATE', [m.group_id]))[0];
-  if (g && g.status === 'open' && Number(g.leader) === pid) { await tx.q('DELETE FROM coop_member WHERE group_id=$1', [g.id]); await tx.q('DELETE FROM coop_group WHERE id=$1', [g.id]); return; }
+  if (g && g.status === 'open' && Number(g.leader) === pid) { await tx.q('DELETE FROM coop_member WHERE group_id=$1', [g.id]); await tx.q('DELETE FROM coop_invite WHERE group_id=$1', [g.id]); await tx.q('DELETE FROM coop_group WHERE id=$1', [g.id]); return; }
   await tx.q('DELETE FROM coop_member WHERE player_id=$1', [pid]);
   if (g && g.status === 'done' && !(await tx.q('SELECT 1 FROM coop_member WHERE group_id=$1', [g.id])).length) await tx.q('DELETE FROM coop_group WHERE id=$1', [g.id]);
 }
@@ -105,7 +127,7 @@ async function start(tx, content, pid, now) {
   }
   let best = null; if (ev.survival) { best = (await tx.q('INSERT INTO coop_best (player_id, event, best) VALUES ($1,$2,$3) ON CONFLICT (player_id, event) DO UPDATE SET best = GREATEST(coop_best.best, $3) RETURNING best', [pid, ev.id, cleared]))[0].best; }
   const nk = await nickOf(tx, ids), result = { survival: !!ev.survival, best, win: full, cleared, stages: ev.stages, report: stages, rewards, members: ids.map((id, i) => ({ pid: id, nick: (nk[id] || {}).nick, level: (nk[id] || {}).level, dealt: total[i] })), at: now };
-  await tx.q("UPDATE coop_group SET status='done', result=$2 WHERE id=$1", [g.id, JSON.stringify(result)]);
+  await tx.q('DELETE FROM coop_invite WHERE group_id=$1', [g.id]); await tx.q("UPDATE coop_group SET status='done', result=$2 WHERE id=$1", [g.id, JSON.stringify(result)]);
   return result;
 }
 
@@ -137,4 +159,4 @@ async function snowPlay(tx, content, pid, now) {
   return { kills, rewards: bundle };
 }
 async function solo(tx, content, pid, body, now) { await create(tx, content, pid, body, now); return start(tx, content, pid, now); }
-module.exports = { snowInfo, snowPlay, solo, info, create, join, leave, start, wave, fightStage, attempts };
+module.exports = { invite, decline, snowInfo, snowPlay, solo, info, create, join, leave, start, wave, fightStage, attempts };

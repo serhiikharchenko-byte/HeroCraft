@@ -1163,6 +1163,7 @@
   .cpw .ogl { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; margin:6px 0; border-radius:10px; background:#ffffff0c; font:700 13px var(--fnt); white-space:nowrap; } .cpw .ogl button { padding:6px 12px; flex:none; width:auto; }
   .cpw .rep { font:600 12px var(--fnt); white-space:nowrap; display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid #ffffff10; } .cpw .rep .w { color:#7fe08a; } .cpw .rep .l { color:#ff9a9a; }
   .cpw .cwpl { float:none; margin-left:6px; width:auto; flex:none; } .cpw .rep span { display:flex; align-items:center; }
+  .cpw .inv { font:700 12px var(--fnt); font-style:normal; color:#7fe08a; }
   .cpw h4 { margin:12px 0 4px; color:#ffd98a; } .cpw .bt { width:100%; margin-top:8px; } .cpw .bt[disabled] { opacity:.55; }
   .cwpl { float:right; padding:0 9px; height:22px; font:800 11px/1 var(--fnt); border-radius:6px; }
   .cwgrid { display:grid; gap:2px; }
@@ -4225,10 +4226,15 @@ function coopCard({ id, name, sub, st, cls, cta, fn, dim }) {
   d.innerHTML = '<div class="ei">' + ico(ic[0], ic[1]) + '</div><div class="et"><b>' + esc(tr(name)) + '</b>' + (st ? '<span class="st ' + (cls || '') + '">' + esc(st) + '</span>' : '') + '</div><div class="ed">' + esc(tr(sub)) + '</div>' + (cta ? '<button type="button" class="eb">' + esc(cta) + '</button>' : '');
   const b = d.querySelector('.eb'); if (b) b.onclick = () => { evClose(); fn(); }; return d;
 }
+function coopInvite(iv) {
+  const d = document.createElement('div'); d.className = 'evc evg'; d.innerHTML = '<div class="ei">' + ico('user', '#7ee0c0') + '</div><div class="et"><b>' + esc(iv.from || '') + '</b></div><div class="ed">' + esc(tr('зовёт: ') + tr(iv.name) + ' · ' + iv.n + '/' + iv.size) + '</div><button type="button" class="eb">' + tr('Принять') + '</button>';
+  d.querySelector('.eb').onclick = async () => { const x = await api('POST', '/api/coop/join', { group: iv.group }); if (!x.ok) { toast(x.message || tr('Не удалось')); return; } evClose(); openCoop(iv.event); };
+  return d;
+}
 function coopCards(D) {
   const out = [], inG = D.mine; for (const e of D.events) {
     const mine = inG && inG.event === e.id, off = e.locked || (!mine && e.left <= 0), st = mine ? tr('Вы в группе') : e.locked ? tr('Ур. ') + e.minLevel + '+' : e.left <= 0 ? tr('Попыток нет') : e.wait > 0 ? tr('Перезарядка') : tr('Можно начать');
-    out.push(coopCard({ id: e.id, name: e.name, sub: e.sub, st, cls: mine || (!off && e.wait <= 0) ? 'ok' : 'no', cta: tr('Открыть'), fn: () => openCoop(e.id), dim: off && !mine }));
+    out.push(coopCard({ id: e.id, name: e.name, sub: e.sub, st: !mine && !off && e.wait <= 0 ? '' : st, cls: mine || (!off && e.wait <= 0) ? 'ok' : 'no', cta: tr('Открыть'), fn: () => openCoop(e.id), dim: off && !mine }));
   }
   out.push(coopCard({ id: 'lair', name: D.lair.name, sub: D.lair.sub, st: tr('Всегда'), cls: 'ok', cta: tr('К боссам'), fn: () => { toast(tr('Босс выбирается на главном экране — кнопка «В бой»')); } }));
   const N = D.snow, left = Math.max(0, Math.ceil((N.nextAt - Date.now()) / 60000));
@@ -4264,7 +4270,7 @@ async function openCoop(id) {
     if (e.target === w) { coopClose(); return; } const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a; b.disabled = true;
     if (a === 'close') { coopClose(); return; } if (a === 'watch') { coopBack = id; coopClose(); replayBattle(b.dataset.b); return; } if (a === 'back') { await api('POST', '/api/coop/leave'); coopClose(); return; }
     let x;
-    if (a === 'create') x = await api('POST', '/api/coop/create', { event: id }); else if (a === 'join') x = await api('POST', '/api/coop/join', { group: b.dataset.g }); else if (a === 'start') x = await api('POST', '/api/coop/start'); else if (a === 'solo') x = await api('POST', '/api/coop/solo', { event: id }); else if (a === 'leave') x = await api('POST', '/api/coop/leave');
+    if (a === 'create') x = await api('POST', '/api/coop/create', { event: id }); else if (a === 'join') x = await api('POST', '/api/coop/join', { group: b.dataset.g }); else if (a === 'start') x = await api('POST', '/api/coop/start'); else if (a === 'solo') x = await api('POST', '/api/coop/solo', { event: id }); else if (a === 'invite') x = await api('POST', '/api/coop/invite', { to: +b.dataset.p }); else if (a === 'leave') x = await api('POST', '/api/coop/leave');
     if (!x || !x.ok) { toast((x && x.message) || tr('Не удалось')); b.disabled = false; const y = await api('GET', '/api/coop'); if (y.ok) { coopData = y.data; coopPaint(w, id); } return; }
     coopData = x.data; if (a === 'start' || a === 'solo') { await srvRefresh(); renderHud(); } coopPaint(w, id);
   };
@@ -4289,9 +4295,10 @@ function coopPaint(w, id) {
       h += (e.best != null ? '<div class="sub" style="text-align:center;margin:4px 0">' + tr('Рекорд: ') + e.best + tr(' волн') + '</div>' : '') + '<button class="primary bt" type="button" data-a="solo"' + (e.locked || e.left <= 0 || e.wait > 0 || D.mine ? ' disabled' : '') + '>' + tr('Начать') + '</button>';
     } else if (g) {
       h += g.members.map((m, i) => '<div class="slot">' + (m ? '<b>' + esc(m.nick || '') + '</b><span>' + (m.me ? tr('вы') : m.leader ? tr('лидер') : tr('Ур. ') + m.level) + '</span>' : '<em>' + tr('место свободно') + '</em>') + '</div>').join('');
-      const full = g.members.every(Boolean);
+      const full = g.members.every(Boolean), cands = g.isLeader && !full ? (D.candidates || []) : [];
       h += g.isLeader ? '<button class="primary bt" type="button" data-a="start"' + (full ? '' : ' disabled') + '>' + (full ? tr('Начать') : tr('Ждём участника…')) + '</button><button class="bt" type="button" data-a="leave">' + tr('Расформировать группу') + '</button>'
         : '<button class="bt" type="button" disabled>' + tr('Ждём начала от лидера…') + '</button><button class="bt" type="button" data-a="leave">' + tr('Выйти из группы') + '</button>';
+      if (g.isLeader && !full) h += '<h4>' + tr('Позвать в группу') + '</h4>' + (cands.length ? cands.map(c => '<div class="ogl"><span>' + esc(c.nick || '') + ' · ' + tr('Ур. ') + c.level + ' · ' + (c.src === 'clan' ? tr('клан') : tr('друг')) + '</span>' + (c.invited ? '<em class="inv">' + tr('Позвали') + '</em>' : '<button type="button" data-a="invite" data-p="' + c.pid + '">' + tr('Позвать') + '</button>') + '</div>').join('') : '<div class="sub" style="text-align:center;margin:6px 0">' + tr('Нет друзей или соклановцев нужного уровня') + '</div>');
     } else if (!D.mine && e.size > 1) {
       h += '<button class="primary bt" type="button" data-a="create"' + (e.locked || e.left <= 0 || e.wait > 0 ? ' disabled' : '') + '>' + tr('Создать группу') + '</button><h4>' + tr('Открытые группы') + '</h4>'
         + (e.open.length ? e.open.map(o => '<div class="ogl"><span>' + esc(o.leader || '') + ' · ' + tr('Ур. ') + (o.level || '?') + ' · ' + o.n + '/' + e.size + '</span><button type="button" data-a="join" data-g="' + o.id + '"' + (e.locked || e.left <= 0 || e.wait > 0 ? ' disabled' : '') + '>' + tr('Вступить') + '</button></div>').join('') : '<div class="sub" style="text-align:center;margin:6px 0">' + tr('Открытых групп пока нет') + '</div>');
@@ -4306,7 +4313,7 @@ async function openEvents() {
   const w = document.createElement('div'); w.className = 'profw hsh'; evHub = w;
   w.innerHTML = '<div class="card"><div class="hd"><span class="ib">' + ico('bolt', '#ffd98a') + '</span><b>' + tr('События') + '</b><button class="x" type="button" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="bd"><h4>' + tr('Идёт сейчас') + '</h4><div id="evNow"></div></div></div>';
   const now = w.querySelector('#evNow'); for (const e of evData.events) now.appendChild(evCard(e, false));
-  try { const cr = await api('GET', '/api/coop'); if (cr.ok) { coopData = cr.data; const h = document.createElement('h4'); h.textContent = tr('Групповые события'); now.parentNode.appendChild(h); const box = document.createElement('div'); now.parentNode.appendChild(box); for (const c of coopCards(cr.data)) box.appendChild(c); } } catch (e) { /* the hub works without the group events */ }
+  try { const cr = await api('GET', '/api/coop'); if (cr.ok) { coopData = cr.data; const h = document.createElement('h4'); h.textContent = tr('Групповые события'); now.parentNode.appendChild(h); const box = document.createElement('div'); if (cr.data.invites && cr.data.invites.length) { const hi = document.createElement('h4'); hi.textContent = tr('Приглашения в группу'); now.parentNode.appendChild(hi); for (const iv of cr.data.invites) now.parentNode.appendChild(coopInvite(iv)); } now.parentNode.appendChild(box); for (const c of coopCards(cr.data)) box.appendChild(c); } } catch (e) { /* the hub works without the group events */ }
   if (evData.upcoming.length) { const h = document.createElement('h4'); h.textContent = tr('Скоро'); now.parentNode.appendChild(h); const u = document.createElement('div'); now.parentNode.appendChild(u); for (const e of evData.upcoming) u.appendChild(evCard(e, true)); }
   w.querySelector('.x').onclick = evClose; w.onclick = e => { if (e.target === w) evClose(); }; document.body.appendChild(w); evHubTick(); evSig = '';
 }

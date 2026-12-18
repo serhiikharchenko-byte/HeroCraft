@@ -112,6 +112,8 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/coop': (tx, c) => require('./coop').info(tx, content, c.pid, c.now),
     'POST /api/coop/create': async (tx, c) => { await require('./coop').create(tx, content, c.pid, c.body, c.now); return require('./coop').info(tx, content, c.pid, c.now); },
     'POST /api/coop/join': async (tx, c) => { await require('./coop').join(tx, content, c.pid, c.body, c.now); return require('./coop').info(tx, content, c.pid, c.now); },
+    'POST /api/coop/invite': async (tx, c) => { await require('./coop').invite(tx, content, c.pid, c.body, c.now); return require('./coop').info(tx, content, c.pid, c.now); },
+    'POST /api/coop/decline': async (tx, c) => { await require('./coop').decline(tx, content, c.pid, c.body); return require('./coop').info(tx, content, c.pid, c.now); },
     'POST /api/coop/leave': async (tx, c) => { await require('./coop').leave(tx, content, c.pid); return require('./coop').info(tx, content, c.pid, c.now); },
     'POST /api/coop/solo': async (tx, c) => { await require('./coop').solo(tx, content, c.pid, c.body, c.now); return { ...(await require('./coop').info(tx, content, c.pid, c.now)), me: await me.getMe(tx, content, c.pid, c.now) }; },
     'POST /api/coop/snow': async (tx, c) => { const r = await require('./coop').snowPlay(tx, content, c.pid, c.now); return { ...r, info: await require('./coop').snowInfo(tx, content, c.pid, c.now), me: await me.getMe(tx, content, c.pid, c.now) }; },

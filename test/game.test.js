@@ -1222,3 +1222,21 @@ test('group events: lobby (create / join / leave / disband), only the leader sta
     const sn = await T.call(ids[3], 'POST', '/api/coop/snow'); assert.equal(sn.ok, true, JSON.stringify(sn)); assert.ok(sn.data.kills >= 0 && sn.data.kills <= S.max); assert.equal(sn.data.info.kills, sn.data.kills); assert.equal((await T.call(ids[3], 'POST', '/api/coop/snow')).error, 'done');
     assert.equal(sn.data.info.top[0].pid, ids[3]); } finally { clock.set(() => Date.now()); }
 });
+
+test('group events: the leader invites friends and clanmates, the invited see the call and may accept or decline', async () => {
+  const L = 8971, F = 8972, C = 8973, X = 8974, LOW = 8975;
+  for (const id of [L, F, C, X, LOW]) { await mkHero(id); if (id !== LOW) await T.db.q('UPDATE players SET level=12 WHERE id=$1', [id]); }
+  await T.db.q('UPDATE players SET referrer=$1 WHERE id=$2 OR id=$3', [L, F, LOW]);                      // F and LOW came through L's link
+  { const economy = require('../src/economy'); await T.db.tx(tx => economy.credit(tx, L, 'coins', 5000, 't', 't', 'inv' + L, 1)); await T.db.tx(tx => economy.credit(tx, L, 'gems', 5000, 't', 't', 'invg' + L, 1)); }
+  const A = (await T.call(L, 'POST', '/api/clan/create', { name: 'Зов Группы', tag: 'ЗГ' })); assert.equal(A.ok, true, JSON.stringify(A)); await T.call(C, 'POST', '/api/clan/join', { id: A.data.clan.id });
+  assert.equal((await T.call(L, 'POST', '/api/coop/invite', { to: F })).error, 'not_leader', 'no group yet');
+  assert.equal((await T.call(L, 'POST', '/api/coop/create', { event: 'elite' })).ok, true);
+  const cand = (await T.call(L, 'GET', '/api/coop')).data.candidates; assert.deepEqual(cand.map(x => x.pid).sort(), [C, F].sort(), 'clanmate and friend of the right level only'); assert.equal(cand.find(x => x.pid === C).src, 'clan'); assert.equal(cand.find(x => x.pid === F).src, 'friend');
+  assert.equal((await T.call(L, 'POST', '/api/coop/invite', { to: X })).error, 'not_allowed'); assert.equal((await T.call(L, 'POST', '/api/coop/invite', { to: LOW })).error, 'not_allowed', 'level too low');
+  assert.equal((await T.call(F, 'POST', '/api/coop/invite', { to: C })).error, 'not_leader');
+  const r = await T.call(L, 'POST', '/api/coop/invite', { to: F }); assert.equal(r.ok, true); assert.equal(r.data.candidates.find(x => x.pid === F).invited, true); await T.call(L, 'POST', '/api/coop/invite', { to: C });
+  const gi = (await T.call(F, 'GET', '/api/coop')).data; assert.equal(gi.invites.length, 1); assert.equal(gi.invites[0].event, 'elite'); assert.equal(gi.invites[0].size, 3);
+  const dec = await T.call(C, 'POST', '/api/coop/decline', { group: gi.invites[0].group }); assert.equal(dec.data.invites.length, 0, 'declined');
+  const acc = await T.call(F, 'POST', '/api/coop/join', { group: gi.invites[0].group }); assert.equal(acc.ok, true); assert.equal(acc.data.invites.length, 0, 'the call is used up');
+  await T.call(F, 'POST', '/api/coop/leave'); await T.call(L, 'POST', '/api/coop/leave'); assert.equal((await T.db.q('SELECT count(*)::int AS n FROM coop_invite'))[0].n, 0, 'disbanding clears the calls');
+});
