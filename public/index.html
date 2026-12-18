@@ -4386,12 +4386,12 @@ const evNow = () => Date.now() + evSkew;
 function evCard(e, up) {
   const d = document.createElement('div'); d.className = 'evc ' + e.kind + (up ? ' up' : '');
   let ic = ico('bolt', '#ffd98a'), title = tr(e.name), st = '', desc = '', cta = null, fn = null;
-  if (e.kind === 'boss') { ic = ico('target', '#ff8a5c'); st = '<span class="st">' + tr(e.label) + '</span>'; desc = e.phase === 'fight' ? tr('1 попытка · усиление +') + e.boost + tr('% за покупку') : tr('Следующее появление скоро'); cta = tr('К боссу'); fn = () => openWorldBoss(); }
+  if (e.kind === 'boss') { ic = ico('target', '#ff8a5c'); st = '<span class="st">' + tr(e.label) + '</span>'; desc = e.phase === 'fight' ? tr('1 попытка · усиление +') + e.boost + tr('% за покупку') : tr('Босс скоро появится: усильтесь заранее'); cta = tr('К боссу'); fn = () => openWorldBoss(); }
   else if (e.kind === 'sale') { ic = ico('gift', '#7dffb0'); title = tr(e.name); st = '<span class="st' + (up ? ' soon' : '') + '">−' + e.pct + '%</span>'; desc = e.offers.map(tr).join(', '); if (!up) { cta = tr('В магазин'); fn = () => openSvc('shop'); } }
   else if (e.kind === 'pass') { ic = ico('league', '#c9a7ff'); title = tr('Сезон ') + e.season; st = e.ready ? '<span class="st rdy">' + tr('Награды') + ' ' + e.ready + '</span>' : ''; desc = tr('Очки: ') + e.points + tr(' · пропуск'); cta = tr('Пропуск'); fn = () => openSvc('pass'); }
-  else if (e.kind === 'quests') { ic = ico('scroll', '#ffd98a'); title = tr('Задания дня'); st = e.ready ? '<span class="st rdy">' + tr('Готово') + ' ' + e.ready + '</span>' : ''; desc = tr('Не забрано: ') + e.left + tr(' из 6'); cta = tr('Задания'); fn = () => { openSvc('pass'); SVC.tab = 'q'; renderSvc(); }; }
+  else if (e.kind === 'quests') { ic = ico('scroll', '#ffd98a'); title = tr('Задания дня'); st = e.ready ? '<span class="st rdy">' + tr('Готово') + ' ' + e.ready + '</span>' : ''; desc = tr('Не забрано: ') + e.left + tr(' из ') + (e.total || e.left); cta = tr('Задания'); fn = () => { openSvc('pass'); SVC.tab = 'q'; renderSvc(); }; }
   d.innerHTML = '<div class="ei">' + ic + '</div><div class="et"><b>' + esc(title) + '</b>' + st + '</div><div class="ed">' + esc(desc) + '</div>' + (cta ? '<button type="button" class="eb">' + esc(cta) + '</button>' : '')
-    + '<div class="eo"><div class="abar"><i></i></div><em></em></div>'; d.dataset.s = e.startsAt; d.dataset.e = e.endsAt; d.dataset.up = up ? 1 : '';
+    + '<div class="eo"><div class="abar"><i></i></div><em></em></div>'; d.dataset.s = e.startsAt; d.dataset.e = e.endsAt; d.dataset.up = (up || e.pre) ? 1 : '';
   const b = d.querySelector('.eb'); if (b) b.onclick = () => { evClose(); fn(); }; return d;
 }
 function evHubTick() {
@@ -4414,6 +4414,7 @@ function coopInvite(iv) {
 }
 function coopCards(D) {
   const out = [], inG = D.mine; for (const e of D.events) {
+    if (/^jeweler/.test(e.id)) continue;                           // the epic boss lives in Dungeons now
     const mine = inG && inG.event === e.id, off = e.locked || (!mine && e.left <= 0), st = mine ? tr('Вы в группе') : e.locked ? tr('Ур. ') + e.minLevel + '+' : e.left <= 0 ? tr('Попыток нет') : e.wait > 0 ? tr('Перезарядка') : tr('Можно начать');
     out.push(coopCard({ id: e.id, name: e.name, sub: e.sub, st: !mine && !off && e.wait <= 0 ? '' : st, cls: mine || (!off && e.wait <= 0) ? 'ok' : 'no', cta: tr('Открыть'), fn: () => openCoop(e.id), dim: off && !mine }));
   }
@@ -4542,7 +4543,7 @@ function openFights() {
   const old = document.querySelector('.fgw'); if (old) old.remove();
   const w = document.createElement('div'), my = srv.player.rating, lg = leagueOf(my); w.className = 'afkw fgw';
   w.innerHTML = '<div class="card"><h3><svg class="si msv" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.15em"><use href="#i-sword"/></svg> ' + tr('Бои') + '</h3><div class="tiles">'
-    + '<button class="tile arena" data-m="arena"><img class="timg" src="assets/ui/menu_duel.png" alt=""><b>' + tr('Арена') + '</b><small>' + lg.name + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + my + '</small><span class="go"><img class="ci" src="assets/ui/ic_energy.png" alt=""> ' + ((srv.energy && srv.energy.costs && srv.energy.costs.arena) || 25) + '</span></button>'
+    + '<button class="tile arena" data-m="arena"><img class="timg" src="assets/ui/menu_duel.png" alt=""><b>' + tr('Арена') + '</b><small>' + lg.name + ' · <img class="ci" src="assets/ui/menu_cup.png" alt=""> ' + my + '</small><span class="go"><img class="ci" src="assets/ui/ic_energy.png" alt=""> ' + ((srv.energy && srv.energy.costs && srv.energy.costs.arena) || 25) + '</span></button>'
     + '<button class="tile" data-m="clan"><img class="timg" src="assets/ui/menu_clan.png" alt=""><b>' + tr('Клановая война') + '</b><small>' + tr('За территории') + '</small><span class="go">' + tr('Открыть') + '</span></button>'
     + '<button class="tile" data-m="group"><img class="timg" src="assets/ui/menu_arena.png" alt=""><b>' + tr('Групповые бои') + '</b><small>' + tr('Подземелья и события') + '</small><span class="go">' + tr('Открыть') + '</span></button></div>'
     + '<button class="md hist" data-m="hist"><span class="mi"><svg class="si msv" viewBox="0 0 24 24"><use href="#i-scroll"/></svg></span><div><b>' + tr('История боёв') + '</b><small>' + tr('Записи боёв, можно пересмотреть') + '</small></div></button>'
@@ -4555,9 +4556,9 @@ function openFights() {
 function openArenaHub() {                                // the arena: Fight / Rating / Rating rewards
   const w = document.querySelector('.fgw') || document.createElement('div'); if (!w.parentNode) { w.className = 'afkw fgw'; document.body.appendChild(w); }
   const lg = leagueOf(srv.player.rating), cost = (srv.energy && srv.energy.costs && srv.energy.costs.arena) || 25;
-  w.innerHTML = '<div class="card"><h3><img class="ci big" src="assets/ui/menu_duel.png" alt=""> ' + tr('Арена') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px">' + lg.name + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + srv.player.rating + '</div><div class="tiles">'
+  w.innerHTML = '<div class="card"><h3><img class="ci big" src="assets/ui/menu_duel.png" alt=""> ' + tr('Арена') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px">' + lg.name + ' · <img class="ci" src="assets/ui/menu_cup.png" alt=""> ' + srv.player.rating + '</div><div class="tiles">'
     + '<button class="tile arena" data-m="fight"><img class="timg" src="assets/ui/menu_arena.png" alt=""><b>' + tr('Бой') + '</b><small>' + tr('Выбрать соперника') + '</small><span class="go"><img class="ci" src="assets/ui/ic_energy.png" alt=""> ' + cost + '</span></button>'
-    + '<button class="tile" data-m="rank"><img class="timg" src="assets/ui/menu_rank.png" alt=""><b>' + tr('Рейтинг') + '</b><small>' + tr('Лучшие игроки по кубкам') + '</small></button></div>'
+    + '<button class="tile" data-m="rank"><img class="timg" src="assets/ui/menu_cup.png" alt=""><b>' + tr('Рейтинг') + '</b><small>' + tr('Лучшие игроки по кубкам') + '</small></button></div>'
     + '<button class="md hist" data-m="rewards"><span class="mi">' + curI('gems') + '</span><div><b>' + tr('Награда по рейтингу') + '</b><small>' + tr('Еженедельно в арена-монетах') + '</small></div></button>'
     + '<div class="row" style="margin-top:8px"><button id="ahBack">' + tr('Назад') + '</button></div></div>';
   $('ahBack').onclick = () => openFights();
@@ -4578,8 +4579,8 @@ async function openArena() {
   const r = await api('GET', '/api/arena/opponents'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
   const w = document.querySelector('.fgw') || document.createElement('div'); if (!w.parentNode) { w.className = 'afkw fgw'; document.body.appendChild(w); }
   const my = srv.player.power, cost = (srv.energy && srv.energy.arena) || 25;
-  w.innerHTML = '<div class="card"><h3>' + '<img class="ci big" src="assets/ui/menu_duel.png" alt=""> ' + tr('Арена') + '</h3><div class="sub tap" id="arSub" style="text-align:center;margin-bottom:6px">' + tr('Ваш БМ ') + my + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + srv.player.rating + ' · <img class="ci" src="assets/ui/ic_energy.png" alt="">' + cost + tr(' за бой') + ' ›</div>'
-    + (r.data.length ? '' : '<div class="empty">' + tr('Соперников пока нет') + '</div>') + r.data.map((o, i) => '<div class="op ' + (o.power > my * 1.15 ? 'hard' : o.power < my * .85 ? 'easy' : '') + '"><span class="av">' + esc(String(o.name).trim().charAt(0).toUpperCase()) + '</span><div class="m"><b>' + esc(o.name) + '</b><small>' + tr('Ур. ') + o.level + ' · ' + tr('БМ ') + o.power + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + o.rating + '</small><small style="display:block;white-space:nowrap;color:#7fe08a">' + tr('Победа') + ' +' + o.win.cups + ' <img class="ci" src="assets/ui/menu_rank.png" alt=""> +' + o.win.coins + ' ' + tr('мон.') + '</small><small style="display:block;white-space:nowrap;color:#ff9a9a">' + tr('Поражение') + ' −' + o.lose.cups + ' <img class="ci" src="assets/ui/menu_rank.png" alt=""> +' + o.lose.coins + ' ' + tr('мон.') + '</small></div><button class="primary" data-i="' + i + '">' + tr('В бой') + '</button></div>').join('')
+  w.innerHTML = '<div class="card"><h3>' + '<img class="ci big" src="assets/ui/menu_duel.png" alt=""> ' + tr('Арена') + '</h3><div class="sub tap" id="arSub" style="text-align:center;margin-bottom:6px">' + tr('Ваш БМ ') + my + ' · <img class="ci" src="assets/ui/menu_cup.png" alt=""> ' + srv.player.rating + ' · <img class="ci" src="assets/ui/ic_energy.png" alt="">' + cost + tr(' за бой') + ' ›</div>'
+    + (r.data.length ? '' : '<div class="empty">' + tr('Соперников пока нет') + '</div>') + r.data.map((o, i) => '<div class="op ' + (o.power > my * 1.15 ? 'hard' : o.power < my * .85 ? 'easy' : '') + '"><span class="av">' + esc(String(o.name).trim().charAt(0).toUpperCase()) + '</span><div class="m"><b>' + esc(o.name) + '</b><small>' + tr('Ур. ') + o.level + ' · ' + tr('БМ ') + o.power + ' · <img class="ci" src="assets/ui/menu_cup.png" alt=""> ' + o.rating + '</small><small style="display:block;white-space:nowrap;color:#7fe08a">' + tr('Победа') + ' +' + o.win.cups + ' <img class="ci" src="assets/ui/menu_cup.png" alt=""> +' + o.win.coins + ' ' + tr('мон.') + '</small><small style="display:block;white-space:nowrap;color:#ff9a9a">' + tr('Поражение') + ' −' + o.lose.cups + ' <img class="ci" src="assets/ui/menu_cup.png" alt=""> +' + o.lose.coins + ' ' + tr('мон.') + '</small></div><button class="primary" data-i="' + i + '">' + tr('В бой') + '</button></div>').join('')
     + '<div class="row" style="margin-top:8px"><button id="arBack">' + tr('Назад') + '</button><button id="arLog"><svg class="si msv sm" viewBox="0 0 24 24"><use href="#i-scroll"/></svg> ' + tr('Журнал') + '</button><button id="arRef">' + tr('Обновить') + '</button></div></div>';
   $('arSub').onclick = () => arenaInfo(); $('arBack').onclick = () => openArenaHub(); $('arRef').onclick = () => openArena(); $('arLog').onclick = () => openArenaLog();
   w.onclick = async e => { const b = e.target.closest('button[data-i]'); if (!b) return; b.disabled = true; await arenaFight(r.data[+b.dataset.i], w); };
@@ -4587,7 +4588,7 @@ async function openArena() {
 async function openArenaLog() {
   const r = await api('GET', '/api/arena/log'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; }
   const w = document.querySelector('.fgw') || document.createElement('div'); if (!w.parentNode) { w.className = 'afkw fgw'; document.body.appendChild(w); }
-  w.innerHTML = '<div class="card"><h3><svg class="si msv" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.15em"><use href="#i-scroll"/></svg> ' + tr('Журнал арены') + '</h3><div class="arlog">' + (r.data.length ? r.data.map((e, i) => '<div class="op ' + (e.win ? 'easy' : 'hard') + '"><span class="av">' + (e.dir === 'in' ? '🛡' : '⚔') + '</span><div class="m"><b>' + esc(e.name) + '</b><small>' + (e.dir === 'in' ? '🛡 ' : '⚔ ') + (e.win ? tr('победа') : tr('поражение')) + ' · <img class="ci" src="assets/ui/menu_rank.png" alt="">' + (e.delta > 0 ? '+' : '') + e.delta + ' · ' + fmtTs(e.ts) + '</small></div>'
+  w.innerHTML = '<div class="card"><h3><svg class="si msv" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.15em"><use href="#i-scroll"/></svg> ' + tr('Журнал арены') + '</h3><div class="arlog">' + (r.data.length ? r.data.map((e, i) => '<div class="op ' + (e.win ? 'easy' : 'hard') + '"><span class="av">' + (e.dir === 'in' ? '🛡' : '⚔') + '</span><div class="m"><b>' + esc(e.name) + '</b><small>' + (e.dir === 'in' ? '🛡 ' : '⚔ ') + (e.win ? tr('победа') : tr('поражение')) + ' · <img class="ci" src="assets/ui/menu_cup.png" alt="">' + (e.delta > 0 ? '+' : '') + e.delta + ' · ' + fmtTs(e.ts) + '</small></div>'
     + (e.revenge ? '<button class="primary" data-rv="' + i + '" title="' + tr('бесплатно') + '">' + tr('Реванш') + '</button>' : '') + '<button data-pl="' + i + '" title="' + tr('Воспроизвести') + '">▶</button></div>').join('') : '<div class="empty">' + tr('Боёв на арене пока нет') + '</div>')
     + '</div><div class="row" style="margin-top:8px"><button id="arBack">' + tr('Назад') + '</button></div></div>';
   $('arBack').onclick = () => openArena();
@@ -4701,13 +4702,21 @@ async function dgSweep(T) {
   } finally { dgBusy = false; }
 }
 function dgGo(v) { dgView = v; dgRender(); }
-function dgTop() { const b = document.querySelector('#dg .top b'); if (b) b.textContent = dgView === 'list' ? tr('Выбор подземелья') : dgView === 'tier' ? dgTitle(dgInfo.tiers.find(t => t.id === dgInfo.tier) || dgInfo.tiers[0]) : tr('Подземелья'); }
+function dgTop() { const b = document.querySelector('#dg .top b'); if (b) b.textContent = dgView === 'jew' ? tr('Ювелир') : dgView === 'list' ? tr('Выбор подземелья') : dgView === 'tier' ? dgTitle(dgInfo.tiers.find(t => t.id === dgInfo.tier) || dgInfo.tiers[0]) : tr('Подземелья'); }
+async function dgJew() {                                              // the epic boss: its tiers in one place, like the dungeon tiers (D, C, later B)
+  $('dgBest').hidden = true; const box = $('dgBody'); box.innerHTML = '<div class="dgt">' + tr('Загрузка…') + '</div>';
+  const r = await api('GET', '/api/coop'); if (dgView !== 'jew') return; if (!r.ok) { box.innerHTML = '<div class="dgt">' + esc(r.message || tr('Ошибка')) + '</div>'; return; } coopData = r.data;
+  const E = r.data.events.filter(e => /^jeweler/.test(e.id));
+  box.innerHTML = E.map(e => '<button type="button" class="dgc dgtier' + (e.locked ? ' lk' : '') + '" data-e="' + e.id + '"><div><b>' + esc(tr(e.name)) + '</b><small>' + tr('Группа из ') + e.size + ' · ' + tr('от ур. ') + e.minLevel + ' · ' + tr('попыток ') + e.left + ' / ' + e.perDay + '</small></div><span class="' + (e.locked || e.left <= 0 ? '' : 'new') + '">' + (e.locked ? ico('lock') : e.left <= 0 ? tr('Нет попыток') : tr('Открыть')) + '</span></button>').join('')
+    + '<div class="dgt" style="margin-top:6px">' + tr('Добыча делится случайно между всеми участниками') + '</div>';
+  box.querySelectorAll('.dgtier').forEach(b => { b.onclick = () => { coopHome = false; openCoop(b.dataset.e); }; });
+}
 function dgHub() {
-  const I = dgInfo, run = I.run, wb = '<button class="dgc wbEntry" id="wbGo"><b>🐉 ' + tr('Мировой босс') + '</b><small>' + tr('Рейтинг по нанесённому урону') + '</small></button>';
+  const I = dgInfo, run = I.run, jw = '<button class="dgc wbEntry" id="jwGo"><b>' + ico('gem', '#8fd0ff') + ' ' + tr('Ювелир') + '</b><small>' + tr('Эпический босс · D · C · группа из 3') + '</small></button>', wb = '<button class="dgc wbEntry" id="wbGo"><b>🐉 ' + tr('Мировой босс') + '</b><small>' + tr('Рейтинг по нанесённому урону') + '</small></button>';
   const done = I.tiers.filter(t => t.clears > 0).length;
   $('dgBest').hidden = true;
-  $('dgBody').innerHTML = '<button class="dgc wbEntry dgHubB" id="dgOpen"><b>' + ico('door', '#f2b84b') + ' ' + tr('Подземелье') + (run ? '<em>' + tr('идёт забег') + '</em>' : '') + '</b><small>' + (run ? tr('Этаж ') + run.floor + ' / ' + run.floors + ' · ' + tr('Подземелье ') + (I.tiers.find(t => t.id === run.tier) || {}).name : tr('Уровни NG · D · D+ · C · C+ · пройдено ') + done + ' / ' + I.tiers.length) + '</small></button>' + wb;
-  $('dgOpen').onclick = () => run ? dgGo('tier') : dgGo('list'); $('wbGo').onclick = () => openWorldBoss();
+  $('dgBody').innerHTML = '<button class="dgc wbEntry dgHubB" id="dgOpen"><b>' + ico('door', '#f2b84b') + ' ' + tr('Подземелье') + (run ? '<em>' + tr('идёт забег') + '</em>' : '') + '</b><small>' + (run ? tr('Этаж ') + run.floor + ' / ' + run.floors + ' · ' + tr('Подземелье ') + (I.tiers.find(t => t.id === run.tier) || {}).name : tr('Уровни NG · D · D+ · C · C+ · пройдено ') + done + ' / ' + I.tiers.length) + '</small></button>' + jw + wb;
+  $('dgOpen').onclick = () => run ? dgGo('tier') : dgGo('list'); $('jwGo').onclick = () => dgGo('jew'); $('wbGo').onclick = () => openWorldBoss();
 }
 function dgList() {
   const I = dgInfo; $('dgBest').hidden = true;
@@ -4716,7 +4725,7 @@ function dgList() {
   $('dgBody').querySelectorAll('.dgtier').forEach(b => { b.onclick = () => { dgSel = b.dataset.t; dgLoad(dgSel).then(() => { dgView = 'tier'; dgRender(); }); }; });
 }
 function dgRender() {
-  dgTop(); if (dgView === 'hub') return dgHub(); if (dgView === 'list') return dgList();
+  dgTop(); if (dgView === 'hub') return dgHub(); if (dgView === 'list') return dgList(); if (dgView === 'jew') return dgJew();
   const I = dgInfo, run = I.run, my = srv ? srv.player.power : 0, floor = run ? run.floor : 1, T = I.tiers.find(t => t.id === I.tier) || I.tiers[0], ti = I.tiers.indexOf(T), prev = I.tiers[ti - 1];
   $('dgBest').textContent = T.clears ? tr('Пройдено: ') + T.clears : ''; $('dgBest').hidden = !T.clears;
   const strip = I.preview.map(f => '<i class="' + (run && f.floor < floor ? 'done ' : '') + (run && f.floor === floor ? 'cur ' : '') + (f.boss ? 'bs' : f.elite ? 'el' : '') + '">' + (f.boss ? '☠' : f.floor) + '</i>').join('');
@@ -4881,7 +4890,7 @@ function dgCard(D, win, low, nextF) {
   $('btInv').hidden = !(D.ended && D.rewards && (D.rewards.items || []).length); $('btResult').hidden = false; $('btAtk').textContent = tr('⚔️ Атака');
 }
 function dgDestroy() { for (const f of dgFoes) { try { f.destroyBake(); f.root.destroy({ children: true }); f.shadow.destroy(); } catch (e) { } } dgFoes = []; dgHero = null; }
-$('dgClose').onclick = () => { const run = dgInfo && dgInfo.run; if (dgView === 'tier' && !run) dgGo('list'); else if (dgView === 'list' || (dgView === 'tier' && run)) dgGo('hub'); else document.body.classList.remove('dg'); };
+$('dgClose').onclick = () => { const run = dgInfo && dgInfo.run; if (dgView === 'tier' && !run) dgGo('list'); else if (dgView === 'jew' || dgView === 'list' || (dgView === 'tier' && run)) dgGo('hub'); else document.body.classList.remove('dg'); };
 const lootRow = (ic, label, val, grade) => '<div class="lt"' + (grade ? ' style="' + gradeStyle(grade) + '"' : '') + '><i>' + ico(ic) + '</i><span>' + label + '</span><b>' + esc(val) + '</b></div>';
 const fmtTs = ts => { const d = new Date(ts); return d.toLocaleDateString(I18n.locale(), { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' }); };
 async function openHist() {
@@ -4892,7 +4901,7 @@ async function openHist() {
   for (const b of r.data) {
     const rw = b.rewards || {}, bits = [rw.coins ? '🪙' + rw.coins : '', (rw.items || []).length ? '🎁' + rw.items.length : '', b.ratingDelta ? (b.ratingDelta > 0 ? '🏆+' : '🏆') + b.ratingDelta : ''].filter(Boolean).join(' ');
     const row = document.createElement('div'); row.className = 'row2';
-    row.innerHTML = '<span class="r">' + (b.win ? '<img class="ci" src="assets/ui/menu_rank.png" alt="">' : '💀') + ('</span><div class="m"><b></b><small></small></div><button title="' + tr('Воспроизвести') + '">▶</button>');
+    row.innerHTML = '<span class="r">' + (b.win ? '<img class="ci" src="assets/ui/menu_cup.png" alt="">' : '💀') + ('</span><div class="m"><b></b><small></small></div><button title="' + tr('Воспроизвести') + '">▶</button>');
     row.querySelector('b').textContent = b.opponent; row.querySelector('small').textContent = (b.kind === 'pve' ? tr('Босс') : b.kind === 'dungeon' ? tr('Подземелье') : tr('Арена')) + ' · ' + b.rounds + tr(' р. · ') + fmtTs(b.ts) + (bits ? ' · ' + bits : '');
     row.querySelector('button').onclick = () => replayBattle(b.id); box.appendChild(row);
   }

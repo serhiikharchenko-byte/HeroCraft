@@ -11,15 +11,14 @@ const priced = (amt, d) => d ? Math.max(1, Math.round(amt * (100 - d.pct) / 100)
 const shopNames = (content, ids) => { const all = content.shop.sections.flatMap(x => x.offers); return (ids === 'all' ? all : all.filter(o => ids.includes(o.id))).map(o => o.name); };
 // the hub for the events screen: what runs now, what starts next, and the pass season / daily quests (those need the player)
 async function hub(tx, content, pid, now) {
-  const DAY = 86400000, T = wb.timing(content, now), W = content.worldboss, fight = T.phase === 'fight', ev = [], up = [];
-  ev.push({ id: 'worldboss', kind: 'boss', name: 'Мировой босс', phase: T.phase, label: fight ? 'Бой' : 'Ждём босса', startsAt: fight ? T.start : T.end, endsAt: fight ? T.fightEnd : T.end + W.fightSec * 1000, eventEnd: T.end, attempts: W.attempts, boost: W.boost.stepPct, top: W.rewards.lucky.top });
-  for (const e of sales(content, now)) {
-    const base = { id: e.id, kind: 'sale', name: e.name, icon: e.icon, pct: e.pct, offers: shopNames(content, e.offers), lenSec: e.lenSec };
-    if (e.on) ev.push({ ...base, startsAt: e.endsAt - e.lenSec * 1000, endsAt: e.endsAt }); else up.push({ ...base, startsAt: e.startsAt, endsAt: e.startsAt + e.lenSec * 1000 });
-  }
+  const DAY = 86400000, HOUR = 3600000, T = wb.timing(content, now), W = content.worldboss, fight = T.phase === 'fight', ev = [], up = [];
+  // the boss card: while it fights, the time left; while it is away, shown only during the last hour before it comes, counting down to its arrival
+  if (fight) ev.push({ id: 'worldboss', kind: 'boss', name: 'Мировой босс', phase: T.phase, label: 'Бой', startsAt: T.start, endsAt: T.fightEnd, eventEnd: T.end, attempts: W.attempts, boost: W.boost.stepPct, top: W.rewards.lucky.top });
+  else if (T.end - now <= HOUR) ev.push({ id: 'worldboss', kind: 'boss', name: 'Мировой босс', phase: T.phase, pre: true, label: 'Скоро', startsAt: now, endsAt: T.end, eventEnd: T.end, attempts: W.attempts, boost: W.boost.stepPct, top: W.rewards.lucky.top });
+  // (shop discounts are not announced here: the shop shows them where they apply)
   const pass = await require('./pass').info(tx, content, pid, now);
   ev.push({ id: 'pass', kind: 'pass', name: 'Сезон пропуска', startsAt: pass.season.start, endsAt: pass.season.endsAt, season: pass.season.num || pass.season.no, points: pass.points, ready: pass.levels.filter(l => l.free.ready || l.premium.ready).length });
-  ev.push({ id: 'quests', kind: 'quests', name: 'Ежедневные задания', startsAt: pass.resetAt - DAY, endsAt: pass.resetAt, ready: pass.quests.filter(q => q.ready).length, left: pass.quests.filter(q => !q.claimed).length });
+  ev.push({ id: 'quests', kind: 'quests', name: 'Ежедневные задания', startsAt: pass.resetAt - DAY, endsAt: pass.resetAt, ready: pass.quests.filter(q => q.ready).length, left: pass.quests.filter(q => !q.claimed).length, total: pass.quests.length });
   up.sort((a, b) => a.startsAt - b.startsAt);
   return { now, events: ev, upcoming: up };
 }

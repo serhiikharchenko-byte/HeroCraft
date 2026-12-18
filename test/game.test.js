@@ -697,7 +697,7 @@ test('Timed events: sales discount shop prices only inside their window (charged
     clock.set(() => tue); let o = await offer(); assert.equal(o.price.gems, 2000); assert.equal(o.sale, null);
     assert.ok(!(await T.call(4040, 'GET', '/api/events')).data.events.some(e => e.kind === 'sale'));
     clock.set(() => fri); o = await offer(); assert.equal(o.price.gems, 1500); assert.equal(o.sale.was, 2000); assert.equal(o.sale.pct, 25);
-    const ev = (await T.call(4040, 'GET', '/api/events')).data.events; assert.ok(ev.some(e => e.kind === 'boss' && e.endsAt > fri)); const sale = ev.find(e => e.id === 'weekend_packs'); assert.ok(sale && sale.endsAt > fri);
+    const ev = (await T.call(4040, 'GET', '/api/events')).data.events; assert.ok(!ev.some(e => e.kind === 'sale'), 'discounts are not announced in the events hub');
     const b0 = (await T.call(4040, 'GET', '/api/me')).data.balances.gems, r = await T.call(4040, 'POST', '/api/shop/buy', { offer: 'chest_c_gems' }); assert.equal(r.ok, true, JSON.stringify(r));
     assert.equal(r.data.me.balances.gems, b0 - 1500, 'the discounted price is charged');
   } finally { clock.set(() => Date.now()); Object.assign(R, R0); }
