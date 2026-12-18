@@ -201,13 +201,6 @@
      "n": 1,
      "chance": 0.5,
      "name": "Кольцо D"
-    },
-    {
-     "id": "necklace",
-     "tpl": "necklace_d",
-     "n": 1,
-     "chance": 0.5,
-     "name": "Ожерелье D"
     }
    ],
    "rules": [
@@ -278,13 +271,6 @@
      "n": 1,
      "chance": 0.25,
      "name": "Кольцо C"
-    },
-    {
-     "id": "necklace",
-     "tpl": "necklace_c",
-     "n": 1,
-     "chance": 0.25,
-     "name": "Ожерелье C"
     }
    ],
    "rules": [

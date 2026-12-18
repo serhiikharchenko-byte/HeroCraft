@@ -1208,6 +1208,17 @@
   body:is(.dg, .hist, .chat, .profile, .svc) :is(#dg, #hist, #chat, #profile, #svc) { inset:calc(var(--ovTop,0px) + 6px) 6px calc(var(--ovBot,0px) + 6px) 6px !important; padding-top:8px !important; padding-bottom:8px !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; background-origin:border-box !important; background-clip:border-box !important; background-repeat:no-repeat, repeat, no-repeat !important; }
   #chat { --cfs:12.5px; } .cm .t { font-size:var(--cfs) !important; } .cm .h .cn { font-size:calc(var(--cfs) - .5px) !important; } .cm .ctm, .cm .t .ctm { font-size:calc(var(--cfs) - 3px) !important; } .cm .cq { font-size:calc(var(--cfs) - 1.5px); }
   #chatFs { display:inline-flex; gap:4px; margin-left:auto; margin-right:6px; flex:none; } #chatFs button { min-width:32px; height:28px; padding:0 6px; border-radius:8px; border:1px solid #f2b84b66; background:#ffffff10; color:#ffd98a; font:800 12px var(--fnt); white-space:nowrap; } #chatFs button:disabled { opacity:.35; }
+  /* ONE look for every window: the same glass, the same dim behind it, the same gold frame (the hero screen included) */
+  :root { --winBg:linear-gradient(180deg, rgba(20,26,48,.93), rgba(11,14,26,.95)); --winDim:rgba(5,7,13,.55); }
+  .profw, .rankw, .afkw, .stcmp, .gdlg { background:var(--winDim) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  .profw .card, .rankw .card, .afkw .card, .stcmp .card, .gcard, #invDetail .card, #btResult .card, .wlw .card { background:var(--winBg) !important; background-origin:border-box !important; background-clip:border-box !important; background-repeat:no-repeat !important; }
+  body:is(.dg, .hist, .chat, .profile, .svc) :is(#dg, #hist, #chat, #profile, #svc) { background:var(--winBg) !important; background-origin:border-box !important; background-clip:border-box !important; background-repeat:no-repeat !important; }
+  body.inv .inv-panel { background:var(--winBg) !important; border-top:1px solid #f2b84b55; backdrop-filter:none; -webkit-backdrop-filter:none; }
+  /* the hero screen sits between the top blocks and the bottom menu in the same frame; its own header (back, title, power) is gone: the menu and the top block already say it */
+  body.inv #home { display:block !important; } body.inv #home > :not(.topbar):not(.bottomnav):not(#toast) { display:none !important; }
+  body.inv #inv { inset:calc(var(--ovTop,0px) + 6px) 6px calc(var(--ovBot,0px) + 6px) 6px !important; padding-top:0 !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; overflow:hidden; --slot:min(12.4vw, 5.2vh, 48px); }
+  body.inv .inv-top { display:none !important; }
+  body.inv #invWho { top:8px !important; } body.inv .eqcol { top:44px !important; } body.inv #heroBar { top:calc(44px + (var(--slot) + var(--gap)) * 5) !important; }
 </style>
 </head>
 <body data-mode="boot">
@@ -3081,6 +3092,7 @@ async function openSweep() {
 }
 $('bottomNav').onclick = e => {
   const bt = e.target.closest('button'), n = bt && bt.dataset.nav; if (!n) return;
+  if (n === 'hero' && document.body.classList.contains('inv')) { closeInv(); return; }
   if (document.body.classList.contains('chat')) { clearInterval(chatTimer); chatGen++; } if (document.body.classList.contains('inv')) closeInv(); closeScreens(); document.querySelectorAll('.profw, .afkw, .rankw, .stcmp').forEach(x => x.remove());
   if (n === 'hero') openInv(); else if (n === 'dungeons') openDungeon(); else if (n === 'chat') openChat(); else if (n === 'fights') openFights();
 };

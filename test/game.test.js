@@ -1243,8 +1243,8 @@ test('group events: the leader invites friends and clanmates, the invited see th
 
 test('epic boss Jeweler: independent chances per entry, every unit raffled separately among all members, rings and necklaces are real gear', async () => {
   const cp = require('../src/coop'), D = T.content.coop.events.find(e => e.id === 'jeweler_d'), C = T.content.coop.events.find(e => e.id === 'jeweler_c'), ids = [11, 22, 33];
-  assert.deepEqual(D.loot.map(l => [l.id, l.n, l.chance]), [['piece_D', 100, 1], ['piece_C', 20, 1], ['gender_stone', 1, .5], ['paint', 1, .5], ['ring', 1, .5], ['necklace', 1, .5]]);
-  assert.deepEqual(C.loot.map(l => [l.id, l.n, l.chance]), [['piece_C', 50, 1], ['piece_B', 10, .5], ['paint', 1, .5], ['gender_stone', 1, .5], ['ring', 1, .25], ['necklace', 1, .25]]);
+  assert.deepEqual(D.loot.map(l => [l.id, l.n, l.chance]), [['piece_D', 100, 1], ['piece_C', 20, 1], ['gender_stone', 1, .5], ['paint', 1, .5], ['ring', 1, .5]]);
+  assert.deepEqual(C.loot.map(l => [l.id, l.n, l.chance]), [['piece_C', 50, 1], ['piece_B', 10, .5], ['paint', 1, .5], ['gender_stone', 1, .5], ['ring', 1, .25]]);
   const N = 4000, hit = {}, got = { 11: 0, 22: 0, 33: 0 }; let drawsOk = true;
   for (let i = 0; i < N; i++) {
     const r = cp.dropLoot(D, ids); for (const l of r.lines) { if (l.dropped) hit[l.id] = (hit[l.id] || 0) + 1; const sum = ids.reduce((t, id) => t + l.wins[id], 0); if (l.dropped ? sum !== l.n : sum !== 0) drawsOk = false; }
@@ -1252,7 +1252,7 @@ test('epic boss Jeweler: independent chances per entry, every unit raffled separ
   }
   assert.ok(drawsOk, 'the whole drop is distributed, nothing is lost');
   assert.equal(hit.piece_D, N); assert.equal(hit.piece_C, N);                                           // 100% entries always drop
-  for (const k of ['gender_stone', 'paint', 'ring', 'necklace']) assert.ok(Math.abs(hit[k] / N - 0.5) < 0.04, k + ' ~50%: ' + hit[k] / N);
+  assert.ok(!D.loot.some(l => l.id === 'necklace') && !C.loot.some(l => l.id === 'necklace'), 'necklaces do not drop for now (a unique item later)'); for (const k of ['gender_stone', 'paint', 'ring']) assert.ok(Math.abs(hit[k] / N - 0.5) < 0.04, k + ' ~50%: ' + hit[k] / N);
   for (const id of ids) assert.ok(Math.abs(got[id] / (N * 100) - 1 / 3) < 0.02, 'equal shares of the 100 pieces: ' + got[id] / (N * 100));
   let ringC = 0; for (let i = 0; i < N; i++) if (cp.dropLoot(C, ids).lines.find(l => l.id === 'ring').dropped) ringC++; assert.ok(Math.abs(ringC / N - 0.25) < 0.035, 'C ring ~25%');
   // a ring and a necklace: not craftable from common pieces, but a normal tradeable item that is worn and counts
