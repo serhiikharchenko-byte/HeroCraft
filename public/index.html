@@ -3280,7 +3280,7 @@ function showStack(st) {
 function renderInv() {
   if (!srv) return;
   $('invPow').textContent = srv.player.power;
-  { const w = $('invWho'); w.textContent = ''; const nb = document.createElement('b'); nb.textContent = srv.player.name; w.appendChild(nb); if (srv.player.tgName) { const sm = document.createElement('small'); sm.textContent = 'Telegram · ' + srv.player.tgName; w.appendChild(sm); } }
+  { const w = $('invWho'); w.textContent = ''; const nb = document.createElement('b'); nb.textContent = srv.player.name; w.appendChild(nb); if (srv.player.tgName) { const sm = document.createElement('small'); sm.textContent = srv.player.tgName; w.appendChild(sm); } }
   const mk = (list, box) => { box.innerHTML = ''; for (const [slot, label, ic, locked] of list) {
     if (locked) { const l = document.createElement('button'); l.className = 'eq lock'; l.disabled = true; l.title = label + tr(' (скоро)'); l.innerHTML = '<span class="ic">' + ico('lock') + '</span>'; box.appendChild(l); continue; }
     const it = invOf(slot), b = document.createElement('button'); b.className = 'eq' + (it ? ' full' : '') + (it && ['B', 'A', 'S'].includes(it.grade) ? ' hi' : '') + (invSlot === slot ? ' sel' : '');
