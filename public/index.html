@@ -1218,6 +1218,10 @@
   body.inv #home { display:block !important; } body.inv #home > :not(.topbar):not(.bottomnav):not(#toast) { display:none !important; }
   body.inv #inv { inset:calc(var(--ovTop,0px) + 6px) 6px calc(var(--ovBot,0px) + 6px) 6px !important; padding-top:0 !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; overflow:hidden; --slot:min(12.4vw, 5.2vh, 48px); }
   body.inv .inv-top { display:none !important; }
+  /* rarity badge + sex mark: identical on equipment slots and bag cells (top-left corner / left centre) */
+  body .eq .gr, body .it .gr, body .inv-grid .it .gr { position:absolute !important; left:3px !important; right:auto !important; top:3px !important; padding:2px 4px !important; min-width:0 !important; border:0 !important; border-radius:5px !important; background:var(--g) !important; color:#10131a !important; font:800 9px/1 var(--fnt) !important; box-shadow:0 1px 3px #000a !important; z-index:2; }
+  body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge { position:absolute !important; left:3px !important; right:auto !important; top:50% !important; bottom:auto !important; transform:translateY(-50%); font:800 11px/1 var(--fnt) !important; text-shadow:0 1px 2px #000, 0 0 3px #000; pointer-events:none; z-index:2; }
+  .gbadge.m { color:#6cc4ff !important; } .gbadge.f { color:#ff9ad8 !important; }
   body.inv .inv-panel { top:calc(8px + (var(--slot) + var(--gap)) * 6 + 2px) !important; }
   body.inv #invWho b { font-size:13px !important; padding:0 18px !important; } body.inv #invWho small { font-size:8px !important; }
   body.inv #invWho { top:6px !important; left:0 !important; right:0 !important; text-align:center; } body.inv .eqcol { top:8px !important; } body.inv #heroBar { top:calc(8px + (var(--slot) + var(--gap)) * 5) !important; }
@@ -2121,7 +2125,7 @@ async function openPlayer(id) {
     const b = document.createElement('button'), it = bySlot[slot]; b.type = 'button';
     if (locked) { b.className = 'eq lock'; b.disabled = true; b.innerHTML = '<span class="ic">' + ico('lock') + '</span>'; col.appendChild(b); continue; }
     b.className = 'eq' + (it ? ' full' : '') + (it && ['B', 'A', 'S'].includes(it.grade) ? ' hi' : ''); if (it) gradeVars(b, it.grade);
-    b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ico(SLOT_SVG[slot] || 'sword')) + '</span><small>' + (it ? esc(it.name.replace(/ \[.*\]/, '')) : label) + '</small>' + (it && it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '');
+    b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ico(SLOT_SVG[slot] || 'sword')) + '</span><small>' + (it ? esc(it.name.replace(/ \[.*\]/, '')) : label) + '</small>' + gradeHtml(it) + sexHtml(it);
     if (it) { putIcon(b, it, slot, 72); b.onclick = () => pfItem(w, it); } else ghostIcon(b, slot, 72);
     col.appendChild(b); } };
   mk(EQ_L, $('pfL')); mk(EQ_R, $('pfR'));
@@ -3163,6 +3167,8 @@ const INV_TABS = [['all', tr('Все'), 'menu'], ['weapon', tr('Оружие'), 
 let invTab = 'all', invSlot = null, invTimer = 0;
 const gcol = g => (srv && srv.grades && srv.grades[g] && srv.grades[g].color) || '#999';
 const gname = g => g === 'NG' ? '–' : g;
+// one source for the rarity badge and the sex mark: equipment slots and bag cells draw them the same way
+const gradeHtml = it => it && it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '', sexHtml = it => it && it.gender ? '<span class="gbadge ' + (it.gender === 'Male' ? 'm' : 'f') + '">' + (it.gender === 'Male' ? '♂' : '♀') + '</span>' : '';
 const rgba = (hex, a) => { const h = String(hex).replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16) || 0x999999; return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
 const gradeVars = (el, g) => { const c = gcol(g); el.style.setProperty('--g', c); el.style.setProperty('--ga', rgba(c, .30)); el.style.setProperty('--gb', rgba(c, .75)); };
 const gradeStyle = g => { const c = gcol(g); return '--g:' + c + ';--ga:' + rgba(c, .3) + ';--gb:' + rgba(c, .75); };
@@ -3286,7 +3292,7 @@ function renderInv() {
     if (locked) { const l = document.createElement('button'); l.className = 'eq lock'; l.disabled = true; l.title = label + tr(' (скоро)'); l.innerHTML = '<span class="ic">' + ico('lock') + '</span>'; box.appendChild(l); continue; }
     const it = invOf(slot), b = document.createElement('button'); b.className = 'eq' + (it ? ' full' : '') + (it && ['B', 'A', 'S'].includes(it.grade) ? ' hi' : '') + (invSlot === slot ? ' sel' : '');
     if (it) gradeVars(b, it.grade);
-    b.title = it ? it.name : label; b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ico(SLOT_SVG[slot] || 'sword')) + '</span><small>' + (it ? it.name.replace(/ \[.*\]/, '') : label) + '</small>' + (it && it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + (it && it.plus ? '<span class="pl">+' + it.plus + '</span>' : '') + (it && it.paints ? '<span class="pt" title="' + tr('Краска') + '">' + '<i></i>'.repeat(it.paints) + '</span>' : '');
+    b.title = it ? it.name : label; b.innerHTML = '<span class="ic">' + (it ? FAM_IC[it.family] || ic : ico(SLOT_SVG[slot] || 'sword')) + '</span><small>' + (it ? it.name.replace(/ \[.*\]/, '') : label) + '</small>' + gradeHtml(it) + sexHtml(it) + (it && it.plus ? '<span class="pl">+' + it.plus + '</span>' : '') + (it && it.paints ? '<span class="pt" title="' + tr('Краска') + '">' + '<i></i>'.repeat(it.paints) + '</span>' : '');
     b.onclick = () => { if (it) showItem(it, slot); else { invSlot = invSlot === slot ? null : slot; renderInv(); } };
     if (it) putIcon(b, it, slot, 72); else ghostIcon(b, slot, 72);
     box.appendChild(b); } };
@@ -3381,8 +3387,8 @@ function renderInv() {
   for (const [i, it] of list.entries()) {
     const d = document.createElement('div'); d.className = 'it' + (it.equipped ? ' on' : '') + (classLocked(it) ? ' cl' : '') + (['B', 'A', 'S'].includes(it.grade) ? ' hi' : ''); d.style.setProperty('--i', Math.min(i, 19)); gradeVars(d, it.grade);
     const dots = it.colors ? '<span class="dots">' + [it.colors.c1, it.colors.c2, it.colors.c3].filter(Boolean).map(c => '<i style="background:' + c + '"></i>').join('') + '</span>' : '';
-    d.title = it.name; d.innerHTML = (it.grade !== 'NG' ? '<span class="gr">' + gname(it.grade) + '</span>' : '') + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '') + (it.paints ? '<span class="pn">🎨' + it.paints + '</span>' : '') + '<span class="pw' + (powerUp(it) ? ' up' : '') + '">' + it.power + '</span>';
-    if (it.gender && it.gender !== ((srv && srv.bodyType) || 'Male')) d.insertAdjacentHTML('beforeend', '<span class="gbadge">' + (it.gender === 'Male' ? '♂' : '♀') + '</span>');
+    d.title = it.name; d.innerHTML = gradeHtml(it) + sexHtml(it) + '<span class="ic">' + (FAM_IC[it.family] || '📦') + '</span>' + dots + (it.equipped ? '<span class="mk">✓</span>' : it.listingId ? '<span class="mk tag">₮</span>' : '') + (it.paints ? '<span class="pn">🎨' + it.paints + '</span>' : '') + '<span class="pw' + (powerUp(it) ? ' up' : '') + '">' + it.power + '</span>';
+    // (the sex mark is drawn with the rarity badge above)
     if (it.fav) d.insertAdjacentHTML('beforeend', '<span class="lkc">' + ico('lock') + '</span>');
     if ((it.serial || 0) > invSeen() && !it.equipped) d.insertAdjacentHTML('beforeend', '<span class="newb">NEW</span>');
     putIcon(d, it, null, 96);
