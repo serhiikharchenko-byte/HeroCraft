@@ -1233,6 +1233,12 @@
   body .it .pn, body .inv-grid .it .pn { font-size:9px !important; }
   body .it .newb { font-size:5px !important; letter-spacing:0; padding:0 2px !important; height:9px !important; min-width:0 !important; }
   body .eq .pl { font-size:6.5px !important; padding:0 2px !important; height:9px !important; min-width:0 !important; }
+  /* final pass: smaller type, text optically centred in its plate (the font sits high, so nudge it down) */
+  body .eq .gr, body .it .gr, body .inv-grid .it .gr { width:9px !important; height:9px !important; font:800 5.5px/9px var(--fnt) !important; padding:1px 0 0 0 !important; display:block !important; text-align:center !important; letter-spacing:0 !important; }
+  body .eq .pl, body .it .newb, body .it .mk { height:9px !important; display:block !important; text-align:center !important; padding:1px 2px 0 !important; font-weight:800 !important; }
+  body .eq .pl { font-size:5.5px !important; line-height:8px !important; } body .it .newb { font-size:4.5px !important; line-height:8px !important; } body .it .mk { width:9px !important; font-size:6px !important; line-height:8px !important; padding:1px 0 0 !important; }
+  body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge { font-size:9px !important; }
+  body .inv-grid .it .pw, body .inv-grid .it .cnt { font-size:8px !important; } body .it .pn, body .inv-grid .it .pn { font-size:7px !important; }
   /* all marks sit on the same 3px inset from the corners and use small, even type */
   body .eq .gr, body .it .gr, body .inv-grid .it .gr { left:3px !important; top:3px !important; }
   body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge { left:3px !important; top:50% !important; transform:translateY(-50%) !important; font:800 11px/1 var(--fnt) !important; }
