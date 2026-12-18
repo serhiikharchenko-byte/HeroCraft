@@ -1219,6 +1219,26 @@
   body.inv #inv { inset:calc(var(--ovTop,0px) + 6px) 6px calc(var(--ovBot,0px) + 6px) 6px !important; padding-top:0 !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; overflow:hidden; --slot:min(12.4vw, 5.2vh, 48px); }
   body.inv .inv-top { display:none !important; }
   body.inv #invWho { top:8px !important; } body.inv .eqcol { top:44px !important; } body.inv #heroBar { top:calc(44px + (var(--slot) + var(--gap)) * 5) !important; }
+  /* ---- bottom menu: a floating glass bar in a gold frame, the round Home button rises out of its middle ---- */
+  #bottomNav { display:grid !important; grid-template-columns:1fr 1fr 84px 1fr 1fr !important; align-items:stretch; padding:28px 10px calc(8px + env(safe-area-inset-bottom)) !important; box-sizing:border-box; height:auto !important; background:none !important; border:0 !important; box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; position:absolute; overflow:visible; }
+  #bottomNav::after { display:none !important; }
+  #bottomNav::before { content:''; position:absolute !important; z-index:0; height:auto !important; opacity:1 !important; filter:none !important; left:6px; right:6px; top:28px; bottom:calc(4px + env(safe-area-inset-bottom)); box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; background:linear-gradient(180deg, rgba(30,36,64,.96), rgba(10,12,22,.98)) border-box; box-shadow:0 -6px 18px #0009; pointer-events:none; }
+  #bottomNav button { position:relative; z-index:1; min-height:54px !important; height:54px !important; border:0 !important; border-image:none !important; background:none !important; box-shadow:none !important; border-radius:0 !important; display:flex !important; flex-direction:column; align-items:center; justify-content:center; gap:3px !important; padding:0 !important; color:#8c95b8 !important; font:800 9.5px var(--fnt) !important; letter-spacing:.08em !important; text-transform:uppercase; white-space:nowrap; text-shadow:none !important; }
+  #bottomNav button .si { width:22px !important; height:22px !important; stroke-width:1.7; transition:transform .15s, color .15s; }
+  #bottomNav button::before { content:''; position:absolute; top:6px; bottom:6px; left:0; width:1px; background:linear-gradient(180deg, transparent, #f2b84b44, transparent); }
+  #bottomNav button:nth-child(1)::before, #bottomNav button:nth-child(3)::before, #bottomNav button:nth-child(4)::before { display:none; }
+  #bottomNav button.on:not([data-nav=home]) { color:#ffd98a !important; background:radial-gradient(ellipse at 50% 0, #f2b84b33, transparent 75%) !important; }
+  #bottomNav button.on:not([data-nav=home])::after { content:''; position:absolute; left:26%; right:26%; bottom:6px; height:2px; border-radius:2px; background:#f2b84b; box-shadow:0 0 10px #f2b84b; }
+  #bottomNav button.on:not([data-nav=home]) .si { color:#ffd98a; transform:translateY(-1px) scale(1.08); filter:drop-shadow(0 0 6px #f2b84b88); }
+  #bottomNav [data-nav=home] { color:#e9deb9 !important; justify-content:flex-end; padding-bottom:7px !important; overflow:visible; }
+  #bottomNav [data-nav=home] .hm { position:absolute; left:50%; top:-30px; width:64px; height:64px; margin-left:-32px; border-radius:50%; display:grid; place-items:center; box-sizing:border-box; border:3px solid transparent; background:radial-gradient(circle at 50% 35%, #2a3358, #0d1020 72%) padding-box, linear-gradient(160deg,#ffe9a8,#e0a02a 45%,#8a5a12) border-box; box-shadow:0 0 0 5px #0a0c16, 0 0 0 6px #f2b84b55, 0 6px 16px #000c, 0 0 20px #f2b84b44; transition:transform .15s; font-style:normal; }
+  #bottomNav [data-nav=home] .hm .si { width:30px !important; height:30px !important; color:#ffd98a; stroke-width:1.9; filter:drop-shadow(0 0 6px #f2b84baa); transform:none; }
+  #bottomNav [data-nav=home]:active .hm { transform:scale(.94); }
+  #bottomNav [data-nav=home].on .hm { box-shadow:0 0 0 5px #0a0c16, 0 0 0 6px #f2b84b99, 0 6px 16px #000c, 0 0 26px #f2b84b88; } #bottomNav [data-nav=home].on { color:#ffd98a !important; }
+  #bottomNav button.on:not([data-nav=home]) span { color:#ffd98a !important; text-shadow:none !important; } #bottomNav button.on:not([data-nav=home]) .si { color:#ffd98a !important; } #bottomNav [data-nav=home] .hm .si { color:#ffd98a !important; } #bottomNav [data-nav=home] span { color:#e9deb9 !important; text-shadow:none !important; }
+  #bottomNav .dot { top:4px !important; right:calc(50% - 26px) !important; }
+  /* the menu grew by 28px (the round button): everything that stands on it rises with it */
+  body.home .goal { bottom:calc(101px + env(safe-area-inset-bottom)) !important; } body.home .battlebtn { bottom:calc(107px + env(safe-area-inset-bottom)) !important; } body.home .afk { bottom:calc(166px + env(safe-area-inset-bottom)) !important; }
 </style>
 </head>
 <body data-mode="boot">
@@ -1240,6 +1260,7 @@
 <symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/></symbol>
 <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10c0-1 1.1-1.6 2.5-1.6s2.5.6 2.5 1.6-1.1 1.4-2.5 1.8-2.5.8-2.5 1.8 1.1 1.6 2.5 1.6 2.5-.6 2.5-1.6"/></symbol>
 <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4l-2 6 5 11 5-11-2-6"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"/></symbol>
 <symbol id="i-door" viewBox="0 0 24 24"><path d="M5 21V10a7 7 0 0114 0v11zM3 21h18M12 21v-7"/></symbol>
 <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5"/></symbol>
 <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M7 4h11a2 2 0 012 2v1H9M7 4a2 2 0 00-2 2v11a3 3 0 003 3h9a3 3 0 003-3V7M9 10h7M9 14h6"/></symbol>
@@ -1352,7 +1373,7 @@
         <div class="acc" id="accInfo"></div>
       </div>
       <div class="bottomnav" id="bottomNav">
-        <button data-nav="hero" class="on"><svg class="si" viewBox="0 0 24 24"><use href="#i-helmet"/></svg><span>Герой</span></button><button data-nav="dungeons"><svg class="si" viewBox="0 0 24 24"><use href="#i-door"/></svg><span>Данжи</span></button><button data-nav="fights"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span>Бои</span></button><button data-nav="chat"><svg class="si" viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>Чат</span></button>
+        <button data-nav="hero"><svg class="si" viewBox="0 0 24 24"><use href="#i-helmet"/></svg><span>Герой</span></button><button data-nav="dungeons"><svg class="si" viewBox="0 0 24 24"><use href="#i-door"/></svg><span>Данжи</span></button><button data-nav="home" class="on" aria-label="Домой"><i class="hm"><svg class="si" viewBox="0 0 24 24"><use href="#i-home"/></svg></i><span>Домой</span></button><button data-nav="fights"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span>Бои</span></button><button data-nav="chat"><svg class="si" viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>Чат</span></button>
       </div>
       <div id="toast"></div>
     </div>
@@ -3057,7 +3078,7 @@ function wlPaint(w, keep) {
   const shown = e => { if (!e) return null; const r = e.getBoundingClientRect(); return r.height > 0 && r.width > 0 && getComputedStyle(e).visibility !== 'hidden' ? r : null; };
   function sync() {
     q = 0; const st = document.documentElement.style, tb = shown(document.querySelector('.topbar')), nv = shown(document.querySelector('.bottomnav'));
-    const b = document.body, cur = document.querySelector('.fgw') ? 'fights' : b.classList.contains('dg') ? 'dungeons' : b.classList.contains('chat') ? 'chat' : 'hero'; document.querySelectorAll('#bottomNav button').forEach(x => x.classList.toggle('on', x.dataset.nav === cur));
+    const b = document.body, cur = document.querySelector('.fgw') ? 'fights' : b.classList.contains('dg') ? 'dungeons' : b.classList.contains('chat') ? 'chat' : b.classList.contains('inv') ? 'hero' : (b.classList.contains('hist') || b.classList.contains('profile') || b.classList.contains('svc')) ? '' : 'home'; document.querySelectorAll('#bottomNav button').forEach(x => x.classList.toggle('on', x.dataset.nav === cur));
     st.setProperty('--ovTop', (tb ? Math.max(0, Math.ceil(tb.bottom)) : 0) + 'px'); st.setProperty('--ovBot', (nv ? Math.max(0, Math.ceil(innerHeight - nv.top)) : 0) + 'px');
   }
   const later = () => { if (!q) q = requestAnimationFrame(sync); };
@@ -3092,9 +3113,8 @@ async function openSweep() {
 }
 $('bottomNav').onclick = e => {
   const bt = e.target.closest('button'), n = bt && bt.dataset.nav; if (!n) return;
-  if (n === 'hero' && document.body.classList.contains('inv')) { closeInv(); return; }
   if (document.body.classList.contains('chat')) { clearInterval(chatTimer); chatGen++; } if (document.body.classList.contains('inv')) closeInv(); closeScreens(); document.querySelectorAll('.profw, .afkw, .rankw, .stcmp').forEach(x => x.remove());
-  if (n === 'hero') openInv(); else if (n === 'dungeons') openDungeon(); else if (n === 'chat') openChat(); else if (n === 'fights') openFights();
+  if (n === 'home') return; if (n === 'hero') openInv(); else if (n === 'dungeons') openDungeon(); else if (n === 'chat') openChat(); else if (n === 'fights') openFights();
 };
 { const av = document.querySelector('.topbar .avw'); if (av) { av.style.cursor = 'pointer'; av.setAttribute('role', 'button'); av.onclick = () => openProfile(); } }                 // the profile opens from the avatar
 
