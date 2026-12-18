@@ -1219,8 +1219,31 @@
   body.inv #inv { inset:calc(var(--ovTop,0px) + 6px) 6px calc(var(--ovBot,0px) + 6px) 6px !important; padding-top:0 !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; overflow:hidden; --slot:min(12.4vw, 5.2vh, 48px); }
   body.inv .inv-top { display:none !important; }
   /* rarity badge + sex mark: identical on equipment slots and bag cells (top-left corner / left centre) */
-  body .eq .gr, body .it .gr, body .inv-grid .it .gr { position:absolute !important; left:3px !important; right:auto !important; top:3px !important; padding:2px 4px !important; min-width:0 !important; border:0 !important; border-radius:5px !important; background:var(--g) !important; color:#10131a !important; font:800 9px/1 var(--fnt) !important; box-shadow:0 1px 3px #000a !important; z-index:2; }
-  body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge { position:absolute !important; left:3px !important; right:auto !important; top:50% !important; bottom:auto !important; transform:translateY(-50%); font:800 11px/1 var(--fnt) !important; text-shadow:0 1px 2px #000, 0 0 3px #000; pointer-events:none; z-index:2; }
+  body .eq .gr, body .it .gr, body .inv-grid .it .gr { position:absolute !important; left:3px !important; right:auto !important; top:3px !important; box-sizing:border-box; width:10px !important; height:10px !important; padding:0 0 0 .5px !important; min-width:0 !important; display:flex !important; align-items:center; justify-content:center; border:1px solid var(--g) !important; border-radius:2.5px !important; background:#0b0e18e6 !important; color:var(--g) !important; font:800 6.5px/1 var(--fnt) !important; box-shadow:0 0 0 1px #0008, 0 1px 3px #000a, inset 0 0 3px color-mix(in srgb, var(--g) 35%, transparent) !important; z-index:2; }
+  body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge { position:absolute !important; left:50% !important; right:auto !important; top:3px !important; bottom:auto !important; transform:translateX(-50%); font:800 11px/1 var(--fnt) !important; text-shadow:0 1px 2px #000, 0 0 3px #000; pointer-events:none; z-index:2; }
+  /* every mark is the same small framed plate: dark fill, thin frame and text in its own colour */
+  body .eq .pl, body .it .mk, body .it .newb, body .inv-grid .it .pw, body .inv-grid .it .cnt, body .it .pn, body .inv-grid .it .pn, body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge { box-sizing:border-box !important; display:flex !important; align-items:center; justify-content:center; height:10px !important; min-width:10px !important; width:auto !important; padding:0 3px !important; line-height:1 !important; border:1px solid var(--c) !important; border-radius:2.5px !important; background:#0b0e18e6 !important; color:var(--c) !important; box-shadow:0 0 0 1px #0008, 0 1px 3px #000a !important; text-shadow:none !important; font-weight:800 !important; }
+  body .eq .pl { --c:#ffd98a; font-size:7.5px !important; } body .it .mk { --c:#5be38a; font-size:7.5px !important; } body .it .mk.tag { --c:#7dd3fc; } body .it .newb { --c:#ff7b7f; font-size:6px !important; } body .inv-grid .it .pw { --c:#d6dbe8; font-size:7.5px !important; } body .inv-grid .it .pw.up { --c:#7ee787; } body .inv-grid .it .cnt { --c:#d6dbe8; font-size:7.5px !important; } body .it .pn { --c:#7ee0a0; font-size:7px !important; }
+  body .gbadge.m { --c:#6cc4ff; } body .gbadge.f { --c:#ff9ad8; } body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge { width:10px !important; padding:0 !important; font-size:8px !important; }
+  body .it .mk::before { content:none !important; }
+  /* sex mark, paint and power are plain (no frame), standing on the same 3px inset */
+  body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge, body .it .pn, body .inv-grid .it .pn, body .inv-grid .it .pw, body .inv-grid .it .cnt { border:0 !important; background:none !important; box-shadow:none !important; padding:0 !important; text-shadow:0 1px 2px #000, 0 0 3px #000 !important; }
+  body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge { font-size:11px !important; left:3px !important; top:50% !important; transform:translateY(-50%) !important; }
+  body .inv-grid .it .pw, body .inv-grid .it .cnt { font-size:10px !important; } body .inv-grid .it .pw.up::before { content:'▲' !important; font-size:6px; margin-right:2px; }
+  body .it .pn, body .inv-grid .it .pn { font-size:9px !important; }
+  body .it .newb { font-size:5px !important; letter-spacing:0; padding:0 2px !important; height:9px !important; min-width:0 !important; }
+  body .eq .pl { font-size:6.5px !important; padding:0 2px !important; height:9px !important; min-width:0 !important; }
+  /* all marks sit on the same 3px inset from the corners and use small, even type */
+  body .eq .gr, body .it .gr, body .inv-grid .it .gr { left:3px !important; top:3px !important; }
+  body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge { left:3px !important; top:50% !important; transform:translateY(-50%) !important; font:800 11px/1 var(--fnt) !important; }
+  body .eq .pl { right:3px !important; top:3px !important; font:800 6.5px/1 var(--fnt) !important; }
+  body .it .mk, body .it .newb { right:3px !important; top:3px !important; }
+  body .it .newb { font-size:5px !important; padding:0 2px !important; line-height:1 !important; }
+  body .it .mk { width:12px !important; height:12px !important; line-height:12px !important; font-size:8px !important; }
+  body .inv-grid .it .pw, body .inv-grid .it .cnt { right:3px !important; bottom:3px !important; font:800 8.5px/1.2 var(--fnt) !important; padding:1px 3px !important; border-radius:4px !important; }
+  body .it .pn, body .inv-grid .it .pn { left:3px !important; bottom:3px !important; font:800 8px/1 var(--fnt) !important; }
+  body .it .dots, body .inv-grid .it .dots { left:3px !important; bottom:3px !important; }
+  body .eq .pt { right:3px !important; bottom:3px !important; }
   .gbadge.m { color:#6cc4ff !important; } .gbadge.f { color:#ff9ad8 !important; }
   body.inv .inv-panel { top:calc(8px + (var(--slot) + var(--gap)) * 6 + 2px) !important; }
   body.inv #invWho b { font-size:13px !important; padding:0 18px !important; } body.inv #invWho small { font-size:8px !important; }
