@@ -1205,7 +1205,7 @@
   .profw .card, .rankw .card, .afkw.fgw .card, .afkw.frw .card, .afkw.cwmap .card { width:100% !important; max-width:none !important; height:100% !important; max-height:none !important; box-sizing:border-box !important; border:8px solid transparent !important; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch !important; border-radius:0 !important; background-origin:border-box !important; background-clip:border-box !important; box-shadow:0 4px 14px #000a !important; overflow:auto; }
   body:is(.dg, .hist, .chat, .profile, .svc) #home { display:block !important; }
   body:is(.dg, .hist, .chat, .profile, .svc) #home > :not(.topbar):not(.bottomnav):not(#toast) { display:none !important; }
-  body:is(.dg, .hist, .chat, .profile, .svc) :is(#dg, #hist, #chat, #profile, #svc) { inset:calc(var(--ovTop,0px) + 6px) 6px var(--ovBot,0px) 6px !important; padding-top:8px !important; padding-bottom:8px !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; background-origin:border-box !important; background-clip:border-box !important; background-repeat:no-repeat, repeat, no-repeat !important; }
+  body:is(.dg, .hist, .chat, .profile, .svc) :is(#dg, #hist, #chat, #profile, #svc) { inset:calc(var(--ovTop,0px) + 6px) 6px calc(var(--ovBot,0px) + 6px) 6px !important; padding-top:8px !important; padding-bottom:8px !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; background-origin:border-box !important; background-clip:border-box !important; background-repeat:no-repeat, repeat, no-repeat !important; }
   #chat { --cfs:12.5px; } .cm .t { font-size:var(--cfs) !important; } .cm .h .cn { font-size:calc(var(--cfs) - .5px) !important; } .cm .ctm, .cm .t .ctm { font-size:calc(var(--cfs) - 3px) !important; } .cm .cq { font-size:calc(var(--cfs) - 1.5px); }
   #chatFs { display:inline-flex; gap:4px; margin-left:auto; margin-right:6px; flex:none; } #chatFs button { min-width:32px; height:28px; padding:0 6px; border-radius:8px; border:1px solid #f2b84b66; background:#ffffff10; color:#ffd98a; font:800 12px var(--fnt); white-space:nowrap; } #chatFs button:disabled { opacity:.35; }
   /* ONE look for every window: the same glass, the same dim behind it, the same gold frame (the hero screen included) */
@@ -1216,7 +1216,7 @@
   body.inv .inv-panel { background:var(--winBg) !important; border-top:1px solid #f2b84b55; backdrop-filter:none; -webkit-backdrop-filter:none; }
   /* the hero screen sits between the top blocks and the bottom menu in the same frame; its own header (back, title, power) is gone: the menu and the top block already say it */
   body.inv #home { display:block !important; } body.inv #home > :not(.topbar):not(.bottomnav):not(#toast) { display:none !important; }
-  body.inv #inv { inset:calc(var(--ovTop,0px) + 6px) 6px var(--ovBot,0px) 6px !important; padding-top:0 !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; overflow:hidden; --slot:min(12.4vw, 5.2vh, 48px); }
+  body.inv #inv { inset:calc(var(--ovTop,0px) + 6px) 6px calc(var(--ovBot,0px) + 6px) 6px !important; padding-top:0 !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; overflow:hidden; --slot:min(12.4vw, 5.2vh, 48px); }
   body.inv .inv-top { display:none !important; }
   body.inv #invWho { top:8px !important; } body.inv .eqcol { top:44px !important; } body.inv #heroBar { top:calc(44px + (var(--slot) + var(--gap)) * 5) !important; }
   /* ---- bottom menu: a floating glass bar in a gold frame, the round Home button rises out of its middle ---- */
@@ -1239,13 +1239,26 @@
   #bottomNav .dot { top:4px !important; right:calc(50% - 26px) !important; }
   /* the menu grew by 28px (the round button): everything that stands on it rises with it */
   body.home .goal { bottom:calc(101px + env(safe-area-inset-bottom)) !important; } body.home .battlebtn { bottom:calc(107px + env(safe-area-inset-bottom)) !important; } body.home .afk { bottom:calc(166px + env(safe-area-inset-bottom)) !important; }
-  .profw, .rankw, .afkw.fgw, .afkw.frw, .afkw.cwmap { padding-bottom:0 !important; }
+  .profw, .rankw, .afkw.fgw, .afkw.frw, .afkw.cwmap { padding-bottom:6px !important; }
   /* the round Home button floats above everything (windows included): the windows reach down to the bar, the button simply lies over their edge */
   #bottomNav [data-nav=home] .hm { display:none !important; }
   #homeOrb { display:none; position:fixed; left:50%; bottom:calc(28px + env(safe-area-inset-bottom)); width:64px; height:64px; margin-left:-32px; z-index:70; border-radius:50%; padding:0; place-items:center; box-sizing:border-box; border:3px solid transparent; background:radial-gradient(circle at 50% 35%, #2a3358, #0d1020 72%) padding-box, linear-gradient(160deg,#ffe9a8,#e0a02a 45%,#8a5a12) border-box; box-shadow:0 0 0 5px #0a0c16, 0 0 0 6px #f2b84b55, 0 6px 16px #000c, 0 0 20px #f2b84b44; transition:transform .15s; -webkit-tap-highlight-color:transparent; }
   body.home #homeOrb { display:grid; } #homeOrb:active { transform:scale(.94); } #homeOrb .si { width:30px; height:30px; color:#ffd98a; stroke-width:1.9; filter:drop-shadow(0 0 6px #f2b84baa); } #homeOrb.on { box-shadow:0 0 0 5px #0a0c16, 0 0 0 6px #f2b84b99, 0 6px 16px #000c, 0 0 26px #f2b84b88; }
   .profw .card, .rankw .card, .afkw.fgw .card, .afkw.frw .card, .afkw.cwmap .card { padding-bottom:38px !important; }
   body:is(.dg, .hist, .chat, .profile, .svc) :is(#dg, #hist, #chat, #profile, #svc) { padding-bottom:38px !important; } body.inv .inv-panel { padding-bottom:38px !important; }
+  /* ---- menu, tidier: lower, shorter, smaller round button with its label inside; the gap to the content equals the gap under the top block ---- */
+  :root { --navB:calc(2px + env(safe-area-inset-bottom) * .4); --navTop:calc(50px + var(--navB)); }
+  #bottomNav { grid-template-columns:1fr 1fr 66px 1fr 1fr !important; padding:26px 10px var(--navB) !important; }
+  #bottomNav::before { top:26px !important; bottom:var(--navB) !important; left:6px; right:6px; border-width:6px !important; border-image-width:6px !important; }
+  #bottomNav button { height:50px !important; min-height:50px !important; gap:2px !important; font-size:8.5px !important; letter-spacing:.07em !important; }
+  #bottomNav button .si { width:20px !important; height:20px !important; }
+  #bottomNav [data-nav=home] span { display:none !important; }
+  #bottomNav button.on:not([data-nav=home])::after { bottom:4px; }
+  #homeOrb { width:58px; height:58px; margin-left:-29px; bottom:calc(var(--navB) + 17px); display:none; flex-direction:column; align-items:center; justify-content:center; gap:1px; box-shadow:0 0 0 4px #0a0c16, 0 0 0 5px #f2b84b55, 0 5px 12px #000c, 0 0 16px #f2b84b44; }
+  body.home #homeOrb { display:flex; } #homeOrb .si { width:22px; height:22px; } #homeOrb b { font:800 7.5px/1 var(--fnt); letter-spacing:.08em; color:#e9deb9; text-transform:uppercase; }
+  #homeOrb.on { box-shadow:0 0 0 4px #0a0c16, 0 0 0 5px #f2b84b99, 0 5px 12px #000c, 0 0 22px #f2b84b88; }
+  .profw .card, .rankw .card, .afkw.fgw .card, .afkw.frw .card, .afkw.cwmap .card { padding-bottom:30px !important; } body:is(.dg, .hist, .chat, .profile, .svc) :is(#dg, #hist, #chat, #profile, #svc) { padding-bottom:30px !important; } body.inv .inv-panel { padding-bottom:30px !important; }
+  body.home .goal { bottom:calc(var(--navTop) + 28px) !important; } body.home .battlebtn { bottom:calc(var(--navTop) + 34px) !important; } body.home .afk { bottom:calc(var(--navTop) + 93px) !important; }
 </style>
 </head>
 <body data-mode="boot">
@@ -1406,7 +1419,7 @@
 <script src="i18n.js"></script>
 <script src="rigmanifest.js"></script>
 <script src="rig.js"></script>
-<button id="homeOrb" type="button" aria-label="Домой"><svg class="si" viewBox="0 0 24 24"><use href="#i-home"/></svg></button>
+<button id="homeOrb" type="button" aria-label="Домой"><svg class="si" viewBox="0 0 24 24"><use href="#i-home"/></svg><b>Домой</b></button>
 <script>
 (() => {
 'use strict';
