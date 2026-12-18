@@ -1148,6 +1148,16 @@
   body.home .battlebtn small { display:flex !important; justify-content:center; align-items:center; gap:1px; }
   body.home .battlebtn { height:30px !important; bottom:calc(88px + env(safe-area-inset-bottom)) !important; }
   body.home .battlebtn small { top:2px !important; } body.home .battlebtn span { margin-top:7px !important; }
+
+  /* clan war map */
+  .cwgrid { display:grid; gap:2px; }
+  .cwc { position:relative; aspect-ratio:1; min-width:0; padding:0; border:1.5px solid; border-radius:4px; overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .cwc.mine { box-shadow:0 0 0 1.5px #ffe08a inset; }
+  .cwc .cwk { position:absolute; width:55%; height:55%; left:22%; top:12%; opacity:.95; filter:drop-shadow(0 1px 0 #000a); }
+  .cwc .cwe { position:absolute; width:34%; height:34%; left:4%; top:4%; opacity:.9; }
+  .cwc .cwt { position:absolute; bottom:1px; left:0; right:0; font:800 8px/1 var(--fnt); font-style:normal; color:#fff; text-shadow:0 1px 0 #000; white-space:nowrap; text-align:center; }
+  .cwc .cwg { position:absolute; right:1px; top:1px; width:30%; height:30%; filter:drop-shadow(0 1px 0 #000); }
+  .cwmap .card { max-height:92vh; overflow:auto; } .cwrk { font:600 12px var(--fnt); white-space:nowrap; padding:3px 0; } .cwrk em { float:right; font-style:normal; color:#ffd98a; font-weight:800; } .cwtag { display:inline-block; padding:1px 5px; border-radius:4px; font:800 10px var(--fnt); color:#fff; }
 </style>
 </head>
 <body data-mode="boot">
@@ -2577,9 +2587,81 @@ function clanSheet(c, o) {                      // o.mine: my own clan (rules, l
     sections: [
       { h: tr('Клан'), rows: [[tr('Участников'), c.members.length + ' / ' + c.max, ico('user'), c.members.length >= c.max ? 'y' : ''], [tr('Общий рейтинг'), S.rating.toLocaleString(), ico('cup', '#f2b84b'), 'y'], [tr('Общая мощь'), S.power.toLocaleString(), ico('sword', '#ff8a6b')], [tr('Средний уровень'), String(S.avg), ico('star', '#ffd166')]].concat(o.mine ? [[tr('Ваша роль'), mineRole === 'owner' ? tr('лидер') : tr('участник'), ico('best'), 'g']] : []) },
       { h: tr('Состав · по рейтингу'), rows: clanMembersRows(c, me) },
+      ...(c.treasury ? [{ h: tr('Казна клана'), rows: [[tr('В казне'), c.treasury.gems.toLocaleString() + ' Gem', ico('gem', '#7dd3fc'), 'y'], [tr('Всего взносов'), c.treasury.total.toLocaleString() + ' Gem', ico('gem', '#7dd3fc')], [tr('Мест в клане'), c.members.length + ' / ' + c.max, ico('user'), c.members.length >= c.max ? 'y' : ''], ...(c.treasury.seats.next != null ? [[tr('Следующее место'), c.treasury.seats.next.toLocaleString() + ' Gem', ico('gem', '#7dd3fc')]] : [])] },
+        { h: tr('Взносы участников'), rows: c.members.map(m => [(m.role === 'owner' ? '👑 ' : '') + m.nick, (c.treasury.byPlayer[m.pid] || 0).toLocaleString() + ' Gem', null, (c.treasury.byPlayer[m.pid] || 0) > 0 ? 'g' : '']) },
+        { h: tr('История взносов'), rows: c.treasury.history.length ? c.treasury.history.slice(0, 10).map(h => [h.nick + ' · ' + fmtTs(h.ts), '+' + h.gems.toLocaleString() + ' Gem', null, 'g']) : [[tr('Пока пусто'), '', null, '']] }] : []),
       ...(o.mine ? [{ h: tr('Правила'), lines: [tr('Лидер ушёл — лидером станет старейший участник.'), tr('Ушёл последний — клан удаляется вместе с чатом.'), tr('В чате клана хранится ') + (cfg.keep || 300) + tr(' сообщений.'), tr('Клановые войны — скоро.')] }] : [])],
-    acts: o.mine ? [{ t: tr('Покинуть клан'), danger: true, fn: async () => { const ok = await gameDialog({ icon: '🚪', title: tr('Покинуть клан?'), lines: [tr('Вы потеряете доступ к чату клана.')], ok: tr('Покинуть'), cancel: tr('Отмена'), danger: true }); if (!ok) return; const r = await api('POST', '/api/clan/leave'); if (!r.ok) return toast(r.message || tr('Не удалось')); chatSwitch('clan'); } }]
+    acts: o.mine ? [{ t: tr('Война за территорию'), primary: true, fn: () => openClanWar() }, { t: tr('Пополнить казну'), fn: () => clanDonate() }, ...(mineRole === 'owner' && c.treasury && c.treasury.seats.next != null ? [{ t: tr('Купить место'), fn: () => clanBuySeat(c) }] : []), { t: tr('Покинуть клан'), danger: true, fn: async () => { const ok = await gameDialog({ icon: '🚪', title: tr('Покинуть клан?'), lines: [tr('Вы потеряете доступ к чату клана.')], ok: tr('Покинуть'), cancel: tr('Отмена'), danger: true }); if (!ok) return; const r = await api('POST', '/api/clan/leave'); if (!r.ok) return toast(r.message || tr('Не удалось')); chatSwitch('clan'); } }]
       : [{ t: tr('Вступить'), primary: true, disabled: c.members.length >= c.max, fn: async () => { const j = await api('POST', '/api/clan/join', { id: c.id }); if (!j.ok) { toast(j.message || tr('Не удалось')); return; } chatSwitch('clan'); } }] });
+}
+
+// ---- clan treasury + clan war ---------------------------------------------------------------------------------------------------------------------------------
+function askNumber(title, lines, max) {
+  return new Promise(res => {
+    const o = document.createElement('div'); o.className = 'gdlg';
+    o.innerHTML = '<div class="gcard"><div class="gh"><b>' + esc(title) + '</b></div><div class="gb">' + lines.map(l => '<p>' + esc(l) + '</p>').join('') + '<input id="anVal" type="number" min="1" max="' + max + '" inputmode="numeric" placeholder="0" style="width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border-radius:8px;border:1px solid #c9983f;background:#0b1c2a;color:#ffe9b0;font:700 16px var(--fnt)"></div><div class="gr"><button type="button" class="gc">' + tr('Отмена') + '</button><button type="button" class="go">' + tr('Внести') + '</button></div></div>';
+    const done = v => { o.classList.add('out'); setTimeout(() => o.remove(), 160); res(v); };
+    o.querySelector('.go').onclick = () => { const v = Math.floor(+o.querySelector('#anVal').value); done(v > 0 ? Math.min(v, max) : 0); }; o.querySelector('.gc').onclick = () => done(0); document.body.appendChild(o);
+  });
+}
+async function clanDonate() {
+  const have = (srv.balances && srv.balances.gems) || 0, n = await askNumber(tr('Пополнить казну'), [tr('Сколько Gem внести? У вас ') + have.toLocaleString()], have); if (!n) return;
+  const r = await api('POST', '/api/clan/donate', { gems: n }); if (!r.ok) { toast(r.message || tr('Не удалось')); return; }
+  await srvRefresh(); renderHud(); toast(tr('В казну внесено: ') + n.toLocaleString() + ' Gem'); chatClan = r.data.clan; clanSheet(r.data.clan, { mine: true, cfg: chatClanCfg });
+}
+async function clanBuySeat(c) {
+  const ok = await gameDialog({ icon: '👥', title: tr('Купить место?'), lines: [tr('Цена: ') + c.treasury.seats.next.toLocaleString() + ' Gem ' + tr('из казны клана.')], ok: tr('Купить'), cancel: tr('Отмена') }); if (!ok) return;
+  const r = await api('POST', '/api/clan/seat'); if (!r.ok) { toast(r.message || tr('Не удалось')); return; }
+  chatClan = r.data.clan; toast(tr('Место куплено')); clanSheet(r.data.clan, { mine: true, cfg: chatClanCfg });
+}
+const CW_GLYPH = {
+  castle: '<path d="M3 20V9h3V6h2v3h2V6h2v3h2V6h2v3h3v11z" fill="currentColor"/>',
+  bonus: '<path d="M12 2l2.6 6.4 6.9.6-5.2 4.5 1.6 6.7L12 16.5 6.1 20.2l1.6-6.7L2.5 9l6.9-.6z" fill="currentColor"/>',
+  camp: '<path d="M12 3L2 20h20zM12 10l4 10h-8z" fill="currentColor"/>' };
+const CW_EMBLEM = ['<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>', '<circle cx="12" cy="12" r="8"/>', '<path d="M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/>', '<path d="M12 2l9 10-9 10L3 12z"/>', '<path d="M12 3l9 16H3z"/>', '<path d="M5 5h14v10l-7 6-7-6z"/>', '<path d="M4 8l4 3 4-6 4 6 4-3-2 11H6z"/>', '<rect x="5" y="5" width="14" height="14" rx="3"/>'];
+const cwCol = (hue, l) => 'hsl(' + hue + ',55%,' + l + '%)';
+let cwData = null;
+async function openClanWar() {
+  const r = await api('GET', '/api/clanwar'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } cwData = r.data;
+  const d = r.data, w = document.querySelector('.cwmap') || document.createElement('div'); w.className = 'afkw cwmap'; if (!w.parentNode) document.body.appendChild(w);
+  const mineId = d.me ? d.me.clan.id : null, left = Math.max(0, d.season.endsAt - Date.now()), dh = Math.floor(left / 86400000);
+  const cell = c => {
+    const own = c.owner, bg = own ? cwCol(own.hue, 30) : (c.kind === 'camp' ? '#6b5a2a' : '#2a3a4a'), gl = CW_GLYPH[c.kind], isMine = own && own.id === mineId, grp = d.me && d.me.groups.find(g => g.idx === c.i);
+    return '<button type="button" class="cwc' + (isMine ? ' mine' : '') + '" data-i="' + c.i + '" style="background:' + bg + ';border-color:' + (own ? cwCol(own.hue, 62) : '#5a6a7a') + '">'
+      + (gl ? '<svg viewBox="0 0 24 24" class="cwk" style="color:' + (c.kind === 'bonus' ? '#ffd166' : c.kind === 'castle' ? '#e8d8b0' : '#ffe9b0') + '">' + gl + '</svg>' : '')
+      + (own ? '<svg viewBox="0 0 24 24" class="cwe" style="fill:' + cwCol(own.hue, 75) + '">' + CW_EMBLEM[own.emblem] + '</svg><i class="cwt">' + esc(own.tag) + '</i>' : '')
+      + (grp ? '<svg class="cwg" viewBox="0 0 24 24" style="color:#fff"><use href="#i-' + (grp.role === 'att' ? 'sword' : 'shield') + '"/></svg>' : '') + '</button>';
+  };
+  w.innerHTML = '<div class="card"><h3>' + tr('Война за территорию') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px;white-space:nowrap">' + tr('День ') + d.season.day + ' / ' + d.season.days + ' · ' + tr('до конца ') + dh + tr(' д') + (d.me && d.me.busy ? ' · ' + tr('вы заняты') : '') + '</div>'
+    + '<div class="cwgrid" style="grid-template-columns:repeat(' + d.w + ',1fr)">' + d.cells.map(cell).join('') + '</div>'
+    + '<h4 style="margin:10px 0 4px;color:#ffd98a">' + tr('Рейтинг кланов') + '</h4>' + (d.ranking.length ? d.ranking.slice(0, 5).map(x => '<div class="cwrk"><b>' + x.place + '.</b> <span class="cwtag" style="background:' + cwCol(x.hue, 30) + '">' + esc(x.tag) + '</span> ' + esc(x.name) + ' <em>' + x.cells + '</em></div>').join('') : '<div class="empty">' + tr('Пока никто не захватил клетки') + '</div>')
+    + '<div class="row" style="margin-top:8px"><button id="cwBack" class="primary">' + tr('Назад') + '</button></div></div>';
+  $('cwBack').onclick = () => w.remove();
+  w.onclick = e => { const b = e.target.closest('.cwc'); if (b) openCwCell(+b.dataset.i); else if (e.target === w) w.remove(); };
+}
+const cwMods = m => Object.entries(m || {}).map(([k, v]) => (v.mul ? '+' + Math.round(v.mul * 1000) / 10 + '%' : '+' + v.add) + ' ' + (STAT_RU[k] || k)).join(', ');
+async function openCwCell(i) {
+  const r = await api('GET', '/api/clanwar/cell?i=' + i); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } const c = r.data, K = { land: tr('Территория'), castle: tr('Замок'), bonus: tr('Бонусная клетка'), camp: tr('Центральный лагерь') };
+  const side = (s, free, set) => s ? (s.assigned ? [set + ': ' + s.players.map(p => p.nick).join(' + '), '', null, 'g'] : [free, '', null, '']) : null;
+  const rows = [[tr('Тип'), K[c.kind], ico(c.kind === 'castle' ? 'shield' : 'target', '#f2b84b')], [tr('Владелец'), c.owner ? '[' + c.owner.tag + '] ' + c.owner.name : (c.kind === 'camp' ? tr('никто — нельзя захватить') : tr('свободна')), ico('user')]];
+  if (c.bonus) rows.push([c.bonus.name, cwMods(c.bonus.mods), ico('star', '#ffd166'), 'g']);
+  if (c.castleReward) rows.push([tr('Награда за захват'), c.castleReward.gems + ' Gem ' + tr('в казну'), ico('gem', '#7dd3fc'), 'y']);
+  const sec = [{ h: tr('Клетка'), rows }], acts = [];
+  if (c.mine) {
+    const a = c.mine.att, df = c.mine.def;
+    sec.push({ h: tr('Атака'), rows: [a.assigned ? [tr('Атакующий назначен'), a.players.map(p => p.nick).join(' + '), ico('sword', '#ff8a6b'), 'g'] : [tr('Свободно'), '', ico('sword', '#ff8a6b'), '']] });
+    if (c.mine.owned) sec.push({ h: tr('Защита'), rows: [df.assigned ? [tr('Защитник назначен'), df.players.map(p => p.nick).join(' + '), ico('shield', '#7dd3fc'), 'g'] : [tr('Свободно'), '', ico('shield', '#7dd3fc'), '']] });
+    const busy = cwData && cwData.me && cwData.me.busy;
+    if (c.mine.canAttack && !a.assigned && !busy) acts.push({ t: tr('Атаковать'), primary: true, fn: () => cwPick(i, 'att') });
+    if (c.mine.owned && !df.assigned && !busy) acts.push({ t: tr('Защищать'), primary: true, fn: () => cwPick(i, 'def') });
+    for (const [g, role] of [[a, 'att'], [df, 'def']]) if (g.assigned && g.players.some(p => p.pid === srv.player.id)) acts.push({ t: role === 'att' ? tr('Отменить атаку') : tr('Отменить защиту'), danger: true, fn: async () => { const x = await api('POST', '/api/clanwar/group/cancel', { cell: i, role }); toast(x.ok ? tr('Отменено') : (x.message || tr('Не удалось'))); openClanWar(); } });
+  }
+  infoSheet({ icon: ico(c.kind === 'castle' ? 'shield' : 'target', '#f2b84b'), title: tr('Клетка ') + (i + 1), lead: [tr('Бои решаются в конце игрового дня (00:00 UTC).')], sections: sec, acts });
+}
+function cwPick(i, role) {
+  const ps = (cwData.me && cwData.me.partners) || [], go = async partner => { const x = await api('POST', '/api/clanwar/group', { cell: i, role, partner }); if (!x.ok) { toast(x.message || tr('Не удалось')); return; } toast(role === 'att' ? tr('Атакующий назначен') : tr('Защитник назначен')); openClanWar(); };
+  infoSheet({ icon: ico('user', '#f2b84b'), title: role === 'att' ? tr('Атака') : tr('Защита'), lead: [tr('Выйти одному или взять соклана (БМ складывается).')],
+    sections: [{ h: tr('Свободные соклановцы'), rows: ps.length ? ps.map(p => [p.nick, tr('БМ ') + p.power.toLocaleString(), ico('user'), '', () => go(p.pid)]) : [[tr('Свободных нет'), '', null, '']] }], acts: [{ t: tr('Только я'), primary: true, fn: () => go(null) }] });
 }
 function chatClanInfo() { clanSheet(chatClan, { mine: true, cfg: chatClanCfg }); }
 let chatClanCfg = null;
@@ -3222,7 +3304,7 @@ let sceneK = 1, corridor = false, dgWorld = false, dgTotal = 0, dgPhase = 'run',
 const bsky = new PIXI.Graphics(), bfar = new PIXI.Graphics(), bfx = new PIXI.Container(); bfar.visible = false; const KFAR = 0.55;      // bfar = the tunnel walls: they scroll slower than the floor (parallax)
 bworld.addChild(bfar, bsky, bfx); app.stage.addChild(bworld);
 let fighters = [], battleToken = 0;
-window.__bf = () => ({ fighters, foes: dgFoes, newFighter, bodies });          // test hook: the battle figures
+window.__bf = () => ({ openClanWar, fighters, foes: dgFoes, newFighter, bodies });          // test hook: the battle figures
 let battleSpeed = +localStorage.getItem('hc_speed') || 1;      // 1 / 1.5 / 2: how fast fights play
 let timeK = 1;                                                   // temporary slow motion (finishing blow)
 const spd = () => battleSpeed * timeK;

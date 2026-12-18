@@ -1143,3 +1143,44 @@ test('arena: three opponents drawn from the ten nearest (5 above, 5 below), each
   for (const id of ids) assert.ok(near.includes(id), 'only the ten nearest ' + id);
   assert.ok(ids.size > 3, 'the offer changes between refreshes');
 });
+
+test('clan war: map layout, attack rules, one action a day, daily resolution, bonus cells, season end', async () => {
+  const cw = require('../src/clanwar'), economy = require('../src/economy'), DAY = 86400000, t0 = Math.floor(Date.now() / DAY) * DAY + 3600000;
+  for (const id of [8951, 8952, 8953, 8954]) { await mkHero(id); await T.db.tx(tx => economy.credit(tx, id, 'coins', 5000, 't', 't', 'cw' + id, 1)); await T.db.tx(tx => economy.credit(tx, id, 'gems', 5000, 't', 't', 'cwg' + id, 1)); }
+  const A = (await T.call(8951, 'POST', '/api/clan/create', { name: 'Волки Войны', tag: 'ВВ' })).data.clan.id, B = (await T.call(8953, 'POST', '/api/clan/create', { name: 'Орлы Войны', tag: 'ОВ' })).data.clan.id;
+  assert.equal((await T.call(8952, 'POST', '/api/clan/join', { id: A })).ok, true); assert.equal((await T.call(8954, 'POST', '/api/clan/join', { id: B })).ok, true);
+  clock.set(() => t0);
+  try {
+    const m = (await T.call(8951, 'GET', '/api/clanwar')).data, k = {}; for (const c of m.cells) k[c.kind] = (k[c.kind] || 0) + 1;
+    assert.equal(m.cells.length, 120); assert.deepEqual(k, { land: 98, castle: 10, bonus: 10, camp: 2 }); assert.equal(m.w, 8); assert.equal(m.h, 15);
+    const camp = cw.campCells(T.content); assert.equal(Math.abs(camp[0] - camp[1]), 1, 'two neighbouring camp cells'); assert.equal(m.cells.filter(c => c.kind === 'bonus' && c.bonus).length, 10);
+    const free = camp.flatMap(c => cw.neighbours(T.content, c)).filter(i => !camp.includes(i) && m.cells[i].kind !== 'camp'), cell = free[0];
+    assert.equal((await T.call(8951, 'POST', '/api/clanwar/group', { cell: 0, role: 'att' })).error, 'far', 'not next to land or the camp');
+    assert.equal((await T.call(8951, 'POST', '/api/clanwar/group', { cell: camp[0], role: 'att' })).error, 'camp');
+    assert.equal((await T.call(8951, 'POST', '/api/clanwar/group', { cell, role: 'def' })).error, 'not_yours');
+    const g = await T.call(8951, 'POST', '/api/clanwar/group', { cell, role: 'att', partner: 8952 }); assert.equal(g.ok, true, JSON.stringify(g)); assert.equal(g.data.mine.att.assigned, true); assert.equal(g.data.mine.att.players.length, 2);
+    assert.equal((await T.call(8951, 'POST', '/api/clanwar/group', { cell: free[1], role: 'att' })).error, 'busy', 'one action a day');
+    assert.equal((await T.call(8952, 'POST', '/api/clanwar/group', { cell: free[1], role: 'att' })).error, 'busy', 'the partner is booked too');
+    assert.equal((await T.call(8953, 'POST', '/api/clanwar/group', { cell, role: 'att', partner: 8952 })).error, 'bad_partner', 'a partner must be from the same clan');
+    assert.equal((await T.call(8951, 'GET', '/api/clanwar/cell?i=' + cell)).data.mine.att.assigned, true); assert.equal((await T.call(8953, 'GET', '/api/clanwar/cell?i=' + cell)).data.mine.att.assigned, false, 'rivals do not see our group');
+    clock.set(() => t0 + DAY + 1000);                                                              // the day is over: lone attacker takes the empty cell
+    const m2 = (await T.call(8951, 'GET', '/api/clanwar')).data; assert.equal(m2.cells[cell].owner.id, A); assert.equal(m2.ranking[0].cells, 1); assert.equal(m2.me.busy, null, 'free again next day');
+    // next day: B attacks the cell, A defends it: they fight, somebody owns it, and the log records it
+    assert.equal((await T.call(8953, 'POST', '/api/clanwar/group', { cell, role: 'att' })).ok, true); assert.equal((await T.call(8951, 'POST', '/api/clanwar/group', { cell, role: 'def' })).ok, true);
+    assert.equal((await T.call(8951, 'POST', '/api/clanwar/group', { cell, role: 'def', partner: 8952 })).error, 'busy');
+    clock.set(() => t0 + 2 * DAY + 1000); const m3 = (await T.call(8951, 'GET', '/api/clanwar')).data; assert.ok([A, B].includes(m3.cells[cell].owner.id)); assert.equal((await T.db.q('SELECT count(*)::int AS n FROM cw_log'))[0].n, 2);
+    // bonus cells give their bonus to every member of the owner clan, and it goes away with the cell
+    const bc = m3.cells.find(c => c.kind === 'bonus'), before = (await T.call(8952, 'GET', '/api/me')).data.player.power;
+    await T.db.q('UPDATE cw_cell SET owner=$1 WHERE season=$2 AND idx=$3', [A, m3.season.id, bc.i]); const mods = await T.db.tx(tx => cw.modsOf(tx, T.content, 8952)); assert.ok(Object.keys(mods).length >= 1, 'the clan has a bonus');
+    const pw = await T.db.tx(tx => require('../src/combat').refreshPower(tx, T.content, 8952)); assert.ok(pw >= before); await T.db.q('UPDATE cw_cell SET owner=NULL WHERE season=$1 AND idx=$2', [m3.season.id, bc.i]); assert.deepEqual(await T.db.tx(tx => cw.modsOf(tx, T.content, 8952)), {});
+    // treasury: deposits, history, personal totals, seats
+    assert.equal((await T.call(8951, 'GET', '/api/clan')).data.clan.max, 5);
+    assert.equal((await T.call(8951, 'POST', '/api/clan/donate', { gems: 0 })).error, 'bad_amount'); const d = await T.call(8952, 'POST', '/api/clan/donate', { gems: 300 }); assert.equal(d.ok, true, JSON.stringify(d));
+    assert.equal(d.data.clan.treasury.gems, 300); assert.equal(d.data.clan.treasury.byPlayer[8952], 300); assert.equal(d.data.clan.treasury.history[0].gems, 300); assert.equal(d.data.me.balances.gems, 4700);
+    assert.equal((await T.call(8952, 'POST', '/api/clan/seat')).error, 'not_owner'); assert.equal((await T.call(8951, 'POST', '/api/clan/seat')).error, 'treasury');
+    await T.call(8951, 'POST', '/api/clan/donate', { gems: 1000 }); const s = await T.call(8951, 'POST', '/api/clan/seat'); assert.equal(s.ok, true); assert.equal(s.data.clan.max, 6); assert.equal(s.data.clan.treasury.gems, 800, 'the seat price is paid from the treasury, deposits stay in the history'); assert.equal(s.data.clan.treasury.total, 1300);
+    // the season ends after 30 days: the ranking is paid into the treasury and a new season starts
+    clock.set(() => t0 + 31 * DAY); const m4 = (await T.call(8951, 'GET', '/api/clanwar')).data; assert.equal(m4.cells.filter(c => c.owner).length, 0, 'a fresh map'); assert.ok(m4.last.length >= 1 && m4.last[0].place === 1);
+    assert.ok((await T.db.q('SELECT count(*)::int AS n FROM cw_season'))[0].n >= 2);
+  } finally { clock.set(() => Date.now()); }
+});

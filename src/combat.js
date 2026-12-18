@@ -22,7 +22,7 @@ async function loadCombatant(tx, content, pid) {
   const rows = await items.equippedRows(tx, pid);
   const perks = (await tx.q('SELECT perk_id FROM perk_slots WHERE player_id=$1', [pid])).map(r => r.perk_id);
   const talents = await require('./talents').ranksOf(tx, pid);
-  const stats = computeStats(content, { level: p.level, cls: p.cls, itemStats: rows.map(r => items.totalStats(content, r)), perks, talents });
+  const stats = computeStats(content, { level: p.level, cls: p.cls, itemStats: rows.map(r => items.totalStats(content, r)), perks, talents, clanMods: await require('./clanwar').modsOf(tx, content, pid) });
   return { id: pid, name: p.nick || p.name, level: p.level, cls: p.cls, stats, power: power(content, stats), appearance: visualOf(content, { ...(p.hero || {}), cls: p.cls }, rows) };
 }
 async function refreshPower(tx, content, pid) {

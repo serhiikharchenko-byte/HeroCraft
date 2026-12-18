@@ -259,7 +259,15 @@
   "nameMin": 3,
   "nameMax": 16,
   "tagMin": 2,
-  "tagMax": 4
+  "tagMax": 4,
+  "baseMembers": 5,
+  "seatPrices": [
+   500,
+   750,
+   1000,
+   1500,
+   2000
+  ]
  },
  "chat": {
   "trade": {
@@ -283,6 +291,135 @@
    30,
    60,
    120
+  ]
+ },
+ "clanWar": {
+  "w": 8,
+  "h": 15,
+  "seasonDays": 30,
+  "camp": [
+   [
+    3,
+    7
+   ],
+   [
+    4,
+    7
+   ]
+  ],
+  "castles": 10,
+  "bonuses": 10,
+  "castleReward": {
+   "gems": 100
+  },
+  "seasonRewards": [
+   {
+    "from": 1,
+    "to": 1,
+    "gems": 1000
+   },
+   {
+    "from": 2,
+    "to": 2,
+    "gems": 600
+   },
+   {
+    "from": 3,
+    "to": 3,
+    "gems": 300
+   }
+  ],
+  "bonusPool": [
+   {
+    "id": "b_atk",
+    "name": "Сила",
+    "mods": {
+     "attack": {
+      "mul": 0.03
+     }
+    }
+   },
+   {
+    "id": "b_def",
+    "name": "Стойкость",
+    "mods": {
+     "defense": {
+      "mul": 0.03
+     }
+    }
+   },
+   {
+    "id": "b_hp",
+    "name": "Здоровье",
+    "mods": {
+     "hp": {
+      "mul": 0.03
+     }
+    }
+   },
+   {
+    "id": "b_spd",
+    "name": "Скорость",
+    "mods": {
+     "speed": {
+      "mul": 0.03
+     }
+    }
+   },
+   {
+    "id": "b_crt",
+    "name": "Меткость",
+    "mods": {
+     "crit": {
+      "add": 1.5
+     }
+    }
+   },
+   {
+    "id": "b_ddg",
+    "name": "Ловкость",
+    "mods": {
+     "dodge": {
+      "add": 1.5
+     }
+    }
+   },
+   {
+    "id": "b_vmp",
+    "name": "Жажда крови",
+    "mods": {
+     "vamp": {
+      "add": 1
+     }
+    }
+   },
+   {
+    "id": "b_cdm",
+    "name": "Ярость",
+    "mods": {
+     "critdmg": {
+      "add": 4
+     }
+    }
+   },
+   {
+    "id": "b_atk2",
+    "name": "Сила II",
+    "mods": {
+     "attack": {
+      "mul": 0.02
+     }
+    }
+   },
+   {
+    "id": "b_hp2",
+    "name": "Здоровье II",
+    "mods": {
+     "hp": {
+      "mul": 0.02
+     }
+    }
+   }
   ]
  }
 }
