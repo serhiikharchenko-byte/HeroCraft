@@ -1259,6 +1259,10 @@
   #homeOrb.on { box-shadow:0 0 0 4px #0a0c16, 0 0 0 5px #f2b84b99, 0 5px 12px #000c, 0 0 22px #f2b84b88; }
   .profw .card, .rankw .card, .afkw.fgw .card, .afkw.frw .card, .afkw.cwmap .card { padding-bottom:30px !important; } body:is(.dg, .hist, .chat, .profile, .svc) :is(#dg, #hist, #chat, #profile, #svc) { padding-bottom:30px !important; } body.inv .inv-panel { padding-bottom:30px !important; }
   body.home .goal { bottom:calc(var(--navTop) + 28px) !important; } body.home .battlebtn { bottom:calc(var(--navTop) + 34px) !important; } body.home .afk { bottom:calc(var(--navTop) + 93px) !important; }
+  /* every window opens the same way: a short fade with a small rise */
+  @keyframes winIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+  .profw, .rankw, .afkw, .stcmp, .gdlg, body.dg #dg, body.chat #chat, body.hist #hist, body.profile #profile, body.svc #svc, body.inv #inv { animation:winIn .22s ease-out both !important; }
+  .profw .card, .rankw .card, .afkw .card, .stcmp .card, .gcard, body.inv .inv-panel, body.inv .eqcol .eq, #invDetail .card { animation:none !important; }
 </style>
 </head>
 <body data-mode="boot">
