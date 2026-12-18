@@ -3391,7 +3391,7 @@ let sceneK = 1, corridor = false, dgWorld = false, dgTotal = 0, dgPhase = 'run',
 const bsky = new PIXI.Graphics(), bfar = new PIXI.Graphics(), bfx = new PIXI.Container(); bfar.visible = false; const KFAR = 0.55;      // bfar = the tunnel walls: they scroll slower than the floor (parallax)
 bworld.addChild(bfar, bsky, bfx); app.stage.addChild(bworld);
 let fighters = [], battleToken = 0;
-window.__bf = () => ({ openClanWar, fighters, foes: dgFoes, newFighter, bodies });          // test hook: the battle figures
+window.__bf = () => ({ openClanWar, openCoop: id => openCoop(id), coopQ: () => coopQ.length, fighters, foes: dgFoes, newFighter, bodies });          // test hook: the battle figures
 let battleSpeed = +localStorage.getItem('hc_speed') || 1;      // 1 / 1.5 / 2: how fast fights play
 let timeK = 1;                                                   // temporary slow motion (finishing blow)
 const spd = () => battleSpeed * timeK;
@@ -4088,8 +4088,8 @@ async function showBattle(B) {
   if (coopK) {                                          // group fight: the team on the left, the wave on the right, the front ranks nearest the middle
     const side = (ids, front) => ids.sort((x, y) => front * (col(y) - col(x)) || x - y);
     const al = side(all.map((_, i) => i).filter(i => i < coopK), 1), fo = side(all.map((_, i) => i).filter(i => i >= coopK), -1);
-    al.forEach((i, k) => { const f = all[i]; f.coop = true; f.coopCol = 3 - 0.65 * k; f.coopFx = 0.40 - 0.075 * k; });
-    fo.forEach((i, k) => { const f = all[i]; f.coop = true; f.coopCol = 4 + 0.65 * k; f.coopFx = 0.60 + 0.075 * k; });
+    al.forEach((i, k) => { const f = all[i]; f.coop = true; f.coopCol = 2.6 - 0.5 * k; f.coopFx = 0.32 - 0.06 * k; });
+    fo.forEach((i, k) => { const f = all[i]; f.coop = true; f.coopCol = 5 + 0.4 * k; f.coopFx = 0.68 + 0.06 * k; });
   } else {
     all.forEach((f, i) => { if (i >= 2) { f.helper = true; f.rank = i - 2; } else f.rank = i === 1 ? nh : 0; f.nh = nh; });
     all.map((f, i) => [f, i]).filter(x => x[1] > 0).sort((x, y) => col(x[1]) - col(y[1]) || x[1] - y[1]).forEach(([f], k, arr) => { f.vk = k; f.nf = arr.length; });
@@ -4226,7 +4226,7 @@ function evHubTick() {
     if (c.dataset.up) { em.textContent = tr('через ') + evLeft(s - t); bar.style.width = '0%'; } else { em.textContent = tr('осталось ') + evLeft(e - t); bar.style.width = Math.max(0, Math.min(100, 100 * (t - s) / Math.max(1, e - s))) + '%'; } });
 }
 const evClose = () => { if (evHub) evHub.remove(); evHub = null; };
-let coopData = null, coopPoll = null, coopBack = null;
+let coopData = null, coopPoll = null, coopBack = null, coopQ = [];
 const COOP_IC = { jeweler_d: ['gem', '#8fd0ff'], jeweler_c: ['gem', '#ffd166'], exp: ['star', '#b79bff'], coop: ['user', '#7ee0c0'], elite: ['sword', '#ffc86b'], fear: ['shield', '#9aa8ff'], snow: ['gift', '#9fdcff'] };
 function coopCard({ id, name, sub, st, cls, cta, fn, dim }) {
   const d = document.createElement('div'); d.className = 'evc evg' + (dim ? ' dim' : ''); const ic = COOP_IC[id] || ['bolt', '#ffd98a'];
@@ -4287,11 +4287,11 @@ async function openCoop(id) {
   const w = document.createElement('div'); w.className = 'profw hsh cpw'; w.dataset.ev = id; document.body.appendChild(w); coopPaint(w, id);
   w.onclick = async e => {
     if (e.target === w) { coopExit(); return; } const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a; b.disabled = true;
-    if (a === 'close') { coopExit(); return; } if (a === 'watch') { coopBack = id; coopClose(); replayBattle(b.dataset.b); return; } if (a === 'back') { await api('POST', '/api/coop/leave'); coopExit(); return; }
+    if (a === 'close') { coopExit(); return; } if (a === 'watch') { coopQ = []; coopBack = id; coopClose(); replayBattle(b.dataset.b); return; } if (a === 'back') { await api('POST', '/api/coop/leave'); coopExit(); return; }
     let x;
     if (a === 'create') x = await api('POST', '/api/coop/create', { event: id }); else if (a === 'join') x = await api('POST', '/api/coop/join', { group: b.dataset.g }); else if (a === 'start') x = await api('POST', '/api/coop/start'); else if (a === 'solo') x = await api('POST', '/api/coop/solo', { event: id }); else if (a === 'invite') x = await api('POST', '/api/coop/invite', { to: +b.dataset.p }); else if (a === 'leave') x = await api('POST', '/api/coop/leave');
     if (!x || !x.ok) { toast((x && x.message) || tr('Не удалось')); b.disabled = false; const y = await api('GET', '/api/coop'); if (y.ok) { coopData = y.data; coopPaint(w, id); } return; }
-    coopData = x.data; if (a === 'start' || a === 'solo') { await srvRefresh(); renderHud(); } coopPaint(w, id);
+    coopData = x.data; if (a === 'start' || a === 'solo') { await srvRefresh(); renderHud(); const rp = coopData.mine && coopData.mine.result && coopData.mine.result.report; coopQ = (rp || []).filter(s => s.battle).map(s => s.battle); if (coopQ.length) { coopBack = id; coopClose(); replayBattle(coopQ.shift()); return; } } coopPaint(w, id);
   };
   coopPoll = setInterval(async () => { if (!w.isConnected) { coopClose(); return; } const y = await api('GET', '/api/coop'); if (y.ok) { coopData = y.data; coopPaint(w, id); } }, 4000);
 }
@@ -4733,8 +4733,8 @@ async function replayBattle(id) {
 }
 function leaveBattle() { coopK = 0; dgFightBusy = false; $('dgSlots').hidden = true; dgWorld = false; corridor = false; sceneK = 1; $('dgBanner').hidden = true; battleToken++; camReset(); timeK = 1; battleOn = false; homeBg.visible = true; document.body.classList.remove('battle'); bworld.visible = false; world.visible = true; layout(); }
 $('btInv').onclick = () => { leaveBattle(); openInv(); };
-const backFromBattle = () => { const was = replayId; leaveBattle(); if (arMode) { arMode = false; openArena(); } else if (wbMode) { wbMode = false; $('btAgain').disabled = false; openWorldBoss(); } else if (dgMode) { dgMode = false; openDungeon('tier'); } else if (was) { replayId = null; if (cwBack) { cwBack = false; openClanWar(); } else if (coopBack) { const e = coopBack; coopBack = null; openCoop(e); } else openHist(); } };
-$('btFlee').onclick = backFromBattle; $('btHome').onclick = backFromBattle;
+const backFromBattle = () => { const was = replayId; leaveBattle(); if (arMode) { arMode = false; openArena(); } else if (wbMode) { wbMode = false; $('btAgain').disabled = false; openWorldBoss(); } else if (dgMode) { dgMode = false; openDungeon('tier'); } else if (was) { replayId = null; if (cwBack) { cwBack = false; openClanWar(); } else if (coopBack && coopQ.length) { replayBattle(coopQ.shift()); } else if (coopBack) { const e = coopBack; coopBack = null; openCoop(e); } else openHist(); } };
+$('btFlee').onclick = () => { coopQ = []; backFromBattle(); }; $('btHome').onclick = backFromBattle;
 $('btAgain').onclick = () => arMode ? (leaveBattle(), arMode = false, openArena()) : wbMode ? wbFight() : dgMode ? dgAgain() : replayId ? replayBattle(replayId) : enterBattle();
 $('btSpeed').textContent = '×' + battleSpeed;
 $('btSpeed').onclick = () => { battleSpeed = battleSpeed === 1 ? 1.5 : battleSpeed === 1.5 ? 2 : 1; $('btSpeed').textContent = '×' + battleSpeed; try { localStorage.setItem('hc_speed', String(battleSpeed)); } catch (e) { } };
