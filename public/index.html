@@ -1298,6 +1298,10 @@
   @keyframes winIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
   .profw, .rankw, .afkw, .stcmp, .gdlg, body.dg #dg, body.chat #chat, body.hist #hist, body.profile #profile, body.svc #svc, body.inv #inv { animation:winIn .22s ease-out both !important; }
   .profw .card, .rankw .card, .afkw .card, .stcmp .card, .gcard, body.inv .inv-panel, body.inv .eqcol .eq, #invDetail .card { animation:none !important; }
+  /* last word: plates are sized in em from their own font, so the frame always matches the text and the text sits in the middle */
+  body .eq .gr, body .it .gr, body .inv-grid .it .gr, body .it .mk { display:grid !important; place-items:center !important; box-sizing:border-box !important; font-size:5.5px !important; line-height:1 !important; width:2em !important; height:2em !important; min-width:0 !important; padding:.12em 0 0 !important; letter-spacing:0 !important; border-radius:.4em !important; }
+  body .eq .pl, body .it .newb { display:inline-grid !important; place-items:center !important; box-sizing:border-box !important; font-size:5.5px !important; line-height:1 !important; height:2em !important; width:auto !important; min-width:0 !important; padding:.12em .6em 0 !important; letter-spacing:0 !important; white-space:nowrap !important; border-radius:.4em !important; }
+  body .it .newb { font-size:5px !important; }
 </style>
 </head>
 <body data-mode="boot">
