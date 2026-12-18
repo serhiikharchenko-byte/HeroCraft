@@ -52,4 +52,4 @@ function simulate(content, a, b, seed, heals, extra, focus) {
   const winner = r.winner === 0 ? 0 : 1;                                           // a draw (nobody died in time, equal health) counts for the defender
   return { winner, rounds: Math.min(r.rounds, cfg.maxRounds), log: out, hp };
 }
-module.exports = { simulate };
+module.exports = { simulate, unitOf, HERO_CELL, FRONT, BACK, isBack };

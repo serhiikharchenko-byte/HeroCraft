@@ -1,0 +1,129 @@
+{
+ "_doc": "Group events (video spec): a leader opens a group, others join from the open list, the leader starts when every slot is filled. The whole run is simulated by the server (stages in a row, the team fights each stage at full health). Temporary numbers - tune here.",
+ "events": [
+  {
+   "id": "exp",
+   "name": "Подземелье опыта",
+   "sub": "Группа из 5 · 5–10 минут",
+   "size": 5,
+   "minLevel": 10,
+   "perDay": 1,
+   "cooldownMin": 0,
+   "stages": 8,
+   "count": {
+    "base": 3,
+    "perStage": 1,
+    "max": 9
+   },
+   "reward": {
+    "coins": 1.0,
+    "exp": 2.2
+   },
+   "clearBonus": {
+    "coins": 2.0,
+    "exp": 3.0,
+    "gems": 5
+   },
+   "rules": [
+    "8 этапов, на каждом нападают всё больше монстров.",
+    "Опыта здесь больше, чем в обычных подземельях."
+   ],
+   "foe": {
+    "hp": 0.78,
+    "attack": 0.5,
+    "defense": 0.45,
+    "growth": 0.13
+   }
+  },
+  {
+   "id": "coop",
+   "name": "Сотрудничество",
+   "sub": "Совместное прохождение вдвоём",
+   "size": 2,
+   "minLevel": 10,
+   "perDay": 1,
+   "cooldownMin": 0,
+   "stages": 8,
+   "count": {
+    "base": 2,
+    "perStage": 0.7,
+    "max": 7
+   },
+   "reward": {
+    "coins": 1.4,
+    "exp": 1.4
+   },
+   "clearBonus": {
+    "coins": 2.0,
+    "exp": 2.0,
+    "gems": 3
+   },
+   "rules": [
+    "8 этапов, монстры сильнее с каждым этапом.",
+    "Награда делится поровну: каждый получает полную долю."
+   ],
+   "foe": {
+    "hp": 0.6,
+    "attack": 0.32,
+    "defense": 0.45,
+    "growth": 0.1
+   }
+  },
+  {
+   "id": "elite",
+   "name": "Элитная фарм-зона",
+   "sub": "Группа из 3",
+   "size": 3,
+   "minLevel": 10,
+   "perDay": 3,
+   "cooldownMin": 120,
+   "stages": 6,
+   "count": {
+    "base": 2,
+    "perStage": 0.8,
+    "max": 7
+   },
+   "reward": {
+    "coins": 2.2,
+    "exp": 1.0
+   },
+   "clearBonus": {
+    "coins": 3.0,
+    "exp": 1.0,
+    "gems": 2,
+    "item": {
+     "grade": "D",
+     "chance": 0.35
+    }
+   },
+   "rules": [
+    "Элитные монстры, много монет и шанс на предмет.",
+    "Между заходами нужно подождать."
+   ],
+   "foe": {
+    "hp": 0.95,
+    "attack": 0.5,
+    "defense": 0.5,
+    "growth": 0.12
+   }
+  }
+ ],
+ "soon": [
+  {
+   "id": "fear",
+   "name": "Страх",
+   "sub": "Волны монстров на выживание",
+   "icon": "ghost"
+  },
+  {
+   "id": "snow",
+   "name": "Снеговики",
+   "sub": "100 снеговиков за 5 минут — кто больше добыл",
+   "icon": "snow"
+  }
+ ],
+ "lair": {
+  "name": "Логово боссов",
+  "sub": "Бой один на один с боссом на выбор"
+ }
+}

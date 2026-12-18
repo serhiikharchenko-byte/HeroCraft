@@ -1189,3 +1189,25 @@ test('clan war: map layout, attack rules, one action a day, daily resolution, bo
     assert.ok((await T.db.q('SELECT count(*)::int AS n FROM cw_season'))[0].n >= 2);
   } finally { clock.set(() => Date.now()); }
 });
+
+test('group events: lobby (create / join / leave / disband), only the leader starts a full group, attempts per day, report and rewards for everyone', async () => {
+  const economy = require('../src/economy'), ids = [8961, 8962, 8963, 8964, 8965], cls = ['guardian', 'berserker', 'duelist', 'guardian', 'berserker'];
+  for (let i = 0; i < ids.length; i++) { await mkHero(ids[i], cls[i]); await T.db.q('UPDATE players SET level=12 WHERE id=$1', [ids[i]]); }
+  const low = 8966; await mkHero(low); assert.equal((await T.call(low, 'POST', '/api/coop/create', { event: 'coop' })).error, 'level', 'level 10+ only');
+  const I = (await T.call(ids[0], 'GET', '/api/coop')).data; assert.deepEqual(I.events.map(e => e.id), ['exp', 'coop', 'elite']); assert.equal(I.events[0].size, 5); assert.equal(I.mine, null);
+  assert.equal((await T.call(ids[0], 'POST', '/api/coop/create', { event: 'coop' })).ok, true); assert.equal((await T.call(ids[0], 'POST', '/api/coop/create', { event: 'coop' })).error, 'in_group');
+  let g = (await T.call(ids[0], 'GET', '/api/coop')).data; assert.equal(g.mine.isLeader, true); assert.equal(g.mine.members.length, 2); assert.equal(g.mine.members[1], null); assert.equal(g.events[1].open.length, 1);
+  assert.equal((await T.call(ids[0], 'POST', '/api/coop/start')).error, 'not_full', 'waits for the partner');
+  assert.equal((await T.call(ids[1], 'POST', '/api/coop/join', { group: g.mine.id })).ok, true); assert.equal((await T.call(ids[2], 'POST', '/api/coop/join', { group: g.mine.id })).error, 'full');
+  assert.equal((await T.call(ids[1], 'POST', '/api/coop/start')).error, 'not_leader');
+  await T.call(ids[1], 'POST', '/api/coop/leave'); assert.equal((await T.call(ids[0], 'GET', '/api/coop')).data.mine.members[1], null, 'a member may step out');
+  await T.call(ids[0], 'POST', '/api/coop/leave'); assert.equal((await T.call(ids[0], 'GET', '/api/coop')).data.mine, null, 'the leader disbands'); assert.equal((await T.db.q('SELECT count(*)::int AS n FROM coop_group'))[0].n, 0);
+  await T.call(ids[0], 'POST', '/api/coop/create', { event: 'coop' }); g = (await T.call(ids[0], 'GET', '/api/coop')).data; await T.call(ids[1], 'POST', '/api/coop/join', { group: g.mine.id });
+  const before = (await T.call(ids[1], 'GET', '/api/me')).data.balances, r = await T.call(ids[0], 'POST', '/api/coop/start'); assert.equal(r.ok, true, JSON.stringify(r));
+  const res = r.data.mine.result; 
+  assert.equal(r.data.mine.status, 'done'); assert.ok(res.report.length >= 1 && res.report[0].enemies >= 2); assert.ok(res.rewards[ids[0]].coins > 0 && res.rewards[ids[1]].coins === res.rewards[ids[0]].coins, 'everyone gets the full share');
+  assert.ok((await T.call(ids[1], 'GET', '/api/me')).data.balances.coins > before.coins, 'the partner was paid');
+  assert.equal((await T.call(ids[1], 'GET', '/api/coop')).data.mine.status, 'done', 'the partner sees the report'); await T.call(ids[1], 'POST', '/api/coop/leave'); await T.call(ids[0], 'POST', '/api/coop/leave');
+  assert.equal((await T.call(ids[0], 'POST', '/api/coop/create', { event: 'coop' })).error, 'no_attempts', 'one run a day');
+  const e = (await T.call(ids[0], 'POST', '/api/coop/create', { event: 'elite' })); assert.equal(e.ok, true);
+});

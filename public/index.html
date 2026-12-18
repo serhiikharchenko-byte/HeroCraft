@@ -1154,6 +1154,15 @@
   .cwhex svg.cwm { width:100%; height:100%; display:block; }
   .cwhex .zb { position:absolute; right:6px; display:flex; flex-direction:column; gap:5px; top:6px; }
   .cwhex .zb button { width:34px; height:34px; padding:0; font:800 18px/1 var(--fnt); border-radius:8px; }
+
+  .evg .eb { white-space:nowrap; } .evg .st.no { background:#ffffff14; color:#9aa4b8; } .evg .st.ok { background:#1f6b3a; color:#d8ffe5; } .evg.dim { opacity:.62; }
+  .cpw .card { max-height:92vh; overflow:auto; } .cpw .cpa { text-align:center; margin:8px 0; padding:12px 8px; border-radius:12px; background:#123a2c; border:1px solid #2c6a52; } .cpw .cpa b { display:block; font:800 34px/1 var(--fnt); color:#ffd98a; } .cpw .cpa small { color:#9dd8bd; font:700 12px var(--fnt); white-space:nowrap; }
+  .cpw .slot { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:11px 12px; margin:6px 0; border-radius:10px; background:#ffffff0c; border:1px solid #ffffff14; font:700 14px var(--fnt); white-space:nowrap; } .cpw .slot em { font-style:italic; color:#7d879b; font-weight:500; } .cpw .slot span { color:#ffd98a; font-size:12px; }
+  .cpw .grid4 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; } .cpw .grid4 div { padding:8px 10px; border-radius:10px; background:#ffffff0c; } .cpw .grid4 small { display:block; color:#8a94aa; font:700 10px var(--fnt); letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; } .cpw .grid4 b { font:800 14px var(--fnt); white-space:nowrap; }
+  .cpw .rl { display:flex; gap:8px; align-items:flex-start; margin:6px 0; font:500 12.5px/1.35 var(--fnt); color:#b9c2d6; } .cpw .rl i { flex:none; width:18px; height:18px; border-radius:50%; background:#1f6b5a; color:#fff; font:800 11px/18px var(--fnt); font-style:normal; text-align:center; }
+  .cpw .ogl { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; margin:6px 0; border-radius:10px; background:#ffffff0c; font:700 13px var(--fnt); white-space:nowrap; } .cpw .ogl button { padding:6px 12px; flex:none; width:auto; }
+  .cpw .rep { font:600 12px var(--fnt); white-space:nowrap; display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid #ffffff10; } .cpw .rep .w { color:#7fe08a; } .cpw .rep .l { color:#ff9a9a; }
+  .cpw h4 { margin:12px 0 4px; color:#ffd98a; } .cpw .bt { width:100%; margin-top:8px; } .cpw .bt[disabled] { opacity:.55; }
   .cwpl { float:right; padding:0 9px; height:22px; font:800 11px/1 var(--fnt); border-radius:6px; }
   .cwgrid { display:grid; gap:2px; }
   .cwc { position:relative; aspect-ratio:1; min-width:0; padding:0; border:1.5px solid; border-radius:4px; overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; }
@@ -4194,15 +4203,75 @@ function evCard(e, up) {
 }
 function evHubTick() {
   if (!evHub || !evHub.isConnected) { evHub = null; return; } const t = evNow();
-  evHub.querySelectorAll('.evc').forEach(c => { const s = +c.dataset.s, e = +c.dataset.e, em = c.querySelector('em'), bar = c.querySelector('.abar i');
+  evHub.querySelectorAll('.evc:not(.evg)').forEach(c => { const s = +c.dataset.s, e = +c.dataset.e, em = c.querySelector('em'), bar = c.querySelector('.abar i');
     if (c.dataset.up) { em.textContent = tr('через ') + evLeft(s - t); bar.style.width = '0%'; } else { em.textContent = tr('осталось ') + evLeft(e - t); bar.style.width = Math.max(0, Math.min(100, 100 * (t - s) / Math.max(1, e - s))) + '%'; } });
 }
 const evClose = () => { if (evHub) evHub.remove(); evHub = null; };
+let coopData = null, coopPoll = null;
+const COOP_IC = { exp: ['star', '#b79bff'], coop: ['user', '#7ee0c0'], elite: ['sword', '#ffc86b'], fear: ['shield', '#9aa8ff'], snow: ['gift', '#9fdcff'] };
+function coopCard({ id, name, sub, st, cls, cta, fn, dim }) {
+  const d = document.createElement('div'); d.className = 'evc evg' + (dim ? ' dim' : ''); const ic = COOP_IC[id] || ['bolt', '#ffd98a'];
+  d.innerHTML = '<div class="ei">' + ico(ic[0], ic[1]) + '</div><div class="et"><b>' + esc(tr(name)) + '</b>' + (st ? '<span class="st ' + (cls || '') + '">' + esc(st) + '</span>' : '') + '</div><div class="ed">' + esc(tr(sub)) + '</div>' + (cta ? '<button type="button" class="eb">' + esc(cta) + '</button>' : '');
+  const b = d.querySelector('.eb'); if (b) b.onclick = () => { evClose(); fn(); }; return d;
+}
+function coopCards(D) {
+  const out = [], inG = D.mine; for (const e of D.events) {
+    const mine = inG && inG.event === e.id, off = e.locked || (!mine && e.left <= 0), st = mine ? tr('Вы в группе') : e.locked ? tr('Ур. ') + e.minLevel + '+' : e.left <= 0 ? tr('Попыток нет') : e.wait > 0 ? tr('Перезарядка') : tr('Можно начать');
+    out.push(coopCard({ id: e.id, name: e.name, sub: e.sub, st, cls: mine || (!off && e.wait <= 0) ? 'ok' : 'no', cta: tr('Открыть'), fn: () => openCoop(e.id), dim: off && !mine }));
+  }
+  out.push(coopCard({ id: 'lair', name: D.lair.name, sub: D.lair.sub, st: tr('Всегда'), cls: 'ok', cta: tr('К боссам'), fn: () => { toast(tr('Босс выбирается на главном экране — кнопка «В бой»')); } }));
+  for (const e of D.soon) out.push(coopCard({ id: e.id, name: e.name, sub: e.sub, st: tr('Скоро'), cls: 'no', dim: true }));
+  return out;
+}
+function coopClose() { clearInterval(coopPoll); coopPoll = null; document.querySelectorAll('.cpw').forEach(x => x.remove()); }
+async function openCoop(id) {
+  const r = await api('GET', '/api/coop'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } coopData = r.data; coopClose();
+  const w = document.createElement('div'); w.className = 'profw hsh cpw'; w.dataset.ev = id; document.body.appendChild(w); coopPaint(w, id);
+  w.onclick = async e => {
+    if (e.target === w) { coopClose(); return; } const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a; b.disabled = true;
+    if (a === 'close') { coopClose(); return; } if (a === 'back') { await api('POST', '/api/coop/leave'); coopClose(); return; }
+    let x;
+    if (a === 'create') x = await api('POST', '/api/coop/create', { event: id }); else if (a === 'join') x = await api('POST', '/api/coop/join', { group: b.dataset.g }); else if (a === 'start') x = await api('POST', '/api/coop/start'); else if (a === 'leave') x = await api('POST', '/api/coop/leave');
+    if (!x || !x.ok) { toast((x && x.message) || tr('Не удалось')); b.disabled = false; const y = await api('GET', '/api/coop'); if (y.ok) { coopData = y.data; coopPaint(w, id); } return; }
+    coopData = x.data; if (a === 'start') { await srvRefresh(); renderHud(); } coopPaint(w, id);
+  };
+  coopPoll = setInterval(async () => { if (!w.isConnected) { coopClose(); return; } const y = await api('GET', '/api/coop'); if (y.ok) { coopData = y.data; coopPaint(w, id); } }, 4000);
+}
+function coopPaint(w, id) {
+  const D = coopData, e = D.events.find(x => x.id === id), g = D.mine && D.mine.event === id ? D.mine : null, ic = COOP_IC[id] || ['bolt', '#ffd98a'];
+  let h = '<div class="card"><div class="hd"><span class="ib">' + ico(ic[0], ic[1]) + '</span><b>' + esc(tr(e.name)) + '</b><button class="x" type="button" data-a="close" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="bd">';
+  if (D.mine && !g) h += '<div class="sub" style="text-align:center;margin:8px 0;color:#ffd98a">' + tr('Вы уже в другой группе') + '</div>';
+  if (g && g.status === 'done') {
+    const R = g.result, me = R.rewards[srv.player.id] || {};
+    h += '<div class="cpa" style="background:' + (R.win ? '#123a2c' : '#3a1c1c') + '"><b>' + (R.win ? tr('Победа!') : tr('Поражение')) + '</b><small>' + tr('Пройдено этапов: ') + R.cleared + ' / ' + R.stages + '</small></div>'
+      + '<h4>' + tr('Ваша награда') + '</h4><div class="rep"><span>' + curI('coins') + ' ' + tr('Монеты') + '</span><b>+' + (me.coins || 0).toLocaleString() + '</b></div><div class="rep"><span>' + tr('Опыт') + '</span><b>+' + (me.exp || 0).toLocaleString() + '</b></div>'
+      + (me.gems ? '<div class="rep"><span>' + curI('gems') + ' Gem</span><b>+' + me.gems + '</b></div>' : '') + (me.items && me.items.length ? '<div class="rep"><span>' + tr('Предмет') + '</span><b>' + me.items.length + '</b></div>' : '')
+      + '<h4>' + tr('Участники') + '</h4>' + R.members.map(m => '<div class="rep"><span>' + esc(m.nick || '') + (m.pid === srv.player.id ? ' · ' + tr('вы') : '') + '</span><b>' + tr('урон ') + m.dealt.toLocaleString() + '</b></div>').join('')
+      + '<h4>' + tr('Ход прохождения') + '</h4>' + R.report.map(s => '<div class="rep"><span>' + tr('Этап ') + s.n + ' · ' + s.enemies + tr(' монстр.') + '</span><b class="' + (s.win ? 'w' : 'l') + '">' + (s.win ? tr('пройден') : tr('провал')) + '</b></div>').join('')
+      + '<button class="primary bt" type="button" data-a="back">' + tr('Закрыть') + '</button>';
+  } else {
+    const st = g ? tr('Вы в группе') : e.locked ? tr('Ур. ') + e.minLevel + '+' : e.left <= 0 ? tr('Попыток нет') : tr('Можно начать');
+    h += '<div class="sub" style="text-align:center;margin:4px 0 0">' + esc(tr(e.sub)) + ' · ' + esc(st) + '</div><div class="cpa"><b>' + e.left + ' / ' + e.perDay + '</b><small>' + tr('Попыток на сегодня') + (e.wait > 0 ? ' · ' + tr('перезарядка ') + Math.ceil(e.wait / 60000) + tr(' мин') : '') + '</small></div>';
+    if (g) {
+      h += g.members.map((m, i) => '<div class="slot">' + (m ? '<b>' + esc(m.nick || '') + '</b><span>' + (m.me ? tr('вы') : m.leader ? tr('лидер') : tr('Ур. ') + m.level) + '</span>' : '<em>' + tr('место свободно') + '</em>') + '</div>').join('');
+      const full = g.members.every(Boolean);
+      h += g.isLeader ? '<button class="primary bt" type="button" data-a="start"' + (full ? '' : ' disabled') + '>' + (full ? tr('Начать') : tr('Ждём участника…')) + '</button><button class="bt" type="button" data-a="leave">' + tr('Расформировать группу') + '</button>'
+        : '<button class="bt" type="button" disabled>' + tr('Ждём начала от лидера…') + '</button><button class="bt" type="button" data-a="leave">' + tr('Выйти из группы') + '</button>';
+    } else if (!D.mine) {
+      h += '<button class="primary bt" type="button" data-a="create"' + (e.locked || e.left <= 0 || e.wait > 0 ? ' disabled' : '') + '>' + tr('Создать группу') + '</button><h4>' + tr('Открытые группы') + '</h4>'
+        + (e.open.length ? e.open.map(o => '<div class="ogl"><span>' + esc(o.leader || '') + ' · ' + tr('Ур. ') + (o.level || '?') + ' · ' + o.n + '/' + e.size + '</span><button type="button" data-a="join" data-g="' + o.id + '"' + (e.locked || e.left <= 0 || e.wait > 0 ? ' disabled' : '') + '>' + tr('Вступить') + '</button></div>').join('') : '<div class="sub" style="text-align:center;margin:6px 0">' + tr('Открытых групп пока нет') + '</div>');
+    }
+    h += '<div class="grid4"><div><small>' + tr('Уровень') + '</small><b>' + e.minLevel + '+</b></div><div><small>' + tr('Игроки') + '</small><b>' + e.size + '</b></div><div><small>' + tr('Этапов') + '</small><b>' + e.stages + '</b></div><div><small>' + tr('Попытки') + '</small><b>' + e.left + ' / ' + e.perDay + '</b></div></div>'
+      + '<h4>' + tr('Как это работает') + '</h4>' + [tr('Создайте группу или войдите в чужую — начать забег может только лидер.'), tr('Бой начинается, когда заполнены все места.'), tr('Попытка тратится при старте, награду получает каждый участник.')].concat((e.rules || []).map(tr)).map((t, i) => '<div class="rl"><i>' + (i + 1) + '</i><span>' + esc(t) + '</span></div>').join('');
+  }
+  const sc = (w.querySelector('.card') || {}).scrollTop || 0; w.innerHTML = h + '</div></div>'; const cd = w.querySelector('.card'); if (cd) cd.scrollTop = sc;
+}
 async function openEvents() {
   if (!srv) return; await evLoad(true); evClose();
   const w = document.createElement('div'); w.className = 'profw hsh'; evHub = w;
   w.innerHTML = '<div class="card"><div class="hd"><span class="ib">' + ico('bolt', '#ffd98a') + '</span><b>' + tr('События') + '</b><button class="x" type="button" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="bd"><h4>' + tr('Идёт сейчас') + '</h4><div id="evNow"></div></div></div>';
   const now = w.querySelector('#evNow'); for (const e of evData.events) now.appendChild(evCard(e, false));
+  try { const cr = await api('GET', '/api/coop'); if (cr.ok) { coopData = cr.data; const h = document.createElement('h4'); h.textContent = tr('Групповые события'); now.parentNode.appendChild(h); const box = document.createElement('div'); now.parentNode.appendChild(box); for (const c of coopCards(cr.data)) box.appendChild(c); } } catch (e) { /* the hub works without the group events */ }
   if (evData.upcoming.length) { const h = document.createElement('h4'); h.textContent = tr('Скоро'); now.parentNode.appendChild(h); const u = document.createElement('div'); now.parentNode.appendChild(u); for (const e of evData.upcoming) u.appendChild(evCard(e, true)); }
   w.querySelector('.x').onclick = evClose; w.onclick = e => { if (e.target === w) evClose(); }; document.body.appendChild(w); evHubTick(); evSig = '';
 }
