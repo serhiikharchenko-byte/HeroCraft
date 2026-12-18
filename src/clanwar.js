@@ -1,5 +1,5 @@
 'use strict';
-// Clan war for territory: an 8x15 grid, 30-day seasons. Every UTC day each clan may send ONE attack group (1-2 clanmates) at a cell next to its land / the camp
+// Clan war for territory: an 8x15 hex grid, 30-day seasons. Every UTC day each clan may send ONE attack group (1-2 clanmates) at a cell next to its land / the camp
 // and ONE defence group on each of its own cells; a player does a single action a day. At the end of the day every cell with attackers is resolved: the two
 // strongest groups (by summed BM) fight, the winner owns the cell. The clan that controls bonus cells gives the bonuses to ALL its members.
 const crypto = require('crypto');
@@ -21,7 +21,7 @@ function layout(content, seed) {                                     // camp + 1
   for (let k = 0; k < W.bonuses; k++) { kinds[free[W.castles + k]] = 'bonus'; bonus[free[W.castles + k]] = pool[k % pool.length]; }
   return { kinds, bonus };
 }
-const neighbours = (content, i) => { const W = cfg(content), x = i % W.w, y = Math.floor(i / W.w), o = []; if (x > 0) o.push(i - 1); if (x < W.w - 1) o.push(i + 1); if (y > 0) o.push(i - W.w); if (y < W.h - 1) o.push(i + W.w); return o; };
+const neighbours = (content, i) => { const W = cfg(content), c = i % W.w, r = Math.floor(i / W.w), odd = r % 2; const L = odd ? [[c + 1, r - 1], [c + 1, r], [c + 1, r + 1], [c, r + 1], [c - 1, r], [c, r - 1]] : [[c, r - 1], [c + 1, r], [c, r + 1], [c - 1, r + 1], [c - 1, r], [c - 1, r - 1]]; return L.filter(([x, y]) => x >= 0 && y >= 0 && x < W.w && y < W.h).map(([x, y]) => y * W.w + x); };  // hex grid, odd rows shifted right: 6 neighbours
 
 // ---- clan look: colour and emblem come from the clan id (the same everywhere) --------------------------------------------------------------------------------
 const look = (id, tag) => ({ id: Number(id), tag, hue: (Number(id) * 137) % 360, emblem: Number(id) % 8 });

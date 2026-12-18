@@ -1150,6 +1150,10 @@
   body.home .battlebtn small { top:2px !important; } body.home .battlebtn span { margin-top:7px !important; }
 
   /* clan war map */
+  .cwhex { position:relative; height:min(58vh,520px); border:1px solid #1c2b3c; border-radius:10px; overflow:hidden; background:url(assets/bg/home_winter.jpg) center/cover; touch-action:none; cursor:grab; }
+  .cwhex svg.cwm { width:100%; height:100%; display:block; }
+  .cwhex .zb { position:absolute; right:6px; display:flex; flex-direction:column; gap:5px; top:6px; }
+  .cwhex .zb button { width:34px; height:34px; padding:0; font:800 18px/1 var(--fnt); border-radius:8px; }
   .cwgrid { display:grid; gap:2px; }
   .cwc { position:relative; aspect-ratio:1; min-width:0; padding:0; border:1.5px solid; border-radius:4px; overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .cwc.mine { box-shadow:0 0 0 1.5px #ffe08a inset; }
@@ -2625,25 +2629,62 @@ async function openClanWar() {
   const r = await api('GET', '/api/clanwar'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } cwData = r.data;
   const d = r.data, w = document.querySelector('.cwmap') || document.createElement('div'); w.className = 'afkw cwmap'; if (!w.parentNode) document.body.appendChild(w);
   const mineId = d.me ? d.me.clan.id : null, left = Math.max(0, d.season.endsAt - Date.now()), dh = Math.floor(left / 86400000);
-  const cell = c => {
-    const own = c.owner, bg = own ? cwCol(own.hue, 30) : (c.kind === 'camp' ? '#6b5a2a' : '#2a3a4a'), gl = CW_GLYPH[c.kind], isMine = own && own.id === mineId, grp = d.me && d.me.groups.find(g => g.idx === c.i);
-    return '<button type="button" class="cwc' + (isMine ? ' mine' : '') + '" data-i="' + c.i + '" style="background:' + bg + ';border-color:' + (own ? cwCol(own.hue, 62) : '#5a6a7a') + '">'
-      + (gl ? '<svg viewBox="0 0 24 24" class="cwk" style="color:' + (c.kind === 'bonus' ? '#ffd166' : c.kind === 'castle' ? '#e8d8b0' : '#ffe9b0') + '">' + gl + '</svg>' : '')
-      + (own ? '<svg viewBox="0 0 24 24" class="cwe" style="fill:' + cwCol(own.hue, 75) + '">' + CW_EMBLEM[own.emblem] + '</svg><i class="cwt">' + esc(own.tag) + '</i>' : '')
-      + (grp ? '<svg class="cwg" viewBox="0 0 24 24" style="color:#fff"><use href="#i-' + (grp.role === 'att' ? 'sword' : 'shield') + '"/></svg>' : '') + '</button>';
-  };
+  const mapHtml = cwHexSvg(d, mineId);
   w.innerHTML = '<div class="card"><h3>' + tr('Война за территорию') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px;white-space:nowrap">' + tr('День ') + d.season.day + ' / ' + d.season.days + ' · ' + tr('до конца ') + dh + tr(' д') + (d.me && d.me.busy ? ' · ' + tr('вы заняты') : '') + '</div>'
-    + '<div class="cwgrid" style="grid-template-columns:repeat(' + d.w + ',1fr)">' + d.cells.map(cell).join('') + '</div>'
+    + '<div class="cwhex" id="cwHex">' + mapHtml + '<div class="zb"><button type="button" data-z="1">+</button><button type="button" data-z="-1">−</button><button type="button" data-z="0">◎</button></div></div>'
     + '<h4 style="margin:10px 0 4px;color:#ffd98a">' + tr('Рейтинг кланов') + '</h4>' + (d.ranking.length ? d.ranking.slice(0, 5).map(x => '<div class="cwrk"><b>' + x.place + '.</b> <span class="cwtag" style="background:' + cwCol(x.hue, 30) + '">' + esc(x.tag) + '</span> ' + esc(x.name) + ' <em>' + x.cells + '</em></div>').join('') : '<div class="empty">' + tr('Пока никто не захватил клетки') + '</div>')
     + (d.log && d.log.length ? '<h4 style="margin:10px 0 4px;color:#ffd98a">' + tr('Последние бои вашего клана') + '</h4>' + d.log.map(l => '<div class="cwrk"><b style="color:' + (l.mine ? '#7fe08a' : '#ff9a9a') + '">' + (l.mine ? tr('Победа') : tr('Поражение')) + '</b> ' + tr('клетка ') + (l.cell + 1) + ' · ' + (l.held ? tr('защита ') + '[' + esc(l.def) + ']' : '[' + esc(l.att || '') + '] ' + tr('взяли')) + '</div>').join('') : '')
-    + '<div class="row" style="margin-top:8px"><button id="cwRules">' + tr('Как это работает') + '</button><button id="cwBack" class="primary">' + tr('Назад') + '</button></div></div>';
+    + '<div class="row" style="margin-top:8px"><button id="cwRules">' + tr('Правила') + '</button><button id="cwBack" class="primary">' + tr('Назад') + '</button></div></div>';
   $('cwBack').onclick = () => w.remove(); $('cwRules').onclick = () => cwRules();
-  w.onclick = e => { const b = e.target.closest('.cwc'); if (b) openCwCell(+b.dataset.i); else if (e.target === w) w.remove(); };
+  cwHexInit($('cwHex'), d); w.onclick = e => { if (e.target === w) w.remove(); };
+}
+// ---- hex map: pointy-top hexes (odd rows shifted right), pan / zoom by drag, tap opens the cell ----
+const CWH = { TW: 70, TH: 62 };
+const cwXY = (c, r) => [c * CWH.TW + (r % 2) * CWH.TW / 2 + CWH.TW / 2, r * CWH.TH * 0.75 + CWH.TH / 2];
+const cwV = [[0, -31], [35, -15.5], [35, 15.5], [0, 31], [-35, 15.5], [-35, -15.5]];
+const cwNb = (c, r) => r % 2 ? [[c + 1, r - 1], [c + 1, r], [c + 1, r + 1], [c, r + 1], [c - 1, r], [c, r - 1]] : [[c, r - 1], [c + 1, r], [c, r + 1], [c - 1, r + 1], [c - 1, r], [c - 1, r - 1]];
+function cwHexSvg(d, mineId) {
+  const W = d.w, H = d.cells.length / W, at = (c, r) => c < 0 || r < 0 || c >= W || r >= H ? null : d.cells[r * W + c], pts = cwV.map(p => p.join(',')).join(' ');
+  const sameOwner = (a, b) => a && b && a.owner && b.owner && a.owner.id === b.owner.id;
+  let t = '<defs><radialGradient id="cwgl"><stop offset="0" stop-color="#ffd166" stop-opacity=".8"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient><filter id="cwsh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#000" flood-opacity=".55"/></filter></defs>', cells = '', edges = '', objs = '';
+  for (const c of d.cells) {
+    const col = c.i % W, row = Math.floor(c.i / W), [x, y] = cwXY(col, row), o = c.owner, camp = c.kind === 'camp', mine = o && o.id === mineId, grp = d.me && d.me.groups.find(g => g.idx === c.i);
+    cells += '<g class="cwc" data-i="' + c.i + '" transform="translate(' + x + ',' + y + ')"><polygon points="' + pts + '" fill="' + (camp ? '#d6b25a' : o ? cwCol(o.hue, 55) : '#fff') + '" opacity="' + (camp ? .75 : o ? .62 : .1) + '" stroke="#1c2b3c" stroke-opacity=".55" stroke-width="1.3" stroke-linejoin="round"/></g>';
+    if (o) cwNb(col, row).forEach((n, e) => { if (!sameOwner(c, at(n[0], n[1]))) { const a = cwV[e], b = cwV[(e + 1) % 6], ln = (col2, w2) => '<line x1="' + (x + a[0]) + '" y1="' + (y + a[1]) + '" x2="' + (x + b[0]) + '" y2="' + (y + b[1]) + '" stroke="' + col2 + '" stroke-width="' + w2 + '" stroke-linecap="round"/>'; edges += ln(cwCol(o.hue, 22), 6) + ln(mine ? '#ffe08a' : cwCol(o.hue, 72), 3); } });
+    const oy = 6; let g = '';
+    if (camp) { if (c.i % W === 3) g += '<ellipse cx="18" cy="' + oy + '" rx="30" ry="16" fill="url(#cwgl)"/><path d="M-26 ' + (oy + 8) + ' L-5 ' + (oy - 40) + ' L16 ' + (oy + 8) + 'Z" fill="#f2e3b8" stroke="#6a5530" stroke-width="2" filter="url(#cwsh)"/><path d="M-5 ' + (oy - 12) + ' L-15 ' + (oy + 8) + ' H5Z" fill="#c9a85a" stroke="#6a5530" stroke-width="1.5"/><path d="M26 ' + (oy + 4) + ' q-4 -12 0 -20 q4 8 0 20z" fill="#ff9a2a"/>'; }
+    else if (c.kind === 'castle') g += '<g filter="url(#cwsh)"><rect x="-19" y="' + (oy - 46) + '" width="38" height="50" rx="2" fill="#c9c0aa" stroke="#4d4636" stroke-width="2"/><path d="M-24 ' + (oy - 46) + ' h7 v-9 h7 v9 h5 v-9 h7 v9 h5 v-9 h7 v9 h7 v-7 h-41z" fill="#ddd4bd" stroke="#4d4636" stroke-width="2"/><rect x="-7" y="' + (oy - 22) + '" width="14" height="26" rx="7" fill="#3b3226"/><line x1="0" y1="' + (oy - 56) + '" x2="0" y2="' + (oy - 80) + '" stroke="#4d4636" stroke-width="2.5"/><path d="M0 ' + (oy - 80) + ' h21 l-5 6 5 6 H0z" fill="' + (o ? cwCol(o.hue, 55) : '#e8e8f0') + '" stroke="#222" stroke-width="1.5"/></g>';
+    else if (c.kind === 'bonus') g += '<ellipse cx="0" cy="' + oy + '" rx="24" ry="11" fill="url(#cwgl)"/><g filter="url(#cwsh)"><path d="M0 ' + (oy - 52) + ' L16 ' + (oy - 24) + ' L0 ' + (oy - 2) + ' L-16 ' + (oy - 24) + 'Z" fill="#f5c443" stroke="#8a5a10" stroke-width="2"/><path d="M0 ' + (oy - 52) + ' V' + (oy - 2) + ' M-16 ' + (oy - 24) + ' H16" stroke="#fff8" stroke-width="1.3"/></g>';
+    else if (o) g += '<g filter="url(#cwsh)"><line x1="0" y1="' + (oy + 4) + '" x2="0" y2="' + (oy - 42) + '" stroke="#d9c8a0" stroke-width="3"/><path d="M1 ' + (oy - 41) + ' H25 V' + (oy - 15) + ' L13 ' + (oy - 23) + ' L1 ' + (oy - 15) + 'Z" fill="' + cwCol(o.hue, 55) + '" stroke="' + cwCol(o.hue, 22) + '" stroke-width="2"/><circle cx="13" cy="' + (oy - 31) + '" r="4.5" fill="#fff" opacity=".9"/></g>';
+    if (o && c.kind !== 'castle') g += '<text x="0" y="' + (oy + 19) + '" text-anchor="middle" fill="#fff" font-size="10" font-weight="800" paint-order="stroke" stroke="#000" stroke-width="3">' + esc(o.tag) + '</text>';
+    if (grp) g += '<g transform="translate(20,-22)"><circle r="9" fill="#101c2c" stroke="#ffe08a" stroke-width="1.5"/><text y="3.5" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">' + (grp.role === 'att' ? tr('А') : tr('З')) + '</text></g>';
+    objs += '<g transform="translate(' + x + ',' + y + ')" pointer-events="none">' + g + '</g>';
+  }
+  return '<svg class="cwm" xmlns="http://www.w3.org/2000/svg">' + t + '<g id="cwView">' + cells + '<g pointer-events="none">' + edges + '</g>' + objs + '</g></svg>';
+}
+function cwHexInit(box, d) {
+  const svg = box.querySelector('svg'), view = svg.querySelector('#cwView'), W = d.w, H = d.cells.length / W;
+  const mapW = W * CWH.TW + CWH.TW / 2, mapH = H * CWH.TH * 0.75 + CWH.TH / 4;
+  let z = 1, px = 0, py = 0;
+  const clamp = () => { const bw = box.clientWidth, bh = box.clientHeight, sw = mapW * z, sh = mapH * z; px = sw <= bw ? (bw - sw) / 2 : Math.min(40, Math.max(bw - sw - 40, px)); py = sh <= bh ? (bh - sh) / 2 : Math.min(60, Math.max(bh - sh - 40, py)); };
+  const apply = () => { clamp(); view.setAttribute('transform', 'translate(' + px + ',' + py + ') scale(' + z + ')'); };
+  const centre = () => { const camp = d.cells.findIndex(c => c.kind === 'camp'), [x, y] = cwXY(camp % W, Math.floor(camp / W)); px = box.clientWidth / 2 - x * z; py = box.clientHeight / 2 - y * z; apply(); };
+  const zoom = (k, cx, cy) => { const nz = Math.min(2.2, Math.max(.45, z * k)); cx = cx == null ? box.clientWidth / 2 : cx; cy = cy == null ? box.clientHeight / 2 : cy; px = cx - (cx - px) * nz / z; py = cy - (cy - py) * nz / z; z = nz; apply(); };
+  z = Math.min(1, box.clientWidth / mapW * 1.6); centre();
+  let drag = null, moved = 0; const pts = new Map(), pinch = { d: 0 };
+  box.onpointerdown = e => { if (e.target.closest('.zb')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); drag = { x: e.clientX, y: e.clientY, px, py }; moved = 0; box.setPointerCapture(e.pointerId); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch.d = Math.hypot(a[0] - b[0], a[1] - b[1]); } };
+  box.onpointermove = e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch.d) { const r = box.getBoundingClientRect(); zoom(dd / pinch.d, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); } pinch.d = dd; moved = 99; return; }
+    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved = Math.max(moved, Math.hypot(dx, dy)); if (moved > 6) { px = drag.px + dx; py = drag.py + dy; apply(); } };
+  box.onpointerup = box.onpointercancel = e => { const wasTap = moved <= 6 && pts.size === 1 && e.type === 'pointerup'; pts.delete(e.pointerId); pinch.d = 0; drag = null;
+    if (wasTap) { const el = document.elementFromPoint(e.clientX, e.clientY), cell = el && el.closest && el.closest('.cwc'); if (cell) openCwCell(+cell.dataset.i); } };
+  box.onwheel = e => { e.preventDefault(); const r = box.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); };
+  box.querySelector('.zb').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = +b.dataset.z; if (k) zoom(k > 0 ? 1.25 : .8); else { z = Math.min(1, box.clientWidth / mapW * 1.6); centre(); } };
 }
 const cwMods = m => Object.entries(m || {}).map(([k, v]) => (v.mul ? '+' + Math.round(v.mul * 1000) / 10 + '%' : '+' + v.add) + ' ' + (STAT_RU[k] || k)).join(', ');
 
 function cwRules() {
-  infoSheet({ icon: ico('shield', '#f2b84b'), title: tr('Война за территорию'), lead: [tr('Кланы сражаются за клетки общей карты 8×15.'), tr('Сезон — 30 дней, победитель — у кого больше клеток.')],
+  infoSheet({ icon: ico('shield', '#f2b84b'), title: tr('Война за территорию'), lead: [tr('Кланы сражаются за клетки общей гекс-карты 8×15.'), tr('Сезон — 30 дней, победитель — у кого больше клеток.')],
     sections: [
       { h: tr('Как ходить'), lines: [tr('1. Откройте клетку рядом с вашей территорией или лагерем.'), tr('2. Нажмите «Атаковать» — один или с соклановцем.'), tr('3. Или «Защищать» — на своей клетке.'), tr('4. Бои решаются сразу для всех в 00:00 UTC.')] },
       { h: tr('Группы'), lines: [tr('В группе 1–2 игрока из одного клана, БМ складывается.'), tr('За день игрок делает одно действие: атака ИЛИ защита.'), tr('На клетку — одна атака и одна защита от клана.')] },
