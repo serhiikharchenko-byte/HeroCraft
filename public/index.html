@@ -1205,7 +1205,7 @@
   .profw .card, .rankw .card, .afkw.fgw .card, .afkw.frw .card, .afkw.cwmap .card { width:100% !important; max-width:none !important; height:100% !important; max-height:none !important; box-sizing:border-box !important; border:8px solid transparent !important; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch !important; border-radius:0 !important; background-origin:border-box !important; background-clip:border-box !important; box-shadow:0 4px 14px #000a !important; overflow:auto; }
   body:is(.dg, .hist, .chat, .profile, .svc) #home { display:block !important; }
   body:is(.dg, .hist, .chat, .profile, .svc) #home > :not(.topbar):not(.bottomnav):not(#toast) { display:none !important; }
-  body:is(.dg, .hist, .chat, .profile, .svc) :is(#dg, #hist, #chat, #profile, #svc) { inset:calc(var(--ovTop,0px) + 6px) 6px calc(var(--ovBot,0px) + 6px) 6px !important; padding-top:8px !important; padding-bottom:8px !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; background-origin:border-box !important; background-clip:border-box !important; background-repeat:no-repeat, repeat, no-repeat !important; }
+  body:is(.dg, .hist, .chat, .profile, .svc) :is(#dg, #hist, #chat, #profile, #svc) { inset:calc(var(--ovTop,0px) + 6px) 6px var(--ovBot,0px) 6px !important; padding-top:8px !important; padding-bottom:8px !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; background-origin:border-box !important; background-clip:border-box !important; background-repeat:no-repeat, repeat, no-repeat !important; }
   #chat { --cfs:12.5px; } .cm .t { font-size:var(--cfs) !important; } .cm .h .cn { font-size:calc(var(--cfs) - .5px) !important; } .cm .ctm, .cm .t .ctm { font-size:calc(var(--cfs) - 3px) !important; } .cm .cq { font-size:calc(var(--cfs) - 1.5px); }
   #chatFs { display:inline-flex; gap:4px; margin-left:auto; margin-right:6px; flex:none; } #chatFs button { min-width:32px; height:28px; padding:0 6px; border-radius:8px; border:1px solid #f2b84b66; background:#ffffff10; color:#ffd98a; font:800 12px var(--fnt); white-space:nowrap; } #chatFs button:disabled { opacity:.35; }
   /* ONE look for every window: the same glass, the same dim behind it, the same gold frame (the hero screen included) */
@@ -1216,7 +1216,7 @@
   body.inv .inv-panel { background:var(--winBg) !important; border-top:1px solid #f2b84b55; backdrop-filter:none; -webkit-backdrop-filter:none; }
   /* the hero screen sits between the top blocks and the bottom menu in the same frame; its own header (back, title, power) is gone: the menu and the top block already say it */
   body.inv #home { display:block !important; } body.inv #home > :not(.topbar):not(.bottomnav):not(#toast) { display:none !important; }
-  body.inv #inv { inset:calc(var(--ovTop,0px) + 6px) 6px calc(var(--ovBot,0px) + 6px) 6px !important; padding-top:0 !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; overflow:hidden; --slot:min(12.4vw, 5.2vh, 48px); }
+  body.inv #inv { inset:calc(var(--ovTop,0px) + 6px) 6px var(--ovBot,0px) 6px !important; padding-top:0 !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; overflow:hidden; --slot:min(12.4vw, 5.2vh, 48px); }
   body.inv .inv-top { display:none !important; }
   body.inv #invWho { top:8px !important; } body.inv .eqcol { top:44px !important; } body.inv #heroBar { top:calc(44px + (var(--slot) + var(--gap)) * 5) !important; }
   /* ---- bottom menu: a floating glass bar in a gold frame, the round Home button rises out of its middle ---- */
@@ -1239,6 +1239,13 @@
   #bottomNav .dot { top:4px !important; right:calc(50% - 26px) !important; }
   /* the menu grew by 28px (the round button): everything that stands on it rises with it */
   body.home .goal { bottom:calc(101px + env(safe-area-inset-bottom)) !important; } body.home .battlebtn { bottom:calc(107px + env(safe-area-inset-bottom)) !important; } body.home .afk { bottom:calc(166px + env(safe-area-inset-bottom)) !important; }
+  .profw, .rankw, .afkw.fgw, .afkw.frw, .afkw.cwmap { padding-bottom:0 !important; }
+  /* the round Home button floats above everything (windows included): the windows reach down to the bar, the button simply lies over their edge */
+  #bottomNav [data-nav=home] .hm { display:none !important; }
+  #homeOrb { display:none; position:fixed; left:50%; bottom:calc(28px + env(safe-area-inset-bottom)); width:64px; height:64px; margin-left:-32px; z-index:70; border-radius:50%; padding:0; place-items:center; box-sizing:border-box; border:3px solid transparent; background:radial-gradient(circle at 50% 35%, #2a3358, #0d1020 72%) padding-box, linear-gradient(160deg,#ffe9a8,#e0a02a 45%,#8a5a12) border-box; box-shadow:0 0 0 5px #0a0c16, 0 0 0 6px #f2b84b55, 0 6px 16px #000c, 0 0 20px #f2b84b44; transition:transform .15s; -webkit-tap-highlight-color:transparent; }
+  body.home #homeOrb { display:grid; } #homeOrb:active { transform:scale(.94); } #homeOrb .si { width:30px; height:30px; color:#ffd98a; stroke-width:1.9; filter:drop-shadow(0 0 6px #f2b84baa); } #homeOrb.on { box-shadow:0 0 0 5px #0a0c16, 0 0 0 6px #f2b84b99, 0 6px 16px #000c, 0 0 26px #f2b84b88; }
+  .profw .card, .rankw .card, .afkw.fgw .card, .afkw.frw .card, .afkw.cwmap .card { padding-bottom:38px !important; }
+  body:is(.dg, .hist, .chat, .profile, .svc) :is(#dg, #hist, #chat, #profile, #svc) { padding-bottom:38px !important; } body.inv .inv-panel { padding-bottom:38px !important; }
 </style>
 </head>
 <body data-mode="boot">
@@ -1399,6 +1406,7 @@
 <script src="i18n.js"></script>
 <script src="rigmanifest.js"></script>
 <script src="rig.js"></script>
+<button id="homeOrb" type="button" aria-label="Домой"><svg class="si" viewBox="0 0 24 24"><use href="#i-home"/></svg></button>
 <script>
 (() => {
 'use strict';
@@ -3012,6 +3020,9 @@ function curInfo(k) {
   infoSheet({ icon: D.icon, title: D.title, lead: D.lead, sections: [{ h: tr('Баланс'), rows: [[tr('У вас сейчас'), (D.have || 0).toLocaleString(), null, 'y']] }, ...D.sections] });
 }
 // ---- GRAM wallet: TON Connect link, a deposit with a personal comment, a history, a collapsed manual check ----
+// a window that repaints itself (polling) must stay where the player scrolled it
+const scrollsOf = w => [...w.querySelectorAll('.card, .bd')].map(e => e.scrollTop);
+const scrollsBack = (w, a) => { [...w.querySelectorAll('.card, .bd')].forEach((e, i) => { if (a[i]) e.scrollTop = a[i]; }); };
 let wlData = null, wlPoll = null, wlTc = null, wlBusy = false, wlAmt = 5, wlWait = 0;
 const wlShort = a => a && a.length > 14 ? a.slice(0, 6) + '…' + a.slice(-6) : a || '';
 const wlTon = n => { const v = n / 1e9; return (v >= 100 ? v.toFixed(0) : v.toFixed(v < 1 ? 3 : 2)).replace(/\.?0+$/, '') || '0'; };
@@ -3054,7 +3065,7 @@ async function openWallet() {
     } catch (x) { if (a === 'pay' && D.enabled) { wlWait = Date.now() + 180000; const u = 'https://app.tonkeeper.com/transfer/' + D.address + '?amount=' + Math.round(+b.dataset.g * D.unitNano) + '&text=' + encodeURIComponent(D.memo); try { window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink ? Telegram.WebApp.openLink(u) : window.open(u, '_blank'); } catch (e2) { } } else toast(tr('Не удалось: ') + String((x && x.message) || x).slice(0, 40)); }
     b.disabled = false; wlPaint(w, true);
   };
-  wlPoll = setInterval(async () => { if (!w.isConnected) { wlClose(); return; } const dt = w.querySelector('details'); if ((dt && dt.open) || document.activeElement && document.activeElement.id === 'wlHash') return; const y = await api('GET', '/api/wallet'); if (!y.ok) return; const had = (wlData.deposits.filter(d => d.status === 'credited').length); wlData = y.data; if (y.data.deposits.filter(d => d.status === 'credited').length > had) { await srvRefresh(); renderHud(); } wlPaint(w); }, 4000);
+  wlPoll = setInterval(async () => { if (!w.isConnected) { wlClose(); return; } const dt = w.querySelector('details'); if ((dt && dt.open) || document.activeElement && document.activeElement.id === 'wlHash') return; const y = await api('GET', '/api/wallet'); if (!y.ok) return; const had = (wlData.deposits.filter(d => d.status === 'credited').length); const was = JSON.stringify(wlData); wlData = y.data; if (y.data.deposits.filter(d => d.status === 'credited').length > had) { await srvRefresh(); renderHud(); } if (JSON.stringify(y.data) !== was) wlPaint(w); }, 4000);
 }
 function wlPaint(w, keep) {
   const D = wlData, on = D.enabled, dis = on ? '' : ' disabled', st = { credited: tr('зачислено'), pending: tr('на проверке'), unmatched: tr('не опознан'), rejected: tr('отклонено') };
@@ -3070,7 +3081,7 @@ function wlPaint(w, keep) {
   if (D.deposits.length) h += '<h4>' + tr('История') + '</h4>' + D.deposits.map(d => '<div class="rep"><span>' + new Date(d.ts).toLocaleDateString() + ' · ' + wlTon(d.nano) + ' TON</span><b class="' + (d.status === 'credited' ? 'w' : d.status === 'rejected' ? 'l' : '') + '">' + (d.status === 'credited' ? '+' + d.gram + ' GRAM' : st[d.status] || '') + '</b></div>').join('');
   h += '<details style="margin-top:12px"><summary style="cursor:pointer;font:700 13px var(--fnt);color:#9aa4b8;white-space:nowrap">' + tr('Ручной режим') + '</summary><div class="rep sm" style="margin:6px 0">' + tr('Если кошелёк не подключается: переведите TON сами') + '</div>' + (on ? '<div class="ogl"><span>' + tr('Адрес') + ' · ' + esc(wlShort(D.address)) + '</span><button type="button" data-a="copyaddr">' + tr('Копировать') + '</button></div>' : '') + '<div class="ogl"><span>' + tr('Комментарий') + ' · ' + esc(D.memo) + '</span><button type="button" data-a="copymemo">' + tr('Копировать') + '</button></div><div class="grid4"><button type="button" data-a="open" data-g="' + wlAmt + '"' + dis + '>' + tr('Открыть в кошельке') + '</button><button type="button" data-a="check"' + dis + '>' + tr('Проверить поступления') + '</button></div><div class="rep sm" style="margin:6px 0">' + tr('Платёж не пришёл? Вставьте хеш транзакции') + '</div><input id="wlHash" type="text" autocomplete="off" spellcheck="false" placeholder="' + tr('Хеш транзакции') + '" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ffffff22;background:#0b0e18;color:#fff;font:600 12px var(--fnt)"><button class="bt" type="button" data-a="claim"' + dis + '>' + tr('Проверить') + '</button></details>';
   const open = keep && w.querySelector('details') && w.querySelector('details').open, val = w.querySelector('#wlHash') ? w.querySelector('#wlHash').value : '';
-  w.innerHTML = h + '</div></div>'; if (open) w.querySelector('details').open = true; if (val && w.querySelector('#wlHash')) w.querySelector('#wlHash').value = val;
+  const sc = scrollsOf(w); w.innerHTML = h + '</div></div>'; scrollsBack(w, sc); if (open) w.querySelector('details').open = true; if (val && w.querySelector('#wlHash')) w.querySelector('#wlHash').value = val;
 }
 // Overlay windows are laid out between the top blocks and the bottom menu: measure both, publish them as CSS variables.
 (() => {
@@ -3079,10 +3090,11 @@ function wlPaint(w, keep) {
   function sync() {
     q = 0; const st = document.documentElement.style, tb = shown(document.querySelector('.topbar')), nv = shown(document.querySelector('.bottomnav'));
     const b = document.body, cur = document.querySelector('.fgw') ? 'fights' : b.classList.contains('dg') ? 'dungeons' : b.classList.contains('chat') ? 'chat' : b.classList.contains('inv') ? 'hero' : (b.classList.contains('hist') || b.classList.contains('profile') || b.classList.contains('svc')) ? '' : 'home'; document.querySelectorAll('#bottomNav button').forEach(x => x.classList.toggle('on', x.dataset.nav === cur));
-    st.setProperty('--ovTop', (tb ? Math.max(0, Math.ceil(tb.bottom)) : 0) + 'px'); st.setProperty('--ovBot', (nv ? Math.max(0, Math.ceil(innerHeight - nv.top)) : 0) + 'px');
+    st.setProperty('--ovTop', (tb ? Math.max(0, Math.ceil(tb.bottom)) : 0) + 'px'); st.setProperty('--ovBot', (nv ? Math.max(0, Math.ceil(innerHeight - nv.top - (parseFloat(getComputedStyle(document.querySelector('.bottomnav')).paddingTop) || 0))) : 0) + 'px'); const orb = document.getElementById('homeOrb'); if (orb) orb.classList.toggle('on', cur === 'home');
   }
   const later = () => { if (!q) q = requestAnimationFrame(sync); };
   addEventListener('resize', later); new MutationObserver(later).observe(document.body, { childList: true, subtree: false }); new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  document.getElementById('homeOrb').onclick = () => { const b = document.querySelector('#bottomNav [data-nav=home]'); if (b) b.click(); };
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.bottomnav button')) document.querySelectorAll('.profw, .afkw, .rankw, .stcmp').forEach(x => x.remove()); }, true);   // a menu tab closes the window above it
   sync(); setTimeout(sync, 1500);
 })();
@@ -4406,7 +4418,7 @@ async function openSnow() {
       + '<h4>' + tr('Лучшие в этом окне') + '</h4>' + (N.top.length ? N.top.map(t => '<div class="rep"><span>' + t.place + '. ' + esc(t.nick || '') + (t.pid === srv.player.id ? ' · ' + tr('вы') : '') + '</span><b>' + t.kills + '</b></div>').join('') : '<div class="sub" style="text-align:center;margin:6px 0">' + tr('Пока никого') + '</div>')
       + '<h4>' + tr('Призы') + '</h4>' + N.prizes.map(p => '<div class="rep"><span>' + (p.from === p.to ? p.from + tr(' место') : p.from + '–' + p.to + tr(' места')) + '</span><b>' + curI('gems') + ' ' + p.gems + '</b></div>').join('')
       + '<h4>' + tr('Как это работает') + '</h4>' + N.rules.map((t, i) => '<div class="rl"><i>' + (i + 1) + '</i><span>' + esc(tr(t)) + '</span></div>').join('') + '</div></div>';
-    const sc = (w.querySelector('.card') || {}).scrollTop || 0; w.innerHTML = h; const cd = w.querySelector('.card'); if (cd) cd.scrollTop = sc;
+    const sc = scrollsOf(w); w.innerHTML = h; scrollsBack(w, sc);
   };
   paint(); w.onclick = async e => {
     if (e.target === w) { coopExit(); return; } const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return; if (b.dataset.a === 'close') { coopExit(); return; }
@@ -4438,7 +4450,7 @@ async function openCoop(id) {
     if (!x || !x.ok) { toast((x && x.message) || tr('Не удалось')); b.disabled = false; const y = await api('GET', '/api/coop'); if (y.ok) { coopData = y.data; coopPaint(w, id); } return; }
     coopData = x.data; if (a === 'start' || a === 'solo') { await srvRefresh(); renderHud(); const rp = coopData.mine && coopData.mine.result && coopData.mine.result.report; coopQ = (rp || []).filter(s => s.battle).map(s => s.battle); if (coopQ.length) { coopBack = id; coopClose(); replayBattle(coopQ.shift()); return; } } coopPaint(w, id);
   };
-  coopPoll = setInterval(async () => { if (!w.isConnected) { coopClose(); return; } const y = await api('GET', '/api/coop'); if (y.ok) { coopData = y.data; coopPaint(w, id); } }, 4000);
+  coopPoll = setInterval(async () => { if (!w.isConnected) { coopClose(); return; } const y = await api('GET', '/api/coop'); if (y.ok) { const was = JSON.stringify(coopData); coopData = y.data; if (JSON.stringify(y.data) !== was) coopPaint(w, id); } }, 4000);
 }
 function coopPaint(w, id) {
   const D = coopData, e = D.events.find(x => x.id === id), g = D.mine && D.mine.event === id ? D.mine : null, ic = COOP_IC[id] || ['bolt', '#ffd98a'];
@@ -4472,7 +4484,7 @@ function coopPaint(w, id) {
       + (e.loot ? '<h4>' + tr('Добыча босса') + '</h4>' + e.loot.map(l => '<div class="rep"><span>' + esc(tr(l.name)) + (l.n > 1 ? ' ×' + l.n : '') + '</span><b>' + Math.round(l.chance * 100) + '%</b></div>').join('') : '')
       + '<h4>' + tr('Как это работает') + '</h4>' + (e.size === 1 ? [tr('Попытка тратится при старте.')] : [tr('Создайте группу или войдите в чужую — начать забег может только лидер.'), tr('Бой начинается, когда заполнены все места.'), tr('Попытка тратится при старте, награду получает каждый участник.')]).concat((e.rules || []).map(tr)).map((t, i) => '<div class="rl"><i>' + (i + 1) + '</i><span>' + esc(t) + '</span></div>').join('');
   }
-  const sc = (w.querySelector('.card') || {}).scrollTop || 0; w.innerHTML = h + '</div></div>'; const cd = w.querySelector('.card'); if (cd) cd.scrollTop = sc;
+  const sc = scrollsOf(w); w.innerHTML = h + '</div></div>'; scrollsBack(w, sc);
 }
 async function openEvents() {
   if (!srv) return; coopHome = false; await evLoad(true); evClose();
