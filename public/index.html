@@ -4163,12 +4163,12 @@ function openFights() {
   const w = document.createElement('div'), my = srv.player.rating, lg = leagueOf(my); w.className = 'afkw fgw';
   w.innerHTML = '<div class="card"><h3><svg class="si msv" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.15em"><use href="#i-sword"/></svg> ' + tr('Бои') + '</h3><div class="tiles">'
     + '<button class="tile arena" data-m="arena"><img class="timg" src="assets/ui/menu_duel.png" alt=""><b>' + tr('Арена') + '</b><small>' + lg.name + ' · <img class="ci" src="assets/ui/menu_rank.png" alt=""> ' + my + '</small><span class="go"><img class="ci" src="assets/ui/ic_energy.png" alt=""> ' + ((srv.energy && srv.energy.costs && srv.energy.costs.arena) || 25) + '</span></button>'
-    + '<button class="tile" data-m="clan" disabled><img class="timg" src="assets/ui/menu_clan.png" alt=""><b>' + tr('Клановая война') + '</b><small>' + tr('За территории') + '</small><span class="go">' + tr('Скоро') + '</span></button></div>'
+    + '<button class="tile" data-m="clan"><img class="timg" src="assets/ui/menu_clan.png" alt=""><b>' + tr('Клановая война') + '</b><small>' + tr('За территории') + '</small><span class="go">' + tr('Открыть') + '</span></button></div>'
     + '<button class="md hist" data-m="hist"><span class="mi"><svg class="si msv" viewBox="0 0 24 24"><use href="#i-scroll"/></svg></span><div><b>' + tr('История боёв') + '</b><small>' + tr('Записи боёв, можно пересмотреть') + '</small></div></button>'
     + '<div class="row" style="margin-top:8px"><button id="fgNo">' + tr('Закрыть') + '</button></div></div>';
   document.body.appendChild(w); $('fgNo').onclick = () => w.remove();
   api('GET', '/api/arena/log').then(r => { const n = r.ok ? r.data.filter(e => e.revenge).length : 0, g = w.querySelector('.tile.arena .go'); if (n && g) { g.innerHTML = '<img class="ci" src="assets/ui/pot_rage.png" alt=""> ' + n + ' ' + tr('реванш'); g.style.color = '#ff9a5a'; } });
-  w.onclick = e => { const m = e.target.closest('.md,.tile'); if (!m || m.disabled) return; const k = m.dataset.m; if (k === 'arena') openArenaHub(); else { w.remove(); if (k === 'hist') openHist(); } };
+  w.onclick = e => { const m = e.target.closest('.md,.tile'); if (!m || m.disabled) return; const k = m.dataset.m; if (k === 'arena') openArenaHub(); else if (k === 'clan') { api('GET', '/api/clan').then(c => { if (c.ok && c.data.clan) { w.remove(); openClanWar(); } else toast(tr('Вступите в клан: чат → вкладка «Клан»')); }); } else { w.remove(); if (k === 'hist') openHist(); } };
 }
 function openArenaHub() {                                // the arena: Fight / Rating / Rating rewards
   const w = document.querySelector('.fgw') || document.createElement('div'); if (!w.parentNode) { w.className = 'afkw fgw'; document.body.appendChild(w); }
