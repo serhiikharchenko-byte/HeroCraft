@@ -1308,6 +1308,9 @@
   body .inv-grid .it .pw, body .inv-grid .it .cnt, body .it .pn, body .inv-grid .it .pn, body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge { font-size:7px !important; } body .inv-grid .it .pw.up::before { font-size:5px !important; }
   body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge { left:50% !important; right:auto !important; top:auto !important; bottom:3px !important; transform:translateX(-50%) !important; }
   body .eq .gbadge, body .it .gbadge, body #invGrid .it .gbadge { bottom:5px !important; z-index:5 !important; font-size:8px !important; text-shadow:0 0 2px #000, 0 0 2px #000, 0 1px 2px #000 !important; }
+  /* bottom row of a cell (paint, sex mark, power) shares one box: same bottom edge, same height, text centred in it */
+  body .inv-grid .it .pw, body .inv-grid .it .cnt, body .it .pn, body .inv-grid .it .pn, body .it .gbadge, body #invGrid .it .gbadge { bottom:3px !important; top:auto !important; height:10px !important; display:flex !important; align-items:center !important; line-height:1 !important; padding-top:0 !important; padding-bottom:0 !important; box-sizing:border-box !important; }
+  body .eq .gbadge { bottom:3px !important; top:auto !important; height:10px !important; display:flex !important; align-items:center !important; line-height:1 !important; }
 </style>
 </head>
 <body data-mode="boot">
