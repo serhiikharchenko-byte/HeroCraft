@@ -2635,11 +2635,22 @@ async function openClanWar() {
   w.innerHTML = '<div class="card"><h3>' + tr('Война за территорию') + '</h3><div class="sub" style="text-align:center;margin-bottom:6px;white-space:nowrap">' + tr('День ') + d.season.day + ' / ' + d.season.days + ' · ' + tr('до конца ') + dh + tr(' д') + (d.me && d.me.busy ? ' · ' + tr('вы заняты') : '') + '</div>'
     + '<div class="cwgrid" style="grid-template-columns:repeat(' + d.w + ',1fr)">' + d.cells.map(cell).join('') + '</div>'
     + '<h4 style="margin:10px 0 4px;color:#ffd98a">' + tr('Рейтинг кланов') + '</h4>' + (d.ranking.length ? d.ranking.slice(0, 5).map(x => '<div class="cwrk"><b>' + x.place + '.</b> <span class="cwtag" style="background:' + cwCol(x.hue, 30) + '">' + esc(x.tag) + '</span> ' + esc(x.name) + ' <em>' + x.cells + '</em></div>').join('') : '<div class="empty">' + tr('Пока никто не захватил клетки') + '</div>')
-    + '<div class="row" style="margin-top:8px"><button id="cwBack" class="primary">' + tr('Назад') + '</button></div></div>';
-  $('cwBack').onclick = () => w.remove();
+    + (d.log && d.log.length ? '<h4 style="margin:10px 0 4px;color:#ffd98a">' + tr('Последние бои вашего клана') + '</h4>' + d.log.map(l => '<div class="cwrk"><b style="color:' + (l.mine ? '#7fe08a' : '#ff9a9a') + '">' + (l.mine ? tr('Победа') : tr('Поражение')) + '</b> ' + tr('клетка ') + (l.cell + 1) + ' · ' + (l.held ? tr('защита ') + '[' + esc(l.def) + ']' : '[' + esc(l.att || '') + '] ' + tr('взяли')) + '</div>').join('') : '')
+    + '<div class="row" style="margin-top:8px"><button id="cwRules">' + tr('Как это работает') + '</button><button id="cwBack" class="primary">' + tr('Назад') + '</button></div></div>';
+  $('cwBack').onclick = () => w.remove(); $('cwRules').onclick = () => cwRules();
   w.onclick = e => { const b = e.target.closest('.cwc'); if (b) openCwCell(+b.dataset.i); else if (e.target === w) w.remove(); };
 }
 const cwMods = m => Object.entries(m || {}).map(([k, v]) => (v.mul ? '+' + Math.round(v.mul * 1000) / 10 + '%' : '+' + v.add) + ' ' + (STAT_RU[k] || k)).join(', ');
+
+function cwRules() {
+  infoSheet({ icon: ico('shield', '#f2b84b'), title: tr('Война за территорию'), lead: [tr('Кланы сражаются за клетки общей карты 8×15.'), tr('Сезон — 30 дней, победитель — у кого больше клеток.')],
+    sections: [
+      { h: tr('Как ходить'), lines: [tr('1. Откройте клетку рядом с вашей территорией или лагерем.'), tr('2. Нажмите «Атаковать» — один или с соклановцем.'), tr('3. Или «Защищать» — на своей клетке.'), tr('4. Бои решаются сразу для всех в 00:00 UTC.')] },
+      { h: tr('Группы'), lines: [tr('В группе 1–2 игрока из одного клана, БМ складывается.'), tr('За день игрок делает одно действие: атака ИЛИ защита.'), tr('На клетку — одна атака и одна защита от клана.')] },
+      { h: tr('Бой за клетку'), lines: [tr('Берутся две самые сильные группы по БМ (с защитой владельца).'), tr('Они дерутся в боевой системе игры, победитель владеет клеткой.'), tr('Если атакующий один и защиты нет — клетка его.'), tr('Если клетку никто не атакует, она остаётся за владельцем.')] },
+      { h: tr('Клетки'), lines: [tr('Бонусная: усиление характеристик всему клану, пока клетка ваша.'), tr('Замок: награда в казну клана за захват.'), tr('Лагерь в центре: общий старт, его нельзя занять.')] },
+      { h: tr('Итоги'), lines: [tr('В конце сезона места по числу клеток, награды идут в казну.')] }] });
+}
 async function openCwCell(i) {
   const r = await api('GET', '/api/clanwar/cell?i=' + i); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } const c = r.data, K = { land: tr('Территория'), castle: tr('Замок'), bonus: tr('Бонусная клетка'), camp: tr('Центральный лагерь') };
   const side = (s, free, set) => s ? (s.assigned ? [set + ': ' + s.players.map(p => p.nick).join(' + '), '', null, 'g'] : [free, '', null, '']) : null;
@@ -2649,14 +2660,17 @@ async function openCwCell(i) {
   const sec = [{ h: tr('Клетка'), rows }], acts = [];
   if (c.mine) {
     const a = c.mine.att, df = c.mine.def;
-    sec.push({ h: tr('Атака'), rows: [a.assigned ? [tr('Атакующий назначен'), a.players.map(p => p.nick).join(' + '), ico('sword', '#ff8a6b'), 'g'] : [tr('Свободно'), '', ico('sword', '#ff8a6b'), '']] });
-    if (c.mine.owned) sec.push({ h: tr('Защита'), rows: [df.assigned ? [tr('Защитник назначен'), df.players.map(p => p.nick).join(' + '), ico('shield', '#7dd3fc'), 'g'] : [tr('Свободно'), '', ico('shield', '#7dd3fc'), '']] });
+    const grp = (g, ic, tit, no) => g.assigned ? [[tit, tr('БМ группы ') + g.power.toLocaleString(), ic, 'g'], ...g.players.map(p => ['   ' + p.nick, tr('БМ ') + p.power.toLocaleString(), null, ''])] : [[no, '', ic, '']];
+    sec.push({ h: tr('Атака'), rows: grp(a, ico('sword', '#ff8a6b'), tr('Атакующий назначен'), tr('Атака: свободно')) });
+    if (c.mine.owned) sec.push({ h: tr('Защита'), rows: grp(df, ico('shield', '#7dd3fc'), tr('Защитник назначен'), tr('Защита: свободно')) });
     const busy = cwData && cwData.me && cwData.me.busy;
     if (c.mine.canAttack && !a.assigned && !busy) acts.push({ t: tr('Атаковать'), primary: true, fn: () => cwPick(i, 'att') });
     if (c.mine.owned && !df.assigned && !busy) acts.push({ t: tr('Защищать'), primary: true, fn: () => cwPick(i, 'def') });
     for (const [g, role] of [[a, 'att'], [df, 'def']]) if (g.assigned && g.players.some(p => p.pid === srv.player.id)) acts.push({ t: role === 'att' ? tr('Отменить атаку') : tr('Отменить защиту'), danger: true, fn: async () => { const x = await api('POST', '/api/clanwar/group/cancel', { cell: i, role }); toast(x.ok ? tr('Отменено') : (x.message || tr('Не удалось'))); openClanWar(); } });
   }
-  infoSheet({ icon: ico(c.kind === 'castle' ? 'shield' : 'target', '#f2b84b'), title: tr('Клетка ') + (i + 1), lead: [tr('Бои решаются в конце игрового дня (00:00 UTC).')], sections: sec, acts });
+  const hl = Math.max(0, Math.floor((c.resolveAt - Date.now()) / 60000)), tl = Math.floor(hl / 60) + tr(' ч ') + (hl % 60) + tr(' мин');
+  if (c.lastFight) sec.push({ h: tr('Последний бой'), rows: [[c.lastFight.held ? tr('Защитники удержали') : tr('Клетка захвачена'), '[' + c.lastFight.winner + ']', ico('sword', '#ff8a6b'), c.lastFight.held ? '' : 'y']] });
+  infoSheet({ icon: ico(c.kind === 'castle' ? 'shield' : 'target', '#f2b84b'), title: tr('Клетка ') + (i + 1), lead: [tr('Бой решится в 00:00 UTC, через ') + tl], sections: sec, acts });
 }
 function cwPick(i, role) {
   const ps = (cwData.me && cwData.me.partners) || [], go = async partner => { const x = await api('POST', '/api/clanwar/group', { cell: i, role, partner }); if (!x.ok) { toast(x.message || tr('Не удалось')); return; } toast(role === 'att' ? tr('Атакующий назначен') : tr('Защитник назначен')); openClanWar(); };

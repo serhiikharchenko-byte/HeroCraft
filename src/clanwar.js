@@ -119,6 +119,11 @@ async function info(tx, content, pid, now) {
     const free = await tx.q(`SELECT m.player_id, COALESCE(p.nick,p.name) AS nick, p.power FROM clan_members m JOIN players p ON p.id=m.player_id WHERE m.clan_id=$1 AND m.player_id<>$2 AND NOT EXISTS (SELECT 1 FROM cw_group g WHERE g.season=$3 AND g.day=$4 AND (g.p1=m.player_id OR g.p2=m.player_id)) ORDER BY p.power DESC`, [mc.clan_id, pid, S.id, today]);
     out.me.partners = free.map(x => ({ pid: Number(x.player_id), nick: x.nick, power: Number(x.power) }));
   }
+  if (mc) {
+    const lg = await tx.q(`SELECT l.day, l.idx, l.held, l.powers, l.att, l.def, l.winner, ca.tag AS att_tag, cd.tag AS def_tag, cw.tag AS win_tag FROM cw_log l LEFT JOIN clans ca ON ca.id=l.att LEFT JOIN clans cd ON cd.id=l.def LEFT JOIN clans cw ON cw.id=l.winner
+      WHERE l.season=$1 AND (l.att=$2 OR l.def=$2 OR l.winner=$2) ORDER BY l.id DESC LIMIT 10`, [S.id, mc.clan_id]);
+    out.log = lg.map(l => ({ day: Number(l.day), cell: l.idx, held: l.held, att: l.att_tag, def: l.def_tag, winner: l.win_tag, mine: Number(l.winner) === Number(mc.clan_id), powers: l.powers }));
+  }
   const last = await tx.q('SELECT r.place, r.cells, r.paid, r.clan_id, c.tag FROM cw_result r LEFT JOIN clans c ON c.id=r.clan_id WHERE r.season=(SELECT max(id) FROM cw_season WHERE settled) ORDER BY r.place LIMIT 3');
   out.last = last.map(r => ({ place: r.place, cells: r.cells, paid: Number(r.paid), tag: r.tag }));
   return out;
@@ -157,10 +162,13 @@ async function cellInfo(tx, content, pid, idx, now) {
   const S = await tick(tx, content, now), W = cfg(content), today = dayOf(now); idx = Number(idx);
   const c = (await tx.q('SELECT c.*, cl.tag, cl.name FROM cw_cell c LEFT JOIN clans cl ON cl.id=c.owner WHERE c.season=$1 AND c.idx=$2', [S.id, idx]))[0]; if (!c) throw new GameError('bad_cell', 'Нет такой клетки', 400);
   const b = c.bonus ? W.bonusPool.find(x => x.id === c.bonus) : null, mc = await myClan(tx, pid), out = { i: idx, kind: c.kind, bonus: b ? { id: b.id, name: b.name, mods: b.mods } : null, owner: c.owner ? { ...look(c.owner, c.tag), name: c.name } : null, since: c.since ? Number(c.since) : null, castleReward: c.kind === 'castle' ? W.castleReward : null };
+  const ll = (await tx.q('SELECT l.day, l.held, l.powers, ca.tag AS att_tag, cw.tag AS win_tag FROM cw_log l LEFT JOIN clans ca ON ca.id=l.att LEFT JOIN clans cw ON cw.id=l.winner WHERE l.season=$1 AND l.idx=$2 ORDER BY l.id DESC LIMIT 1', [S.id, idx]))[0];
+  if (ll) out.lastFight = { day: Number(ll.day), held: ll.held, att: ll.att_tag, winner: ll.win_tag };
+  out.resolveAt = (today + 1) * DAY;
   if (mc && c.kind !== 'camp') {
     const gs = await tx.q('SELECT * FROM cw_group WHERE season=$1 AND day=$2 AND idx=$3 AND clan_id=$4', [S.id, today, idx, mc.clan_id]), nk = await nicks(tx, gs.flatMap(g => [g.p1, g.p2]).filter(x => x != null).map(Number));
     const near = neighbours(content, idx), campOk = near.some(n => campCells(content).includes(n)), mineNear = (await tx.q('SELECT 1 FROM cw_cell WHERE season=$1 AND owner=$2 AND idx = ANY($3::int[])', [S.id, mc.clan_id, near])).length > 0;
-    const side = role => { const g = gs.find(x => x.role === role); return g ? { assigned: true, players: [g.p1, g.p2].filter(x => x != null).map(x => ({ pid: Number(x), nick: (nk[Number(x)] || {}).nick, power: Number((nk[Number(x)] || {}).power || 0) })) } : { assigned: false }; };
+    const side = role => { const g = gs.find(x => x.role === role); return g ? { assigned: true, power: [g.p1, g.p2].filter(x => x != null).reduce((t, x) => t + Number((nk[Number(x)] || {}).power || 0), 0), players: [g.p1, g.p2].filter(x => x != null).map(x => ({ pid: Number(x), nick: (nk[Number(x)] || {}).nick, power: Number((nk[Number(x)] || {}).power || 0) })) } : { assigned: false }; };
     out.mine = { owned: Number(c.owner) === Number(mc.clan_id), canAttack: Number(c.owner) !== Number(mc.clan_id) && (mineNear || campOk), att: side('att'), def: side('def') };
   }
   return out;
