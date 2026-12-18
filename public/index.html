@@ -1200,6 +1200,12 @@
   .wlw .grid4 button.primary { outline:2px solid #6fe3ff; outline-offset:1px; box-shadow:0 0 12px #6fe3ff99, 0 2px 4px #000a !important; }
   /* screens opened over the game live between the top blocks and the bottom menu, like part of the main screen */
   .profw .card, .hsh .card, .cpw .card, .rankw .card, .afkw .card, .stcmp .card { max-height:100% !important; box-sizing:border-box; }
+  /* the area between the top blocks and the bottom menu is one framed content block */
+  .profw, .rankw, .afkw.fgw, .afkw.frw, .afkw.cwmap { padding:6px; box-sizing:border-box; align-items:stretch !important; justify-content:stretch !important; background:#05070d8c !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  .profw .card, .rankw .card, .afkw.fgw .card, .afkw.frw .card, .afkw.cwmap .card { width:100% !important; max-width:none !important; height:100% !important; max-height:none !important; box-sizing:border-box !important; border:8px solid transparent !important; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch !important; border-radius:0 !important; background-origin:border-box !important; background-clip:border-box !important; box-shadow:0 4px 14px #000a !important; overflow:auto; }
+  body:is(.dg, .hist, .chat, .profile, .svc) #home { display:block !important; }
+  body:is(.dg, .hist, .chat, .profile, .svc) #home > :not(.topbar):not(.bottomnav):not(#toast) { display:none !important; }
+  body:is(.dg, .hist, .chat, .profile, .svc) :is(#dg, #hist, #chat, #profile, #svc) { inset:calc(var(--ovTop,0px) + 6px) 6px calc(var(--ovBot,0px) + 6px) 6px !important; padding-top:8px !important; padding-bottom:8px !important; box-sizing:border-box; border:8px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch; background-origin:border-box !important; background-clip:border-box !important; background-repeat:no-repeat, repeat, no-repeat !important; }
 </style>
 </head>
 <body data-mode="boot">
@@ -3033,10 +3039,11 @@ function wlPaint(w, keep) {
   const shown = e => { if (!e) return null; const r = e.getBoundingClientRect(); return r.height > 0 && r.width > 0 && getComputedStyle(e).visibility !== 'hidden' ? r : null; };
   function sync() {
     q = 0; const st = document.documentElement.style, tb = shown(document.querySelector('.topbar')), nv = shown(document.querySelector('.bottomnav'));
+    const b = document.body, cur = document.querySelector('.fgw') ? 'fights' : b.classList.contains('dg') ? 'dungeons' : b.classList.contains('chat') ? 'chat' : 'hero'; document.querySelectorAll('#bottomNav button').forEach(x => x.classList.toggle('on', x.dataset.nav === cur));
     st.setProperty('--ovTop', (tb ? Math.max(0, Math.ceil(tb.bottom)) : 0) + 'px'); st.setProperty('--ovBot', (nv ? Math.max(0, Math.ceil(innerHeight - nv.top)) : 0) + 'px');
   }
   const later = () => { if (!q) q = requestAnimationFrame(sync); };
-  addEventListener('resize', later); new MutationObserver(later).observe(document.body, { childList: true }); new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', later); new MutationObserver(later).observe(document.body, { childList: true, subtree: false }); new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.bottomnav button')) document.querySelectorAll('.profw, .afkw, .rankw, .stcmp').forEach(x => x.remove()); }, true);   // a menu tab closes the window above it
   sync(); setTimeout(sync, 1500);
 })();
@@ -3067,6 +3074,7 @@ async function openSweep() {
 }
 $('bottomNav').onclick = e => {
   const bt = e.target.closest('button'), n = bt && bt.dataset.nav; if (!n) return;
+  if (document.body.classList.contains('chat')) { clearInterval(chatTimer); chatGen++; } if (document.body.classList.contains('inv')) closeInv(); closeScreens(); document.querySelectorAll('.profw, .afkw, .rankw, .stcmp').forEach(x => x.remove());
   if (n === 'hero') openInv(); else if (n === 'dungeons') openDungeon(); else if (n === 'chat') openChat(); else if (n === 'fights') openFights();
 };
 { const av = document.querySelector('.topbar .avw'); if (av) { av.style.cursor = 'pointer'; av.setAttribute('role', 'button'); av.onclick = () => openProfile(); } }                 // the profile opens from the avatar
