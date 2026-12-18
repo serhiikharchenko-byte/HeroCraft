@@ -1177,6 +1177,17 @@
   .cwc .cwt { position:absolute; bottom:1px; left:0; right:0; font:800 8px/1 var(--fnt); font-style:normal; color:#fff; text-shadow:0 1px 0 #000; white-space:nowrap; text-align:center; }
   .cwc .cwg { position:absolute; right:1px; top:1px; width:30%; height:30%; filter:drop-shadow(0 1px 0 #000); }
   .cwmap .card { max-height:92vh; overflow:auto; } .cwrk { font:600 12px var(--fnt); white-space:nowrap; padding:3px 0; } .cwrk em { float:right; font-style:normal; color:#ffd98a; font-weight:800; } .cwtag { display:inline-block; padding:1px 5px; border-radius:4px; font:800 10px var(--fnt); color:#fff; }
+  /* ---- wallet in the style of the home screen: dark panels, gold frames, gold lettering ---- */
+  .wlw .card { position:relative; box-sizing:border-box; border:8px solid transparent !important; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch !important; border-radius:0 !important; background:linear-gradient(180deg,#1b2038,#0b0e1a) !important; }
+  .wlw .hd b { color:#ffe9b0; letter-spacing:.04em; } .wlw h4 { color:#f2b84b; letter-spacing:.12em; font-size:11px; margin:14px 0 6px; }
+  .wlw .cpa { box-sizing:border-box; border:8px solid transparent !important; border-image:url(assets/ui/frame_gold.png) 30 / 8px / 0 stretch !important; border-radius:0 !important; background:linear-gradient(180deg,#222640,#101220) !important; padding:10px 8px; }
+  .wlw .cpa b { color:#ffe9b0; font-size:30px; } .wlw .cpa small { color:#8fd3b8; }
+  .wlw .ogl, .wlw details > .ogl { box-sizing:border-box; border:5px solid transparent; border-image:url(assets/ui/frame_gold.png) 30 / 5px / 0 stretch; border-radius:0; background:#161a2e; padding:6px 8px; }
+  .wlw .grid4 button, .wlw .ogl button, .wlw .bt:not(.primary) { box-sizing:border-box; border:5px solid transparent !important; border-image:url(assets/ui/frame_gold.png) 30 / 5px / 0 stretch !important; border-radius:0 !important; background:linear-gradient(180deg,#1f4a60,#0b1c2a) !important; color:#ffe9b0 !important; box-shadow:0 2px 4px #000a !important; min-height:36px; text-shadow:none; }
+  .wlw .grid4 button.primary { background:linear-gradient(180deg,#f7c24d,#c9871a) !important; color:#3a2200 !important; box-shadow:0 0 12px #f2b84b88, 0 2px 4px #000a !important; }
+  .wlw .bt.primary { box-sizing:border-box; border:5px solid transparent !important; border-image:url(assets/ui/frame_gold.png) 30 / 5px / 0 stretch !important; border-radius:0 !important; background:linear-gradient(180deg,#ffb23d,#d9650d) !important; color:#2a1400 !important; font:800 15px var(--fnt) !important; min-height:46px; box-shadow:0 0 14px #ff9a2e66, 0 3px 6px #000a !important; text-shadow:0 1px 0 #ffd89a88; }
+  .wlw .ogl .si, .wlw .rep .si { width:16px; height:16px; } .wlw summary { color:#f2b84b !important; letter-spacing:.1em; }
+  .wlw input { border:2px solid #f2b84b55 !important; background:#0b0e18 !important; border-radius:6px !important; }
 </style>
 </head>
 <body data-mode="boot">
