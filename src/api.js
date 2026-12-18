@@ -33,6 +33,11 @@ function createApi({ db, content, allowedAppearance, botToken }) {
   const int = (v, name) => { if (!Number.isInteger(v)) throw new GameError('bad_' + name, 'Некорректный параметр ' + name); return v; };
   const str = (v, name, max = 80) => { if (typeof v !== 'string' || !v || v.length > max) throw new GameError('bad_' + name, 'Некорректный параметр ' + name); return v; };
 
+  const NET = {                                              // routes that talk to the TON API: they open their own short transactions
+    'POST /api/wallet/check': c => require('./wallet').checkNow(db, content, c.pid, c.now),
+    'POST /api/wallet/claim': c => require('./wallet').claim(db, content, c.pid, c.body.hash, c.now),
+  };
+  const walletDomain = host => { const u = process.env.PUBLIC_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : ''); try { return u ? new URL(u).host : String(host || ''); } catch (e) { return String(host || ''); } };
   const R = {
     'GET /api/me': (tx, c) => me.getMe(tx, content, c.pid, c.now),
     'GET /api/nick/check': (tx, c) => require('./nick').available(tx, c.pid, String(c.query.nick || '')),
@@ -109,6 +114,10 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'POST /api/chat': (tx, c) => chat.post(tx, content, c.pid, c.body, c.now),
     'POST /api/chat/cancel': (tx, c) => chat.remove(tx, c.pid, parseInt(c.body && c.body.id, 10)),
     'POST /api/chat/dms': (tx, c) => chat.threads(tx, c.pid, c.body && c.body.seen),
+    'GET /api/wallet': (tx, c) => require('./wallet').info(tx, content, c.pid, c.now),
+    'POST /api/wallet/payload': (tx, c) => ({ payload: require('./wallet').payloadFor(c.pid, c.now) }),
+    'POST /api/wallet/link': (tx, c) => require('./wallet').link(tx, content, c.pid, c.body, c.now, walletDomain(c.host)),
+    'POST /api/wallet/unlink': (tx, c) => require('./wallet').unlink(tx, content, c.pid, c.now),
     'GET /api/coop': (tx, c) => require('./coop').info(tx, content, c.pid, c.now),
     'POST /api/coop/create': async (tx, c) => { await require('./coop').create(tx, content, c.pid, c.body, c.now); return require('./coop').info(tx, content, c.pid, c.now); },
     'POST /api/coop/join': async (tx, c) => { await require('./coop').join(tx, content, c.pid, c.body, c.now); return require('./coop').info(tx, content, c.pid, c.now); },
@@ -139,7 +148,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
 
   return async function handle(req, res, url, readBody) {
     const send = (code, obj) => { const b = JSON.stringify(obj); res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(b); };
-    const route = R[req.method + ' ' + url.pathname];
+    const key = req.method + ' ' + url.pathname, net = NET[key], route = R[key] || (net && (() => null));
     if (!route) return send(404, { ok: false, error: 'not_found' });
     const user = auth.authenticate(req, botToken);
     if (!user) return send(401, { ok: false, error: 'unauthorized' });
@@ -149,7 +158,9 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     const query = Object.fromEntries(url.searchParams);
     try {
       const now = clock.now();
-      const data = await db.tx(async tx => { await players.ensure(tx, content, user.id, user.name, now, user.ref, user.tg); return route(tx, { pid: user.id, body, query, now }); });
+      let data;
+      if (net) { await db.tx(tx => players.ensure(tx, content, user.id, user.name, now, user.ref, user.tg)); data = await net({ pid: user.id, body, now }); }
+      else data = await db.tx(async tx => { await players.ensure(tx, content, user.id, user.name, now, user.ref, user.tg); return route(tx, { pid: user.id, body, query, now, host: req.headers.host }); });
       return send(200, { ok: true, data });
     } catch (e) {
       if (e instanceof GameError) return send(e.status, { ok: false, error: e.code, message: e.message });

@@ -1,4 +1,4 @@
-// Hero Craft server. Env: DATABASE_URL (Railway Postgres), BOT_TOKEN, PUBLIC_URL / RAILWAY_PUBLIC_DOMAIN, TOKEN_SECRET (optional), PORT.
+// Hero Craft server. Env: DATABASE_URL (Railway Postgres), BOT_TOKEN, PUBLIC_URL / RAILWAY_PUBLIC_DOMAIN, TOKEN_SECRET (optional), PORT. Wallet (off by default): WALLET_DEPOSITS=on, TON_ADDRESS, TON_NETWORK, TON_API_KEY, ADMIN_TOKEN (see src/wallet.js).
 const http = require('http');
 const path = require('path');
 const crypto = require('crypto');
@@ -53,5 +53,6 @@ async function onBotUpdate(u) {
   const db = await open({ dataDir: process.env.PGLITE_DIR }); DB = db;
   console.log('[db] ' + db.kind + (db.kind === 'pglite' ? ' (embedded, set DATABASE_URL for PostgreSQL)' : '') + ', content ' + content.version);
   const handler = createApp({ db, content, botToken: BOT_TOKEN, publicDir: path.join(__dirname, 'public'), onBotUpdate, webhookSecret: WEBHOOK_SECRET });
+  require('./src/wallet').startWatcher(db);
   http.createServer(handler).listen(PORT, () => { console.log('Hero Craft listening on :' + PORT); setupBot().catch(e => console.warn('[bot]', e.message)).then(() => announce(db)).catch(e => console.warn('[announce]', e.message)); });
 })().catch(e => { console.error('FATAL', e); process.exit(1); });

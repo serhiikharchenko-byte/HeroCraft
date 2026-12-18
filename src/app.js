@@ -43,6 +43,22 @@ function createApp({ db, content, botToken, publicDir, onBotUpdate, webhookSecre
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         return res.end(JSON.stringify({ bosses: raw('bosses.json'), body: raw('body.json'), grades: raw('grades.json') }));
       }
+      if (pathname === '/tonconnect-manifest.json') {                        // the wallet app reads this to learn who asks for the connection
+        const base = (process.env.PUBLIC_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '') || ('https://' + String(req.headers.host || 'localhost'))).replace(/\/$/, '').replace(/[?#].*$/, '');
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify({ url: base, name: 'Hero Craft', iconUrl: base + '/assets/ui/cur_gram.png' }));
+      }
+      if (pathname.startsWith('/admin/wallet')) {                            // payments nobody could match: list, credit to a player, reject. ADMIN_TOKEN only
+        const tok = process.env.ADMIN_TOKEN, got = String(req.headers['x-admin-token'] || '');
+        const ok = tok && tok.length >= 16 && got.length === tok.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(tok));
+        if (!ok) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('not found'); }
+        const W = require('./wallet'); let out;
+        try {
+          if (req.method === 'GET') out = await W.adminList(db);
+          else { const b = JSON.parse((await readBody(req)) || '{}'); out = pathname.endsWith('/reject') ? await W.adminReject(db, b.hash) : await W.adminCredit(db, b.hash, Number(b.player), require('./clock').now()); }
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(out));
+        } catch (e) { res.writeHead(e && e.status || 400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: e.code || 'bad_request', message: e.message })); }
+      }
       if (pathname === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
       if (pathname.startsWith('/api/')) return await api(req, res, url, readBody);
       if (webhookSecret && pathname === '/tg/' + webhookSecret && req.method === 'POST') {

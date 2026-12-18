@@ -1161,6 +1161,7 @@
   .cpw .grid4 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; } .cpw .grid4 div { padding:8px 10px; border-radius:10px; background:#ffffff0c; } .cpw .grid4 small { display:block; color:#8a94aa; font:700 10px var(--fnt); letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; } .cpw .grid4 b { font:800 14px var(--fnt); white-space:nowrap; }
   .cpw .rl { display:flex; gap:8px; align-items:flex-start; margin:6px 0; font:500 12.5px/1.35 var(--fnt); color:#b9c2d6; } .cpw .rl i { flex:none; width:18px; height:18px; border-radius:50%; background:#1f6b5a; color:#fff; font:800 11px/18px var(--fnt); font-style:normal; text-align:center; }
   .cpw .ogl { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; margin:6px 0; border-radius:10px; background:#ffffff0c; font:700 13px var(--fnt); white-space:nowrap; } .cpw .ogl button { padding:6px 12px; flex:none; width:auto; }
+  .wlw .grid4 button { padding:10px 4px; white-space:nowrap; font:700 13px var(--fnt); } .wlw .grid4 { margin:8px 0; } .wlw .ogl span { overflow:hidden; text-overflow:ellipsis; } .wlw .cpa b { display:flex; align-items:center; justify-content:center; gap:8px; } .wlw .cpa b .si { width:30px; height:30px; } .wlw summary::-webkit-details-marker { color:#9aa4b8; }
   .cpw .rep { font:600 12px var(--fnt); white-space:nowrap; display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid #ffffff10; } .cpw .rep .w { color:#7fe08a; } .cpw .rep .l { color:#ff9a9a; }
   .cpw .cwpl { float:none; margin-left:6px; width:auto; flex:none; } .cpw .rep span { display:flex; align-items:center; }
   .tiles .tile[data-m=group] { grid-column:1 / -1; }
@@ -2422,7 +2423,7 @@ function passSub(body, I) {
   if (S.drip.ready) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pzBtn'; b.style.cssText = 'width:100%;margin:0 0 8px;padding:12px'; b.innerHTML = tr('Забрать ежедневные: ') + '+' + S.drip.gems; b.onclick = async () => { const r = await api('POST', '/api/sub/drip'); if (!r.ok) { svcToast(r.message || tr('Ошибка')); return; } svcSet(r.data.me); toast(tr('Получено гемов: ') + r.data.gems); renderSvc(); }; body.appendChild(b); }
   const buy = document.createElement('button'); buy.type = 'button'; buy.className = 'pzBuy'; buy.innerHTML = ico('gram') + ' ' + (S.active ? tr('Продлить') : tr('Купить')) + ' · ' + S.priceGram + ' GRAM';
   buy.onclick = async () => {
-    if ((srv.balances.gram || 0) < S.priceGram) { gameAlert(tr('Не хватает GRAM'), [tr('Нужно: ') + S.priceGram + ' GRAM', tr('Подключение кошелька TON готовится.')], '💠'); return; }
+    if ((srv.balances.gram || 0) < S.priceGram) { if (await gameDialog({ icon: '💠', title: tr('Не хватает GRAM'), lines: [tr('Нужно: ') + S.priceGram + ' GRAM'], ok: tr('Кошелёк'), cancel: tr('Отмена') })) openWallet(); return; }
     if (!await gameDialog({ icon: '💠', title: tr('Купить Премиум-пропуск?'), lines: [S.priceGram + ' GRAM · ' + S.days + ' ' + tr('дн.'), tr('Откроются премиум-задания и награды')], ok: tr('Купить'), cancel: tr('Отмена') })) return;
     const r = await api('POST', '/api/sub/buy'); if (!r.ok) { svcToast(r.message || tr('Ошибка')); return; } svcSet(r.data.me); toast(tr('Премиум-пропуск активен!')); renderSvc();
   };
@@ -2942,13 +2943,76 @@ function curInfo(k) {
     gram: { icon: ico('gram'), title: 'GRAM', lead: [tr('Подключение кошелька TON готовится.')], sections: [{ h: tr('Скоро'), rows: [[tr('Подключение TON'), tr('скоро'), ico('lock')]] }], have: B.gram } }[k];
   infoSheet({ icon: D.icon, title: D.title, lead: D.lead, sections: [{ h: tr('Баланс'), rows: [[tr('У вас сейчас'), (D.have || 0).toLocaleString(), null, 'y']] }, ...D.sections] });
 }
+// ---- GRAM wallet: TON Connect link, a deposit with a personal comment, a history, a collapsed manual check ----
+let wlData = null, wlPoll = null, wlTc = null, wlBusy = false;
+const wlShort = a => a && a.length > 14 ? a.slice(0, 6) + '…' + a.slice(-6) : a || '';
+const wlTon = n => { const v = n / 1e9; return (v >= 100 ? v.toFixed(0) : v.toFixed(v < 1 ? 3 : 2)).replace(/\.?0+$/, '') || '0'; };
+function wlBoc(text) {                                          // a one-cell BOC with a text comment (op 0 + utf8) - what wallets show as the message
+  const t = new TextEncoder().encode(text), d = new Uint8Array([0, 0, 0, 0, ...t]); if (d.length > 127) return '';
+  const cell = [0, d.length * 2, ...d], b = [0xb5, 0xee, 0x9c, 0x72, 0x01, 0x01, 0x01, 0x01, 0x00, cell.length, 0x00, ...cell];
+  let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s);
+}
+async function wlCopy(txt) { try { await navigator.clipboard.writeText(txt); } catch (e) { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (x) { } t.remove(); } toast(tr('Скопировано')); }
+function wlClose() { clearInterval(wlPoll); wlPoll = null; document.querySelectorAll('.wlw').forEach(x => x.remove()); }
+async function wlLoadTc() {                                     // TON Connect is loaded only when the wallet screen asks for it
+  if (wlTc) return wlTc;
+  if (!window.TON_CONNECT_UI) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js'; s.onload = ok; s.onerror = () => no(new Error('tc')); document.head.appendChild(s); });
+  const tc = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: location.origin + '/tonconnect-manifest.json' });
+  tc.onStatusChange(async w => {
+    const pr = w && w.connectItems && w.connectItems.tonProof && w.connectItems.tonProof.proof; if (!pr || !w.account || wlBusy) return; wlBusy = true;
+    let addr = w.account.address; try { addr = TON_CONNECT_UI.toUserFriendlyAddress(addr, w.account.chain === '-3'); } catch (e) { }
+    const r = await api('POST', '/api/wallet/link', { address: addr, publicKey: w.account.publicKey, proof: pr }); wlBusy = false;
+    if (!r.ok) { toast(r.message || tr('Не удалось подключить')); try { tc.disconnect(); } catch (e) { } return; }
+    wlData = r.data; toast(tr('Кошелёк подключён')); const w0 = document.querySelector('.wlw'); if (w0) wlPaint(w0);
+  });
+  return wlTc = tc;
+}
+async function openWallet() {
+  const r = await api('GET', '/api/wallet'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } wlData = r.data; wlClose();
+  const w = document.createElement('div'); w.className = 'profw hsh cpw wlw'; document.body.appendChild(w); wlPaint(w);
+  w.onclick = async e => {
+    if (e.target === w) { wlClose(); return; } const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, D = wlData;
+    if (a === 'close') { wlClose(); return; }
+    if (a === 'copyaddr') { wlCopy(D.address); return; } if (a === 'copymemo') { wlCopy(D.memo); return; }
+    if (a === 'open') { const u = 'https://app.tonkeeper.com/transfer/' + D.address + '?amount=' + Math.round(+b.dataset.g * D.unitNano) + '&text=' + encodeURIComponent(D.memo); try { window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink ? Telegram.WebApp.openLink(u) : window.open(u, '_blank'); } catch (x) { window.open(u, '_blank'); } return; }
+    b.disabled = true;
+    try {
+      if (a === 'connect') { const tc = await wlLoadTc(); const p = await api('POST', '/api/wallet/payload'); tc.setConnectRequestParameters({ state: 'ready', value: { tonProof: p.data.payload } }); await tc.openModal(); }
+      else if (a === 'unlink') { if (await gameDialog({ icon: '💠', title: tr('Отключить кошелёк?'), lines: [tr('Привязка адреса будет снята')], ok: tr('Отключить'), cancel: tr('Отмена') })) { const x = await api('POST', '/api/wallet/unlink'); if (x.ok) { wlData = x.data; try { if (wlTc) wlTc.disconnect(); } catch (e) { } } } }
+      else if (a === 'pay') { const tc = await wlLoadTc(); if (!tc.connected) { const p = await api('POST', '/api/wallet/payload'); tc.setConnectRequestParameters({ state: 'ready', value: { tonProof: p.data.payload } }); await tc.openModal(); } else { await tc.sendTransaction({ validUntil: Math.floor(Date.now() / 1000) + 600, messages: [{ address: D.address, amount: String(Math.round(+b.dataset.g * D.unitNano)), payload: wlBoc(D.memo) }] }); toast(tr('Платёж отправлен, ждём зачисления')); } }
+      else if (a === 'check') { const x = await api('POST', '/api/wallet/check'); if (!x.ok) toast(x.message || tr('Не удалось')); else { const had = srv.balances.gram || 0; wlData = x.data; await srvRefresh(); renderHud(); toast((srv.balances.gram || 0) > had ? tr('Зачислено: +') + ((srv.balances.gram || 0) - had) + ' GRAM' : tr('Новых поступлений нет')); } }
+      else if (a === 'claim') { const inp = w.querySelector('#wlHash'), v = inp ? inp.value.trim() : ''; if (!v) { toast(tr('Вставьте хеш транзакции')); } else { const x = await api('POST', '/api/wallet/claim', { hash: v }); if (!x.ok) toast(x.message || tr('Не удалось')); else { wlData = x.data.me; await srvRefresh(); renderHud(); toast(x.data.result === 'credited' ? tr('Зачислено: +') + x.data.gram + ' GRAM' : x.data.result === 'pending' ? tr('Отправлено на проверку') : tr('Платёж отклонён')); if (inp) inp.value = ''; } } }
+    } catch (x) { toast(tr('Не удалось: ') + String((x && x.message) || x).slice(0, 40)); }
+    b.disabled = false; wlPaint(w, true);
+  };
+  wlPoll = setInterval(async () => { if (!w.isConnected) { wlClose(); return; } const dt = w.querySelector('details'); if ((dt && dt.open) || document.activeElement && document.activeElement.id === 'wlHash') return; const y = await api('GET', '/api/wallet'); if (!y.ok) return; const had = (wlData.deposits.filter(d => d.status === 'credited').length); wlData = y.data; if (y.data.deposits.filter(d => d.status === 'credited').length > had) { await srvRefresh(); renderHud(); } wlPaint(w); }, 7000);
+}
+function wlPaint(w, keep) {
+  const D = wlData, on = D.enabled, dis = on ? '' : ' disabled', st = { credited: tr('зачислено'), pending: tr('на проверке'), unmatched: tr('не опознан'), rejected: tr('отклонено') };
+  let h = '<div class="card"><div class="hd"><span class="ib">' + ico('gram') + '</span><b>' + tr('Кошелёк GRAM') + '</b><button class="x" type="button" data-a="close" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="bd">';
+  h += '<div class="cpa" style="background:' + (on ? '#123a2c' : '#2a2140') + '"><b>' + ico('gram') + ' ' + (srv.balances.gram || 0).toLocaleString() + '</b><small>' + (on ? tr('Приём платежей включён') : tr('Приём платежей скоро')) + '</small></div>';
+  h += '<h4>' + tr('Подключение кошелька') + '</h4>';
+  h += D.link ? '<div class="ogl"><span>' + ico('gram') + ' ' + esc(wlShort(D.link.address)) + '</span><button type="button" data-a="unlink">' + tr('Отключить') + '</button></div>' : '<button class="primary bt" type="button" data-a="connect">' + tr('Подключить кошелёк') + '</button><div class="rep sm">' + tr('Tonkeeper, Wallet и другие через TON Connect') + '</div>';
+  h += '<h4>' + tr('Пополнение') + '</h4>';
+  if (on) h += '<div class="ogl"><span>' + tr('Адрес') + ' · ' + esc(wlShort(D.address)) + '</span><button type="button" data-a="copyaddr">' + tr('Копировать') + '</button></div>';
+  h += '<div class="ogl"><span>' + tr('Комментарий') + ' · ' + esc(D.memo) + '</span><button type="button" data-a="copymemo">' + tr('Копировать') + '</button></div>';
+  h += '<div class="rep"><span>' + tr('Курс') + '</span><b>1 GRAM = ' + wlTon(D.unitNano) + ' TON</b></div><div class="rep"><span>' + tr('Минимум') + '</span><b>' + wlTon(D.minNano) + ' TON</b></div>';
+  h += '<div class="rep sm">' + tr('Комментарий обязателен: по нему зачисляем платёж') + '</div>';
+  h += '<div class="grid4" style="grid-template-columns:repeat(3,1fr)">' + [1, 5, 10].map(g => '<button type="button" class="primary" data-a="pay" data-g="' + g + '"' + dis + '>' + g + ' GRAM</button>').join('') + '</div>';
+  h += '<div class="grid4">' + '<button type="button" data-a="open" data-g="1"' + dis + '>' + tr('Открыть в кошельке') + '</button><button type="button" data-a="check"' + dis + '>' + tr('Я оплатил') + '</button></div>';
+  if (!on) h += '<div class="rep sm">' + tr('Пополнение откроется позже') + '</div>';
+  if (D.deposits.length) h += '<h4>' + tr('История') + '</h4>' + D.deposits.map(d => '<div class="rep"><span>' + new Date(d.ts).toLocaleDateString() + ' · ' + wlTon(d.nano) + ' TON</span><b class="' + (d.status === 'credited' ? 'w' : d.status === 'rejected' ? 'l' : '') + '">' + (d.status === 'credited' ? '+' + d.gram + ' GRAM' : st[d.status] || '') + '</b></div>').join('');
+  h += '<details style="margin-top:12px"><summary style="cursor:pointer;font:700 13px var(--fnt);color:#9aa4b8;white-space:nowrap">' + tr('Ручная проверка') + '</summary><div class="rep sm" style="margin:6px 0">' + tr('Платёж не пришёл сам? Вставьте хеш транзакции') + '</div><input id="wlHash" type="text" autocomplete="off" spellcheck="false" placeholder="' + tr('Хеш транзакции') + '" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ffffff22;background:#0b0e18;color:#fff;font:600 12px var(--fnt)"><button class="bt" type="button" data-a="claim"' + dis + '>' + tr('Проверить') + '</button></details>';
+  const open = keep && w.querySelector('details') && w.querySelector('details').open, val = w.querySelector('#wlHash') ? w.querySelector('#wlHash').value : '';
+  w.innerHTML = h + '</div></div>'; if (open) w.querySelector('details').open = true; if (val && w.querySelector('#wlHash')) w.querySelector('#wlHash').value = val;
+}
 $('afkCard').onclick = e => { if (e.target.closest('button')) return; afkInfo(); };
 $('goalCard').onclick = () => goalInfo();
 $('energyBox').onclick = () => energyInfo();
 $('hdXpT').parentNode.onclick = () => levelInfo();
 { const bm = document.querySelector('.topbar .bm'); if (bm) bm.onclick = () => powerInfo(); }
 { const ps = document.querySelectorAll('.topbar .cur .pill'); ['coins', 'gems'].forEach((k, i) => { if (ps[i]) ps[i].onclick = () => curInfo(k); }); }
-$('gramBox').onclick = () => curInfo('gram');
+$('gramBox').onclick = () => openWallet();
 // ---- «Зачистка»: an instant payout of 2 hours of AFK income; 2 tries a day are free, the 3rd-5th cost gems
 $('btnSweep').onclick = () => openSweep();
 async function openSweep() {
@@ -3391,7 +3455,7 @@ let sceneK = 1, corridor = false, dgWorld = false, dgTotal = 0, dgPhase = 'run',
 const bsky = new PIXI.Graphics(), bfar = new PIXI.Graphics(), bfx = new PIXI.Container(); bfar.visible = false; const KFAR = 0.55;      // bfar = the tunnel walls: they scroll slower than the floor (parallax)
 bworld.addChild(bfar, bsky, bfx); app.stage.addChild(bworld);
 let fighters = [], battleToken = 0;
-window.__bf = () => ({ openClanWar, openCoop: id => openCoop(id), coopQ: () => coopQ.length, fighters, foes: dgFoes, newFighter, bodies });          // test hook: the battle figures
+window.__bf = () => ({ openClanWar, openCoop: id => openCoop(id), openWallet: () => openWallet(), coopQ: () => coopQ.length, fighters, foes: dgFoes, newFighter, bodies });          // test hook: the battle figures
 let battleSpeed = +localStorage.getItem('hc_speed') || 1;      // 1 / 1.5 / 2: how fast fights play
 let timeK = 1;                                                   // temporary slow motion (finishing blow)
 const spd = () => battleSpeed * timeK;
