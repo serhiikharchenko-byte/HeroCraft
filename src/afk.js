@@ -15,9 +15,10 @@ function daily(content, p, n, now) {
 }
 function rate(content, p, bosses, now) {
   const c = content.economy.collect, lvl = Math.max(1, p.level || 1);
-  const coinsPerSec = c.perSec + c.perLevel * (lvl - 1) + c.perBoss * bosses;
-  const expPerSec = c.expPerSec + c.expPerBoss * bosses;
-  const capSec = c.capSec * (players.isPremium(p, now) ? c.premiumCapMult : 1);
+  const v = require('./vip').effective(content, Number(p.vip_level) || 0);          // VIP: a longer window and a bonus to the income (the bonus of the current level)
+  const coinsPerSec = (c.perSec + c.perLevel * (lvl - 1) + c.perBoss * bosses) * (1 + v.goldPct / 100);
+  const expPerSec = (c.expPerSec + c.expPerBoss * bosses) * (1 + v.expPct / 100);
+  const capSec = c.capSec * (players.isPremium(p, now) ? c.premiumCapMult : 1) + v.afkMin * 60;
   return { coinsPerSec, expPerSec, capSec };
 }
 function accrued(content, p, bosses, now, fixedSec) {          // fixedSec: a sweep pays this many seconds at once, whatever the collect timer says

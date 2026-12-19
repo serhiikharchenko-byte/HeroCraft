@@ -26,6 +26,7 @@ function loadManifests(root) {
 }
 
 function createApp({ db, content, botToken, publicDir, onBotUpdate, webhookSecret }) {
+  require('./vip').setContent(content);                                  // VIP points are awarded from inside economy.debit
   const manifests = loadManifests(publicDir);
   if (Object.keys(manifests).length) {
     content.setCatalogue(manifests);

@@ -19,8 +19,10 @@ async function list(tx, content, pid, itemId, price, now) {
   const base = content.templates[it.template_id].value, lo = Math.ceil(base * cfg.priceBand[0]), hi = Math.floor(base * cfg.priceBand[1]);
   if (price < lo || price > hi) throw new GameError('price_band', `Цена должна быть от ${lo} до ${hi}`);
   if ((await tx.q(`SELECT 1 FROM market_listings WHERE item_id=$1 AND status='active'`, [itemId])).length) throw new GameError('listed', 'Уже выставлен', 409);
+  const vl = Number(((await tx.q('SELECT vip_level FROM players WHERE id=$1', [pid]))[0] || {}).vip_level || 0), slots = require('./vip').effective(content, vl).slots;          // selling needs VIP 1; every level opens one more slot
+  if (slots <= 0) throw new GameError('vip_required', 'Для продажи предметов необходим VIP 1', 403);
   const cnt = await tx.q(`SELECT count(*)::int AS n FROM market_listings WHERE seller_id=$1 AND status='active'`, [pid]);
-  if (cnt[0].n >= cfg.maxActive) throw new GameError('too_many', 'Слишком много активных лотов', 409);
+  if (cnt[0].n >= slots) throw new GameError('no_slots', 'Нет свободных ячеек продаж', 409);
   await tx.q('DELETE FROM equipped WHERE item_id=$1', [itemId]);
   const r = await tx.q(`INSERT INTO market_listings (item_id,seller_id,currency,price,created_at) VALUES ($1,$2,$3,$4,$5) RETURNING id`, [itemId, pid, cfg.currency, price, now]);
   await require('./combat').refreshPower(tx, content, pid);

@@ -17,6 +17,7 @@ async function debit(tx, pid, cur, amt, reason, refType, refId, ts) {
   const b = await tx.q('UPDATE balances SET amount = amount - $3 WHERE player_id=$1 AND currency=$2 AND amount >= $3 RETURNING amount', [pid, cur, amt]);
   if (!b.length) throw new GameError('insufficient_funds', 'Недостаточно средств', 402);
   await tx.q('UPDATE ledger SET balance_after=$1 WHERE id=$2', [b[0].amount, ins[0].id]);
+  if (cur === 'gems') await require('./vip').onGemSpent(tx, pid, amt, ts);          // VIP: one point per Gem spent
 }
 async function balances(tx, pid) {
   const r = await tx.q('SELECT currency, amount FROM balances WHERE player_id=$1', [pid]);

@@ -1342,6 +1342,10 @@
   .cpl .ofr { padding:8px 9px; gap:8px; } .cpl .ofr button { padding:0 10px; height:30px; font-size:11.5px; border-radius:9px; } .cpl .ofr .ofm b { font-size:13.5px; } .cpl .ofr .ofm small { font-size:10.5px; }
   @media (max-width:340px) { .cpl .evg .et b { font-size:12px; } .cpl .evg { column-gap:7px; padding:8px; } .cpl .evg .eb { padding:0 8px; } }
   .cpl .cptabs button { padding:8px 4px; font-size:12.5px; } .cpl .cpch button { padding:5px 10px; font-size:11.5px; }
+  .ckw .ck-sub, .vpw .ck-sub { text-align:center; margin:2px 0 8px; font-size:12px; white-space:nowrap; } .ckg { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:6px 0; } .ckc { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:9px 2px; border-radius:10px; background:#ffffff0c; border:1px solid #ffffff1c; font:700 11px var(--fnt); white-space:nowrap; } .ckc small { color:#9aa4b8; font:700 10px var(--fnt); } .ckc b { display:flex; align-items:center; gap:3px; font:800 14px var(--fnt); color:#ffe29a; } .ckc .ci { width:15px; height:15px; }
+  .ckc.last { grid-column:span 2; background:linear-gradient(#2a2340,#171428); border-color:#7d6bd0; } .ckc.done { opacity:.62; } .ckc.cur { background:linear-gradient(#3a2f10,#241c08); border-color:#f6c453; box-shadow:0 0 10px #f6c45366; } .ckc .ckm { position:absolute; top:3px; right:5px; color:#7fe08a; font:800 12px var(--fnt); font-style:normal; }
+  .ck-tot { display:flex; align-items:center; justify-content:center; gap:4px; margin:6px 0; color:#9aa4b8; font:700 12px var(--fnt); } .ck-tot .ci { width:14px; height:14px; } .ckw .bt { width:100%; margin-top:6px; white-space:nowrap; } .ckw .bt[disabled] { opacity:.7; }
+  .vpa b { color:#ffd166; } .vpb { height:8px; margin:0 0 6px; } .vpl { padding:8px 10px; margin:6px 0; border-radius:10px; background:#ffffff0a; border:1px solid #ffffff12; opacity:.7; } .vpl.on { opacity:1; border-color:#5ea76e66; background:#14281d; } .vpl .vh { display:flex; align-items:center; gap:8px; white-space:nowrap; } .vpl .vh b { font:800 14px var(--fnt); color:#ffd98a; } .vpl .vh span { flex:1; color:#9aa4b8; font:700 11px var(--fnt); } .vpl .vh i { font-style:normal; color:#7fe08a; font-weight:800; } .vpl .vh .si { width:14px; height:14px; } .vpl .vt { margin-top:3px; font:600 11px var(--fnt); color:#b9c2d6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .vpl .vr { color:#ffd98a; }
 </style>
 </head>
 <body data-mode="boot">
@@ -2132,7 +2136,7 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add
 const energyAt = () => srv.__t - (srv.energy.regenSec - (srv.energy.nextIn || srv.energy.regenSec)) * 1000;      // moment the current regen tick started
 const energyNow = () => Math.min(srv.energy.max, srv.energy.cur + Math.floor((Date.now() - energyAt()) / 1000 / srv.energy.regenSec));
 let goalT = 0;
-async function srvRefresh() { const r = await api('GET', '/api/me'); if (r.ok) { srv = r.data; srv.__t = Date.now(); goalT = 0; } }
+async function srvRefresh() { const r = await api('GET', '/api/me'); if (r.ok) { srv = r.data; srv.__t = Date.now(); goalT = 0; setTimeout(vipCheck, 500); } }
 const enterBattle = () => startBattleSrv();
 // numbers in the header count up / down instead of jumping
 const numAnim = new WeakMap();
@@ -4473,6 +4477,7 @@ function evCard(e, up) {
   if (e.kind === 'boss') { ic = ico('target', '#ff8a5c'); st = '<span class="st">' + tr(e.label) + '</span>'; desc = e.phase === 'fight' ? tr('1 попытка · усиление +') + e.boost + tr('% за покупку') : tr('Босс скоро появится: усильтесь заранее'); cta = tr('К боссу'); fn = () => openWorldBoss(); }
   else if (e.kind === 'sale') { ic = ico('gift', '#7dffb0'); title = tr(e.name); st = '<span class="st' + (up ? ' soon' : '') + '">−' + e.pct + '%</span>'; desc = e.offers.map(tr).join(', '); if (!up) { cta = tr('В магазин'); fn = () => openSvc('shop'); } }
   else if (e.kind === 'pass') { ic = ico('league', '#c9a7ff'); title = tr('Сезон ') + e.season; st = e.ready ? '<span class="st rdy">' + tr('Награды') + ' ' + e.ready + '</span>' : ''; desc = tr('Очки: ') + e.points + tr(' · пропуск'); cta = tr('Пропуск'); fn = () => openSvc('pass'); }
+  else if (e.kind === 'checkin') { ic = ico('gift', '#7dffb0'); title = tr('Награда дня'); st = e.can ? '<span class="st rdy">' + tr('Забрать') + '</span>' : ''; desc = tr('День ') + e.day + tr(' из ') + e.days; cta = tr('Открыть'); fn = () => openCheckin(); }
   else if (e.kind === 'quests') { ic = ico('scroll', '#ffd98a'); title = tr('Задания дня'); st = e.ready ? '<span class="st rdy">' + tr('Готово') + ' ' + e.ready + '</span>' : ''; desc = tr('Не забрано: ') + e.left + tr(' из ') + (e.total || e.left); cta = tr('Задания'); fn = () => { openSvc('pass'); SVC.tab = 'q'; renderSvc(); }; }
   d.innerHTML = '<div class="ei">' + ic + '</div><div class="et"><b>' + esc(title) + '</b>' + st + '</div><div class="ed">' + esc(desc) + '</div>' + (cta ? '<button type="button" class="eb">' + esc(cta) + '</button>' : '')
     + '<div class="eo"><div class="abar"><i></i></div><em></em></div>'; d.dataset.s = e.startsAt; d.dataset.e = e.endsAt; d.dataset.up = (up || e.pre) ? 1 : '';
@@ -4484,6 +4489,54 @@ function evHubTick() {
     if (c.dataset.up) { em.textContent = tr('через ') + evLeft(s - t); bar.style.width = '0%'; } else { em.textContent = tr('осталось ') + evLeft(e - t); bar.style.width = Math.max(0, Math.min(100, 100 * (t - s) / Math.max(1, e - s))) + '%'; } });
 }
 const evClose = () => { if (evHub) evHub.remove(); evHub = null; };
+// ---- daily check-in and VIP (the server owns the cycle, the points and the rewards; this is only the view)
+function vipCard(V) {
+  const d = document.createElement('div'); d.className = 'evc evg vipc'; d.innerHTML = '<div class="ei">' + ico('star', '#ffd166') + '</div><div class="et"><b>VIP ' + V.level + '</b></div><div class="ed">' + esc(V.next ? tr('До VIP ') + V.next.lvl + ': ' + V.next.left.toLocaleString() : tr('Максимальный уровень')) + '</div><button type="button" class="eb">' + tr('Открыть') + '</button>';
+  d.querySelector('.eb').onclick = () => { evClose(); openVip(); }; return d;
+}
+let ckTimer = null;
+async function openCheckin() {
+  const r = await api('GET', '/api/checkin'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } let C = r.data;
+  document.querySelectorAll('.ckw').forEach(x => x.remove()); clearInterval(ckTimer);
+  const w = document.createElement('div'); w.className = 'profw hsh ckw'; document.body.appendChild(w);
+  const left = () => { const s = Math.max(0, Math.floor((C.nextAt - (Date.now() + (C.now - C.t0 || 0))) / 1000)); return String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  C.t0 = Date.now();
+  const paint = () => {
+    const cur = C.can ? C.done : -1;
+    let h = '<div class="card"><div class="hd"><span class="ib">' + ico('gift', '#7dffb0') + '</span><b>' + tr('Награда дня') + '</b><button class="x" type="button" data-a="close" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="bd"><div class="sub ck-sub">' + tr('Пропуск дня сбрасывает цикл') + '</div><div class="ckg">'
+      + C.days.map((g, i) => '<div class="ckc' + (i < C.done ? ' done' : '') + (i === cur ? ' cur' : '') + (i === C.days.length - 1 ? ' last' : '') + '"><small>' + tr('День ') + (i + 1) + '</small><b>' + curI('gems') + ' ' + g + '</b>' + (i < C.done ? '<i class="ckm">✓</i>' : '') + '</div>').join('')
+      + '</div><div class="ck-tot">' + tr('За цикл: ') + C.total + ' ' + curI('gems') + '</div><button class="primary bt" type="button" data-a="claim"' + (C.can ? '' : ' disabled') + '>' + (C.can ? tr('Забрать награду') : tr('Следующая через ') + '<span id="ckLeft">' + left() + '</span>') + '</button></div></div>';
+    w.innerHTML = h;
+  };
+  paint(); ckTimer = setInterval(() => { if (!w.isConnected) { clearInterval(ckTimer); return; } const e = w.querySelector('#ckLeft'); if (e) e.textContent = left(); else if (!C.can && Date.now() + (C.now - C.t0) >= C.nextAt) openCheckin(); }, 1000);
+  w.onclick = async e => {
+    if (e.target === w || e.target.closest('[data-a=close]')) { clearInterval(ckTimer); w.remove(); return; }
+    const b = e.target.closest('[data-a=claim]'); if (!b || b.disabled) return; b.disabled = true;
+    const x = await api('POST', '/api/checkin/claim'); if (!x.ok) { toast(x.message || tr('Не удалось')); const y = await api('GET', '/api/checkin'); if (y.ok) { C = y.data; C.t0 = Date.now(); paint(); } return; }
+    srv = x.data.me; srv.__t = Date.now(); renderHud(); C = x.data.checkin; C.t0 = Date.now(); paint(); toast(tr('Получено Gem: ') + x.data.gems); evSig = ''; evLoad(true);
+  };
+}
+async function openVip() {
+  const r = await api('GET', '/api/vip'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } const V = r.data; document.querySelectorAll('.vpw').forEach(x => x.remove());
+  const w = document.createElement('div'); w.className = 'profw hsh vpw cpw'; document.body.appendChild(w);
+  const lines = L => [L.afkMin ? '+' + L.afkMin + tr(' мин AFK') : '', L.expPct ? '+' + L.expPct + '% ' + tr('опыт/золото') : ''].filter(Boolean).join(' · ');
+  w.innerHTML = '<div class="card"><div class="hd"><span class="ib">' + ico('star', '#ffd166') + '</span><b>VIP</b><button class="x" type="button" data-a="close" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="bd">'
+    + '<div class="cpa vpa"><b>VIP ' + V.level + '</b><small>' + V.points.toLocaleString() + ' ' + tr('баллов') + '</small></div><div class="abar vpb"><i style="width:' + Math.round(V.progress * 100) + '%"></i></div>'
+    + '<div class="sub ck-sub">' + (V.next ? tr('До VIP ') + V.next.lvl + ': ' + V.next.left.toLocaleString() + ' ' + tr('баллов') : tr('Максимальный уровень')) + '</div>'
+    + '<div class="rep"><span>' + tr('Начисление') + '</span><b>1 Gem = ' + V.rate + ' ' + tr('балл') + '</b></div><div class="rep"><span>' + tr('Ячейки продаж') + '</span><b>' + V.slots.used + ' / ' + V.slots.total + '</b></div>'
+    + '<h4>' + tr('Уровни') + '</h4>' + V.levels.map(L => '<div class="vpl' + (L.unlocked ? ' on' : '') + '"><div class="vh"><b>VIP ' + L.lvl + '</b><span>' + L.points.toLocaleString() + '</span><i>' + (L.unlocked ? '✓' : ico('lock', '#8a94aa')) + '</i></div><div class="vt">' + esc(lines(L)) + '</div><div class="vt">' + tr('Ячеек продаж: ') + L.slots + '</div><div class="vt vr">' + tr('Награда: ') + esc(L.text.map(tr).join(', ')) + '</div></div>').join('') + '</div></div>';
+  w.onclick = e => { if (e.target === w || e.target.closest('[data-a=close]')) w.remove(); };
+}
+let vipAt = 0, vipBusy = false;
+async function vipCheck() {                                          // a new VIP level: tell the player once what opened
+  if (!srv || vipBusy || Date.now() - vipAt < 8000) return; vipAt = Date.now(); vipBusy = true;
+  try {
+    const r = await api('GET', '/api/vip'); if (!r.ok || !r.data.unseen.length) return; const u = r.data.unseen[r.data.unseen.length - 1]; await api('POST', '/api/vip/seen'); await srvRefresh(); renderHud();
+    const L = []; if (u.afkMin) L.push(tr('Окно AFK-фарма: +') + u.afkMin + tr(' мин')); if (u.expPct) L.push(tr('Бонус к опыту и золоту: +') + u.expPct + '%'); L.push(tr('Ячейки продаж: ') + u.slots); L.push(tr('Награда: ') + u.text.map(tr).join(', '));
+    await gameDialog({ icon: ico('star', '#ffd166'), title: tr('Новый уровень: VIP ') + u.lvl, lines: L, ok: tr('Отлично') });
+  } finally { vipBusy = false; }
+}
+
 let coopData = null, coopPoll = null, coopBack = null, coopQ = [];
 const COOP_IC = { jeweler_d: ['gem', '#8fd0ff'], jeweler_c: ['gem', '#ffd166'], exp: ['star', '#b79bff'], coop: ['user', '#7ee0c0'], elite: ['sword', '#ffc86b'], fear: ['shield', '#9aa8ff'], snow: ['gift', '#9fdcff'] };
 function coopCard({ id, name, sub, st, cls, cta, fn, dim, badge }) {
@@ -4622,6 +4675,7 @@ async function openEvents() {
   const w = document.createElement('div'); w.className = 'profw hsh'; evHub = w;
   w.innerHTML = '<div class="card"><div class="hd"><span class="ib">' + ico('bolt', '#ffd98a') + '</span><b>' + tr('События') + '</b><button class="x" type="button" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="bd"><h4>' + tr('Идёт сейчас') + '</h4><div id="evNow"></div></div></div>';
   const now = w.querySelector('#evNow'); for (const e of evData.events) now.appendChild(evCard(e, false));
+  try { const vr = await api('GET', '/api/vip'); if (vr.ok) now.appendChild(vipCard(vr.data)); } catch (e) { /* the hub works without VIP */ }
   try { const cr = await api('GET', '/api/coop'); if (cr.ok) { coopData = cr.data; const h = document.createElement('h4'); h.textContent = tr('Групповые события'); now.parentNode.appendChild(h); const box = document.createElement('div'); if (cr.data.invites && cr.data.invites.length) { const hi = document.createElement('h4'); hi.textContent = tr('Приглашения в группу'); now.parentNode.appendChild(hi); for (const iv of cr.data.invites) now.parentNode.appendChild(coopInvite(iv)); } now.parentNode.appendChild(box); for (const c of coopCards(cr.data)) box.appendChild(c); } } catch (e) { /* the hub works without the group events */ }
   if (evData.upcoming.length) { const h = document.createElement('h4'); h.textContent = tr('Скоро'); now.parentNode.appendChild(h); const u = document.createElement('div'); now.parentNode.appendChild(u); for (const e of evData.upcoming) u.appendChild(evCard(e, true)); }
   w.querySelector('.x').onclick = evClose; w.onclick = e => { if (e.target === w) evClose(); }; document.body.appendChild(w); evHubTick(); evSig = '';

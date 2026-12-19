@@ -10,7 +10,7 @@ const clock = require('../src/clock');
 let T;
 test.before(async () => { T = await boot(); });
 test.after(async () => { await T.close(); });
-const mkHero = async (id, cls = 'guardian') => { const r = await T.call(id, 'POST', '/api/hero/create', HERO(cls)); assert.equal(r.ok, true, JSON.stringify(r)); return r.data; };
+const mkHero = async (id, cls = 'guardian') => { const r = await T.call(id, 'POST', '/api/hero/create', HERO(cls)); assert.equal(r.ok, true, JSON.stringify(r)); await T.db.q('UPDATE players SET vip_level=5, vip_points=100000, vip_seen=5 WHERE id=$1', [id]); return r.data; };          // test heroes are VIP 5 (they sell on the market); the VIP tests set the level themselves
 
 test('battle is deterministic for the same seed + snapshots', () => {
   const a = { stats: { hp: 100, attack: 12, defense: 4, speed: 10, crit: 10, dodge: 5 } }, b = { stats: { hp: 110, attack: 10, defense: 5, speed: 9, crit: 5, dodge: 5 } };
@@ -1242,6 +1242,44 @@ test('group events: the leader invites friends and clanmates, the invited see th
   const dec = await T.call(C, 'POST', '/api/coop/decline', { group: gi.invites[0].group }); assert.equal(dec.data.invites.length, 0, 'declined');
   const acc = await T.call(F, 'POST', '/api/coop/join', { group: gi.invites[0].group }); assert.equal(acc.ok, true); assert.equal(acc.data.invites.length, 0, 'the call is used up');
   await T.call(F, 'POST', '/api/coop/leave'); await T.call(L, 'POST', '/api/coop/leave'); assert.equal((await T.db.q('SELECT count(*)::int AS n FROM coop_invite'))[0].n, 0, 'disbanding clears the calls');
+});
+
+test('check-in: once a day, 5..35 Gem over 7 days, a skipped day resets the cycle, a finished cycle starts over, a repeat pays nothing', async () => {
+  const P = 9821, DAY = 86400000, t0 = (Math.floor(Date.now() / DAY) + 50) * DAY + 3600000, gems = async () => Number((await T.call(P, 'GET', '/api/me')).data.balances.gems || 0);
+  await mkHero(P); const g0 = await gems();
+  try {
+    clock.set(() => t0); let c = (await T.call(P, 'GET', '/api/checkin')).data; assert.equal(c.can, true); assert.equal(c.day, 1); assert.deepEqual(c.days, [5, 10, 15, 20, 25, 30, 35]);
+    assert.equal((await T.call(P, 'POST', '/api/checkin/claim')).data.gems, 5); assert.equal(await gems(), g0 + 5);
+    const again = await T.call(P, 'POST', '/api/checkin/claim'); assert.equal(again.error, 'already'); assert.equal(await gems(), g0 + 5, 'the same day pays once');
+    assert.equal((await T.call(P, 'GET', '/api/checkin')).data.can, false);
+    let sum = 5; for (let d = 1; d < 7; d++) { clock.set(() => t0 + d * DAY); const r = await T.call(P, 'POST', '/api/checkin/claim'); assert.equal(r.data.gems, 5 * (d + 1)); sum += r.data.gems; }
+    assert.equal(sum, 140, 'a full cycle pays 140'); assert.equal(await gems(), g0 + 140);
+    clock.set(() => t0 + 7 * DAY); assert.equal((await T.call(P, 'GET', '/api/checkin')).data.done, 0, 'after day 7 a new cycle starts'); assert.equal((await T.call(P, 'POST', '/api/checkin/claim')).data.gems, 5);
+    clock.set(() => t0 + 8 * DAY); assert.equal((await T.call(P, 'POST', '/api/checkin/claim')).data.gems, 10);
+    clock.set(() => t0 + 10 * DAY); assert.equal((await T.call(P, 'GET', '/api/checkin')).data.done, 0, 'a skipped day resets'); assert.equal((await T.call(P, 'POST', '/api/checkin/claim')).data.gems, 5);
+    const ev = (await T.call(P, 'GET', '/api/events')).data.events.find(e => e.id === 'checkin'); assert.ok(ev && ev.ready === 0, 'the hub knows it was claimed today');
+  } finally { clock.set(() => Date.now()); }
+});
+
+test('VIP: one point per Gem spent, levels by threshold with one-time rewards, AFK window and bonuses, market sell slots', async () => {
+  const P = 9822, economy = require('../src/economy'), afk = require('../src/afk'), vip = require('../src/vip'); await mkHero(P); await T.db.q('UPDATE players SET vip_level=0, vip_points=0, vip_seen=0 WHERE id=$1', [P]);
+  const spend = async (n, ref) => T.db.tx(async tx => { await economy.credit(tx, P, 'gems', n, 't', 't', 'vc' + ref, 1); await economy.debit(tx, P, 'gems', n, 'test', 't', 'vd' + ref, 1); });
+  const v = async () => (await T.call(P, 'GET', '/api/vip')).data;
+  assert.equal((await v()).level, 0); assert.equal((await v()).slots.total, 0);
+  const it0 = await mintFor(P, 'sword_c'); const no = await T.call(P, 'POST', '/api/market/list', { itemId: it0.id, price: 400 }); assert.equal(no.error, 'vip_required'); assert.match(no.message, /VIP 1/);
+  await spend(999, 'a'); assert.equal((await v()).points, 999); assert.equal((await v()).level, 0, 'a point short');
+  await spend(1, 'b'); let s = await v(); assert.equal(s.points, 1000); assert.equal(s.level, 1); assert.equal(s.slots.total, 2); assert.equal(s.unseen.length, 1, 'a notice is waiting');
+  assert.equal((await T.call(P, 'POST', '/api/vip/seen')).data.unseen.length, 0);
+  await assert.rejects(T.db.tx(tx => economy.debit(tx, P, 'gems', 1, 'test', 't', 'vd' + 'b', 1)), /duplicate|Операция/); assert.equal((await v()).points, 1000, 'a repeated operation gives no points');
+  const mk = async () => { const it = await mintFor(P, 'sword_c'); return T.call(P, 'POST', '/api/market/list', { itemId: it.id, price: 400 }); };
+  assert.equal((await mk()).ok, true); assert.equal((await mk()).ok, true); const third = await mk(); assert.equal(third.error, 'no_slots'); assert.match(third.message, /ячеек/);
+  const before = (await T.db.q("SELECT count(*)::int AS n FROM items WHERE owner_id=$1", [P]))[0].n; await spend(4000, 'c'); s = await v(); assert.equal(s.level, 2); assert.equal(s.slots.total, 3);
+  assert.equal((await T.db.q("SELECT count(*)::int AS n FROM items WHERE owner_id=$1", [P]))[0].n, before + 1, 'the level-2 reward: one C item'); assert.equal((await T.db.q("SELECT count(*)::int AS n FROM reward_grants WHERE key=$1", ['vip:' + P + ':2']))[0].n, 1);
+  await spend(15000, 'd'); await spend(30000, 'e'); await spend(50000, 'f'); s = await v(); assert.equal(s.level, 5); assert.equal(s.slots.total, 6); assert.equal(s.next, null);
+  assert.equal((await T.db.q("SELECT count(*)::int AS n FROM items WHERE owner_id=$1 AND template_id IN ('ring_d','ring_c')", [P]))[0].n, 2, 'rings D and C');
+  const e = vip.effective(T.content, 3); assert.deepEqual([e.afkMin, e.expPct, e.goldPct, e.slots], [90, 5, 5, 4]); assert.deepEqual([vip.effective(T.content, 2).expPct, vip.effective(T.content, 5).afkMin], [0, 150]);
+  const base = afk.rate(T.content, { level: 5, vip_level: 0 }, 0, 1), top = afk.rate(T.content, { level: 5, vip_level: 5 }, 0, 1);
+  assert.equal(top.capSec - base.capSec, 150 * 60); assert.ok(Math.abs(top.coinsPerSec / base.coinsPerSec - 1.15) < 1e-9); assert.ok(Math.abs(top.expPerSec / base.expPerSec - 1.15) < 1e-9);
 });
 
 test('open groups: one searchable list - friends first, filter by event, pages, own group hidden, stale groups forgotten, reasons why joining is impossible', async () => {

@@ -1,0 +1,17 @@
+{
+ "_doc": "Daily check-in and VIP. checkin.days = Gem per day of the cycle (its length is the cycle length); resetHourUTC = when the day changes. vip.pointsPerGem = VIP points per Gem spent. Levels: points = threshold, afkMin = extra AFK window, expPct/goldPct = AFK income bonus (the value of the current level, not summed), slots = market sell slots, bundle = a one-time reward given on reaching the level (templateId or grade), text = what the window shows. Every value of a lower level stays unless a higher level says more.",
+ "checkin": {
+  "resetHourUTC": 0,
+  "days": [5, 10, 15, 20, 25, 30, 35]
+ },
+ "vip": {
+  "pointsPerGem": 1,
+  "levels": [
+   { "lvl": 1, "points": 1000, "afkMin": 30, "expPct": 0, "goldPct": 0, "slots": 2, "text": ["Доступ к продаже на маркете"], "bundle": {} },
+   { "lvl": 2, "points": 5000, "afkMin": 60, "expPct": 0, "goldPct": 0, "slots": 3, "text": ["C-снаряжение"], "bundle": { "items": [{ "grade": "C" }] } },
+   { "lvl": 3, "points": 20000, "afkMin": 90, "expPct": 5, "goldPct": 5, "slots": 4, "text": ["D-кольцо"], "bundle": { "items": [{ "templateId": "ring_d" }] } },
+   { "lvl": 4, "points": 50000, "afkMin": 120, "expPct": 10, "goldPct": 10, "slots": 5, "text": ["B-сундук"], "bundle": { "items": [{ "grade": "B" }] } },
+   { "lvl": 5, "points": 100000, "afkMin": 150, "expPct": 15, "goldPct": 15, "slots": 6, "text": ["C-кольцо", "B-снаряжение"], "bundle": { "items": [{ "templateId": "ring_c" }, { "grade": "B" }] } }
+  ]
+ }
+}

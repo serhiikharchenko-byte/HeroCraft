@@ -17,6 +17,7 @@ async function hub(tx, content, pid, now) {
   else if (T.end - now <= HOUR) ev.push({ id: 'worldboss', kind: 'boss', name: 'Мировой босс', phase: T.phase, pre: true, label: 'Скоро', startsAt: now, endsAt: T.end, eventEnd: T.end, attempts: W.attempts, boost: W.boost.stepPct, top: W.rewards.lucky.top });
   // (shop discounts are not announced here: the shop shows them where they apply)
   const pass = await require('./pass').info(tx, content, pid, now);
+  const ck = await require('./vip').checkinInfo(tx, content, pid, now); ev.push({ id: 'checkin', kind: 'checkin', name: 'Ежедневная награда', startsAt: ck.nextAt - DAY, endsAt: ck.nextAt, ready: ck.can ? 1 : 0, day: ck.day, days: ck.days.length, can: ck.can });
   ev.push({ id: 'pass', kind: 'pass', name: 'Сезон пропуска', startsAt: pass.season.start, endsAt: pass.season.endsAt, season: pass.season.num || pass.season.no, points: pass.points, ready: pass.levels.filter(l => l.free.ready || l.premium.ready).length });
   ev.push({ id: 'quests', kind: 'quests', name: 'Ежедневные задания', startsAt: pass.resetAt - DAY, endsAt: pass.resetAt, ready: pass.quests.filter(q => q.ready).length, left: pass.quests.filter(q => !q.claimed).length, total: pass.quests.length });
   up.sort((a, b) => a.startsAt - b.startsAt);
