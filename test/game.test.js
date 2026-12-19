@@ -1282,13 +1282,13 @@ test('VIP: one point per Gem spent, levels by threshold with one-time rewards, A
   assert.equal(top.capSec - base.capSec, 150 * 60); assert.ok(Math.abs(top.coinsPerSec / base.coinsPerSec - 1.15) < 1e-9); assert.ok(Math.abs(top.expPerSec / base.expPerSec - 1.15) < 1e-9);
 });
 
-test('announcement board: one live post for everybody, costs one Horn (5 GRAM), hangs 30 minutes, nobody can post while it hangs', async () => {
+test('announcement board: one live post for everybody, costs one Horn (2 GRAM), hangs 30 minutes, nobody can post while it hangs', async () => {
   const A = 9831, B = 9832, economy = require('../src/economy'); await mkHero(A); await mkHero(B);
   const t0 = Date.now(), MIN = 60000; const at = ms => clock.set(() => t0 + ms);
   try {
     at(0); assert.equal((await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'Ищу клан' })).error, 'insufficient_funds', 'no Horn, no post');
-    assert.equal(T.content.shop.sections.flatMap(s => s.offers).find(o => o.id === 'horn_1').price.gram, 5, 'a Horn costs 5 GRAM');
-    await T.db.tx(tx => economy.credit(tx, A, 'gram', 5, 'test', 't', 'h831', 1)); await T.db.tx(tx => economy.credit(tx, B, 'horn', 2, 'test', 't', 'h832', 1));
+    assert.equal(T.content.shop.sections.flatMap(s => s.offers).find(o => o.id === 'horn_1').price.gram, 2, 'a Horn costs 2 GRAM');
+    await T.db.tx(tx => economy.credit(tx, A, 'gram', 2, 'test', 't', 'h831', 1)); await T.db.tx(tx => economy.credit(tx, B, 'horn', 2, 'test', 't', 'h832', 1));
     const buy = await T.call(A, 'POST', '/api/shop/buy', { offer: 'horn_1' }); assert.equal(buy.ok, true, JSON.stringify(buy)); assert.equal(buy.data.gained.give.horn, 1);
     assert.equal((await T.call(A, 'GET', '/api/chat?channel=ads')).data.ads.busy, false);
     assert.equal((await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'x', itemId: 'a' })).ok, false, 'text only');
