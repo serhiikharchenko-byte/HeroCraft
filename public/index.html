@@ -3807,7 +3807,7 @@ function dgLayout() {                                 // the run scene: one long
   for (const f of [hero, ...dgFoes]) {
     if (f !== hero) {                                 // the main enemy stands in a middle-row cell; helpers in the cells beside it, on the near / far row (k = 0: near row, 1: far row, 2: one cell further back ...)
       const C = Math.round((dgFoeX(f.floor) - x0) / cw); f.row = FIELD.MID;
-      if (f.helper) { const n = dgFoes.filter(o => o.helper && o.floor === f.floor).length; f.row = FIELD.MID + (f.k % 2 === 0 ? -1 : 1); f.baseX = f.homeX = fieldXY(arenaGeo, C - n - 1 + f.k, f.row).x; } else f.baseX = f.homeX = dgFoeX(f.floor);          // a staggered chain in front of the main enemy: every helper two cells apart from the same row's next one, k = 0 is the nearest to the hero
+      if (f.helper) { const q = f.k + 1, R5 = [FIELD.MID, FIELD.MID - 1, FIELD.MID + 1, FIELD.MID + 2, FIELD.MID - 2]; f.row = R5[q % 5]; f.baseX = f.homeX = fieldXY(arenaGeo, C - (f.row & 1 ? 1 : 0) - 2 * Math.floor(q / 5), f.row).x; } else f.baseX = f.homeX = dgFoeX(f.floor);          // a staggered chain in front of the main enemy: every helper two cells apart from the same row's next one, k = 0 is the nearest to the hero
     }
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U) * rowK(f.row === undefined ? FIELD.MID : f.row);
     const gy = groundY - arenaGeo.ry * ((f.row === undefined ? FIELD.MID : f.row) - FIELD.MID); if (f !== hero) f.root.zIndex = 2 + (FIELD.MID - f.row) * 0.1;
