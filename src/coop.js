@@ -22,13 +22,14 @@ async function groupView(tx, content, g, pid) {
     members: Array.from({ length: ev.size }, (_, i) => { const m = ms.find(x => x.slot === i); if (!m) return null; const p = nk[m.pid] || {}; return { pid: m.pid, nick: p.nick, level: p.level, cls: p.cls, power: Number(p.power || 0), leader: m.pid === Number(g.leader), me: m.pid === pid }; }),
     result: g.status === 'done' ? g.result : null };
 }
-const INVITE_TTL = 15 * 60000;
+const INVITE_TTL = 15 * 60000, OPEN_TTL = 30 * 60000;          // an invitation / an open group that nobody started is forgotten after this long (the list stays short and alive)
 async function info(tx, content, pid, now) {
   const mine = (await tx.q('SELECT g.* FROM coop_member m JOIN coop_group g ON g.id=m.group_id WHERE m.player_id=$1', [pid]))[0] || null, p = (await tx.q('SELECT level FROM players WHERE id=$1', [pid]))[0] || { level: 1 };
   const events = []; for (const ev of content.coop.events) {
-    const a = await attempts(tx, pid, ev, now), open = (await tx.q(`SELECT g.id, g.leader, (SELECT count(*)::int FROM coop_member m WHERE m.group_id=g.id) AS n FROM coop_group g WHERE g.event=$1 AND g.status='open' ORDER BY g.created DESC LIMIT 20`, [ev.id])).filter(x => x.n < ev.size), nk = await nickOf(tx, open.map(x => Number(x.leader)));
+    const a = await attempts(tx, pid, ev, now), open = (await tx.q(`SELECT g.id, g.leader, (SELECT count(*)::int FROM coop_member m WHERE m.group_id=g.id) AS n FROM coop_group g WHERE g.event=$1 AND g.status='open' AND g.created > $2 ORDER BY g.created DESC LIMIT 20`, [ev.id, now - OPEN_TTL])).filter(x => x.n < ev.size), nk = await nickOf(tx, open.map(x => Number(x.leader)));
     const best = ev.survival ? Number(((await tx.q('SELECT best FROM coop_best WHERE player_id=$1 AND event=$2', [pid, ev.id]))[0] || {}).best || 0) : undefined;
-    events.push({ best, survival: !!ev.survival, id: ev.id, name: ev.name, sub: ev.sub, size: ev.size, minLevel: ev.minLevel, perDay: ev.perDay, left: a.left, wait: a.wait, stages: ev.stages, loot: ev.loot ? ev.loot.map(l => ({ id: l.id, name: l.name, n: l.n, chance: l.chance })) : null, rules: ev.rules, locked: p.level < ev.minLevel,
+    const openCount = Number(((await tx.q("SELECT count(*)::int AS n FROM coop_group g WHERE g.event=$1 AND g.status='open' AND g.created > $3 AND (SELECT count(*) FROM coop_member m WHERE m.group_id=g.id) < $2", [ev.id, ev.size, now - OPEN_TTL]))[0] || {}).n || 0);
+    events.push({ openCount, best, survival: !!ev.survival, id: ev.id, name: ev.name, sub: ev.sub, size: ev.size, minLevel: ev.minLevel, perDay: ev.perDay, left: a.left, wait: a.wait, stages: ev.stages, loot: ev.loot ? ev.loot.map(l => ({ id: l.id, name: l.name, n: l.n, chance: l.chance })) : null, rules: ev.rules, locked: p.level < ev.minLevel,
       open: open.map(x => ({ id: x.id, leader: (nk[Number(x.leader)] || {}).nick, level: (nk[Number(x.leader)] || {}).level, n: x.n })) });
   }
   const invites = (await tx.q(`SELECT i.group_id, i.ts, g.event, g.leader, (SELECT count(*)::int FROM coop_member m WHERE m.group_id=g.id) AS n FROM coop_invite i JOIN coop_group g ON g.id=i.group_id AND g.status='open' WHERE i.player_id=$1 ORDER BY i.ts DESC LIMIT 10`, [pid]));
@@ -47,7 +48,7 @@ async function create(tx, content, pid, body, now) {
   const id = crypto.randomUUID(); await tx.q('INSERT INTO coop_group (id, event, leader, created) VALUES ($1,$2,$3,$4)', [id, ev.id, pid, now]); await tx.q('INSERT INTO coop_member (player_id, group_id, slot, joined) VALUES ($1,$2,0,$3)', [pid, id, now]);
 }
 async function join(tx, content, pid, body, now) {
-  const g = (await tx.q('SELECT * FROM coop_group WHERE id=$1 FOR UPDATE', [String(body && body.group || '')]))[0]; if (!g || g.status !== 'open') throw new GameError('no_group', 'Группа не найдена', 404);
+  const g = (await tx.q('SELECT * FROM coop_group WHERE id=$1 FOR UPDATE', [String(body && body.group || '')]))[0]; if (!g || g.status !== 'open' || now - Number(g.created) > OPEN_TTL) throw new GameError('no_group', 'Группа не найдена', 404);
   const ev = evOf(content, g.event), p = (await tx.q('SELECT level, hero_created FROM players WHERE id=$1 FOR UPDATE', [pid]))[0];
   if (!p || !p.hero_created) throw new GameError('no_hero', 'Сначала создайте героя', 409); if (p.level < ev.minLevel) throw new GameError('level', 'Нужен уровень ' + ev.minLevel, 409);
   if ((await tx.q('SELECT 1 FROM coop_member WHERE player_id=$1', [pid])).length) throw new GameError('in_group', 'Вы уже в группе', 409);
@@ -173,4 +174,20 @@ async function snowPlay(tx, content, pid, now) {
   return { kills, rewards: bundle };
 }
 async function solo(tx, content, pid, body, now) { await create(tx, content, pid, body, now); return start(tx, content, pid, now); }
-module.exports = { dropLoot, invite, decline, snowInfo, snowPlay, solo, info, create, join, leave, start, wave, fightStage, attempts };
+
+// ---- the open groups of all events in one searchable list (friends and clanmates first, then the fullest, then the newest); jewelers live in Dungeons and are not listed here ----------------------------------------
+async function openGroups(tx, content, pid, q, now) {
+  const evs = content.coop.events.filter(e => e.size > 1 && !/^jeweler/.test(e.id)), want = q && q.event ? String(q.event) : null, lim = Math.max(1, Math.min(30, parseInt(q && q.limit, 10) || 15)), off = Math.max(0, parseInt(q && q.offset, 10) || 0);
+  const ids = evs.filter(e => !want || e.id === want).map(e => e.id); if (!ids.length) return { total: 0, items: [], events: evs.map(e => ({ id: e.id, name: e.name })) };
+  const p = (await tx.q('SELECT level FROM players WHERE id=$1', [pid]))[0] || { level: 1 }, mine = (await tx.q('SELECT group_id FROM coop_member WHERE player_id=$1', [pid]))[0];
+  const rows = await tx.q(`SELECT g.id, g.event, g.leader, g.created, (SELECT count(*)::int FROM coop_member m WHERE m.group_id=g.id) AS n FROM coop_group g WHERE g.status='open' AND g.created > $2 AND g.event = ANY($1::text[]) ORDER BY g.created DESC LIMIT 500`, [ids, now - OPEN_TTL]);
+  const nk = await nickOf(tx, rows.map(r => Number(r.leader)));
+  const rel = Object.fromEntries((await tx.q(`SELECT x.id, min(x.src) AS src FROM (SELECT b.player_id AS id, 'clan' AS src FROM clan_members a JOIN clan_members b ON b.clan_id=a.clan_id WHERE a.player_id=$1 UNION SELECT p.id, 'friend' FROM players p WHERE p.referrer=$1 OR p.id=(SELECT referrer FROM players WHERE id=$1)) x GROUP BY x.id`, [pid])).map(r => [Number(r.id), r.src]));
+  const att = {}; for (const e of evs) att[e.id] = await attempts(tx, pid, e, now);
+  const list = rows.filter(r => { const e = evs.find(x => x.id === r.event); return e && r.n < e.size && !(mine && mine.group_id === r.id) && Number(r.leader) !== pid; }).map(r => {
+    const e = evs.find(x => x.id === r.event), a = att[e.id], who = nk[Number(r.leader)] || {}, src = rel[Number(r.leader)] || null;
+    return { id: r.id, event: e.id, eventName: e.name, leader: who.nick, level: who.level, n: r.n, size: e.size, src, created: Number(r.created), can: p.level >= e.minLevel ? (a.left <= 0 ? 'no_attempts' : a.wait > 0 ? 'cooldown' : mine ? 'in_group' : null) : 'level', minLevel: e.minLevel };
+  }).sort((x, y) => (y.src ? 1 : 0) - (x.src ? 1 : 0) || (!!x.can) - (!!y.can) || y.n - x.n || y.created - x.created);
+  return { total: list.length, items: list.slice(off, off + lim), events: evs.map(e => ({ id: e.id, name: e.name })) };
+}
+module.exports = { openGroups, dropLoot, invite, decline, snowInfo, snowPlay, solo, info, create, join, leave, start, wave, fightStage, attempts };

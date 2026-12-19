@@ -1243,6 +1243,20 @@ test('group events: the leader invites friends and clanmates, the invited see th
   await T.call(F, 'POST', '/api/coop/leave'); await T.call(L, 'POST', '/api/coop/leave'); assert.equal((await T.db.q('SELECT count(*)::int AS n FROM coop_invite'))[0].n, 0, 'disbanding clears the calls');
 });
 
+test('open groups: one searchable list - friends first, filter by event, pages, own group hidden, stale groups forgotten, reasons why joining is impossible', async () => {
+  const L = 9811, F = 9812, X = 9813, Y = 9814;
+  for (const id of [L, F, X, Y]) { await mkHero(id); await T.db.q('UPDATE players SET level=12 WHERE id=$1', [id]); } await T.db.q('UPDATE players SET referrer=$1 WHERE id=$2', [L, F]);
+  assert.equal((await T.call(F, 'POST', '/api/coop/create', { event: 'elite' })).ok, true); assert.equal((await T.call(Y, 'POST', '/api/coop/create', { event: 'elite' })).ok, true);
+  const o = (await T.call(L, 'GET', '/api/coop/open')).data; assert.equal(o.total >= 2, true);
+  const fr = o.items.find(i => i.src === 'friend'); assert.ok(fr, 'the friend\'s group is marked'); assert.equal(o.items[0].src, 'friend', 'friends and clanmates first'); assert.equal(o.items.every(i => !/^jeweler/.test(i.event)), true);
+  assert.equal((await T.call(L, 'GET', '/api/coop/open?event=nope')).data.total, 0, 'unknown event'); assert.equal((await T.call(L, 'GET', '/api/coop/open?event=elite&limit=1')).data.items.length, 1, 'pages'); assert.equal((await T.call(L, 'GET', '/api/coop/open?event=elite&limit=1&offset=1')).data.items.length, 1);
+  assert.equal((await T.call(F, 'GET', '/api/coop/open?event=elite')).data.items.some(i => i.id === fr.id), false, 'my own group is not offered to me');
+  await T.db.q('UPDATE coop_group SET created=created-3600000 WHERE id=$1', [fr.id]); assert.equal((await T.call(L, 'GET', '/api/coop/open?event=elite')).data.items.some(i => i.id === fr.id), false, 'a group nobody started is forgotten');
+  assert.equal((await T.call(L, 'POST', '/api/coop/join', { group: fr.id })).error, 'no_group');
+  const ev = (await T.call(L, 'GET', '/api/coop')).data.events.find(e => e.id === 'elite'); assert.equal(typeof ev.openCount, 'number');
+  await T.call(F, 'POST', '/api/coop/leave'); await T.call(Y, 'POST', '/api/coop/leave');
+});
+
 test('epic boss Jeweler: independent chances per entry, every unit raffled separately among all members, rings and necklaces are real gear', async () => {
   const cp = require('../src/coop'), D = T.content.coop.events.find(e => e.id === 'jeweler_d'), C = T.content.coop.events.find(e => e.id === 'jeweler_c'), ids = [11, 22, 33];
   assert.deepEqual(D.loot.map(l => [l.id, l.n, l.chance]), [['piece_D', 100, 1], ['piece_C', 20, 1], ['gender_stone', 1, .5], ['paint', 1, .5], ['ring', 1, .5]]);

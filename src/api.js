@@ -119,6 +119,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'POST /api/wallet/link': (tx, c) => require('./wallet').link(tx, content, c.pid, c.body, c.now, walletDomain(c.host)),
     'POST /api/wallet/unlink': (tx, c) => require('./wallet').unlink(tx, content, c.pid, c.now),
     'GET /api/coop': (tx, c) => require('./coop').info(tx, content, c.pid, c.now),
+    'GET /api/coop/open': (tx, c) => require('./coop').openGroups(tx, content, c.pid, c.query || {}, c.now),
     'POST /api/coop/create': async (tx, c) => { await require('./coop').create(tx, content, c.pid, c.body, c.now); return require('./coop').info(tx, content, c.pid, c.now); },
     'POST /api/coop/join': async (tx, c) => { await require('./coop').join(tx, content, c.pid, c.body, c.now); return require('./coop').info(tx, content, c.pid, c.now); },
     'POST /api/coop/invite': async (tx, c) => { await require('./coop').invite(tx, content, c.pid, c.body, c.now); return require('./coop').info(tx, content, c.pid, c.now); },
