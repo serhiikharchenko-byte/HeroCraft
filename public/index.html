@@ -1347,6 +1347,8 @@
   .ck-tot { display:flex; align-items:center; justify-content:center; gap:4px; margin:6px 0; color:#9aa4b8; font:700 12px var(--fnt); } .ck-tot .ci { width:14px; height:14px; } .ckw .bt { width:100%; margin-top:6px; white-space:nowrap; } .ckw .bt[disabled] { opacity:.7; }
   .vpa b { color:#ffd166; } .vpb { height:8px; margin:0 0 6px; } .vpl { padding:8px 10px; margin:6px 0; border-radius:10px; background:#ffffff0a; border:1px solid #ffffff12; opacity:.7; } .vpl.on { opacity:1; border-color:#5ea76e66; background:#14281d; } .vpl .vh { display:flex; align-items:center; gap:8px; white-space:nowrap; } .vpl .vh b { font:800 14px var(--fnt); color:#ffd98a; } .vpl .vh span { flex:1; color:#9aa4b8; font:700 11px var(--fnt); } .vpl .vh i { font-style:normal; color:#7fe08a; font-weight:800; } .vpl .vh .si { width:14px; height:14px; } .vpl .vt { margin-top:3px; font:600 11px var(--fnt); color:#b9c2d6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .vpl .vr { color:#ffd98a; }
   #hdCard .l1 .vipb, .vipb { flex:none !important; width:auto !important; min-width:0 !important; min-height:0 !important; margin:0 0 0 5px !important; padding:0 5px !important; height:14px !important; box-shadow:none !important; border-radius:5px !important; align-self:center; display:inline-block !important; border-radius:5px; background:#ffffff14; border:1px solid #ffffff26; color:#9aa4b8; font:800 8px/12px var(--fnt) !important; letter-spacing:.03em; white-space:nowrap; } .vipb.on { background:linear-gradient(#f6c453,#c98a1f) !important; border-color:#ffe29a !important; color:#2a1a05 !important; }
+  .mkSlots { display:flex; align-items:center; gap:8px; margin:0 0 8px; padding:7px 9px; border-radius:10px; background:#ffffff0c; border:1px solid #ffffff1a; white-space:nowrap; font:700 12px var(--fnt); color:#d5dcec; } .mkSlots .mkT { display:flex; align-items:center; gap:5px; flex:none; } .mkSlots .mkT .si { width:15px; height:15px; } .mkSlots .mkD { display:flex; gap:3px; flex:1; min-width:0; justify-content:flex-end; } .mkSlots .mkD i { width:9px; height:9px; border-radius:50%; background:#ffffff1c; border:1px solid #ffffff33; flex:none; } .mkSlots .mkD i.on { background:#f2b84b; border-color:#f2b84b; } .mkSlots b { flex:none; color:#ffd98a; font:800 12px var(--fnt); } .mkSlots em { flex:1; min-width:0; text-align:right; color:#ffb4a8; font:700 11px var(--fnt); font-style:normal; overflow:hidden; text-overflow:ellipsis; }
+  .mkSlots button { flex:none; height:24px; min-height:0 !important; padding:0 8px !important; border-radius:7px !important; background:linear-gradient(#f6c453,#c98a1f) !important; border:1px solid #ffe29a !important; color:#2a1a05 !important; font:800 11px/1 var(--fnt) !important; box-shadow:none !important; } .mkSlots.warn { border-color:#e0795a66; background:#2a1612; } .mkSlots.warn b { color:#ff9a86; }
 </style>
 </head>
 <body data-mode="boot">
@@ -2606,8 +2608,14 @@ function passSub(body, I) {
 }
 
 // ---- market (players sell to players; the server checks prices, fees, cooldowns)
+function slotsStrip(V) {                                              // the sell slots (VIP): used / total, one dot per slot; without VIP 1 a hint and a way to the VIP window
+  const d = document.createElement('div'), S = V.slots, free = S.total - S.used; d.className = 'mkSlots' + (S.total <= 0 || free <= 0 ? ' warn' : '');
+  d.innerHTML = '<span class="mkT">' + ico('cart', '#f2b84b') + tr('Ячейки продаж') + '</span>' + (S.total > 0 ? '<span class="mkD">' + Array.from({ length: S.total }, (_, k) => '<i class="' + (k < S.used ? 'on' : '') + '"></i>').join('') + '</span><b>' + S.used + ' / ' + S.total + '</b>' : '<em>' + tr('нужен VIP 1') + '</em>') + '<button type="button">VIP ' + V.level + ' ›</button>';
+  d.querySelector('button').onclick = () => openVip(); return d;
+}
 async function svcMarket() {
   const body = $('svcBody'), M = srv.marketCfg; body.innerHTML = '<div class="svcEmpty">' + tr('Загрузка…') + '</div>';
+  const vr = (SVC.tab === 'mine' || SVC.tab === 'sell') ? await api('GET', '/api/vip') : null, V = vr && vr.ok ? vr.data : null;
   const MK = { attack: ['sword', '#ff8a6b'], defense: ['shield', '#6bb6ff'], hp: ['heart', '#ff6b81'], speed: ['bolt', '#ffd166'], crit: ['target', '#ff9f43'], dodge: ['wind', '#7ee0c3'], vamp: ['heart', '#e0457b'], critdmg: ['target', '#ffb347'] };
   const lotCard = (l, mine, btn) => {
     const it = l.item, d = document.createElement('div'); d.className = 'lot'; gradeVars(d, it.grade);
@@ -2621,7 +2629,7 @@ async function svcMarket() {
   if (SVC.tab === 'buy' || SVC.tab === 'mine') {
     const mine = SVC.tab === 'mine', r = await api('GET', '/api/market?mine=' + (mine ? 1 : 0) + '&sort=' + (mine ? 'new' : 'price_asc') + '&limit=60' + (!mine && SVC.grade ? '&grade=' + SVC.grade : '') + (!mine && SVC.minQ ? '&minQ=' + SVC.minQ : '') + (!mine && SVC.qsort ? '&sort=q_desc' : '')); if (SVC.tab !== (mine ? 'mine' : 'buy')) return;
     body.innerHTML = ''; if (!r.ok) { body.innerHTML = '<div class="svcEmpty">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
-    marketNote(body, M);
+    if (mine && V) body.appendChild(slotsStrip(V)); marketNote(body, M);
     if (!mine) { const chips = document.createElement('div'); chips.className = 'chips scroll'; for (const g of ['', ...srv.order]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = g ? (g === 'NG' ? tr('Обычные') : g) : tr('Все'); b.className = SVC.grade === g ? 'on' : ''; b.onclick = () => { SVC.grade = g; renderSvc(); }; chips.appendChild(b); } body.appendChild(chips);
       const qc = document.createElement('div'); qc.className = 'chips scroll'; for (const [mq, lb] of [[0, tr('Любое качество')], [50, tr('Хорошее+')], [72, tr('Отличное+')], [90, tr('Идеальное')]]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = lb; b.className = (SVC.minQ || 0) === mq ? 'on' : ''; b.onclick = () => { SVC.minQ = mq; renderSvc(); }; qc.appendChild(b); }
       const so = document.createElement('button'); so.type = 'button'; so.textContent = SVC.qsort ? tr('Сначала лучшие') : tr('Сначала дешёвые'); so.className = SVC.qsort ? 'on' : ''; so.onclick = () => { SVC.qsort = !SVC.qsort; renderSvc(); }; qc.appendChild(so); body.appendChild(qc); }
@@ -2633,7 +2641,7 @@ async function svcMarket() {
       body.appendChild(lotCard(l, mine, b));
     }
   } else {
-    body.innerHTML = ''; marketNote(body, M);
+    body.innerHTML = ''; if (V) body.appendChild(slotsStrip(V)); marketNote(body, M);
     const now = Date.now(), list = freeItems().filter(i => (i.lockedUntil || 0) <= now && !i.starter).sort((a, b) => GRADE_ORDER.indexOf(a.grade) - GRADE_ORDER.indexOf(b.grade) || b.serial - a.serial);
     if (!list.length) { const e = document.createElement('div'); e.className = 'svcEmpty'; e.textContent = tr('Подходящих предметов нет'); body.appendChild(e); return; }
     const grid = document.createElement('div'); grid.className = 'svcGrid'; for (const it of list) grid.appendChild(svcTile(it, { sel: SVC.sel === it.id, click: () => { SVC.sel = it.id; renderSvc(); } })); body.appendChild(grid);
@@ -2641,7 +2649,7 @@ async function svcMarket() {
       const base = srv.grades[it.grade].value, lo = Math.ceil(base * M.priceBand[0]), hi = Math.floor(base * M.priceBand[1]);
       const f = svcFoot('<h4>' + esc(it.name) + (it.plus ? ' +' + it.plus : '') + '</h4><div class="row2"><span>' + esc(statTxt(it)) + '</span></div><div class="row2"><span>' + tr('Допустимая цена') + '</span><b>' + lo + ' – ' + hi + '</b></div><input id="svcPrice" type="number" inputmode="numeric" min="' + lo + '" max="' + hi + '" value="' + base + '"><div class="row2"><span>' + tr('Получишь') + '</span><b id="svcNet">—</b></div><button class="go">' + tr('Выставить') + '</button>');
       const inp = f.querySelector('#svcPrice'), net = () => { const v = parseInt(inp.value, 10) || 0; $('svcNet').textContent = '🪙 ' + v; }; inp.oninput = net; net();
-      f.querySelector('.go').onclick = async () => { const price = parseInt(inp.value, 10); const x = await api('POST', '/api/market/list', { itemId: it.id, price }); if (!x.ok) { svcToast(x.message || tr('Не удалось')); return; } await srvRefresh(); svcSet(); SVC.sel = null; svcToast(tr('Выставлено на рынок')); renderSvc(); };
+      f.querySelector('.go').onclick = async () => { if (V && V.slots.total <= 0) { svcToast(tr('Для продажи предметов необходим VIP 1')); return; } if (V && V.slots.used >= V.slots.total) { svcToast(tr('Нет свободных ячеек продаж')); return; } const price = parseInt(inp.value, 10); const x = await api('POST', '/api/market/list', { itemId: it.id, price }); if (!x.ok) { svcToast(x.message || tr('Не удалось')); return; } await srvRefresh(); svcSet(); SVC.sel = null; svcToast(tr('Выставлено на рынок')); renderSvc(); };
     }
   }
 }
@@ -3020,7 +3028,7 @@ function marketNote(body, M) {
   const n = document.createElement('div'); n.className = 'svcNote tap'; n.textContent = tr('Комиссия ') + M.feePct + tr('% · правила рынка ›'); body.appendChild(n);
   n.onclick = () => infoSheet({ icon: ico('cart', '#f2b84b'), title: tr('Правила рынка'), lead: [tr('Игроки торгуют предметами за монеты.'), tr('Предмет из торгового чата — тот же лот.')],
     sections: [{ h: tr('Цена и комиссия'), rows: [[tr('Комиссия'), M.feePct + '%', ico('coin', '#f2b84b'), 'y'], [tr('Её платит'), tr('покупатель'), ico('user')], [tr('Продавец получает'), tr('всю цену'), ico('coin', '#f2b84b'), 'g'], [tr('Допустимая цена'), '×' + M.priceBand[0] + ' … ×' + M.priceBand[1], ico('target', '#ff9f43')]] },
-      { h: tr('Лимиты'), rows: [[tr('Активных лотов'), String(M.maxActive), ico('cart')], [tr('Возраст аккаунта'), Math.round((M.minAgeSec || 0) / 60) + tr(' мин'), ico('replay')], [tr('Пауза перед продажей'), Math.round((M.relistSec || 0) / 60) + tr(' мин'), ico('replay')], [tr('Сделок с одним игроком'), (M.washLimit || 0) + tr(' в сутки'), ico('user')]] },
+      { h: tr('Лимиты'), rows: [[tr('Ячейки продаж'), tr('2–6, по VIP'), ico('cart')], [tr('Продажа'), tr('с VIP 1'), ico('star', '#ffd166')], [tr('Возраст аккаунта'), Math.round((M.minAgeSec || 0) / 60) + tr(' мин'), ico('replay')], [tr('Пауза перед продажей'), Math.round((M.relistSec || 0) / 60) + tr(' мин'), ico('replay')], [tr('Сделок с одним игроком'), (M.washLimit || 0) + tr(' в сутки'), ico('user')]] },
       { h: tr('Нельзя продать'), rows: [[tr('Надетое'), '', ico('helmet')], [tr('Стартовые вещи'), '', ico('star', '#ffd166')], [tr('Только что купленное'), '', ico('lock')]] }] });
 }
 function arenaInfo() {
