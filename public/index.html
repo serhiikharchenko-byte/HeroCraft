@@ -1346,6 +1346,7 @@
   .ckc.last { grid-column:span 2; background:linear-gradient(#2a2340,#171428); border-color:#7d6bd0; } .ckc.done { opacity:.62; } .ckc.cur { background:linear-gradient(#3a2f10,#241c08); border-color:#f6c453; box-shadow:0 0 10px #f6c45366; } .ckc .ckm { position:absolute; top:3px; right:5px; color:#7fe08a; font:800 12px var(--fnt); font-style:normal; }
   .ck-tot { display:flex; align-items:center; justify-content:center; gap:4px; margin:6px 0; color:#9aa4b8; font:700 12px var(--fnt); } .ck-tot .ci { width:14px; height:14px; } .ckw .bt { width:100%; margin-top:6px; white-space:nowrap; } .ckw .bt[disabled] { opacity:.7; }
   .vpa b { color:#ffd166; } .vpb { height:8px; margin:0 0 6px; } .vpl { padding:8px 10px; margin:6px 0; border-radius:10px; background:#ffffff0a; border:1px solid #ffffff12; opacity:.7; } .vpl.on { opacity:1; border-color:#5ea76e66; background:#14281d; } .vpl .vh { display:flex; align-items:center; gap:8px; white-space:nowrap; } .vpl .vh b { font:800 14px var(--fnt); color:#ffd98a; } .vpl .vh span { flex:1; color:#9aa4b8; font:700 11px var(--fnt); } .vpl .vh i { font-style:normal; color:#7fe08a; font-weight:800; } .vpl .vh .si { width:14px; height:14px; } .vpl .vt { margin-top:3px; font:600 11px var(--fnt); color:#b9c2d6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .vpl .vr { color:#ffd98a; }
+  #hdCard .l1 .vipb, .vipb { flex:none !important; width:auto !important; min-width:0 !important; min-height:0 !important; margin:0 0 0 5px !important; padding:0 5px !important; height:14px !important; box-shadow:none !important; border-radius:5px !important; align-self:center; display:inline-block !important; border-radius:5px; background:#ffffff14; border:1px solid #ffffff26; color:#9aa4b8; font:800 8px/12px var(--fnt) !important; letter-spacing:.03em; white-space:nowrap; } .vipb.on { background:linear-gradient(#f6c453,#c98a1f) !important; border-color:#ffe29a !important; color:#2a1a05 !important; }
 </style>
 </head>
 <body data-mode="boot">
@@ -1458,7 +1459,7 @@
         <div class="who">
           <div class="avw"><span class="av" id="hdAv">Г</span><em class="lv" id="hdLv">1</em></div>
           <div class="wm">
-            <div class="l1"><b id="hdName">Герой</b><span class="bm"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span id="hdPower">0</span></span></div>
+            <div class="l1"><b id="hdName">Герой</b><button type="button" class="vipb" id="hdVip" aria-label="VIP">VIP 0</button><span class="bm"><svg class="si" viewBox="0 0 24 24"><use href="#i-sword"/></svg><span id="hdPower">0</span></span></div>
             <div class="l2" id="hdRank" role="button" title="Рейтинг"><span class="lg" id="hdLg"><svg class="si" viewBox="0 0 24 24"><use href="#i-league"/></svg><span id="hdLeague">Бронза</span></span><span class="cp"><svg class="si" viewBox="0 0 24 24"><use href="#i-cup"/></svg><span id="hdCups">0</span></span></div>
             <div class="xpb2"><i id="hdXp"></i><em id="hdXpT"></em></div>
             <div class="enrow" id="energyBox" title="Энергия"><svg class="si" viewBox="0 0 24 24"><use href="#i-bolt"/></svg><div class="eb"><i id="enBar"></i><em id="enTxt">0 / 0</em></div><small id="enTimer"></small></div>
@@ -2238,6 +2239,7 @@ async function openRank() {
   const mine = $('rkL').querySelector('.me'); if (mine) $('rkL').scrollTop = Math.max(0, mine.offsetTop - $('rkL').clientHeight / 2);
 }
 $('hdRank').onclick = openRank;
+$('hdVip').onclick = e => { e.stopPropagation(); openVip(); };
 let welcomed = false;
 function maybeWelcome() {
   if (welcomed || !srv || !srv.player.heroCreated || !document.body.classList.contains('home')) return; welcomed = true;
@@ -2254,6 +2256,7 @@ function renderHud() {
   const P = srv.player, nm = P.name || tr('Герой');
   $('hdName').textContent = nm; if (!$('hdAv').classList.contains('pic')) $('hdAv').textContent = nm.trim().charAt(0).toUpperCase() || tr('Г');
   numTo($('hdPower'), P.power); { const lg = leagueOf(P.rating); $('hdLeague').textContent = lg.name; $('hdLg').style.setProperty('--lg', lg.c); }
+  { const v = P.vip ? P.vip.level : 0, vb = $('hdVip'); vb.textContent = 'VIP ' + v; vb.classList.toggle('on', v > 0); }
   $('hdLv').textContent = P.level; $('hdXp').style.width = Math.min(100, 100 * P.exp / Math.max(1, P.expNeed)) + '%'; $('hdXpT').textContent = P.exp + ' / ' + P.expNeed + ' ' + tr('опыта');
   const E = srv.energy, en = energyNow(), cost = E.costs.pve;
   $('enBar').style.width = en / E.max * 100 + '%'; $('enTxt').textContent = en + ' / ' + E.max;
