@@ -4738,7 +4738,7 @@ async function openDungeon(view) { if (battleOn || document.body.classList.conta
 async function dgLoad(tier) {
   if (tier) dgSel = tier;
   const r = await api('GET', '/api/dungeon' + (dgSel ? '?tier=' + dgSel : '')); if (!r.ok) { $('dgBody').innerHTML = '<div class="dgt">' + esc(r.message || tr('Ошибка')) + '</div>'; return; }
-  dgInfo = r.data; dgSel = r.data.tier; if (dgInfo.run) dgView = 'tier'; dgRender();
+  dgInfo = r.data; dgSel = r.data.tier; if (dgInfo.run && !['hub', 'list', 'jew'].includes(dgView)) dgView = 'tier'; dgRender();          // opening the tab always shows the list; an unfinished run is marked there (tap it to continue)
 }
 const dgTitle = t => tr('Подземелье ') + t.name;
 function dgDrops(T, I) {                         // what a tier pays: by hand and by sweep (the numbers come from the server config)
