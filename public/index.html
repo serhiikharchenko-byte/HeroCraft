@@ -4328,10 +4328,10 @@ async function showBattle(B) {
   if (coopK) {                                          // group fight: the team on the left, the wave on the right, the front ranks nearest the middle
     const side = (ids, front) => ids.sort((x, y) => front * (col(y) - col(x)) || x - y);
     const al = side(all.map((_, i) => i).filter(i => i < coopK), 1), fo = side(all.map((_, i) => i).filter(i => i >= coopK), -1);
-    const ROWS = [FIELD.MID, FIELD.MID - 1, FIELD.MID + 1];          // the hero in the middle row, the allies above / below him in the same column (every one in a cell)
+    const ROWS = [FIELD.MID, FIELD.MID - 1, FIELD.MID + 1, FIELD.MID + 2, FIELD.MID - 2];          // the owner's drawn order: middle, below, above, top, bottom          // the hero in the middle row, the allies above / below him in the same column (every one in a cell)
     al.sort((x, y) => (x === 0 ? -1 : 0) - (y === 0 ? -1 : 0));
-    al.forEach((i, k) => { const f = all[i]; f.coop = true; f.coopRow = ROWS[k % 3]; f.coopCol = 2 * Math.floor(k / 3); f.coopFx = 0.34 - 0.07 * k; });
-    fo.forEach((i, k) => { const f = all[i]; f.coop = true; f.coopRow = ROWS[k % 3]; f.coopCol = (ROWS[k % 3] & 1 ? 6 : 7) - 2 * Math.floor(k / 3); f.coopFx = 0.66 + 0.06 * k; });
+    al.forEach((i, k) => { const f = all[i]; f.coop = true; f.coopRow = ROWS[k % 5]; f.coopCol = 2 * Math.floor(k / 5); f.coopFx = 0.34 - 0.07 * k; });
+    fo.forEach((i, k) => { const f = all[i]; f.coop = true; f.coopRow = ROWS[k % 5]; f.coopCol = (ROWS[k % 5] & 1 ? 6 : 7) - 2 * Math.floor(k / 5); f.coopFx = 0.66 + 0.06 * k; });
   } else {
     all.forEach((f, i) => { if (i >= 2) { f.helper = true; f.rank = i - 2; } else f.rank = i === 1 ? nh : 0; f.nh = nh; });
     all.map((f, i) => [f, i]).filter(x => x[1] > 0).sort((x, y) => col(x[1]) - col(y[1]) || x[1] - y[1]).forEach(([f], k, arr) => { f.vk = k; f.nf = arr.length; });
