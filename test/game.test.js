@@ -1282,6 +1282,26 @@ test('VIP: one point per Gem spent, levels by threshold with one-time rewards, A
   assert.equal(top.capSec - base.capSec, 150 * 60); assert.ok(Math.abs(top.coinsPerSec / base.coinsPerSec - 1.15) < 1e-9); assert.ok(Math.abs(top.expPerSec / base.expPerSec - 1.15) < 1e-9);
 });
 
+test('announcement board: a post costs one Horn (bought for GRAM), stays pinned for a day, limited per player, text only', async () => {
+  const A = 9831, B = 9832, economy = require('../src/economy'); await mkHero(A); await mkHero(B);
+  const t0 = Date.now(); const at = ms => clock.set(() => t0 + ms);
+  try {
+    at(0); assert.equal((await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'Ищу клан' })).error, 'insufficient_funds', 'no Horn, no post');
+    await T.db.tx(tx => economy.credit(tx, A, 'gram', 5, 'test', 't', 'h831', 1));
+    const buy = await T.call(A, 'POST', '/api/shop/buy', { offer: 'horn_5' }); assert.equal(buy.ok, true, JSON.stringify(buy)); assert.equal(buy.data.gained.give.horn, 5);
+    assert.equal((await T.call(A, 'GET', '/api/chat?channel=ads')).data.ads.horn, 5);
+    assert.equal((await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'x', itemId: 'a' })).ok, false, 'text only');
+    const p1 = await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'Ищу клан для войн' }); assert.equal(p1.ok, true, JSON.stringify(p1)); assert.equal(p1.data.channel, 'ads');
+    const b = (await T.call(B, 'GET', '/api/chat?channel=ads')).data; assert.equal(b.messages.length, 1, 'everyone reads the board'); assert.equal(b.ads.horn, 0); assert.equal((await T.call(B, 'GET', '/api/chat?channel=global')).data.messages.some(m => m.channel === 'ads'), false, 'not in the general chat');
+    assert.equal((await T.call(A, 'GET', '/api/chat?channel=ads')).data.ads.horn, 4);
+    at(11000); assert.equal((await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'Второе объявление' })).ok, true);
+    at(22000); const lim = await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'Третье объявление' }); assert.equal(lim.error, 'ads_limit'); assert.equal((await T.call(A, 'GET', '/api/chat?channel=ads')).data.ads.horn, 3, 'the refused post costs nothing');
+    at(86400000 + 5000); assert.equal((await T.call(B, 'GET', '/api/chat?channel=ads')).data.messages.length, 1, 'the first one expired, the second still hangs');
+    assert.equal((await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'Третье объявление' })).ok, true, 'a place freed up');
+    at(3 * 86400000); assert.equal((await T.call(B, 'GET', '/api/chat?channel=ads')).data.messages.length, 0, 'everything expired');
+  } finally { clock.set(() => Date.now()); }
+});
+
 test('open groups: one searchable list - friends first, filter by event, pages, own group hidden, stale groups forgotten, reasons why joining is impossible', async () => {
   const L = 9811, F = 9812, X = 9813, Y = 9814;
   for (const id of [L, F, X, Y]) { await mkHero(id); await T.db.q('UPDATE players SET level=12 WHERE id=$1', [id]); } await T.db.q('UPDATE players SET referrer=$1 WHERE id=$2', [L, F]);

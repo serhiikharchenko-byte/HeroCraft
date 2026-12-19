@@ -1,14 +1,14 @@
 'use strict';
 // Chat rooms. The server is authoritative: only players with a created hero can write, text is cleaned and checked (no links / @mentions / obscenity)
 // and every player is rate limited. Rooms: global, trade (a message may carry one of the player's items and an asking price), clan (members only)
-// and direct messages between two players.
+// direct messages between two players and the announcement board: a post there costs one Horn (bought for GRAM) and stays pinned for a day.
 const { GameError } = require('./errors');
 const nick = require('./nick');
 const items = require('./items');
 
 const CFG = { maxLen: 200, cooldownMs: 2000, perMinute: 15, repeatMs: 30000, keep: 500, first: 50, page: 100 };
 const LINK = /(https?:|www\.|t\.me|\b[a-z0-9-]+\.(com|ru|net|org|io|me|ua|by|kz|su|xyz|gg|tv)\b)/i;
-const ROOMS = ['global', 'trade', 'clan', 'dm'];
+const ROOMS = ['global', 'trade', 'clan', 'dm', 'ads'];
 
 function clean(raw, allowEmpty) {
   if (typeof raw !== 'string') { if (allowEmpty) return ''; throw new GameError('bad_text', 'Пустое сообщение'); }
@@ -50,9 +50,15 @@ const myClan = async (tx, pid) => { const r = await tx.q('SELECT c.id, c.name, c
 function dmClause(pid, other) { return { sql: `channel='dm' AND ((player_id=$1 AND to_pid=$2) OR (player_id=$2 AND to_pid=$1))`, par: [pid, other] }; }
 
 // GET: the room's latest messages (or the ones after `afterId`)
-async function list(tx, pid, q = {}) {
+async function list(tx, content, pid, q = {}) {
   const room = ROOMS.includes(q.channel) ? q.channel : 'global', after = Number.isInteger(q.after) && q.after > 0 ? q.after : 0;
   let where, par;
+  if (room === 'ads') {                                                      // pinned board: live announcements only, newest last; also the Horn count and my live posts
+    const A = content.economy.chat.ads, now = require('./clock').now();
+    const rows = (await tx.q('SELECT * FROM chat_messages WHERE channel=$1 AND ts>$2 ORDER BY id DESC LIMIT $3', ['ads', now - A.ttlMs, A.show])).reverse();
+    const mine = rows.filter(r => Number(r.player_id) === pid).length;
+    return { messages: (await withSale(tx, rows)).map(rowOut), me: pid, ads: { ttlMs: A.ttlMs, perPlayer: A.perPlayer, mine, horn: Number((await tx.q("SELECT amount FROM balances WHERE player_id=$1 AND currency='horn'", [pid]))[0]?.amount || 0), now } };
+  }
   if (room === 'clan') { const c = await myClan(tx, pid); if (!c) return { messages: [], me: pid, clan: null }; where = `channel='clan' AND scope=$1`; par = [Number(c.id)]; }
   else if (room === 'dm') { const o = parseInt(q.with, 10); if (!Number.isInteger(o)) throw new GameError('bad_request', 'Не указан собеседник'); ({ sql: where, par } = dmClause(pid, o)); }
   else { where = `channel=$1`; par = [room]; }
@@ -87,6 +93,10 @@ async function post(tx, content, pid, body, now) {
     perMinute = E.dm.perMinute;
   }
   if (room === 'trade') { perMinute = E.trade.perMinute; cooldown = E.trade.cooldownMs; }
+  if (room === 'ads') {
+    if (body.itemId || body.replyTo != null) throw new GameError('bad_request', 'В объявлении только текст');
+    perMinute = 3; cooldown = E.ads.cooldownMs;
+  }
   let text = clean(body.text, room === 'trade' && !!body.itemId);
   if (body.itemId) {
     if (room !== 'trade' && room !== 'dm') throw new GameError('bad_request', 'Предмет можно прикрепить только в торговом чате или в личном сообщении');
@@ -110,14 +120,19 @@ async function post(tx, content, pid, body, now) {
   if (!itemId && last && last.text === text && now - Number(last.ts) < CFG.repeatMs) throw new GameError('repeat', 'Это сообщение уже отправлено', 409);
   const n = (await tx.q('SELECT count(*)::int AS n FROM chat_messages WHERE player_id=$1 AND channel=$2 AND ts>$3', [pid, room, now - 60000]))[0].n;
   if (n >= perMinute) throw new GameError('slow_down', 'Слишком много сообщений, подождите минуту', 429);
+  if (room === 'ads') {
+    const live = Number((await tx.q('SELECT count(*)::int AS n FROM chat_messages WHERE player_id=$1 AND channel=$2 AND ts>$3', [pid, 'ads', now - E.ads.ttlMs]))[0].n);
+    if (live >= E.ads.perPlayer) throw new GameError('ads_limit', 'Лимит активных объявлений', 409);
+    await require('./economy').debit(tx, pid, 'horn', 1, 'chat_ad', 'ad', pid + ':' + now + ':' + require('crypto').randomBytes(3).toString('hex'), now);
+  }
   if (room === 'trade' && itemId) {                                         // the offer goes to the market at the same price (the buyer pays the commission on top there)
     listingId = (await require('./market').list(tx, content, pid, itemId, price, now)).listingId; item = await items.one(tx, content, itemId);
   }
   const r = await tx.q('INSERT INTO chat_messages (player_id, nick, level, text, ts, channel, scope, to_pid, item_id, item, price, listing_id, reply_to, reply_pid, reply_nick, reply_text, mentions) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *',
     [pid, p.nick, p.level, text, now, room, scope, to, itemId, item ? JSON.stringify(item) : null, price, listingId, rep && rep.id, rep && rep.pid, rep && rep.nick, rep && rep.text, men.length ? JSON.stringify(men) : null]);
   if (room === 'dm') await tx.q(`DELETE FROM chat_messages WHERE channel='dm' AND ((player_id=$1 AND to_pid=$2) OR (player_id=$2 AND to_pid=$1)) AND id <= $3::bigint - $4::bigint`, [pid, to, Number(r[0].id), E.dm.keep]);
-  else await tx.q('DELETE FROM chat_messages WHERE channel=$1 AND scope=$2 AND id <= $3::bigint - $4::bigint', [room, scope, Number(r[0].id), room === 'clan' ? E.clan.keep : CFG.keep]);
-  if (room !== 'dm') await require('./achievements').emit(tx, content, pid, 'chat', 1, now);
+  else await tx.q('DELETE FROM chat_messages WHERE channel=$1 AND scope=$2 AND id <= $3::bigint - $4::bigint', [room, scope, Number(r[0].id), room === 'clan' ? E.clan.keep : room === 'ads' ? E.ads.keep : CFG.keep]);
+  if (room !== 'dm' && room !== 'ads') await require('./achievements').emit(tx, content, pid, 'chat', 1, now);
   return rowOut({ ...r[0], tg: p.tg_username, sale: listingId ? 'active' : null });
 }
 // messages are never deleted; the only thing an author can take back is an active trade offer (the lot leaves the market, the card stays and reads "withdrawn")

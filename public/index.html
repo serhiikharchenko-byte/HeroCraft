@@ -1349,6 +1349,17 @@
   #hdCard .l1 .vipb, .vipb { flex:none !important; width:auto !important; min-width:0 !important; min-height:0 !important; margin:0 0 0 5px !important; padding:0 5px !important; height:14px !important; box-shadow:none !important; border-radius:5px !important; align-self:center; display:inline-block !important; border-radius:5px; background:#ffffff14; border:1px solid #ffffff26; color:#9aa4b8; font:800 8px/12px var(--fnt) !important; letter-spacing:.03em; white-space:nowrap; } .vipb.on { background:linear-gradient(#f6c453,#c98a1f) !important; border-color:#ffe29a !important; color:#2a1a05 !important; }
   .mkSlots { display:flex; align-items:center; gap:8px; margin:0 0 8px; padding:7px 9px; border-radius:10px; background:#ffffff0c; border:1px solid #ffffff1a; white-space:nowrap; font:700 12px var(--fnt); color:#d5dcec; } .mkSlots .mkT { display:flex; align-items:center; gap:5px; flex:none; } .mkSlots .mkT .si { width:15px; height:15px; } .mkSlots .mkD { display:flex; gap:3px; flex:1; min-width:0; justify-content:flex-end; } .mkSlots .mkD i { width:9px; height:9px; border-radius:50%; background:#ffffff1c; border:1px solid #ffffff33; flex:none; } .mkSlots .mkD i.on { background:#f2b84b; border-color:#f2b84b; } .mkSlots b { flex:none; color:#ffd98a; font:800 12px var(--fnt); } .mkSlots em { flex:1; min-width:0; text-align:right; color:#ffb4a8; font:700 11px var(--fnt); font-style:normal; overflow:hidden; text-overflow:ellipsis; }
   .mkSlots button { flex:none; height:24px; min-height:0 !important; padding:0 8px !important; border-radius:7px !important; background:linear-gradient(#f6c453,#c98a1f) !important; border:1px solid #ffe29a !important; color:#2a1a05 !important; font:800 11px/1 var(--fnt) !important; box-shadow:none !important; } .mkSlots.warn { border-color:#e0795a66; background:#2a1612; } .mkSlots.warn b { color:#ff9a86; }
+
+  /* announcement board */
+  #chatTabs button { padding:0 2px; font-size:12px; text-overflow:clip; letter-spacing:0; white-space:nowrap; overflow:hidden; } #chatTabs button.adT { flex:0 0 34px; padding:0; display:flex; align-items:center; justify-content:center; } #chatTabs button.adT img { width:22px; height:22px; object-fit:contain; opacity:.75; } #chatTabs button.adT.on img { opacity:1; }
+  #chatAds { display:flex; align-items:center; gap:8px; margin:0 0 8px; padding:6px 8px; border-radius:11px; background:linear-gradient(180deg,#3a2c12,#2a1f0d); border:1px solid #8a6a2a; white-space:nowrap; }
+  #chatAds[hidden] { display:none; } #chatAds .ah { display:flex; align-items:center; gap:4px; color:#ffd36a; font:800 14px var(--fnt); } #chatAds .ah img { width:20px; height:20px; } #chatAds .am { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; color:#d8c28a; font:600 11px var(--fnt); }
+  #chatAds .ab { flex:0 0 auto; height:28px; padding:0 10px; border:0; border-radius:8px; background:linear-gradient(180deg,#ffd36a,#e0a02c); color:#3a2500; font:800 11px var(--fnt); white-space:nowrap; }
+  #chat.ads #chatList { gap:8px; padding:2px 0 8px; }
+  .adc { flex:0 0 auto; padding:9px 10px 10px; border-radius:12px; background:linear-gradient(180deg,#2b2412,#1e1a10); border:1px solid #7a5f26; box-shadow:0 0 0 1px #00000055 inset; cursor:pointer; }
+  .adc.me { border-color:#e0b24a; background:linear-gradient(180deg,#34290f,#231c0e); }
+  .adc .adh { display:flex; align-items:center; gap:7px; white-space:nowrap; min-width:0; } .adc .cav { flex:0 0 auto; width:24px; height:24px; font-size:12px; } .adc .adh b { min-width:0; overflow:hidden; text-overflow:ellipsis; font:800 13px var(--fnt); } .adc .adh i { font:600 11px var(--fnt); color:#8d96b8; font-style:normal; } .adc .adh time { margin-left:auto; font:600 10.5px var(--fnt); color:#d8b45a; }
+  .adc .adt { margin-top:6px; font-size:var(--cfs,12.5px); line-height:1.35; color:#e9e4d2; word-break:break-word; overflow-wrap:anywhere; } .adc .adt .ctm { display:none; }
 </style>
 </head>
 <body data-mode="boot">
@@ -1450,7 +1461,7 @@
       <div id="invToast"></div>
     </div>
     <div id="dg"><div class="top"><button id="dgClose">←</button><b>Подземелье</b><span id="dgBest"></span></div><div id="dgBody"></div></div>
-    <div id="chat"><div class="top"><button id="chatClose" type="button">←</button><b id="chatTitle">Чат</b><span id="chatFs"><button type="button" data-d="-1" aria-label="A-">A−</button><button type="button" data-d="1" aria-label="A+">A+</button></span><span id="chatOn"></span></div><div id="chatTabs"><button type="button" data-t="global">Общий</button><button type="button" data-t="trade">Торг</button><button type="button" data-t="clan">Клан</button><button type="button" data-t="dm">Личные</button></div><div id="chatList"></div>
+    <div id="chat"><div class="top"><button id="chatClose" type="button">←</button><b id="chatTitle">Чат</b><span id="chatFs"><button type="button" data-d="-1" aria-label="A-">A−</button><button type="button" data-d="1" aria-label="A+">A+</button></span><span id="chatOn"></span></div><div id="chatTabs"><button type="button" data-t="global">Общий</button><button type="button" data-t="trade">Торг</button><button type="button" data-t="clan">Клан</button><button type="button" data-t="dm">Личные</button><button type="button" data-t="ads" class="adT" aria-label="Объявления" title="Объявления"><img src="assets/ui/cur_horn.png" alt=""></button></div><div id="chatAds" hidden></div><div id="chatList"></div>
       <div id="chatRep" hidden></div><div id="chatSug" hidden></div><button id="chatJump" type="button" hidden></button>
       <form id="chatForm" autocomplete="off"><button id="chatItem" type="button" aria-label="Item">📦</button><input id="chatIn" maxlength="200" placeholder="Написать в чат…" enterkeyhint="send"><button id="chatSend" type="submit" aria-label="Send">➤</button></form><div id="chatErr"></div></div>
     <div id="profile"><div class="top"><button id="pfClose" type="button">←</button><b id="pfTitle"></b></div><div id="pfBody"></div></div>
@@ -2303,8 +2314,8 @@ $('pfClose').onclick = () => document.body.classList.remove('profile');
 
 // ------------------------------------------------------------------ services: shop / market / blacksmith (one overlay, three screens)
 const SVC = { kind: null, tab: null, sel: null, many: new Set(), shop: null, grade: '' };
-const CUR_IC = { gram: '💠', coins: '🪙', gems: '💎', tokens: '🏅', scrolls: '📜', gender_stone: '🔮' };
-const PIC_MAP = { '🧪': 'pot_potion', '🔥': 'pot_rage', '🛡': 'pot_ward', '🛡️': 'pot_ward', '🎨': 'pot_paint', '💧': 'pot_paintparts', '💎': 'cur_gems', '📜': 'cur_scrolls', '⚡': 'ic_energy', '🎁': 'ic_gift', '🔮': 'cur_gender_stone', '📦': 'ic_gift', '🧰': 'ic_gift' };
+const CUR_IC = { gram: '💠', coins: '🪙', gems: '💎', tokens: '🏅', scrolls: '📜', gender_stone: '🔮', horn: '📣' };
+const PIC_MAP = { '🧪': 'pot_potion', '🔥': 'pot_rage', '🛡': 'pot_ward', '🛡️': 'pot_ward', '🎨': 'pot_paint', '💧': 'pot_paintparts', '💎': 'cur_gems', '📜': 'cur_scrolls', '⚡': 'ic_energy', '🎁': 'ic_gift', '🔮': 'cur_gender_stone', '📦': 'ic_gift', '🧰': 'ic_gift', '📣': 'cur_horn' };
 const picI = e => PIC_MAP[e] ? '<img class="ci big" src="assets/ui/' + PIC_MAP[e] + '.png" alt="">' : e;          // painted icon for an emoji used in shop content / reward lists
 const priceHtml = (cur, amt, was) => (cur === 'gram' ? ico('gram') : curI(cur)) + ' ' + (was ? '<s>' + was + '</s>' : '') + amt + (cur === 'gram' ? ' TON' : '');
 const curI = c => c === 'gram' ? ico('gram') : CUR_IC[c] ? '<img class="ci" src="assets/ui/cur_' + c + '.png" alt="">' : '';          // painted currency icons for HTML (CUR_IC stays plain text for toasts)
@@ -2376,7 +2387,7 @@ async function svcShop() {
     const r = await api('POST', '/api/shop/buy', { offer: o.id }); if (!r.ok) { svcToast(r.message || tr('Не удалось')); SVC.shop = null; renderSvc(); return; }
     svcSet(r.data.me); SVC.shop = null; const g = r.data.gained; let h = '';
     if (g.items.length) h += itemsOf(g.items.map(i => ({ ...i, ...(srv.inventory.find(x => x.id === i.id) || {}), plus: 0 })));
-    for (const [k, v] of Object.entries(g.give)) h += '<p>' + ({ potion: picI('🧪') + ' ' + tr('Зелье здоровья'), rage: picI('🔥') + ' ' + tr('Ярость'), ward: picI('🛡') + ' ' + tr('Защита'), paint: picI('🎨') + ' ' + tr('Краска'), paintparts: picI('💧') + ' ' + tr('Части краски'), scrolls: picI('📜') + ' ' + tr('Свиток заточки'), gems: curI('gems') + ' Gem', energy_can: picI('⚡') + ' ' + tr('Банка энергии 30') }[k] || k) + ' ×' + v + (CONS[k] ? '<br><small style="color:var(--mut)">' + consDesc(k) + '</small>' : '') + '</p>';
+    for (const [k, v] of Object.entries(g.give)) h += '<p>' + ({ potion: picI('🧪') + ' ' + tr('Зелье здоровья'), rage: picI('🔥') + ' ' + tr('Ярость'), ward: picI('🛡') + ' ' + tr('Защита'), paint: picI('🎨') + ' ' + tr('Краска'), paintparts: picI('💧') + ' ' + tr('Части краски'), scrolls: picI('📜') + ' ' + tr('Свиток заточки'), gems: curI('gems') + ' Gem', energy_can: picI('⚡') + ' ' + tr('Банка энергии 30'), horn: curI('horn') + ' ' + tr('Рупор') }[k] || k) + ' ×' + v + (CONS[k] ? '<br><small style="color:var(--mut)">' + consDesc(k) + '</small>' : '') + '</p>';
     if (g.energy) h += '<p><img class="ci" src="assets/ui/ic_energy.png" alt=""> ' + tr('Энергия') + ' +' + g.energy + '</p>';
     svcModal(tr('Покупка!'), h); renderSvc();
   };
@@ -2745,14 +2756,38 @@ function chatRender(msgs, replace) {
   if (!box.querySelector('.cm')) box.innerHTML = '<div class="empty">' + (chatTab === 'trade' ? tr('Выставить предмет — кнопка слева') : tr('Пока тихо. Напиши первым!')) + '</div>';
   if (near || replace) { box.scrollTop = box.scrollHeight; chatNew = 0; } else chatNew += added; chatJumpUi(); chatSugUpdate();
 }
+let adsInfo = null;
+const adsLeft = (m, ttl) => { const ms = m.ts + ttl - Date.now(), h = Math.floor(ms / 3600000); return ms <= 0 ? '' : h >= 1 ? tr('ещё') + ' ' + h + ' ' + tr('ч') : tr('ещё') + ' ' + Math.max(1, Math.ceil(ms / 60000)) + ' ' + tr('мин'); };
+function adsNoHorn() {
+  gameDialog({ icon: '📣', title: tr('Нужен рупор'), lines: [tr('Объявление стоит 1 рупор'), tr('Висит в канале 24 часа'), tr('Рупор — в магазине за GRAM')], ok: tr('В магазин'), cancel: tr('Позже') }).then(y => { if (y) { document.body.classList.remove('chat'); clearInterval(chatTimer); chatGen++; openSvc('shop'); } });
+}
+function adsStrip(a) {
+  adsInfo = a; const s = $('chatAds');
+  s.innerHTML = '<span class="ah">' + curI('horn') + '<b>×' + a.horn + '</b></span><span class="am">' + tr('Ваши') + ': ' + a.mine + ' / ' + a.perPlayer + '</span><button type="button" class="ab">' + tr('Купить рупор') + '</button>';
+  s.querySelector('.ab').onclick = () => { document.body.classList.remove('chat'); clearInterval(chatTimer); chatGen++; openSvc('shop'); };
+}
+function adsRender(d, first) {
+  adsStrip(d.ads); const box = $('chatList'), ms = d.messages.slice().reverse(), sig = ms.map(m => m.id).join(',') + '|' + d.ads.mine;
+  if (!first && box.dataset.sig === sig) return; box.dataset.sig = sig; chatMsgs = ms; chatLast = ms.reduce((a, m) => Math.max(a, m.id), 0); const top = box.scrollTop; box.innerHTML = '';
+  if (!ms.length) { box.innerHTML = '<div class="empty">' + tr('Объявлений пока нет. Разместите первое!') + '</div>'; return; }
+  for (const m of ms) {
+    const me = srv && m.pid === srv.player.id, c = document.createElement('div'); c.className = 'adc' + (me ? ' me' : '');
+    const h = document.createElement('div'); h.className = 'adh'; const av = document.createElement('span'); av.className = 'cav'; av.textContent = (m.nick || '?').slice(0, 1).toUpperCase(); av.style.background = 'hsl(' + nickHue(m.nick) + ' 38% 42%)';
+    const n = document.createElement('b'); n.textContent = m.nick; n.style.color = 'hsl(' + nickHue(m.nick) + ' 55% 70%)'; const lv = document.createElement('i'); lv.textContent = tr('Ур. ') + m.level; const tl = document.createElement('time'); tl.textContent = adsLeft(m, d.ads.ttlMs);
+    h.append(av, n, lv, tl); const tx = chatText(m); tx.className = 'adt'; c.append(h, tx);
+    c.onclick = e => { if (e.target.closest('.chip,a')) return; openMsgMenu(m.pid, m.nick, m); }; box.appendChild(c);
+  }
+  box.scrollTop = first ? 0 : top;
+}
 async function chatPoll(first) {
   if (chatBusy) return; chatBusy = true; const gen = chatGen;
   try {
     const full = first || chatTab !== 'global';                // rooms where messages can be taken back are re-read whole, so removals show up
     const r = await api('GET', '/api/chat?channel=' + chatTab + chatRoomQ() + (full ? '' : '&after=' + chatLast));
     if (gen !== chatGen) return;
-    if (!first && full && r.ok) { const same = r.data.messages.length === chatMsgs.length && r.data.messages.every((z, i) => z.id === chatMsgs[i].id && z.sale === chatMsgs[i].sale); if (same) return; chatRender(r.data.messages, true); return; }
+    if (!first && full && r.ok && chatTab !== 'ads') { const same = r.data.messages.length === chatMsgs.length && r.data.messages.every((z, i) => z.id === chatMsgs[i].id && z.sale === chatMsgs[i].sale); if (same) return; chatRender(r.data.messages, true); return; }
     if (!r.ok) { if (first) $('chatList').innerHTML = '<div class="empty">' + (r.message || tr('Ошибка')) + '</div>'; return; }
+    if (chatTab === 'ads') { adsRender(r.data, first); return; }
     if (first || r.data.messages.length) chatRender(r.data.messages, first);
     if (chatTab === 'global' && chatLast) localStorage.setItem(CHAT_SEEN, String(chatLast));
     if (chatTab === 'dm' && chatPeer && chatLast) dmMark(chatPeer.pid, chatLast);
@@ -2760,10 +2795,11 @@ async function chatPoll(first) {
 }
 function chatTabUi() {
   document.querySelectorAll('#chatTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === chatTab));
-  const room = chatTab === 'global' || chatTab === 'trade' || (chatTab === 'clan' && chatClan) || (chatTab === 'dm' && chatPeer);
+  const room = chatTab === 'global' || chatTab === 'trade' || chatTab === 'ads' || (chatTab === 'clan' && chatClan) || (chatTab === 'dm' && chatPeer);
+  $('chatAds').hidden = chatTab !== 'ads'; $('chat').classList.toggle('ads', chatTab === 'ads');
   $('chatForm').style.display = room ? 'flex' : 'none'; $('chatItem').style.display = chatTab === 'trade' || chatTab === 'dm' ? '' : 'none';
-  $('chatIn').placeholder = chatTab === 'trade' ? tr('Объявление о покупке/продаже…') : chatTab === 'clan' ? tr('Сообщение клану…') : chatTab === 'dm' ? tr('Личное сообщение…') : tr('Написать в чат…');
-  $('chatTitle').textContent = chatTab === 'clan' && chatClan ? '[' + chatClan.tag + '] ' + chatClan.name : chatTab === 'dm' && chatPeer ? chatPeer.nick : tr('Чат'); $('chatErr').textContent = '';
+  $('chatIn').placeholder = chatTab === 'ads' ? tr('Объявление · 1 рупор') : chatTab === 'trade' ? tr('Объявление о покупке/продаже…') : chatTab === 'clan' ? tr('Сообщение клану…') : chatTab === 'dm' ? tr('Личное сообщение…') : tr('Написать в чат…');
+  $('chatTitle').textContent = chatTab === 'clan' && chatClan ? '[' + chatClan.tag + '] ' + chatClan.name : chatTab === 'dm' && chatPeer ? chatPeer.nick : chatTab === 'ads' ? tr('Объявления') : tr('Чат'); $('chatErr').textContent = '';
 }
 async function chatSwitch(tab, peer) {
   chatTab = tab; chatPeer = tab === 'dm' ? (peer || null) : null; chatSetReply(null); $('chatSug').hidden = true; chatNew = 0; chatGen++; chatBusy = false; chatLast = 0; clearInterval(chatTimer); const box = $('chatList'); box.innerHTML = '<div class="empty">' + tr('Загрузка…') + '</div>'; delete box.dataset.day; const my = chatGen;
@@ -2958,10 +2994,11 @@ $('chatTabs').onclick = e => { const t = e.target.closest('button'); if (t) chat
 $('chatTitle').onclick = () => { if (chatTab === 'clan' && chatClan) chatClanInfo(); };
 async function chatSend(extra) {
   const inp = $('chatIn'), text = inp.value.trim(); if (!text && !(extra && extra.itemId)) return false;
+  if (chatTab === 'ads' && adsInfo && adsInfo.horn < 1) { adsNoHorn(); return false; }
   $('chatSend').disabled = true; $('chatErr').textContent = '';
   const body = { channel: chatTab, text, ...(chatTab === 'dm' ? { to: chatPeer.pid } : {}), ...(chatReply ? { replyTo: chatReply.id } : {}), ...(extra || {}) }; const r = await api('POST', '/api/chat', body); $('chatSend').disabled = false;
   if (!r.ok) { $('chatErr').textContent = r.message || tr('Не отправлено'); return false; }
-  inp.value = ''; chatSetReply(null); $('chatSug').hidden = true; chatRender([r.data], false); $('chatList').scrollTop = $('chatList').scrollHeight; if (chatTab === 'global') localStorage.setItem(CHAT_SEEN, String(chatLast)); if (chatTab === 'dm') dmMark(chatPeer.pid, chatLast); inp.focus(); return true;
+  inp.value = ''; chatSetReply(null); $('chatSug').hidden = true; if (chatTab === 'ads') { await chatPoll(true); try { const me = await api('GET', '/api/me'); if (me.ok) { srv = me.data; srv.__t = Date.now(); renderHud(); } } catch (x) { } inp.focus(); return true; } chatRender([r.data], false); $('chatList').scrollTop = $('chatList').scrollHeight; if (chatTab === 'global') localStorage.setItem(CHAT_SEEN, String(chatLast)); if (chatTab === 'dm') dmMark(chatPeer.pid, chatLast); inp.focus(); return true;
 }
 $('chatForm').onsubmit = e => { e.preventDefault(); chatSend(); };
 $('chatIn').addEventListener('input', () => { chatSugUpdate(); const n = $('chatIn').value.length; $('chatErr').textContent = n > 150 ? n + '/200' : ''; }); $('chatIn').addEventListener('click', chatSugUpdate);

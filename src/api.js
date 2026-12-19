@@ -110,7 +110,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'POST /api/achievements/claim': async (tx, c) => { await players.lock(tx, c.pid); const r = await ach.claim(tx, content, c.pid, str(c.body.id, 'id'), c.now); return { ...r, me: await me.getMe(tx, content, c.pid, c.now) }; },
     'GET /api/leaderboard': async (tx, c) => (await require('./arenaweek').tick(tx, content, c.now), await tx.q('SELECT id, COALESCE(nick,name) AS name, level, rating, power, cls, hero FROM players WHERE hero_created AND id>0 ORDER BY rating DESC, id ASC LIMIT 50')).map(({ hero, ...r }, i) => ({ rank: i + 1, ...r, look: look(hero) })),
     'GET /api/player': (tx, c) => require('./profile').view(tx, content, parseInt(c.query.id, 10)),
-    'GET /api/chat': (tx, c) => chat.list(tx, c.pid, { channel: c.query.channel, after: parseInt(c.query.after, 10), with: c.query.with }),
+    'GET /api/chat': (tx, c) => chat.list(tx, content, c.pid, { channel: c.query.channel, after: parseInt(c.query.after, 10), with: c.query.with }),
     'POST /api/chat': (tx, c) => chat.post(tx, content, c.pid, c.body, c.now),
     'POST /api/chat/cancel': (tx, c) => chat.remove(tx, c.pid, parseInt(c.body && c.body.id, 10)),
     'POST /api/chat/dms': (tx, c) => chat.threads(tx, c.pid, c.body && c.body.seen),

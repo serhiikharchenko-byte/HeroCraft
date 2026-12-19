@@ -14,7 +14,8 @@
   "piece_B",
   "piece_A",
   "piece_S",
-  "energy_can"
+  "energy_can",
+  "horn"
  ],
  "energy": {
   "max": 250,
@@ -280,6 +281,13 @@
   ]
  },
  "chat": {
+  "ads": {
+   "ttlMs": 86400000,
+   "perPlayer": 2,
+   "cooldownMs": 10000,
+   "keep": 200,
+   "show": 50
+  },
   "trade": {
    "cooldownMs": 8000,
    "perMinute": 6,
