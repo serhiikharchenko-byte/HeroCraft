@@ -3736,11 +3736,15 @@ function drawCorridor(g, w, h, P, gw, kw) {
       const th = corridorThemeAt((cx + P / 2) / k), cw = Math.min(P, wTot - cx), last = segs[segs.length - 1];
       if (last && last.th === th) last.w += cw; else segs.push({ th, x: cx, w: cw });
     }
-    for (const sg of segs) {
-      const ex = sg === segs[0] ? app.screen.width : 0, sx = sg.x - ex, sw = sg.w + ex, t = new PIXI.TilingSprite(dgTexOf(sg.th, ground), sw, sh); t.tileScale.set(S); t.tilePosition.x = -sx; t.position.set(sx, top); c.addChild(t);          // the first picture reaches one screen to the left of the start
-      if (ground) { const f = new PIXI.Graphics(); f.beginFill(DG_BOT[sg.th]).drawRect(sx, top + sh - 1, sw, h - top - sh + 6).endFill(); c.addChild(f); }
-      if (sg !== segs[0] && !ground) { const e = new PIXI.Graphics(); e.beginFill(0xffffff, .12).drawRect(sg.x - 2, top, 4, sh).endFill(); c.addChild(e); }          // a faint seam where one landscape hands over to the next
-    }
+    const FADE = Math.max(240, app.screen.width * 0.9), N = 18;                       // soft hand-over: the next biome fades in over FADE px (thin slices of growing opacity) on top of the previous one
+    segs.forEach((sg, n) => {
+      const first = n === 0, ex = first ? app.screen.width : 0, sx = sg.x - ex, last = n === segs.length - 1;
+      const tile = (x, wd, a) => { const t = new PIXI.TilingSprite(dgTexOf(sg.th, ground), wd, sh); t.tileScale.set(S); t.tilePosition.x = -x; t.position.set(x, top); t.alpha = a; c.addChild(t); if (ground) { const f = new PIXI.Graphics(); f.beginFill(DG_BOT[sg.th], a).drawRect(x, top + sh - 1, wd, h - top - sh + 6).endFill(); c.addChild(f); } };
+      let from = sx, body = sg.w + ex;
+      if (!first) { const fw = Math.min(FADE, sg.w); for (let k = 0; k < N; k++) tile(sg.x + fw * k / N, fw / N + 1, (k + 1) / (N + 1)); from = sg.x + fw; body = sg.w - fw; }
+      if (!last) body += Math.min(FADE, segs[n + 1].w);                       // this biome stays underneath while the next one fades in
+      if (body > 0) tile(from, body, 1);
+    });
   };
   if (far) { layer(gw, w * kw + app.screen.width, kw, false); layer(g, w, 1, true); } else { layer(g, w, 1, false); layer(g, w, 1, true); }
 }
