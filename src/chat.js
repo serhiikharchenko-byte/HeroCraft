@@ -22,7 +22,7 @@ function clean(raw, allowEmpty) {
 const rowOut = r => ({ id: Number(r.id), pid: Number(r.player_id), nick: r.nick, level: r.level, text: r.text, ts: Number(r.ts), channel: r.channel || 'global',
   reply: r.reply_to == null ? null : { id: Number(r.reply_to), pid: r.reply_pid == null ? null : Number(r.reply_pid), nick: r.reply_nick || '', text: r.reply_text || '' },
   mentions: Array.isArray(r.mentions) ? r.mentions : (typeof r.mentions === 'string' ? JSON.parse(r.mentions) : []),
-  tg: r.tg || null, to: r.to_pid == null ? null : Number(r.to_pid), item: r.item || null, price: r.price == null ? null : Number(r.price), listingId: r.listing_id == null ? null : Number(r.listing_id), sale: r.sale || null });
+  ad: !!r.ad, tg: r.tg || null, to: r.to_pid == null ? null : Number(r.to_pid), item: r.item || null, price: r.price == null ? null : Number(r.price), listingId: r.listing_id == null ? null : Number(r.listing_id), sale: r.sale || null });
 // a trade offer is also a market lot: tell the reader whether it is still for sale
 async function withSale(tx, rows) {
   const pids = [...new Set(rows.map(r => Number(r.player_id)))];
@@ -85,6 +85,7 @@ async function adsAdvance(tx, content, now) {                              // th
   while (start <= now) {
     const n = (await tx.q('SELECT q.id, q.player_id, q.text, q.mentions, p.nick, p.level FROM ads_queue q JOIN players p ON p.id=q.player_id ORDER BY q.id LIMIT 1'))[0]; if (!n) break;
     await tx.q('INSERT INTO chat_messages (player_id, nick, level, text, ts, channel, scope, mentions) VALUES ($1,$2,$3,$4,$5,$6,0,$7)', [n.player_id, n.nick, n.level, n.text, Math.max(start, 1), 'ads', n.mentions ? JSON.stringify(n.mentions) : null]);
+    await tx.q("INSERT INTO chat_messages (player_id, nick, level, text, ts, channel, scope, mentions, ad) VALUES ($1,$2,$3,$4,$5,'global',0,$6,true)", [n.player_id, n.nick, n.level, n.text, Math.max(start, 1), n.mentions ? JSON.stringify(n.mentions) : null]);
     await tx.q('DELETE FROM ads_queue WHERE id=$1', [n.id]); start = Math.max(start, 1) + A.ttlMs;
   }
 }
@@ -158,6 +159,7 @@ async function post(tx, content, pid, body, now) {
   }
   const r = await tx.q('INSERT INTO chat_messages (player_id, nick, level, text, ts, channel, scope, to_pid, item_id, item, price, listing_id, reply_to, reply_pid, reply_nick, reply_text, mentions) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *',
     [pid, p.nick, p.level, text, now, room, scope, to, itemId, item ? JSON.stringify(item) : null, price, listingId, rep && rep.id, rep && rep.pid, rep && rep.nick, rep && rep.text, men.length ? JSON.stringify(men) : null]);
+  if (room === 'ads') await tx.q("INSERT INTO chat_messages (player_id, nick, level, text, ts, channel, scope, mentions, ad) VALUES ($1,$2,$3,$4,$5,'global',0,$6,true)", [pid, p.nick, p.level, text, now, men.length ? JSON.stringify(men) : null]);
   if (room === 'dm') await tx.q(`DELETE FROM chat_messages WHERE channel='dm' AND ((player_id=$1 AND to_pid=$2) OR (player_id=$2 AND to_pid=$1)) AND id <= $3::bigint - $4::bigint`, [pid, to, Number(r[0].id), E.dm.keep]);
   else await tx.q('DELETE FROM chat_messages WHERE channel=$1 AND scope=$2 AND id <= $3::bigint - $4::bigint', [room, scope, Number(r[0].id), room === 'clan' ? E.clan.keep : room === 'ads' ? E.ads.keep : CFG.keep]);
   if (room !== 'dm' && room !== 'ads') await require('./achievements').emit(tx, content, pid, 'chat', 1, now);

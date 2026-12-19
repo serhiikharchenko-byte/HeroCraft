@@ -2764,7 +2764,7 @@ function chatRender(msgs, replace) {
   for (const m of msgs) {
     if (chatMsgs.some(x => x.id === m.id)) continue; chatMsgs.push(m);
     const day = new Date(m.ts).toDateString(); if (day !== lastDay) { lastDay = day; const s = document.createElement('div'); s.className = 'csep'; s.textContent = fmtDay(m.ts); box.appendChild(s); chatPrev = null; } box.dataset.day = lastDay;
-    const me = srv && m.pid === srv.player.id, d = document.createElement('div'); d.className = 'cm' + (me ? ' me' : '');
+    const me = srv && m.pid === srv.player.id, d = document.createElement('div'); d.className = 'cm' + (me ? ' me' : '') + (m.ad && chatTab === 'global' ? ' adLive' : '');
     const prev = chatPrev, grp = !!prev && prev.pid === m.pid && m.ts - prev.ts < 180000 && !m.item && !prev.item && chatTab !== 'trade'; chatPrev = m; if (grp) d.classList.add('grp');
     const av = document.createElement('span'); av.className = 'cav'; av.textContent = (m.nick || '?').slice(0, 1).toUpperCase(); av.style.background = 'hsl(' + nickHue(m.nick) + ' 38% 42%)';
     const bub = document.createElement('div'); bub.className = 'cb';
