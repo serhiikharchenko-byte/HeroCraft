@@ -1177,13 +1177,14 @@ test('clan war: map layout, attack rules, one action a day, daily resolution, bo
     // bonus cells give their bonus to every member of the owner clan, and it goes away with the cell
     const bc = m3.cells.find(c => c.kind === 'bonus'), before = (await T.call(8952, 'GET', '/api/me')).data.player.power;
     await T.db.q('UPDATE cw_cell SET owner=$1 WHERE season=$2 AND idx=$3', [A, m3.season.id, bc.i]); const mods = await T.db.tx(tx => cw.modsOf(tx, T.content, 8952)); assert.ok(Object.keys(mods).length >= 1, 'the clan has a bonus');
-    const pw = await T.db.tx(tx => require('../src/combat').refreshPower(tx, T.content, 8952)); assert.ok(pw >= before); await T.db.q('UPDATE cw_cell SET owner=NULL WHERE season=$1 AND idx=$2', [m3.season.id, bc.i]); assert.deepEqual(await T.db.tx(tx => cw.modsOf(tx, T.content, 8952)), {});
+    const pw = await T.db.tx(tx => require('../src/combat').refreshPower(tx, T.content, 8952)); assert.ok(pw >= before); await T.db.q('UPDATE cw_cell SET owner=NULL WHERE season=$1 AND idx = ANY($2::int[])', [m3.season.id, m3.cells.filter(c => c.kind === 'bonus').map(c => c.i)]); assert.deepEqual(await T.db.tx(tx => cw.modsOf(tx, T.content, 8952)), {}, 'no bonus cell is left (the random day-2 fight may have given a clan another one)');
     // treasury: deposits, history, personal totals, seats
     assert.equal((await T.call(8951, 'GET', '/api/clan')).data.clan.max, 5);
+    const tre0 = Number((await T.call(8951, 'GET', '/api/clan')).data.clan.treasury.gems);          // the fight above is random: a captured castle pays its first owner into the treasury, so count from the real balance
     assert.equal((await T.call(8951, 'POST', '/api/clan/donate', { gems: 0 })).error, 'bad_amount'); const d = await T.call(8952, 'POST', '/api/clan/donate', { gems: 300 }); assert.equal(d.ok, true, JSON.stringify(d));
-    assert.equal(d.data.clan.treasury.gems, 300); assert.equal(d.data.clan.treasury.byPlayer[8952], 300); assert.equal(d.data.clan.treasury.history[0].gems, 300); assert.equal(d.data.me.balances.gems, 4700);
+    assert.equal(d.data.clan.treasury.gems, tre0 + 300); assert.equal(d.data.clan.treasury.byPlayer[8952], 300); assert.equal(d.data.clan.treasury.history[0].gems, 300); assert.equal(d.data.me.balances.gems, 4700);
     assert.equal((await T.call(8952, 'POST', '/api/clan/seat')).error, 'not_owner'); assert.equal((await T.call(8951, 'POST', '/api/clan/seat')).error, 'treasury');
-    await T.call(8951, 'POST', '/api/clan/donate', { gems: 3000 }); const s = await T.call(8951, 'POST', '/api/clan/seat'); assert.equal(s.ok, true); assert.equal(s.data.clan.max, 6); assert.equal(s.data.clan.treasury.gems, 300, 'the seat price is paid from the treasury, deposits stay in the history'); assert.equal(s.data.clan.treasury.total, 3300);
+    await T.call(8951, 'POST', '/api/clan/donate', { gems: 3000 }); const s = await T.call(8951, 'POST', '/api/clan/seat'); assert.equal(s.ok, true); assert.equal(s.data.clan.max, 6); assert.equal(s.data.clan.treasury.gems, tre0 + 300, 'the seat price is paid from the treasury, deposits stay in the history'); assert.equal(s.data.clan.treasury.total, 3300);
     // the season ends after 30 days: the ranking is paid into the treasury and a new season starts
     clock.set(() => t0 + 31 * DAY); const m4 = (await T.call(8951, 'GET', '/api/clanwar')).data; assert.equal(m4.cells.filter(c => c.owner).length, 0, 'a fresh map'); assert.ok(m4.last.length >= 1 && m4.last[0].place === 1);
     assert.ok((await T.db.q('SELECT count(*)::int AS n FROM cw_season'))[0].n >= 2);
