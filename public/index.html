@@ -1336,6 +1336,12 @@
   .ofr button { padding:7px 12px; border-radius:10px; white-space:nowrap; font:800 12px var(--fnt); background:linear-gradient(#f6c453,#c98a1f); color:#2a1a05; border:1px solid #ffe29a; } .ofr button[disabled] { background:#ffffff14; color:#9aa4b8; border-color:#ffffff1c; }
   .evg .ei { position:relative; } .evg .ocb { position:absolute; top:-5px; right:-5px; min-width:17px; padding:0 4px; border-radius:9px; background:#3a8f5a; border:1px solid #0d1a14; color:#fff; font:800 11px/16px var(--fnt); font-style:normal; text-align:center; }
   .cpw .cpmore { width:100%; margin-top:8px; }
+  .cpl .evg { grid-template-columns:38px minmax(0,1fr) auto; column-gap:9px; padding:9px 10px; } .cpl .evg .ei { width:38px; height:38px; border-radius:10px; } .cpl .evg .ei .si { width:21px; height:21px; } .cpl .evg .et b { font-size:13.5px; } .cpl .evg .ed { font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cpl .evg .eb { height:30px; min-height:0; padding:0 11px; font:800 12px/1 var(--fnt); border-radius:9px; }
+  .cpl .evc.inv { grid-template-columns:38px minmax(0,1fr); grid-template-areas:'i t' 'i d' 'b b'; } .cpl .evc.inv .eb2 { justify-content:flex-end; margin-top:4px; } .cpl .evc.inv .eb2 .eb:first-child { flex:none; padding:0 18px; } .cpl .evc.inv .eb2 .eb.no { flex:none; width:36px; padding:0; }
+  .cpl .ofr { padding:8px 9px; gap:8px; } .cpl .ofr button { padding:0 10px; height:30px; font-size:11.5px; border-radius:9px; } .cpl .ofr .ofm b { font-size:13.5px; } .cpl .ofr .ofm small { font-size:10.5px; }
+  @media (max-width:340px) { .cpl .evg .et b { font-size:12px; } .cpl .evg { column-gap:7px; padding:8px; } .cpl .evg .eb { padding:0 8px; } }
+  .cpl .cptabs button { padding:8px 4px; font-size:12.5px; } .cpl .cpch button { padding:5px 10px; font-size:11.5px; }
 </style>
 </head>
 <body data-mode="boot">
@@ -4495,13 +4501,14 @@ function coopCards(D) {
   const out = [], inG = D.mine; for (const e of D.events) {
     if (/^jeweler/.test(e.id)) continue;                           // the epic boss lives in Dungeons now
     const mine = inG && inG.event === e.id, off = e.locked || (!mine && e.left <= 0), st = mine ? tr('Вы в группе') : e.locked ? tr('Ур. ') + e.minLevel + '+' : e.left <= 0 ? tr('Попыток нет') : e.wait > 0 ? tr('Перезарядка') : tr('Можно начать');
-    const sub = e.size > 1 ? e.size + tr(' чел.') + ' · ' + tr('попыток ') + e.left + '/' + e.perDay : tr(e.sub), free = !mine && !off && e.wait <= 0;
+    const sub = e.size > 1 ? e.size + tr(' чел.') + ' · ' + tr('попыток ') + e.left + '/' + e.perDay 
+      : tr(e.id === 'fear' ? tr('Волны на выживание') : e.sub), free = !mine && !off && e.wait <= 0;
     out.push(coopCard({ id: e.id, name: e.name, sub, st: free ? '' : st, badge: !off && e.openCount ? e.openCount : 0, cls: mine || (!off && e.wait <= 0) ? 'ok' : 'no', cta: tr('Открыть'), fn: () => openCoop(e.id), dim: off && !mine }));
   }
   out.sort((a, b) => (a.classList.contains('dim') ? 1 : 0) - (b.classList.contains('dim') ? 1 : 0));          // what can be played now goes first
-  out.push(coopCard({ id: 'lair', name: D.lair.name, sub: D.lair.sub, st: tr('Всегда'), cls: 'ok', cta: tr('К боссам'), fn: () => { toast(tr('Босс выбирается на главном экране — кнопка «В бой»')); } }));
+  out.push(coopCard({ id: 'lair', name: D.lair.name, sub: tr('Босс один на один'), st: '', cls: 'ok', cta: tr('К боссам'), fn: () => { toast(tr('Босс выбирается на главном экране — кнопка «В бой»')); } }));
   const N = D.snow, left = Math.max(0, Math.ceil((N.nextAt - Date.now()) / 60000));
-  out.push(coopCard({ id: 'snow', name: N.name, sub: N.sub, st: N.on ? (N.kills == null ? tr('Идёт') : tr('Сыграно')) : tr('Через ') + (left >= 60 ? Math.floor(left / 60) + tr(' ч ') + (left % 60) + tr(' мин') : left + tr(' мин')), cls: N.on && N.kills == null ? 'ok' : 'no', cta: tr('Открыть'), fn: () => openSnow(), dim: !N.on }));
+  out.push(coopCard({ id: 'snow', name: N.name, sub: N.on ? (N.kills == null ? tr('Идёт · 5 минут') : tr('Сыграно · ') + N.kills) : tr('Окно через ') + (left >= 60 ? Math.floor(left / 60) + tr(' ч ') + (left % 60) + tr(' мин') : left + tr(' мин')), st: '', cls: N.on && N.kills == null ? 'ok' : 'no', cta: tr('Открыть'), fn: () => openSnow(), dim: !N.on }));
   return out;
 }
 async function openSnow() {
@@ -4530,7 +4537,7 @@ let cpTab = 'ev', cpFilter = '', cpLimit = 15;
 async function openGroupEvents() {                                  // the group fights: Fights -> Group fights (the same list sits in the Events hub). Two tabs: «Events» (my group, calls, event cards) and «Find a group» (every open group, searchable)
   const r = await api('GET', '/api/coop'); if (!r.ok) { toast(r.message || tr('Ошибка')); return; } coopData = r.data; coopClose(); coopHome = true; cpLimit = 15;
   const w = document.createElement('div'); w.className = 'profw hsh cpw cpl';
-  w.innerHTML = '<div class="card"><div class="hd"><span class="ib">' + ico('sword', '#ffd98a') + '</span><b>' + tr('Групповые бои') + '</b><button class="x" type="button" data-a="close" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="bd"><div class="sub" style="text-align:center;margin:2px 0 8px">' + tr('Соберите группу или пройдите одному — награды каждый день') + '</div><div class="cptabs"><button type="button" data-t="ev">' + tr('События') + '</button><button type="button" data-t="find">' + tr('Поиск группы') + '<b></b></button></div><div id="cpList"></div></div></div>';
+  w.innerHTML = '<div class="card"><div class="hd"><span class="ib">' + ico('sword', '#ffd98a') + '</span><b>' + tr('Групповые бои') + '</b><button class="x" type="button" data-a="close" aria-label="' + tr('Закрыть') + '">✕</button></div><div class="bd"><div class="sub" style="text-align:center;margin:2px 0 8px;white-space:nowrap;font-size:12.5px">' + tr('Группой или одному — награды каждый день') + '</div><div class="cptabs"><button type="button" data-t="ev">' + tr('События') + '</button><button type="button" data-t="find">' + tr('Поиск группы') + '<b></b></button></div><div id="cpList"></div></div></div>';
   document.body.appendChild(w); const box = w.querySelector('#cpList'), openN = () => coopData.events.filter(e => e.size > 1 && !/^jeweler/.test(e.id)).reduce((t, e) => t + (e.openCount || 0), 0);
   const tabs = () => { w.querySelectorAll('.cptabs button').forEach(b => b.classList.toggle('on', b.dataset.t === cpTab)); const n = openN(), b = w.querySelector('[data-t=find] b'); b.textContent = n ? n : ''; b.hidden = !n; };
   const paintEv = () => {
