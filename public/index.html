@@ -3807,7 +3807,7 @@ function dgLayout() {                                 // the run scene: one long
   for (const f of [hero, ...dgFoes]) {
     if (f !== hero) {                                 // the main enemy stands in a middle-row cell; helpers in the cells beside it, on the near / far row (k = 0: near row, 1: far row, 2: one cell further back ...)
       const C = Math.round((dgFoeX(f.floor) - x0) / cw); f.row = FIELD.MID;
-      if (f.helper) { const n = dgFoes.filter(o => o.helper && o.floor === f.floor).length; f.row = FIELD.MID + (f.k % 2 === 0 ? -1 : 1); f.baseX = f.homeX = x0 + (C - n - 1 + f.k) * cw; } else f.baseX = f.homeX = dgFoeX(f.floor);          // a staggered chain in front of the main enemy: every helper two cells apart from the same row's next one, k = 0 is the nearest to the hero
+      if (f.helper) { const n = dgFoes.filter(o => o.helper && o.floor === f.floor).length; f.row = FIELD.MID + (f.k % 2 === 0 ? -1 : 1); f.baseX = f.homeX = fieldXY(arenaGeo, C - n - 1 + f.k, f.row).x; } else f.baseX = f.homeX = dgFoeX(f.floor);          // a staggered chain in front of the main enemy: every helper two cells apart from the same row's next one, k = 0 is the nearest to the hero
     }
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U) * rowK(f.row === undefined ? FIELD.MID : f.row);
     const gy = groundY - arenaGeo.ry * ((f.row === undefined ? FIELD.MID : f.row) - FIELD.MID); if (f !== hero) f.root.zIndex = 2 + (FIELD.MID - f.row) * 0.1;
@@ -4021,7 +4021,7 @@ function camTarget() {
   let lo = Infinity, hi = -Infinity;
   for (const f of fs) { const [a, b] = f.extX || [f.root.x - 0.19 * w, f.root.x + 0.19 * w]; if (a < lo) lo = a; if (b > hi) hi = b; }     // extents: a standing fighter, or the lying body of the loser
   const st = stageBox(), z = Math.max(w / (st.r - st.l), Math.min(1, w / (hi - lo + 0.16 * w))), half = w / (2 * z);
-  return { x: Math.max(st.l + half, Math.min(st.r - half, (lo + hi) / 2)), z };
+  return { x: Math.max(st.l + half, Math.min(st.r - half, (lo + hi) / 2 - (dgWorld ? w * 0.1 : 0))), z };      // in the dungeon the group is framed a bit to the right
 }
 function camApply() { const w = app.screen.width, h = app.screen.height; bfar.x = dgWorld ? cam.x * (1 - KFAR) : 0; bworld.pivot.set(cam.x + cam.fx, h * .5); bworld.position.set(w / 2 + cam.sx, h * .5 + cam.sy); bworld.scale.set(cam.z * (1 + cam.pz)); }
 function camSnap() { const t = camTarget(); cam.x = t.x; cam.z = t.z; cam.pz = cam.fx = cam.sx = cam.sy = 0; camApply(); }
