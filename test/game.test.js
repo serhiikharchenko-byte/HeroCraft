@@ -1186,6 +1186,7 @@ test('clan war: map layout, attack rules, one action a day, daily resolution, bo
     assert.equal((await T.call(8952, 'POST', '/api/clan/seat')).error, 'not_owner'); assert.equal((await T.call(8951, 'POST', '/api/clan/seat')).error, 'treasury');
     await T.call(8951, 'POST', '/api/clan/donate', { gems: 3000 }); const s = await T.call(8951, 'POST', '/api/clan/seat'); assert.equal(s.ok, true); assert.equal(s.data.clan.max, 6); assert.equal(s.data.clan.treasury.gems, tre0 + 300, 'the seat price is paid from the treasury, deposits stay in the history'); assert.equal(s.data.clan.treasury.total, 3300);
     // the season ends after 30 days: the ranking is paid into the treasury and a new season starts
+    await T.db.q('UPDATE cw_cell SET owner=$1, since=$3 WHERE season=$2 AND idx=$4', [A, m3.season.id, t0, m3.cells.find(c => c.kind !== 'bonus').i]);          // the random day-2 fight may have left the map without an owner after the clean-up above: make sure the season has a winner
     clock.set(() => t0 + 31 * DAY); const m4 = (await T.call(8951, 'GET', '/api/clanwar')).data; assert.equal(m4.cells.filter(c => c.owner).length, 0, 'a fresh map'); assert.ok(m4.last.length >= 1 && m4.last[0].place === 1);
     assert.ok((await T.db.q('SELECT count(*)::int AS n FROM cw_season'))[0].n >= 2);
   } finally { clock.set(() => Date.now()); }
