@@ -3807,7 +3807,7 @@ function dgLayout() {                                 // the run scene: one long
   for (const f of [hero, ...dgFoes]) {
     if (f !== hero) {                                 // the main enemy stands in a middle-row cell; helpers in the cells beside it, on the near / far row (k = 0: near row, 1: far row, 2: one cell further back ...)
       const C = Math.round((dgFoeX(f.floor) - x0) / cw); f.row = FIELD.MID;
-      if (f.helper) { const q = f.k + 1, R5 = [FIELD.MID, FIELD.MID - 1, FIELD.MID + 1, FIELD.MID + 2, FIELD.MID - 2]; f.row = R5[q % 5]; f.baseX = f.homeX = fieldXY(arenaGeo, C - (f.row & 1 ? 1 : 0) - 2 * Math.floor(q / 5), f.row).x; } else f.baseX = f.homeX = dgFoeX(f.floor);          // a staggered chain in front of the main enemy: every helper two cells apart from the same row's next one, k = 0 is the nearest to the hero
+      if (f.helper) { const sl = slotOf(1, f.k + 1, C); f.row = sl.row; f.baseX = f.homeX = fieldXY(arenaGeo, sl.col, sl.row).x; } else f.baseX = f.homeX = dgFoeX(f.floor);          // a staggered chain in front of the main enemy: every helper two cells apart from the same row's next one, k = 0 is the nearest to the hero
     }
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U) * rowK(f.row === undefined ? FIELD.MID : f.row);
     const gy = groundY - arenaGeo.ry * ((f.row === undefined ? FIELD.MID : f.row) - FIELD.MID); if (f !== hero) f.root.zIndex = 2 + (FIELD.MID - f.row) * 0.1;
@@ -3827,6 +3827,8 @@ const depthK = d => 1 - FIELD.depth * d;                       // a figure d (= 
 const rowK = r => depthK(r / 2) / depthK(FIELD.MID / 2);                  // relative to the middle row, where the fighters stand
 const BF_HERO = 1.25 * depthK(FIELD.MID / 2) * FIELD.hero * FIELD.size, ARENA_C = FIELD.C;          // pxPerUnit = BF_HERO * w / U makes a middle-row hero as tall as the home hero
 const fieldGeo = (w, gy, n) => ({ cw: w * FIELD.cw, ry: w * FIELD.ry, x0: w * FIELD.x0, y0: gy + w * FIELD.ry * FIELD.MID, gy, n });      // gy: y of the middle row; n: number of columns of a long board (the dungeon)
+const SLOT_ROWS = [FIELD.MID, FIELD.MID - 1, FIELD.MID + 1, FIELD.MID + 2, FIELD.MID - 2];          // THE one source of fighter positions: the order 1..5 = middle, below, above, top, bottom row
+const slotOf = (side, k, base) => { const row = SLOT_ROWS[k % 5], d = 2 * Math.floor(k / 5); return side < 0 ? { row, col: (base || 0) + d } : { row, col: (base === undefined ? FIELD.C - 1 : base) - (row & 1 ? 1 : 0) - d }; };      // side -1: the left edge (the hero's team), +1: the right edge (the enemies); base: the column of the front row
 const fieldXY = (g, c, r) => ({ x: g.x0 + (c + (r & 1 ? 0.5 : 0)) * g.cw, y: g.y0 - g.ry * r });
 const FIELD_LOOK = { fill: { none: [0xffffff, .1], foe: [0xff5b4d, .12], hot: [0xffd34d, .3], cur: [0x4be0d0, .42], tgt: [0xff5b4d, .38] }, line: { none: [0xffffff, .55], foe: [0xffffff, .55], hot: [0xffe28a, .85], cur: [0xb9fff6, .95], tgt: [0xff8a7d, .9] } };
 const SNOW_LOOK = { fill: { ...FIELD_LOOK.fill, none: [0x1d3550, .12], foe: [0xff5b4d, .16] }, line: { ...FIELD_LOOK.line, none: [0x24435f, .6], foe: [0x7a2a24, .6] } };          // the home board on the snow: dark outlines instead of white ones
@@ -3865,9 +3867,9 @@ function layoutBattle() {
   const pxPerUnit = BF_HERO * w / U;                                                         // fighters exactly as big as on the home board
   arenaGeo = arenaOn() ? fieldGeo(w, groundY) : null;
   fighters.forEach((f, i) => {
-    const cr = f.coop && arenaGeo && f.coopRow !== undefined ? f.coopRow : FIELD.MID, gY = groundY - (arenaGeo ? arenaGeo.ry * (cr - FIELD.MID) : 0);          // group fight: the allies stand in one column, in different rows
+    const cr = arenaGeo && f.slotRow !== undefined ? f.slotRow : FIELD.MID, gY = groundY - (arenaGeo ? arenaGeo.ry * (cr - FIELD.MID) : 0);          // group fight: the allies stand in one column, in different rows
     const sc = pxPerUnit / (f.m.pixelsPerUnit || f.m.frame.height / U) * (arenaGeo ? rowK(cr) : 1); if (arenaGeo) f.root.zIndex = 2 + (FIELD.MID - cr) * 0.1;
-    f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1); if (f.coop) f.homeX = f.baseX = arenaGeo ? fieldXY(arenaGeo, f.coopCol, cr).x : w * f.coopFx; else if (f.helper) f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) - (f.nh - (i - 2)) * w * (arenaGeo ? 0.17 : 0.2); if (arenaGeo && !f.coop) f.homeX = f.baseX = arenaX(i === 0 ? 1 : f.vk === undefined ? (f.helper ? ARENA_C - 2 - (f.nh - (i - 2)) : ARENA_C - 2) : ARENA_C - 1 - f.nf + f.vk);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
+    f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) * (i === 0 ? -1 : 1); if (f.coop) f.homeX = f.baseX = arenaGeo ? fieldXY(arenaGeo, f.slotCol, cr).x : w * f.coopFx; else if (f.helper) f.homeX = f.baseX = w * 0.5 + w * (f.rh ? 0.36 : 0.2) * (corridor ? 0.8 : 1) - (f.nh - (i - 2)) * w * (arenaGeo ? 0.17 : 0.2); if (arenaGeo && f.slotRow !== undefined && !f.coop) f.homeX = f.baseX = fieldXY(arenaGeo, f.slotCol, f.slotRow).x; else if (arenaGeo && !f.coop) f.homeX = f.baseX = arenaX(i === 0 ? 1 : f.vk === undefined ? (f.helper ? ARENA_C - 2 - (f.nh - (i - 2)) : ARENA_C - 2) : ARENA_C - 1 - f.nf + f.vk);       // fighters start wide apart on the wide stage    // риг-бойцы стоят шире: между ударами есть дистанция
     f.groundY = gY;
     f.sx = f.mirror ? -sc : sc; f.sy = sc; f.root.scale.set(f.sx, f.sy); f.root.position.set(f.baseX + f.dx, gY);
     if (arenaGeo) tileShadow(f); else f.shadow.clear().beginFill(0x000000, .35).drawEllipse(0, 0, w * .13, h * .018).endFill(); f.shadow.position.set(f.baseX, gY + 2);
@@ -4328,13 +4330,13 @@ async function showBattle(B) {
   if (coopK) {                                          // group fight: the team on the left, the wave on the right, the front ranks nearest the middle
     const side = (ids, front) => ids.sort((x, y) => front * (col(y) - col(x)) || x - y);
     const al = side(all.map((_, i) => i).filter(i => i < coopK), 1), fo = side(all.map((_, i) => i).filter(i => i >= coopK), -1);
-    const ROWS = [FIELD.MID, FIELD.MID - 1, FIELD.MID + 1, FIELD.MID + 2, FIELD.MID - 2];          // the owner's drawn order: middle, below, above, top, bottom          // the hero in the middle row, the allies above / below him in the same column (every one in a cell)
     al.sort((x, y) => (x === 0 ? -1 : 0) - (y === 0 ? -1 : 0));
-    al.forEach((i, k) => { const f = all[i]; f.coop = true; f.coopRow = ROWS[k % 5]; f.coopCol = 2 * Math.floor(k / 5); f.coopFx = 0.34 - 0.07 * k; });
-    fo.forEach((i, k) => { const f = all[i]; f.coop = true; f.coopRow = ROWS[k % 5]; f.coopCol = (ROWS[k % 5] & 1 ? 6 : 7) - 2 * Math.floor(k / 5); f.coopFx = 0.66 + 0.06 * k; });
+    al.forEach((i, k) => { const f = all[i]; f.coop = true; Object.assign(f, { slotRow: slotOf(-1, k).row, slotCol: slotOf(-1, k).col }); f.coopFx = 0.34 - 0.07 * k; });
+    fo.forEach((i, k) => { const f = all[i]; f.coop = true; Object.assign(f, { slotRow: slotOf(1, k).row, slotCol: slotOf(1, k).col }); f.coopFx = 0.66 + 0.06 * k; });
   } else {
     all.forEach((f, i) => { if (i >= 2) { f.helper = true; f.rank = i - 2; } else f.rank = i === 1 ? nh : 0; f.nh = nh; });
     all.map((f, i) => [f, i]).filter(x => x[1] > 0).sort((x, y) => col(x[1]) - col(y[1]) || x[1] - y[1]).forEach(([f], k, arr) => { f.vk = k; f.nf = arr.length; });
+    all.forEach((f, i) => { const sl = i === 0 ? slotOf(-1, 0) : slotOf(1, f.vk); f.slotRow = sl.row; f.slotCol = sl.col; });          // the same board slots as in group fights
   }
   await Promise.all(all.map(f => f.init()));
   if (token !== battleToken) return null;
