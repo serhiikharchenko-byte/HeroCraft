@@ -1356,9 +1356,12 @@
   #chatAds[hidden] { display:none; } #chatAds .ah { display:flex; align-items:center; gap:4px; color:#ffd36a; font:800 14px var(--fnt); } #chatAds .ah img { width:20px; height:20px; } #chatAds .am { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; color:#d8c28a; font:600 11px var(--fnt); }
   #chatAds .ab { flex:0 0 auto; height:28px; padding:0 10px; border:0; border-radius:8px; background:linear-gradient(180deg,#ffd36a,#e0a02c); color:#3a2500; font:800 11px var(--fnt); white-space:nowrap; }
   #chat.ads #chatList { gap:8px; padding:2px 0 8px; }
+  #chatAds .am.busy { color:#ffd36a; }
+  #chatTabs button.adT { position:relative; } #chatTabs button.adT.new::after { content:''; position:absolute; top:3px; right:5px; width:9px; height:9px; border-radius:50%; background:#e5484d; box-shadow:0 0 0 2px #0e1621; }
+  @keyframes adGlow { 0%,100% { box-shadow:0 0 6px 0 #e0b24a66, 0 0 0 1px #00000055 inset; } 50% { box-shadow:0 0 18px 3px #ffd36acc, 0 0 0 1px #00000055 inset; } }
   .adc { flex:0 0 auto; padding:9px 10px 10px; border-radius:12px; background:linear-gradient(180deg,#2b2412,#1e1a10); border:1px solid #7a5f26; box-shadow:0 0 0 1px #00000055 inset; cursor:pointer; }
-  .adc.me { border-color:#e0b24a; background:linear-gradient(180deg,#34290f,#231c0e); }
-  .adc .adh { display:flex; align-items:center; gap:7px; white-space:nowrap; min-width:0; } .adc .cav { flex:0 0 auto; width:24px; height:24px; font-size:12px; } .adc .adh b { min-width:0; overflow:hidden; text-overflow:ellipsis; font:800 13px var(--fnt); } .adc .adh i { font:600 11px var(--fnt); color:#8d96b8; font-style:normal; } .adc .adh time { margin-left:auto; font:600 10.5px var(--fnt); color:#d8b45a; }
+  .adc, .adc.me { border:1.5px solid #ffd36a; background:linear-gradient(180deg,#5a4414,#2e220b); animation:adGlow 2.2s ease-in-out infinite; }
+  .adc .adh { display:flex; align-items:center; gap:7px; white-space:nowrap; min-width:0; } .adc .cav { flex:0 0 auto; width:24px; height:24px; font-size:12px; } .adc .adh b { min-width:0; overflow:hidden; text-overflow:ellipsis; font:800 13px var(--fnt); color:#ffe08a; } .adc .adh i { font:600 11px var(--fnt); color:#8d96b8; font-style:normal; } .adc .adh time { margin-left:auto; font:600 10.5px var(--fnt); color:#d8b45a; }
   .adc .adt { margin-top:6px; font-size:var(--cfs,12.5px); line-height:1.35; color:#e9e4d2; word-break:break-word; overflow-wrap:anywhere; } .adc .adt .ctm { display:none; }
 </style>
 </head>
@@ -2759,25 +2762,28 @@ function chatRender(msgs, replace) {
 let adsInfo = null;
 const adsLeft = (m, ttl) => { const ms = m.ts + ttl - Date.now(), h = Math.floor(ms / 3600000); return ms <= 0 ? '' : h >= 1 ? tr('ещё') + ' ' + h + ' ' + tr('ч') : tr('ещё') + ' ' + Math.max(1, Math.ceil(ms / 60000)) + ' ' + tr('мин'); };
 function adsNoHorn() {
-  gameDialog({ icon: '📣', title: tr('Нужен рупор'), lines: [tr('Объявление стоит 1 рупор'), tr('Висит в канале 24 часа'), tr('Рупор — в магазине за GRAM')], ok: tr('В магазин'), cancel: tr('Позже') }).then(y => { if (y) { document.body.classList.remove('chat'); clearInterval(chatTimer); chatGen++; openSvc('shop'); } });
+  gameDialog({ icon: '📣', title: tr('Нужен рупор'), lines: [tr('Объявление стоит 1 рупор'), tr('Висит 30 минут у всех'), tr('Рупор — в магазине за GRAM')], ok: tr('В магазин'), cancel: tr('Позже') }).then(y => { if (y) { document.body.classList.remove('chat'); clearInterval(chatTimer); chatGen++; openSvc('shop'); } });
 }
 function adsStrip(a) {
   adsInfo = a; const s = $('chatAds');
-  s.innerHTML = '<span class="ah">' + curI('horn') + '<b>×' + a.horn + '</b></span><span class="am">' + tr('Ваши') + ': ' + a.mine + ' / ' + a.perPlayer + '</span><button type="button" class="ab">' + tr('Купить рупор') + '</button>';
+  s.innerHTML = '<span class="ah">' + curI('horn') + '<b>×' + a.horn + '</b></span><span class="am' + (a.busy ? ' busy' : '') + '">' + (a.busy ? tr('Занят') + ' · ' + Math.max(1, Math.ceil(a.leftMs / 60000)) + ' ' + tr('мин') : tr('Эфир свободен')) + '</span><button type="button" class="ab">' + tr('Купить рупор') + '</button>';
   s.querySelector('.ab').onclick = () => { document.body.classList.remove('chat'); clearInterval(chatTimer); chatGen++; openSvc('shop'); };
 }
+const ADS_SEEN = 'hc_ads_seen', adsSeen = () => +(localStorage.getItem(ADS_SEEN) || 0); let adsUnread = false;
+function adsDot() { const b = document.querySelector('#chatTabs .adT'); if (b) b.classList.toggle('new', adsUnread); }
+function adsMark(m) {                                                   // somebody else's live announcement is "new" until its tab has been opened
+  adsUnread = !!m && !(srv && m.pid === srv.player.id) && m.id > adsSeen(); adsDot();
+}
+async function adsWatch() { try { const r = await api('GET', '/api/chat?channel=ads'); if (r.ok) adsMark(r.data.messages[0]); } catch (e) { } }
 function adsRender(d, first) {
-  adsStrip(d.ads); const box = $('chatList'), ms = d.messages.slice().reverse(), sig = ms.map(m => m.id).join(',') + '|' + d.ads.mine;
-  if (!first && box.dataset.sig === sig) return; box.dataset.sig = sig; chatMsgs = ms; chatLast = ms.reduce((a, m) => Math.max(a, m.id), 0); const top = box.scrollTop; box.innerHTML = '';
-  if (!ms.length) { box.innerHTML = '<div class="empty">' + tr('Объявлений пока нет. Разместите первое!') + '</div>'; return; }
-  for (const m of ms) {
-    const me = srv && m.pid === srv.player.id, c = document.createElement('div'); c.className = 'adc' + (me ? ' me' : '');
-    const h = document.createElement('div'); h.className = 'adh'; const av = document.createElement('span'); av.className = 'cav'; av.textContent = (m.nick || '?').slice(0, 1).toUpperCase(); av.style.background = 'hsl(' + nickHue(m.nick) + ' 38% 42%)';
-    const n = document.createElement('b'); n.textContent = m.nick; n.style.color = 'hsl(' + nickHue(m.nick) + ' 55% 70%)'; const lv = document.createElement('i'); lv.textContent = tr('Ур. ') + m.level; const tl = document.createElement('time'); tl.textContent = adsLeft(m, d.ads.ttlMs);
-    h.append(av, n, lv, tl); const tx = chatText(m); tx.className = 'adt'; c.append(h, tx);
-    c.onclick = e => { if (e.target.closest('.chip,a')) return; openMsgMenu(m.pid, m.nick, m); }; box.appendChild(c);
-  }
-  box.scrollTop = first ? 0 : top;
+  adsStrip(d.ads); const box = $('chatList'), m = d.messages[0], sig = m ? m.id + '|' + Math.ceil(d.ads.leftMs / 60000) : '-'; if (m) { localStorage.setItem(ADS_SEEN, String(Math.max(adsSeen(), m.id))); } adsUnread = false; adsDot();
+  if (!first && box.dataset.sig === sig) return; box.dataset.sig = sig; chatMsgs = d.messages; chatLast = m ? m.id : 0; box.innerHTML = '';
+  if (!m) { box.innerHTML = '<div class="empty">' + tr('Эфир свободен. Разместите объявление!') + '</div>'; return; }
+  const me = srv && m.pid === srv.player.id, c = document.createElement('div'); c.className = 'adc' + (me ? ' me' : '');
+  const h = document.createElement('div'); h.className = 'adh'; const av = document.createElement('span'); av.className = 'cav'; av.textContent = (m.nick || '?').slice(0, 1).toUpperCase(); av.style.background = 'hsl(' + nickHue(m.nick) + ' 38% 42%)';
+  const n = document.createElement('b'); n.textContent = m.nick; const lv = document.createElement('i'); lv.textContent = tr('Ур. ') + m.level; const tl = document.createElement('time'); tl.textContent = adsLeft(m, d.ads.ttlMs);
+  h.append(av, n, lv, tl); const tx = chatText(m); tx.className = 'adt'; c.append(h, tx);
+  c.onclick = e => { if (e.target.closest('.chip,a')) return; openMsgMenu(m.pid, m.nick, m); }; box.appendChild(c); box.scrollTop = 0;
 }
 async function chatPoll(first) {
   if (chatBusy) return; chatBusy = true; const gen = chatGen;
@@ -2806,7 +2812,7 @@ async function chatSwitch(tab, peer) {
   if (tab === 'clan') { const r = await api('GET', '/api/clan'); if (my !== chatGen) return; chatClan = r.ok ? r.data.clan : null; if (r.ok) chatClanCfg = r.data.cfg; chatTabUi(); if (!chatClan) return chatClanHub(r.ok ? r.data.createCost : 0, r.ok ? r.data.cfg : null); }
   else if (tab === 'dm' && !chatPeer) { chatTabUi(); return chatDmThreads(); }
   else chatTabUi();
-  chatPoll(true); chatTimer = setInterval(() => { if (!document.body.classList.contains('chat')) { clearInterval(chatTimer); return; } if (!document.hidden) chatPoll(false); }, 3000);
+  chatPoll(true); let tick = 0; chatTimer = setInterval(() => { if (!document.body.classList.contains('chat')) { clearInterval(chatTimer); return; } if (!document.hidden) { chatPoll(false); if (chatTab !== 'ads' && ++tick % 4 === 0) adsWatch(); } }, 3000); if (tab !== 'ads') adsWatch();
 }
 function chatOpenDm(peer, draft) { document.body.classList.add('chat'); setChatBadge(0); chatSwitch('dm', peer).then(() => { if (draft) { $('chatIn').value = draft; $('chatIn').focus(); } }); }
 async function chatDmThreads() {
@@ -2994,7 +3000,7 @@ $('chatTabs').onclick = e => { const t = e.target.closest('button'); if (t) chat
 $('chatTitle').onclick = () => { if (chatTab === 'clan' && chatClan) chatClanInfo(); };
 async function chatSend(extra) {
   const inp = $('chatIn'), text = inp.value.trim(); if (!text && !(extra && extra.itemId)) return false;
-  if (chatTab === 'ads' && adsInfo && adsInfo.horn < 1) { adsNoHorn(); return false; }
+  if (chatTab === 'ads' && adsInfo) { if (adsInfo.busy) { $('chatErr').textContent = tr('Эфир занят') + ' · ' + Math.max(1, Math.ceil(adsInfo.leftMs / 60000)) + ' ' + tr('мин'); return false; } if (adsInfo.horn < 1) { adsNoHorn(); return false; } }
   $('chatSend').disabled = true; $('chatErr').textContent = '';
   const body = { channel: chatTab, text, ...(chatTab === 'dm' ? { to: chatPeer.pid } : {}), ...(chatReply ? { replyTo: chatReply.id } : {}), ...(extra || {}) }; const r = await api('POST', '/api/chat', body); $('chatSend').disabled = false;
   if (!r.ok) { $('chatErr').textContent = r.message || tr('Не отправлено'); return false; }
@@ -3019,7 +3025,7 @@ function setChatBadge(n, hot) { const b = document.querySelector('#bottomNav [da
 let badgeBusy = false;
 setInterval(async () => {                                   // unread counter on the menu button, only while the home screen is shown
   if (badgeBusy || document.hidden || !document.body.classList.contains('home') || document.body.classList.contains('chat') || !srv || !srv.player.heroCreated) return; badgeBusy = true;
-  try { const seen = chatSeen(); const r = await api('GET', '/api/chat' + (seen ? '?after=' + seen : '')); if (r.ok) { if (!seen) { const ms = r.data.messages; if (ms.length) localStorage.setItem(CHAT_SEEN, String(ms[ms.length - 1].id)); setChatBadge(0); } else { const dm = await api('POST', '/api/chat/dms', { seen: dmSeen() }); setChatBadge(r.data.messages.filter(m => m.pid !== srv.player.id).length + (dm.ok ? dm.data.reduce((a, t) => a + t.unread, 0) : 0), r.data.messages.some(m => m.pid !== srv.player.id && ((m.mentions || []).some(x => x.pid === srv.player.id) || (m.reply && m.reply.pid === srv.player.id)))); } } } finally { badgeBusy = false; }
+  try { await adsWatch(); const seen = chatSeen(), ad = adsUnread ? 1 : 0; const r = await api('GET', '/api/chat' + (seen ? '?after=' + seen : '')); if (r.ok) { if (!seen) { const ms = r.data.messages; if (ms.length) localStorage.setItem(CHAT_SEEN, String(ms[ms.length - 1].id)); setChatBadge(ad); } else { const dm = await api('POST', '/api/chat/dms', { seen: dmSeen() }); setChatBadge(ad + r.data.messages.filter(m => m.pid !== srv.player.id).length + (dm.ok ? dm.data.reduce((a, t) => a + t.unread, 0) : 0), r.data.messages.some(m => m.pid !== srv.player.id && ((m.mentions || []).some(x => x.pid === srv.player.id) || (m.reply && m.reply.pid === srv.player.id)))); } } } finally { badgeBusy = false; }
 }, 12000);
 $('btnCollect').onclick = () => collectNow();
 async function collectNow(away) {

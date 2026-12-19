@@ -282,11 +282,8 @@
  },
  "chat": {
   "ads": {
-   "ttlMs": 86400000,
-   "perPlayer": 2,
-   "cooldownMs": 10000,
-   "keep": 200,
-   "show": 50
+   "ttlMs": 1800000,
+   "keep": 200
   },
   "trade": {
    "cooldownMs": 8000,

@@ -53,11 +53,10 @@ function dmClause(pid, other) { return { sql: `channel='dm' AND ((player_id=$1 A
 async function list(tx, content, pid, q = {}) {
   const room = ROOMS.includes(q.channel) ? q.channel : 'global', after = Number.isInteger(q.after) && q.after > 0 ? q.after : 0;
   let where, par;
-  if (room === 'ads') {                                                      // pinned board: live announcements only, newest last; also the Horn count and my live posts
+  if (room === 'ads') {                                                      // one live announcement for everybody (or none): the Horn count and the time left come with it
     const A = content.economy.chat.ads, now = require('./clock').now();
-    const rows = (await tx.q('SELECT * FROM chat_messages WHERE channel=$1 AND ts>$2 ORDER BY id DESC LIMIT $3', ['ads', now - A.ttlMs, A.show])).reverse();
-    const mine = rows.filter(r => Number(r.player_id) === pid).length;
-    return { messages: (await withSale(tx, rows)).map(rowOut), me: pid, ads: { ttlMs: A.ttlMs, perPlayer: A.perPlayer, mine, horn: Number((await tx.q("SELECT amount FROM balances WHERE player_id=$1 AND currency='horn'", [pid]))[0]?.amount || 0), now } };
+    const rows = await tx.q('SELECT * FROM chat_messages WHERE channel=$1 AND ts>$2 ORDER BY id DESC LIMIT 1', ['ads', now - A.ttlMs]);
+    return { messages: (await withSale(tx, rows)).map(rowOut), me: pid, ads: { ttlMs: A.ttlMs, horn: Number((await tx.q("SELECT amount FROM balances WHERE player_id=$1 AND currency='horn'", [pid]))[0]?.amount || 0), now, busy: rows.length > 0, leftMs: rows.length ? Number(rows[0].ts) + A.ttlMs - now : 0 } };
   }
   if (room === 'clan') { const c = await myClan(tx, pid); if (!c) return { messages: [], me: pid, clan: null }; where = `channel='clan' AND scope=$1`; par = [Number(c.id)]; }
   else if (room === 'dm') { const o = parseInt(q.with, 10); if (!Number.isInteger(o)) throw new GameError('bad_request', 'Не указан собеседник'); ({ sql: where, par } = dmClause(pid, o)); }
@@ -95,7 +94,7 @@ async function post(tx, content, pid, body, now) {
   if (room === 'trade') { perMinute = E.trade.perMinute; cooldown = E.trade.cooldownMs; }
   if (room === 'ads') {
     if (body.itemId || body.replyTo != null) throw new GameError('bad_request', 'В объявлении только текст');
-    perMinute = 3; cooldown = E.ads.cooldownMs;
+    perMinute = 3; cooldown = 0;
   }
   let text = clean(body.text, room === 'trade' && !!body.itemId);
   if (body.itemId) {
@@ -120,9 +119,9 @@ async function post(tx, content, pid, body, now) {
   if (!itemId && last && last.text === text && now - Number(last.ts) < CFG.repeatMs) throw new GameError('repeat', 'Это сообщение уже отправлено', 409);
   const n = (await tx.q('SELECT count(*)::int AS n FROM chat_messages WHERE player_id=$1 AND channel=$2 AND ts>$3', [pid, room, now - 60000]))[0].n;
   if (n >= perMinute) throw new GameError('slow_down', 'Слишком много сообщений, подождите минуту', 429);
-  if (room === 'ads') {
-    const live = Number((await tx.q('SELECT count(*)::int AS n FROM chat_messages WHERE player_id=$1 AND channel=$2 AND ts>$3', [pid, 'ads', now - E.ads.ttlMs]))[0].n);
-    if (live >= E.ads.perPlayer) throw new GameError('ads_limit', 'Лимит активных объявлений', 409);
+  if (room === 'ads') {                                                     // one live announcement at a time: while it hangs nobody (the author included) can post
+    await tx.q('SELECT pg_advisory_xact_lock(7788)');
+    if ((await tx.q('SELECT 1 FROM chat_messages WHERE channel=$1 AND ts>$2 LIMIT 1', ['ads', now - E.ads.ttlMs])).length) throw new GameError('ads_busy', 'Эфир занят — объявление ещё висит', 409);
     await require('./economy').debit(tx, pid, 'horn', 1, 'chat_ad', 'ad', pid + ':' + now + ':' + require('crypto').randomBytes(3).toString('hex'), now);
   }
   if (room === 'trade' && itemId) {                                         // the offer goes to the market at the same price (the buyer pays the commission on top there)

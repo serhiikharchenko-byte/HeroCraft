@@ -1282,23 +1282,22 @@ test('VIP: one point per Gem spent, levels by threshold with one-time rewards, A
   assert.equal(top.capSec - base.capSec, 150 * 60); assert.ok(Math.abs(top.coinsPerSec / base.coinsPerSec - 1.15) < 1e-9); assert.ok(Math.abs(top.expPerSec / base.expPerSec - 1.15) < 1e-9);
 });
 
-test('announcement board: a post costs one Horn (bought for GRAM), stays pinned for a day, limited per player, text only', async () => {
+test('announcement board: one live post for everybody, costs one Horn (5 GRAM), hangs 30 minutes, nobody can post while it hangs', async () => {
   const A = 9831, B = 9832, economy = require('../src/economy'); await mkHero(A); await mkHero(B);
-  const t0 = Date.now(); const at = ms => clock.set(() => t0 + ms);
+  const t0 = Date.now(), MIN = 60000; const at = ms => clock.set(() => t0 + ms);
   try {
     at(0); assert.equal((await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'Ищу клан' })).error, 'insufficient_funds', 'no Horn, no post');
-    await T.db.tx(tx => economy.credit(tx, A, 'gram', 5, 'test', 't', 'h831', 1));
-    const buy = await T.call(A, 'POST', '/api/shop/buy', { offer: 'horn_5' }); assert.equal(buy.ok, true, JSON.stringify(buy)); assert.equal(buy.data.gained.give.horn, 5);
-    assert.equal((await T.call(A, 'GET', '/api/chat?channel=ads')).data.ads.horn, 5);
+    assert.equal(T.content.shop.sections.flatMap(s => s.offers).find(o => o.id === 'horn_1').price.gram, 5, 'a Horn costs 5 GRAM');
+    await T.db.tx(tx => economy.credit(tx, A, 'gram', 5, 'test', 't', 'h831', 1)); await T.db.tx(tx => economy.credit(tx, B, 'horn', 2, 'test', 't', 'h832', 1));
+    const buy = await T.call(A, 'POST', '/api/shop/buy', { offer: 'horn_1' }); assert.equal(buy.ok, true, JSON.stringify(buy)); assert.equal(buy.data.gained.give.horn, 1);
+    assert.equal((await T.call(A, 'GET', '/api/chat?channel=ads')).data.ads.busy, false);
     assert.equal((await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'x', itemId: 'a' })).ok, false, 'text only');
     const p1 = await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'Ищу клан для войн' }); assert.equal(p1.ok, true, JSON.stringify(p1)); assert.equal(p1.data.channel, 'ads');
-    const b = (await T.call(B, 'GET', '/api/chat?channel=ads')).data; assert.equal(b.messages.length, 1, 'everyone reads the board'); assert.equal(b.ads.horn, 0); assert.equal((await T.call(B, 'GET', '/api/chat?channel=global')).data.messages.some(m => m.channel === 'ads'), false, 'not in the general chat');
-    assert.equal((await T.call(A, 'GET', '/api/chat?channel=ads')).data.ads.horn, 4);
-    at(11000); assert.equal((await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'Второе объявление' })).ok, true);
-    at(22000); const lim = await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'Третье объявление' }); assert.equal(lim.error, 'ads_limit'); assert.equal((await T.call(A, 'GET', '/api/chat?channel=ads')).data.ads.horn, 3, 'the refused post costs nothing');
-    at(86400000 + 5000); assert.equal((await T.call(B, 'GET', '/api/chat?channel=ads')).data.messages.length, 1, 'the first one expired, the second still hangs');
-    assert.equal((await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'Третье объявление' })).ok, true, 'a place freed up');
-    at(3 * 86400000); assert.equal((await T.call(B, 'GET', '/api/chat?channel=ads')).data.messages.length, 0, 'everything expired');
+    const b = (await T.call(B, 'GET', '/api/chat?channel=ads')).data; assert.equal(b.messages.length, 1, 'everyone reads it'); assert.equal(b.ads.busy, true); assert.equal(b.ads.leftMs, 30 * MIN); assert.equal((await T.call(B, 'GET', '/api/chat?channel=global')).data.messages.some(m => m.channel === 'ads'), false, 'not in the general chat');
+    at(10 * MIN); const busy = await T.call(B, 'POST', '/api/chat', { channel: 'ads', text: 'Моё объявление' }); assert.equal(busy.error, 'ads_busy'); assert.equal((await T.call(B, 'GET', '/api/chat?channel=ads')).data.ads.horn, 2, 'a refused post costs nothing');
+    assert.equal((await T.call(A, 'POST', '/api/chat', { channel: 'ads', text: 'Ещё одно' })).error, 'ads_busy', 'the author waits too');
+    at(31 * MIN); assert.equal((await T.call(B, 'GET', '/api/chat?channel=ads')).data.messages.length, 0, 'it burned out'); assert.equal((await T.call(B, 'GET', '/api/chat?channel=ads')).data.ads.busy, false);
+    assert.equal((await T.call(B, 'POST', '/api/chat', { channel: 'ads', text: 'Моё объявление' })).ok, true, 'the air is free again'); assert.equal((await T.call(A, 'GET', '/api/chat?channel=ads')).data.messages[0].nick.length > 0, true);
   } finally { clock.set(() => Date.now()); }
 });
 
