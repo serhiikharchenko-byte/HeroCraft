@@ -1236,6 +1236,7 @@ test('group events: the leader invites friends and clanmates, the invited see th
   assert.equal((await T.call(F, 'POST', '/api/coop/invite', { to: C })).error, 'not_leader');
   const r = await T.call(L, 'POST', '/api/coop/invite', { to: F }); assert.equal(r.ok, true); assert.equal(r.data.candidates.find(x => x.pid === F).invited, true); await T.call(L, 'POST', '/api/coop/invite', { to: C });
   const gi = (await T.call(F, 'GET', '/api/coop')).data; assert.equal(gi.invites.length, 1); assert.equal(gi.invites[0].event, 'elite'); assert.equal(gi.invites[0].size, 3);
+  await T.db.q('UPDATE coop_invite SET ts=ts-3600000 WHERE player_id=$1', [C]); assert.equal((await T.call(C, 'GET', '/api/coop')).data.invites.length, 0, 'a stale call no longer lights the tab'); await T.db.q('UPDATE coop_invite SET ts=ts+3600000 WHERE player_id=$1', [C]);
   const dec = await T.call(C, 'POST', '/api/coop/decline', { group: gi.invites[0].group }); assert.equal(dec.data.invites.length, 0, 'declined');
   const acc = await T.call(F, 'POST', '/api/coop/join', { group: gi.invites[0].group }); assert.equal(acc.ok, true); assert.equal(acc.data.invites.length, 0, 'the call is used up');
   await T.call(F, 'POST', '/api/coop/leave'); await T.call(L, 'POST', '/api/coop/leave'); assert.equal((await T.db.q('SELECT count(*)::int AS n FROM coop_invite'))[0].n, 0, 'disbanding clears the calls');

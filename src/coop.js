@@ -22,6 +22,7 @@ async function groupView(tx, content, g, pid) {
     members: Array.from({ length: ev.size }, (_, i) => { const m = ms.find(x => x.slot === i); if (!m) return null; const p = nk[m.pid] || {}; return { pid: m.pid, nick: p.nick, level: p.level, cls: p.cls, power: Number(p.power || 0), leader: m.pid === Number(g.leader), me: m.pid === pid }; }),
     result: g.status === 'done' ? g.result : null };
 }
+const INVITE_TTL = 15 * 60000;
 async function info(tx, content, pid, now) {
   const mine = (await tx.q('SELECT g.* FROM coop_member m JOIN coop_group g ON g.id=m.group_id WHERE m.player_id=$1', [pid]))[0] || null, p = (await tx.q('SELECT level FROM players WHERE id=$1', [pid]))[0] || { level: 1 };
   const events = []; for (const ev of content.coop.events) {
@@ -33,7 +34,8 @@ async function info(tx, content, pid, now) {
   const invites = (await tx.q(`SELECT i.group_id, i.ts, g.event, g.leader, (SELECT count(*)::int FROM coop_member m WHERE m.group_id=g.id) AS n FROM coop_invite i JOIN coop_group g ON g.id=i.group_id AND g.status='open' WHERE i.player_id=$1 ORDER BY i.ts DESC LIMIT 10`, [pid]));
   const inv = await nickOf(tx, invites.map(x => Number(x.leader)));
   let candidates = null; if (mine && mine.status === 'open' && Number(mine.leader) === pid) candidates = await candidatesOf(tx, content, pid, mine);
-  return { now, invites: invites.filter(x => { const e = content.coop.events.find(y => y.id === x.event); return e && x.n < e.size; }).map(x => ({ group: x.group_id, event: x.event, name: evOf(content, x.event).name, from: (inv[Number(x.leader)] || {}).nick, n: x.n, size: evOf(content, x.event).size })), candidates, events, soon: content.coop.soon, snow: await snowInfo(tx, content, pid, now), lair: content.coop.lair, mine: mine ? await groupView(tx, content, mine, pid) : null };
+  const left = Object.fromEntries(events.map(e => [e.id, e.left]));          // an invitation lights the tab only while it can still be used: fresh (INVITE_TTL), a free seat, an attempt left today and a high enough level
+  return { now, invites: invites.filter(x => { const e = content.coop.events.find(y => y.id === x.event); return e && x.n < e.size && now - Number(x.ts) < INVITE_TTL && left[x.event] > 0 && p.level >= e.minLevel; }).map(x => ({ group: x.group_id, event: x.event, name: evOf(content, x.event).name, from: (inv[Number(x.leader)] || {}).nick, n: x.n, size: evOf(content, x.event).size })), candidates, events, soon: content.coop.soon, snow: await snowInfo(tx, content, pid, now), lair: content.coop.lair, mine: mine ? await groupView(tx, content, mine, pid) : null };
 }
 
 async function create(tx, content, pid, body, now) {
