@@ -1,6 +1,6 @@
 forest.png - "Background Elements Redux" (backgroundColorForest) by Kenney, CC0 1.0 (public domain)
 https://opengameart.org/content/background-elements-redux  (https://kenney.nl)
-dg_grass.png, dg_forest.png, dg_fall.png, dg_castles.png - same pack (Kenney, CC0): the dungeon biomes
+dgx_<biome>_bg.jpg / dgx_<biome>_ground.webp (meadow, pine, autumn, castle, sunset) - the dungeon biomes: AI-generated artwork supplied by the project owner (HeroCraft HD parallax packs 01-05), layers merged and resized to 640 px height. (The earlier Kenney dungeon backdrops dg_*.png were removed.)
 tex_slate.jpg, tex_stone.jpg - darkened, resized crops of seamless textures from "100 seamless textures" (opengameart.org/content/100-seamless-textures), CC0 / public domain
 scene_castle.jpg, scene_forest.jpg, scene_dusk.jpg - night scenes composed from layers of "Background Elements Redux" (Kenney, CC0 1.0) - hills, mountains, castle, trees, clouds, moon - recoloured; stars and glow drawn by us
 

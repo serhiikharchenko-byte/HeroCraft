@@ -3720,37 +3720,29 @@ function skyStrips(g, w, y0, y1, stops, x0 = 0) {              // вертика
     g.beginFill(mixc(stops[k], stops[k + 1], seg - k)).drawRect(x0, y0 + (y1 - y0) * i / n, w, (y1 - y0) / n + 1).endFill();
   }
 }
-const themeOfFloor = f => f >= 10 ? 3 : f >= 7 ? 2 : f >= 4 ? 1 : 0;
+const themeOfFloor = (f, F) => { F = F || 10; return f >= F ? 4 : Math.min(3, Math.floor((f - 1) * 4 / Math.max(1, F - 1))); };          // the last floor (the boss) stands on the blood sunset; the others spread over meadow / pine / autumn / castle by position
 let corridorTheme = 0;
 let corridorThemeAt = () => corridorTheme;       // theme (biome) at a world x (a single theme for replays, per floor in the run)
-// dungeon backdrop: Kenney's flat landscapes, one per biome (meadow -> pine forest -> autumn -> castle). The far layer scrolls slower than the floor (parallax)
-const DG_BG = ['grass', 'forest', 'fall', 'castles'], dgTex = {};
-const dgTexOf = th => dgTex[th] || (dgTex[th] = PIXI.Texture.from('assets/bg/dg_' + DG_BG[th] + '.png'));
+// dungeon backdrop: five painted biomes (meadow -> pine forest -> autumn -> castle -> the boss floor's blood sunset), AI-generated art. Each has a far picture (scrolls slower) and a ground layer (verge + path + foreground, scrolls 1:1 with the floor)
+const DG_BG = ['meadow', 'pine', 'autumn', 'castle', 'sunset'], DG_BOT = [0x697747, 0x19220c, 0x4a2408, 0x272e1a, 0x220d0b], dgTex = {};
+const dgTexOf = (th, ground) => { const k = th + (ground ? 'g' : 'b'); return dgTex[k] || (dgTex[k] = PIXI.Texture.from('assets/bg/dgx_' + DG_BG[th] + (ground ? '_ground.webp' : '_bg.jpg'))); };
 function drawCorridor(g, w, h, P, gw, kw) {
   const far = !!gw && gw !== g; gw = gw || g; kw = far ? (kw || 1) : 1; g.clear(); g.removeChildren().forEach(c => c.destroy());
   if (far) { gw.clear(); gw.removeChildren().forEach(c => c.destroy()); }
-  const wTot = far ? w * kw + app.screen.width : w, S = h * 1.3 / 1024, segs = [];
-  for (let cx = 0; cx < wTot; cx += P) {                                              // runs of equal biome -> one tiling sprite each (local x = world x * kw on the far layer)
-    const th = corridorThemeAt((cx + P / 2) / kw), cw = Math.min(P, wTot - cx), last = segs[segs.length - 1];
-    if (last && last.th === th) last.w += cw; else segs.push({ th, x: cx, w: cw });
-  }
-  for (const sg of segs) {
-    const t = new PIXI.TilingSprite(dgTexOf(sg.th), sg.w, h * 1.3); t.tileScale.set(S); t.tilePosition.x = -sg.x; t.position.set(sg.x, h - h * 1.3); gw.addChild(t);
-    if (sg.th === 3) {                                                                 // boss floor: the pale castle turns into a blood-red dusk - dark tint, a glowing horizon, black sky and heavy edges
-      t.tint = 0x6e3b5c; const o = new PIXI.Graphics(), y0 = h - h * 1.3, hz = h * 0.5, N = 64;
-      for (let i = 0; i < N; i++) { const k = i / N; o.beginFill(0x12041c, .78 * (1 - k) * (1 - k) + .08).drawRect(sg.x, y0 + (hz - y0) * k, sg.w, (hz - y0) / N + 1).endFill(); }
-      for (let i = 9; i >= 1; i--) o.beginFill(0xff3a1a, .05).drawEllipse(sg.x + sg.w / 2, hz + h * .02, sg.w * .5 * i / 9, h * .2 * i / 9).endFill();
-      o.beginFill(0x0a020f, .28).drawRect(sg.x, hz, sg.w, h - hz + 4).endFill();
-      for (let i = 0; i < 5; i++) o.beginFill(0x07010c, .09).drawRect(sg.x + i * 5, y0, 5, h * 1.3).drawRect(sg.x + sg.w - (i + 1) * 5, y0, 5, h * 1.3).endFill();
-      gw.addChild(o);
+  const sh = h * 1.0, S = sh / 640, top = h * .64 - .76 * sh;                       // the picture is 640 px high: the heroes' feet stand on the path (76 % of its height)
+  const layer = (c, wTot, k, ground) => {
+    const segs = [];
+    for (let cx = 0; cx < wTot; cx += P) {                                            // runs of equal biome -> one tiling sprite each (local x = world x * k on the far layer)
+      const th = corridorThemeAt((cx + P / 2) / k), cw = Math.min(P, wTot - cx), last = segs[segs.length - 1];
+      if (last && last.th === th) last.w += cw; else segs.push({ th, x: cx, w: cw });
     }
-    if (sg !== segs[0]) { const e = new PIXI.Graphics(); e.beginFill(0xffffff, .22).drawRect(sg.x - 2, h - h * 1.3, 4, h * 1.3).endFill(); gw.addChild(e); }          // a faint seam where one landscape hands over to the next
-  }
-  g.lineStyle(0);                                                                      // ---- the floor layer (scrolls 1:1): soft ground marks so that running reads as motion
-  for (let x = 0, i = 0; x < w; x += P * 0.22, i++) {
-    const y = h * (0.78 + 0.15 * ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * 0.9), rw = P * (0.05 + 0.04 * (i % 3));
-    g.beginFill(0x000000, .1).drawEllipse(x, Math.min(h * 0.97, y), rw, h * 0.008).endFill();
-  }
+    for (const sg of segs) {
+      const ex = sg === segs[0] ? app.screen.width : 0, sx = sg.x - ex, sw = sg.w + ex, t = new PIXI.TilingSprite(dgTexOf(sg.th, ground), sw, sh); t.tileScale.set(S); t.tilePosition.x = -sx; t.position.set(sx, top); c.addChild(t);          // the first picture reaches one screen to the left of the start
+      if (ground) { const f = new PIXI.Graphics(); f.beginFill(DG_BOT[sg.th]).drawRect(sx, top + sh - 1, sw, h - top - sh + 6).endFill(); c.addChild(f); }
+      if (sg !== segs[0] && !ground) { const e = new PIXI.Graphics(); e.beginFill(0xffffff, .12).drawRect(sg.x - 2, top, 4, sh).endFill(); c.addChild(e); }          // a faint seam where one landscape hands over to the next
+    }
+  };
+  if (far) { layer(gw, w * kw + app.screen.width, kw, false); layer(g, w, 1, true); } else { layer(g, w, 1, false); layer(g, w, 1, true); }
 }
 const INV_FEET = 0.37;
 function invFeetY(h) {              // the hero's feet: the podium's lower edge stands 2px above the nav bar (falls back to a share of the height before the bar is laid out)
@@ -3803,7 +3795,7 @@ const dgFoeX = f => { const cw = dgCw(), x0 = dgX0(), raw = app.screen.width * 1
 function dgLayout() {                                 // the run scene: one long corridor, all enemies standing in a row
   const w = app.screen.width, h = app.screen.height, hero = dgHero; if (!hero || !hero.m) return;
   dgTotal = dgFoeX(dgInfo.floors) + w * 1.4;
-  corridorThemeAt = x => themeOfFloor(Math.max(1, Math.min(dgInfo.floors, Math.round((x - dgFoeX(1)) / dgSpace()) + 1)));
+  corridorThemeAt = x => themeOfFloor(Math.max(1, Math.min(dgInfo.floors, Math.round((x - dgFoeX(1)) / dgSpace()) + 1)), dgInfo.floors);
   bfar.visible = true; drawCorridor(bsky, dgTotal, h, corridorP(), bfar, KFAR); bsky.x = 0;
   bworld.sortableChildren = true; bfar.zIndex = -3e6; bsky.zIndex = -2e6;          // the hex board is drawn over the landscape, under the fighters
   const U = hero.m.frame.height / (hero.m.pixelsPerUnit || hero.m.frame.height), pxPerUnit = BF_HERO * w / U, groundY = h * 0.64;
@@ -4781,6 +4773,7 @@ async function dgJew() {                                              // the epi
   box.querySelectorAll('.dgtier').forEach(b => { b.onclick = () => { coopHome = false; openCoop(b.dataset.e); }; });
 }
 function dgHub() {
+  for (let t = 0; t < 2; t++) { dgTexOf(t); dgTexOf(t, true); }          // warm up the first biome's pictures so the run does not start on a black field
   const I = dgInfo, run = I.run, jw = '<button class="dgc wbEntry" id="jwGo"><b>' + ico('gem', '#8fd0ff') + ' ' + tr('Ювелир') + '</b><small>' + tr('Эпический босс · D · C · группа из 3') + '</small></button>', wb = '<button class="dgc wbEntry" id="wbGo"><b>🐉 ' + tr('Мировой босс') + '</b><small>' + tr('Рейтинг по нанесённому урону') + '</small></button>';
   const done = I.tiers.filter(t => t.clears > 0).length;
   $('dgBest').hidden = true;
