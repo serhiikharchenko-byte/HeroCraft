@@ -283,6 +283,8 @@
  "chat": {
   "ads": {
    "ttlMs": 1800000,
+   "queueMax": 5,
+   "show": 50,
    "keep": 200
   },
   "trade": {

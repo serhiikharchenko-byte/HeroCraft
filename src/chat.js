@@ -53,11 +53,7 @@ function dmClause(pid, other) { return { sql: `channel='dm' AND ((player_id=$1 A
 async function list(tx, content, pid, q = {}) {
   const room = ROOMS.includes(q.channel) ? q.channel : 'global', after = Number.isInteger(q.after) && q.after > 0 ? q.after : 0;
   let where, par;
-  if (room === 'ads') {                                                      // one live announcement for everybody (or none): the Horn count and the time left come with it
-    const A = content.economy.chat.ads, now = require('./clock').now();
-    const rows = await tx.q('SELECT * FROM chat_messages WHERE channel=$1 AND ts>$2 ORDER BY id DESC LIMIT 1', ['ads', now - A.ttlMs]);
-    return { messages: (await withSale(tx, rows)).map(rowOut), me: pid, ads: { ttlMs: A.ttlMs, horn: Number((await tx.q("SELECT amount FROM balances WHERE player_id=$1 AND currency='horn'", [pid]))[0]?.amount || 0), now, busy: rows.length > 0, leftMs: rows.length ? Number(rows[0].ts) + A.ttlMs - now : 0 } };
-  }
+  if (room === 'ads') return adsView(tx, content, pid);
   if (room === 'clan') { const c = await myClan(tx, pid); if (!c) return { messages: [], me: pid, clan: null }; where = `channel='clan' AND scope=$1`; par = [Number(c.id)]; }
   else if (room === 'dm') { const o = parseInt(q.with, 10); if (!Number.isInteger(o)) throw new GameError('bad_request', 'Не указан собеседник'); ({ sql: where, par } = dmClause(pid, o)); }
   else { where = `channel=$1`; par = [room]; }
@@ -79,6 +75,31 @@ async function threads(tx, pid, seen = {}) {
     out.push({ pid: Number(r.peer), nick: p.nick, level: p.level, text: r.item_id ? '📦' : r.text, ts: Number(r.ts), id: Number(r.id), mine: Number(r.player_id) === pid, unread });
   }
   return out.sort((a, b) => b.ts - a.ts);
+}
+
+// ---- announcement board: the history stays like a normal chat, only the last post (younger than ttl) is "on air"; posts made meanwhile queue up
+async function adsAdvance(tx, content, now) {                              // the queue's head goes on air the moment the live post burns out (a chain if nobody looked for a long time)
+  if (!(await tx.q('SELECT 1 FROM ads_queue LIMIT 1')).length) return;
+  await tx.q('SELECT pg_advisory_xact_lock(7788)');
+  const A = content.economy.chat.ads, last = (await tx.q("SELECT ts FROM chat_messages WHERE channel='ads' ORDER BY id DESC LIMIT 1"))[0]; let start = last ? Number(last.ts) + A.ttlMs : 0;
+  while (start <= now) {
+    const n = (await tx.q('SELECT q.id, q.player_id, q.text, q.mentions, p.nick, p.level FROM ads_queue q JOIN players p ON p.id=q.player_id ORDER BY q.id LIMIT 1'))[0]; if (!n) break;
+    await tx.q('INSERT INTO chat_messages (player_id, nick, level, text, ts, channel, scope, mentions) VALUES ($1,$2,$3,$4,$5,$6,0,$7)', [n.player_id, n.nick, n.level, n.text, Math.max(start, 1), 'ads', n.mentions ? JSON.stringify(n.mentions) : null]);
+    await tx.q('DELETE FROM ads_queue WHERE id=$1', [n.id]); start = Math.max(start, 1) + A.ttlMs;
+  }
+}
+async function adsView(tx, content, pid) {
+  const A = content.economy.chat.ads, now = require('./clock').now(); await adsAdvance(tx, content, now);
+  const rows = (await tx.q('SELECT * FROM chat_messages WHERE channel=$1 ORDER BY id DESC LIMIT $2', ['ads', A.show])).reverse(), live = rows.length && Number(rows[rows.length - 1].ts) > now - A.ttlMs ? rows[rows.length - 1] : null;
+  const end = live ? Number(live.ts) + A.ttlMs : now, Q = await tx.q('SELECT q.id, q.player_id, q.text, p.nick FROM ads_queue q JOIN players p ON p.id=q.player_id ORDER BY q.id');
+  return { messages: (await withSale(tx, rows)).map(rowOut), me: pid, ads: { ttlMs: A.ttlMs, now, busy: !!live, liveId: live ? Number(live.id) : null, leftMs: live ? end - now : 0, queueMax: A.queueMax,
+    horn: Number((await tx.q("SELECT amount FROM balances WHERE player_id=$1 AND currency='horn'", [pid]))[0]?.amount || 0),
+    queue: Q.map((x, k) => ({ id: Number(x.id), nick: x.nick, mine: Number(x.player_id) === pid, text: Number(x.player_id) === pid ? x.text : null, etaMs: end + k * A.ttlMs - now })) } };
+}
+async function adsUnqueue(tx, pid, now) {                                   // take the waiting post back: the Horn returns
+  const r = await tx.q('DELETE FROM ads_queue WHERE player_id=$1 RETURNING id', [pid]);
+  if (!r.length) throw new GameError('not_found', 'Вас нет в очереди', 404);
+  await require('./economy').credit(tx, pid, 'horn', 1, 'chat_ad_refund', 'adq', 'r' + r[0].id, now); return { ok: true };
 }
 async function post(tx, content, pid, body, now) {
   body = body || {}; const room = ROOMS.includes(body.channel) ? body.channel : 'global';
@@ -119,9 +140,17 @@ async function post(tx, content, pid, body, now) {
   if (!itemId && last && last.text === text && now - Number(last.ts) < CFG.repeatMs) throw new GameError('repeat', 'Это сообщение уже отправлено', 409);
   const n = (await tx.q('SELECT count(*)::int AS n FROM chat_messages WHERE player_id=$1 AND channel=$2 AND ts>$3', [pid, room, now - 60000]))[0].n;
   if (n >= perMinute) throw new GameError('slow_down', 'Слишком много сообщений, подождите минуту', 429);
-  if (room === 'ads') {                                                     // one live announcement at a time: while it hangs nobody (the author included) can post
-    await tx.q('SELECT pg_advisory_xact_lock(7788)');
-    if ((await tx.q('SELECT 1 FROM chat_messages WHERE channel=$1 AND ts>$2 LIMIT 1', ['ads', now - E.ads.ttlMs])).length) throw new GameError('ads_busy', 'Эфир занят — объявление ещё висит', 409);
+  if (room === 'ads') {
+    await adsAdvance(tx, content, now); await tx.q('SELECT pg_advisory_xact_lock(7788)');
+    const live = (await tx.q('SELECT 1 FROM chat_messages WHERE channel=$1 AND ts>$2 LIMIT 1', ['ads', now - E.ads.ttlMs])).length > 0;
+    if (live) {                                                              // the air is busy: wait in the queue (the Horn is paid now, returned if the player withdraws)
+      const Q = await tx.q('SELECT player_id FROM ads_queue');
+      if (Q.some(x => Number(x.player_id) === pid)) throw new GameError('ads_queued', 'Вы уже в очереди', 409);
+      if (Q.length >= E.ads.queueMax) throw new GameError('ads_full', 'Очередь заполнена', 409);
+      const q = (await tx.q('INSERT INTO ads_queue (player_id, text, mentions, ts) VALUES ($1,$2,$3,$4) RETURNING id', [pid, text, men.length ? JSON.stringify(men) : null, now]))[0];
+      await require('./economy').debit(tx, pid, 'horn', 1, 'chat_ad', 'adq', 'q' + q.id, now);
+      return { queued: true, view: await adsView(tx, content, pid) };
+    }
     await require('./economy').debit(tx, pid, 'horn', 1, 'chat_ad', 'ad', pid + ':' + now + ':' + require('crypto').randomBytes(3).toString('hex'), now);
   }
   if (room === 'trade' && itemId) {                                         // the offer goes to the market at the same price (the buyer pays the commission on top there)
@@ -144,4 +173,4 @@ async function remove(tx, pid, id) {
   if (!u.length) throw new GameError('not_active', 'Лот уже продан или снят', 409);
   return { ok: true };
 }
-module.exports = { list, post, threads, clean, remove, CFG };
+module.exports = { list, post, threads, clean, remove, adsUnqueue, CFG };

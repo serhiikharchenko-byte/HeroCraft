@@ -1367,7 +1367,7 @@
   /* announcement board: compact, glassy */
   #chatAds { gap:7px; margin:0 0 6px; padding:4px 5px 4px 9px; min-height:0; border-radius:10px; background:#ffffff0d; border:1px solid #ffffff1c; backdrop-filter:blur(6px); }
   #chatAds .ah { gap:3px; font:800 12px var(--fnt); } #chatAds .ah img { width:15px; height:15px; } #chatAds .am { font:600 10.5px var(--fnt); color:#9aa6c4; } #chatAds .am.busy { color:#ffd36a; }
-  #chatAds .ab { height:24px; padding:0 9px; border-radius:7px; font:800 10.5px var(--fnt); }
+  #chatAds .ab { height:24px !important; min-height:0 !important; line-height:1; padding:0 9px !important; border-radius:7px; font:800 10.5px var(--fnt); }
   #chatTabs button.adT { flex:0 0 30px; } #chatTabs button.adT img { width:17px; height:17px; }
   #chat.ads #chatList { gap:6px; padding:0 0 6px; }
   .adc, .adc.me { position:relative; padding:7px 9px 8px 12px; border:1px solid #ffd36a55; border-radius:10px; background:linear-gradient(135deg,#ffd36a24,#ffd36a0a 55%,#ffffff08); animation:adGlow 2.6s ease-in-out infinite; overflow:hidden; }
@@ -1376,6 +1376,13 @@
   .adc .adh time { padding:1px 6px; border-radius:6px; background:#ffd36a22; font:700 9.5px var(--fnt); color:#ffd36a; }
   .adc .adt { margin-top:4px; font-size:min(var(--cfs,12.5px),11.5px); line-height:1.3; color:#eee9d8; }
   @keyframes adGlow { 0%,100% { box-shadow:0 0 0 0 #ffd36a00; } 50% { box-shadow:0 0 14px 0 #ffd36a40; } }
+
+  /* announcement board v2: normal chat history, the live post is gold, a queue waits */
+  #chatAds { display:block; padding:4px 5px 4px 9px; } #chatAds .ar { display:flex; align-items:center; gap:7px; white-space:nowrap; }
+  #chatAds .aq { display:flex; align-items:center; gap:6px; margin-top:3px; padding-top:3px; border-top:1px solid #ffffff14; font:600 10px var(--fnt); color:#9aa6c4; white-space:nowrap; } #chatAds .aq span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  #chatAds .au { flex:0 0 auto; height:20px !important; min-height:0 !important; line-height:1; padding:0 8px !important; font-size:10px !important; border:1px solid #ffffff2a; border-radius:6px; background:transparent; color:#c8d0e8; font:700 10px var(--fnt); }
+  #chat.ads #chatList { gap:2px; padding:4px 0 8px; }
+  .cm.adLive .cb, .cm.me.adLive .cb { position:relative; border:1px solid #ffd36a88; background:linear-gradient(135deg,#ffd36a30,#ffd36a12 60%,#ffffff0a) !important; box-shadow:0 0 14px 0 #ffd36a40; animation:adGlow 2.6s ease-in-out infinite; } .cm.adLive .cb .cn { color:#ffe08a !important; }
 </style>
 </head>
 <body data-mode="boot">
@@ -2778,25 +2785,25 @@ function adsNoHorn() {
   gameDialog({ icon: '📣', title: tr('Нужен рупор'), lines: [tr('Объявление стоит 1 рупор'), tr('Висит 30 минут у всех'), tr('Рупор — в магазине за GRAM')], ok: tr('В магазин'), cancel: tr('Позже') }).then(y => { if (y) { document.body.classList.remove('chat'); clearInterval(chatTimer); chatGen++; openSvc('shop'); } });
 }
 function adsStrip(a) {
-  adsInfo = a; const s = $('chatAds');
-  s.innerHTML = '<span class="ah">' + curI('horn') + '<b>×' + a.horn + '</b></span><span class="am' + (a.busy ? ' busy' : '') + '">' + (a.busy ? tr('Занят') + ' · ' + Math.max(1, Math.ceil(a.leftMs / 60000)) + ' ' + tr('мин') : tr('Эфир свободен')) + '</span><button type="button" class="ab">' + tr('Купить рупор') + '</button>';
+  adsInfo = a; const s = $('chatAds'), my = a.queue.find(x => x.mine), min = ms => Math.max(1, Math.ceil(ms / 60000)) + ' ' + tr('мин');
+  s.innerHTML = '<div class="ar"><span class="ah">' + curI('horn') + '<b>×' + a.horn + '</b></span><span class="am' + (a.busy ? ' busy' : '') + '">' + (a.busy ? tr('Занят') + ' · ' + min(a.leftMs) : tr('Эфир свободен')) + '</span><button type="button" class="ab">' + tr('Купить рупор') + '</button></div>'
+    + (a.queue.length ? '<div class="aq"><span>' + tr('Очередь') + ': ' + a.queue.length + (my ? ' · ' + tr('ваша через') + ' ' + min(my.etaMs) : '') + '</span>' + (my ? '<button type="button" class="au">' + tr('Отменить') + '</button>' : '') + '</div>' : '');
+  if (chatTab === 'ads') $('chatIn').placeholder = a.busy ? tr('В очередь · 1 рупор') : tr('Объявление · 1 рупор');
   s.querySelector('.ab').onclick = () => { document.body.classList.remove('chat'); clearInterval(chatTimer); chatGen++; openSvc('shop'); };
+  const u = s.querySelector('.au'); if (u) u.onclick = async () => { const r = await api('POST', '/api/chat/unqueue'); toast(r.ok ? tr('Рупор возвращён') : (r.message || tr('Ошибка'))); chatPoll(true); };
 }
 const ADS_SEEN = 'hc_ads_seen', adsSeen = () => +(localStorage.getItem(ADS_SEEN) || 0); let adsUnread = false;
 function adsDot() { const b = document.querySelector('#chatTabs .adT'); if (b) b.classList.toggle('new', adsUnread); }
-function adsMark(m) {                                                   // somebody else's live announcement is "new" until its tab has been opened
-  adsUnread = !!m && !(srv && m.pid === srv.player.id) && m.id > adsSeen(); adsDot();
+function adsMark(d) {                                                     // somebody else's live announcement is "new" until its tab has been opened
+  const m = d && d.messages.find(x => x.id === d.ads.liveId); adsUnread = !!m && !(srv && m.pid === srv.player.id) && m.id > adsSeen(); adsDot();
 }
-async function adsWatch() { try { const r = await api('GET', '/api/chat?channel=ads'); if (r.ok) adsMark(r.data.messages[0]); } catch (e) { } }
+async function adsWatch() { try { const r = await api('GET', '/api/chat?channel=ads'); if (r.ok) adsMark(r.data); } catch (e) { } }
 function adsRender(d, first) {
-  adsStrip(d.ads); const box = $('chatList'), m = d.messages[0], sig = m ? m.id + '|' + Math.ceil(d.ads.leftMs / 60000) : '-'; if (m) { localStorage.setItem(ADS_SEEN, String(Math.max(adsSeen(), m.id))); } adsUnread = false; adsDot();
-  if (!first && box.dataset.sig === sig) return; box.dataset.sig = sig; chatMsgs = d.messages; chatLast = m ? m.id : 0; box.innerHTML = '';
-  if (!m) { box.innerHTML = '<div class="empty">' + tr('Эфир свободен. Разместите объявление!') + '</div>'; return; }
-  const me = srv && m.pid === srv.player.id, c = document.createElement('div'); c.className = 'adc' + (me ? ' me' : '');
-  const h = document.createElement('div'); h.className = 'adh'; const av = document.createElement('span'); av.className = 'cav'; av.textContent = (m.nick || '?').slice(0, 1).toUpperCase(); av.style.background = 'hsl(' + nickHue(m.nick) + ' 38% 42%)';
-  const n = document.createElement('b'); n.textContent = m.nick; const lv = document.createElement('i'); lv.textContent = tr('Ур. ') + m.level; const tl = document.createElement('time'); tl.textContent = adsLeft(m, d.ads.ttlMs);
-  h.append(av, n, lv, tl); const tx = chatText(m); tx.className = 'adt'; c.append(h, tx);
-  c.onclick = e => { if (e.target.closest('.chip,a')) return; openMsgMenu(m.pid, m.nick, m); }; box.appendChild(c); box.scrollTop = 0;
+  adsStrip(d.ads); const box = $('chatList'), sig = d.messages.map(m => m.id).join(',') + '|' + d.ads.liveId + '|' + d.ads.queue.length;
+  if (d.ads.liveId) localStorage.setItem(ADS_SEEN, String(Math.max(adsSeen(), d.ads.liveId))); adsUnread = false; adsDot();
+  if (!first && box.dataset.sig === sig) return; box.dataset.sig = sig;
+  chatRender(d.messages, true); if (!d.messages.length) box.innerHTML = '<div class="empty">' + tr('Эфир свободен. Разместите объявление!') + '</div>';
+  const live = box.querySelector('.cm[data-id="' + d.ads.liveId + '"]'); if (live) live.classList.add('adLive');
 }
 async function chatPoll(first) {
   if (chatBusy) return; chatBusy = true; const gen = chatGen;
@@ -2817,7 +2824,7 @@ function chatTabUi() {
   const room = chatTab === 'global' || chatTab === 'trade' || chatTab === 'ads' || (chatTab === 'clan' && chatClan) || (chatTab === 'dm' && chatPeer);
   $('chatAds').hidden = chatTab !== 'ads'; $('chat').classList.toggle('ads', chatTab === 'ads');
   $('chatForm').style.display = room ? 'flex' : 'none'; $('chatItem').style.display = chatTab === 'trade' || chatTab === 'dm' ? '' : 'none';
-  $('chatIn').placeholder = chatTab === 'ads' ? tr('Объявление · 1 рупор') : chatTab === 'trade' ? tr('Объявление о покупке/продаже…') : chatTab === 'clan' ? tr('Сообщение клану…') : chatTab === 'dm' ? tr('Личное сообщение…') : tr('Написать в чат…');
+  $('chatIn').placeholder = chatTab === 'ads' ? (adsInfo && adsInfo.busy ? tr('В очередь · 1 рупор') : tr('Объявление · 1 рупор')) : chatTab === 'trade' ? tr('Объявление о покупке/продаже…') : chatTab === 'clan' ? tr('Сообщение клану…') : chatTab === 'dm' ? tr('Личное сообщение…') : tr('Написать в чат…');
   $('chatTitle').textContent = chatTab === 'clan' && chatClan ? '[' + chatClan.tag + '] ' + chatClan.name : chatTab === 'dm' && chatPeer ? chatPeer.nick : chatTab === 'ads' ? tr('Объявления') : tr('Чат'); $('chatErr').textContent = '';
 }
 async function chatSwitch(tab, peer) {
@@ -3013,11 +3020,11 @@ $('chatTabs').onclick = e => { const t = e.target.closest('button'); if (t) chat
 $('chatTitle').onclick = () => { if (chatTab === 'clan' && chatClan) chatClanInfo(); };
 async function chatSend(extra) {
   const inp = $('chatIn'), text = inp.value.trim(); if (!text && !(extra && extra.itemId)) return false;
-  if (chatTab === 'ads' && adsInfo) { if (adsInfo.busy) { $('chatErr').textContent = tr('Эфир занят') + ' · ' + Math.max(1, Math.ceil(adsInfo.leftMs / 60000)) + ' ' + tr('мин'); return false; } if (adsInfo.horn < 1) { adsNoHorn(); return false; } }
+  if (chatTab === 'ads' && adsInfo) { if (adsInfo.horn < 1) { adsNoHorn(); return false; } }
   $('chatSend').disabled = true; $('chatErr').textContent = '';
   const body = { channel: chatTab, text, ...(chatTab === 'dm' ? { to: chatPeer.pid } : {}), ...(chatReply ? { replyTo: chatReply.id } : {}), ...(extra || {}) }; const r = await api('POST', '/api/chat', body); $('chatSend').disabled = false;
   if (!r.ok) { $('chatErr').textContent = r.message || tr('Не отправлено'); return false; }
-  inp.value = ''; chatSetReply(null); $('chatSug').hidden = true; if (chatTab === 'ads') { await chatPoll(true); try { const me = await api('GET', '/api/me'); if (me.ok) { srv = me.data; srv.__t = Date.now(); renderHud(); } } catch (x) { } inp.focus(); return true; } chatRender([r.data], false); $('chatList').scrollTop = $('chatList').scrollHeight; if (chatTab === 'global') localStorage.setItem(CHAT_SEEN, String(chatLast)); if (chatTab === 'dm') dmMark(chatPeer.pid, chatLast); inp.focus(); return true;
+  inp.value = ''; chatSetReply(null); $('chatSug').hidden = true; if (chatTab === 'ads') { inp.value = ''; if (r.data.queued) toast(tr('Вы в очереди')); await chatPoll(true); try { const me = await api('GET', '/api/me'); if (me.ok) { srv = me.data; srv.__t = Date.now(); renderHud(); } } catch (x) { } inp.focus(); return true; } chatRender([r.data], false); $('chatList').scrollTop = $('chatList').scrollHeight; if (chatTab === 'global') localStorage.setItem(CHAT_SEEN, String(chatLast)); if (chatTab === 'dm') dmMark(chatPeer.pid, chatLast); inp.focus(); return true;
 }
 $('chatForm').onsubmit = e => { e.preventDefault(); chatSend(); };
 $('chatIn').addEventListener('input', () => { chatSugUpdate(); const n = $('chatIn').value.length; $('chatErr').textContent = n > 150 ? n + '/200' : ''; }); $('chatIn').addEventListener('click', chatSugUpdate);

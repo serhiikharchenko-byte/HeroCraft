@@ -113,6 +113,7 @@ function createApi({ db, content, allowedAppearance, botToken }) {
     'GET /api/chat': (tx, c) => chat.list(tx, content, c.pid, { channel: c.query.channel, after: parseInt(c.query.after, 10), with: c.query.with }),
     'POST /api/chat': (tx, c) => chat.post(tx, content, c.pid, c.body, c.now),
     'POST /api/chat/cancel': (tx, c) => chat.remove(tx, c.pid, parseInt(c.body && c.body.id, 10)),
+    'POST /api/chat/unqueue': (tx, c) => chat.adsUnqueue(tx, c.pid, c.now),
     'POST /api/chat/dms': (tx, c) => chat.threads(tx, c.pid, c.body && c.body.seen),
     'GET /api/wallet': (tx, c) => require('./wallet').info(tx, content, c.pid, c.now),
     'POST /api/wallet/payload': (tx, c) => ({ payload: require('./wallet').payloadFor(c.pid, c.now) }),
